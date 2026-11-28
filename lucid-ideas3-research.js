@@ -841,5 +841,28 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
     }
     console.log('');
   }
+  /* ---------- 22. Délai pour réussir un challenge avec chaque stratégie SEULE ---------- */
+  if (want(22)) {
+    console.log('=== 22. Chaque stratégie seule : réussite < 1 an et délai médian (2009–19 | 2020–26 | nov. 24–26) ===');
+    const { loadKlines, loadFunding, backtestFriend } = require('./src/crypto4h');
+    const YS = { nas100: '^NDX', spx: '^GSPC', dow: '^DJI', russell: '^RUT', silver: 'SI=F', gold: 'GC=F', tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA', eurusd: 'EURUSD=X' };
+    const TR = {}; const emaOf = (c, n) => { const k = 2 / (n + 1); let e = c[0]; return c.map((x) => (e = x * k + e * (1 - k))); };
+    for (const [m, sym] of Object.entries(YS)) { const d = DLY?.[m]?.c?.length ? DLY[m].c : (await cachedYahoo(CACHE, sym, '1d', {}, 72)).filter((k) => k.c > 0); const c = d.map((k) => k.c); TR[m] = { t: d.map((k) => k.t), c, e50: emaOf(c, 50), e200: emaOf(c, 200) }; }
+    const trendAt = (m, t) => { const T = TR[m]; if (!T) return 0; let lo = 0, hi = T.t.length - 1, i = -1; while (lo <= hi) { const md = (lo + hi) >> 1; if (T.t[md] + 86400 <= t) { i = md; lo = md + 1; } else hi = md - 1; }
+      if (i < 200) return 0; return T.c[i] > T.e50[i] && T.e50[i] > T.e200[i] ? 1 : T.c[i] < T.e50[i] && T.e50[i] < T.e200[i] ? -1 : 0; };
+    const FTL = LIST('ftmo').filter((t) => { if (!t.intraday) return true; const tr = trendAt(t.market, t.entryT); return tr !== 0 && (tr === 1) === (t.side === 'long'); });
+    const LEV = new Proxy({ ...RF.levCap }, { get: (o, k) => (k in o ? o[k] : 3) });
+    const crypto = ['BTCUSDT', 'ETHUSDT'].flatMap((s) => backtestFriend(loadKlines(s), { side: 'long', funding: loadFunding(s) }).map((t) => ({ ...t, sid: `${s.slice(0, 3).toLowerCase()}:x_flow4h`, market: s.slice(0, 3).toLowerCase(), intraday: false, riskPct: 0.25 })));
+    const ALLF = [...FTL, ...crypto];
+    const cell = (r, i) => (Number.isFinite(r.per[i]) ? `${String(r.per[i].toFixed(0)).padStart(3)} %${r.days?.[i] ? ` ${String(r.days[i].toFixed(0)).padStart(3)} j` : '      '}` : '   —      ');
+    const row = (nm, r) => console.log(`   ${nm.padEnd(30)} ${[0, 1, 2].map((i) => cell(r, i)).join(' | ')}`);
+    console.log('-- FTMO 100K, 1 étape (+10 %), réglage actuel ; chaque stratégie à son risque du compte');
+    row('COMPTE ENTIER', evaluate('ftmo', ALLF.sort((a2, b) => a2.entryT - b.entryT), { dayLockUsd: 5000, levCap: LEV }));
+    for (const sid of [...new Set(ALLF.map((t) => t.sid))].sort()) row(sid, evaluate('ftmo', ALLF.filter((t) => t.sid === sid), { dayLockUsd: 5000, levCap: LEV }));
+    console.log('-- Lucid 50K (+3 000 $), évaluation combinée (toutes ses stratégies) puis chacune seule');
+    row('COMPTE ENTIER', evaluate('lucid', L));
+    for (const sid of [...new Set(L.map((t) => t.sid))].sort()) row(sid, evaluate('lucid', L.filter((t) => t.sid === sid)));
+    console.log('');
+  }
   console.log('\n✅ = rien ne baisse et au moins un chiffre monte (évaluations : réussite, ≤ 14 j, ≤ 30 j, échecs ≤ 14 j ; financé : retraits, comptes perdus)');
 })().catch((e) => { console.error(e); process.exit(1); });
