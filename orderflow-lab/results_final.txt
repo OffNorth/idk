@@ -1,0 +1,52 @@
+Chargement BTCUSDT…
+Chargement ETHUSDT…
+Chargement XAUUSDT…
+Chargement XAGUSDT…
+Chargement QQQUSDT…
+
+### témoin (cassure seule)
+  BTCUSDT   0.310 R  PF 1.49  gagn. 30 %  (434 trades)
+  ETHUSDT   0.284 R  PF 1.44  gagn. 28 %  (445 trades)
+  XAUUSDT   0.091 R  PF 1.16  gagn. 34 %  ( 65 trades)
+  XAGUSDT   0.130 R  PF 1.23  gagn. 37 %  ( 54 trades)
+  QQQUSDT   0.046 R  PF 1.07  gagn. 28 %  ( 40 trades)
+  BTC+ETH 2020–21   0.393 R  PF 1.66  gagn. 33 %  (246 trades)
+  BTC+ETH 2022–23   0.266 R  PF 1.41  gagn. 27 %  (249 trades)
+  BTC+ETH 2024–26   0.254 R  PF 1.39  gagn. 29 %  (384 trades)
+
+### volume seul
+  BTCUSDT   0.449 R  PF 1.72  gagn. 32 %  (363 trades)
+  ETHUSDT   0.386 R  PF 1.61  gagn. 30 %  (365 trades)
+  XAUUSDT   0.363 R  PF 1.69  gagn. 41 %  ( 46 trades)
+  XAGUSDT   0.127 R  PF 1.23  gagn. 38 %  ( 47 trades)
+  QQQUSDT   0.018 R  PF 1.03  gagn. 29 %  ( 34 trades)
+  BTC+ETH 2020–21   0.524 R  PF 1.87  gagn. 33 %  (196 trades)
+  BTC+ETH 2022–23   0.330 R  PF 1.51  gagn. 29 %  (215 trades)
+  BTC+ETH 2024–26   0.410 R  PF 1.65  gagn. 32 %  (317 trades)
+
+### volume + delta ESTIMÉ
+  BTCUSDT   0.461 R  PF 1.74  gagn. 33 %  (360 trades)
+  ETHUSDT   0.389 R  PF 1.62  gagn. 30 %  (364 trades)
+  XAUUSDT   0.363 R  PF 1.69  gagn. 41 %  ( 46 trades)
+  XAGUSDT   0.127 R  PF 1.23  gagn. 38 %  ( 47 trades)
+  QQQUSDT   0.005 R  PF 1.01  gagn. 29 %  ( 34 trades)
+  BTC+ETH 2020–21   0.532 R  PF 1.89  gagn. 33 %  (195 trades)
+  BTC+ETH 2022–23   0.337 R  PF 1.52  gagn. 29 %  (214 trades)
+  BTC+ETH 2024–26   0.418 R  PF 1.67  gagn. 32 %  (315 trades)
+
+### volume + VRAI delta
+  BTCUSDT   0.567 R  PF 1.95  gagn. 34 %  (326 trades)
+  ETHUSDT   0.432 R  PF 1.69  gagn. 31 %  (335 trades)
+  XAUUSDT   0.829 R  PF 3.16  gagn. 42 %  ( 19 trades)
+  XAGUSDT  -0.104 R  PF 0.85  gagn. 29 %  ( 21 trades)
+  QQQUSDT   0.245 R  PF 1.37  gagn. 28 %  ( 18 trades)
+  BTC+ETH 2020–21   0.602 R  PF 2.00  gagn. 34 %  (176 trades)
+  BTC+ETH 2022–23   0.397 R  PF 1.62  gagn. 29 %  (202 trades)
+  BTC+ETH 2024–26   0.508 R  PF 1.84  gagn. 34 %  (283 trades)
+
+### PORTEFEUILLE volume + VRAI delta · risque 1 % par trade (sans composition)
+  719 trades, 82 mois · moyenne 4.24 %/mois · mois positifs 52 % · pire mois -12.73 % · meilleur 65.34 % · pire creux 22.56 %
+  2020–21 : 4.41 %/mois · mois positifs 63 %
+  2022–23 : 3.34 %/mois · mois positifs 42 %
+  2024–26 : 4.76 %/mois · mois positifs 53 %
+  or+argent+QQQ seuls (déc. 25 → oct. 26) : 58 trades, 1.63 %/mois

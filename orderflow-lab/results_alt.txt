@@ -1,0 +1,29 @@
+
+=== BTCUSDT · 1 h ===
+zfade + delta                  n 1246 gagn. 41 % R -0.136 PF 0.76 | train -0.10 (701) test -0.18 (545) | à 0,5 %/trade : moy. -1.03 %/mois, mois ≥1 % 16 %, ≥2 %  2 %, pire -7.4 %
+zfade témoin (prix seul)       n 1343 gagn. 41 % R -0.139 PF 0.76 | train -0.11 (754) test -0.18 (589) | à 0,5 %/trade : moy. -1.14 %/mois, mois ≥1 % 15 %, ≥2 %  7 %, pire -7.4 %
+abs + delta                    n   24 gagn. 75 % R -0.016 PF 0.94 | train  0.09 ( 17) test -0.28 (  7) | à 0,5 %/trade : moy. -0.00 %/mois, mois ≥1 %  0 %, ≥2 %  0 %, pire -0.8 %
+abs témoin (volume seul)       n  513 gagn. 70 % R -0.075 PF 0.76 | train -0.09 (320) test -0.06 (193) | à 0,5 %/trade : moy. -0.23 %/mois, mois ≥1 %  4 %, ≥2 %  0 %, pire -2.3 %
+
+=== BTCUSDT · 4 h ===
+zfade + delta                  n  330 gagn. 41 % R -0.074 PF 0.86 | train -0.17 (193) test  0.06 (137) | à 0,5 %/trade : moy. -0.15 %/mois, mois ≥1 % 16 %, ≥2 %  1 %, pire -3.6 %
+zfade témoin (prix seul)       n  360 gagn. 42 % R -0.071 PF 0.87 | train -0.15 (205) test  0.03 (155) | à 0,5 %/trade : moy. -0.16 %/mois, mois ≥1 % 18 %, ≥2 %  1 %, pire -3.6 %
+abs + delta                    n   12 gagn. 42 % R -0.448 PF 0.25 | train -0.33 (  8) test -0.68 (  4) | à 0,5 %/trade : moy. -0.03 %/mois, mois ≥1 %  0 %, ≥2 %  0 %, pire -0.5 %
+abs témoin (volume seul)       n  139 gagn. 61 % R -0.153 PF 0.60 | train -0.21 ( 84) test -0.06 ( 55) | à 0,5 %/trade : moy. -0.13 %/mois, mois ≥1 %  0 %, ≥2 %  0 %, pire -1.6 %
+funding extrême (contrarien)   n  201 gagn. 66 % R  0.025 PF 1.09 | train  0.08 (122) test -0.07 ( 79) | à 0,5 %/trade : moy.  0.03 %/mois, mois ≥1 %  2 %, ≥2 %  0 %, pire -2.8 %
+
+=== ETHUSDT · 1 h ===
+zfade + delta                  n 1278 gagn. 42 % R -0.101 PF 0.82 | train -0.11 (769) test -0.09 (509) | à 0,5 %/trade : moy. -0.78 %/mois, mois ≥1 % 16 %, ≥2 %  7 %, pire -4.8 %
+zfade témoin (prix seul)       n 1385 gagn. 42 % R -0.107 PF 0.81 | train -0.12 (826) test -0.09 (559) | à 0,5 %/trade : moy. -0.91 %/mois, mois ≥1 % 17 %, ≥2 % 11 %, pire -4.9 %
+abs + delta                    n   15 gagn. 80 % R  0.118 PF 1.71 | train  0.26 (  8) test -0.05 (  7) | à 0,5 %/trade : moy.  0.01 %/mois, mois ≥1 %  0 %, ≥2 %  0 %, pire -0.5 %
+abs témoin (volume seul)       n  587 gagn. 67 % R -0.095 PF 0.71 | train -0.03 (342) test -0.18 (245) | à 0,5 %/trade : moy. -0.34 %/mois, mois ≥1 %  2 %, ≥2 %  0 %, pire -2.1 %
+
+=== ETHUSDT · 4 h ===
+zfade + delta                  n  363 gagn. 40 % R -0.095 PF 0.83 | train -0.12 (215) test -0.06 (148) | à 0,5 %/trade : moy. -0.21 %/mois, mois ≥1 % 15 %, ≥2 %  1 %, pire -4.7 %
+zfade témoin (prix seul)       n  391 gagn. 40 % R -0.084 PF 0.85 | train -0.12 (228) test -0.03 (163) | à 0,5 %/trade : moy. -0.20 %/mois, mois ≥1 % 15 %, ≥2 %  2 %, pire -4.7 %
+abs + delta                    n   12 gagn. 75 % R  0.007 PF 1.03 | train  0.03 (  4) test -0.01 (  8) | à 0,5 %/trade : moy.  0.00 %/mois, mois ≥1 %  0 %, ≥2 %  0 %, pire -0.5 %
+abs témoin (volume seul)       n  132 gagn. 67 % R -0.084 PF 0.75 | train -0.08 ( 80) test -0.10 ( 52) | à 0,5 %/trade : moy. -0.07 %/mois, mois ≥1 %  0 %, ≥2 %  0 %, pire -1.3 %
+funding extrême (contrarien)   n  219 gagn. 65 % R -0.002 PF 0.99 | train -0.03 (137) test  0.05 ( 82) | à 0,5 %/trade : moy. -0.00 %/mois, mois ≥1 %  0 %, ≥2 %  0 %, pire -1.3 %
+
+=== Paire ETH/BTC (1 h, neutre au marché) ===
+pairs z>2,5                    n 1189 gagn. 29 % R -0.225 PF 0.65 | train -0.30 (680) test -0.13 (509) | à 0,5 %/trade : moy. -1.63 %/mois, mois ≥1 % 12 %, ≥2 %  6 %, pire -7.3 %

@@ -1,0 +1,63 @@
+
+##### FTMO 1-Step (3 % jour / 10 % max suiveuse) #####
+  risque 0.05  % : moy.  0.35 %/mois · ≥+1 % 54 % (train 52 / test 56) · pire mois  -2.1 % · creux 5.3 % (limite 10 %) · ruptures 0
+  risque 0.075 % : moy.  0.40 %/mois · ≥+1 % 68 % (train 67 / test 71) · pire mois  -2.9 % · creux 7.2 % (limite 10 %) · ruptures 0
+  risque 0.1   % : moy.  0.50 %/mois · ≥+1 % 79 % (train 75 / test 85) · pire mois  -3.9 % · creux 8.0 % (limite 10 %) · ruptures 0
+  risque 0.125 % : moy.  0.52 %/mois · ≥+1 % 83 % (train 81 / test 85) · pire mois  -4.5 % · creux 9.0 % (limite 10 %) · ruptures 0
+  risque 0.15  % : moy.  0.55 %/mois · ≥+1 % 87 % (train 85 / test 88) · pire mois  -5.9 % · creux 8.7 % (limite 10 %) · ruptures 0
+  réglage retenu : risque 0.1 %, plafond 0.40 % · sensibilité aux frais aller-retour : 0.08 % → 79 % des mois ≥+1 %, moy. 0.50 %, ruptures 0 | 0.15 % → 76 % des mois ≥+1 %, moy. 0.37 %, ruptures 0 | 0.25 % → 74 % des mois ≥+1 %, moy. 0.29 %, ruptures 1
+  challenge (+10 %), 36 mois max, 46 départs : réussis 100 % · cassés 0 % · médiane 19 mois
+
+##### FTMO 1-Step financé SANS week-end #####
+  risque 0.05  % : moy.  0.27 %/mois · ≥+1 % 41 % (train 42 / test 41) · pire mois  -1.7 % · creux 3.1 % (limite 10 %) · ruptures 0
+  risque 0.075 % : moy.  0.42 %/mois · ≥+1 % 63 % (train 60 / test 68) · pire mois  -2.6 % · creux 4.8 % (limite 10 %) · ruptures 0
+  risque 0.1   % : moy.  0.45 %/mois · ≥+1 % 72 % (train 71 / test 74) · pire mois  -3.4 % · creux 6.0 % (limite 10 %) · ruptures 0
+  risque 0.125 % : moy.  0.44 %/mois · ≥+1 % 76 % (train 73 / test 79) · pire mois  -3.8 % · creux 7.8 % (limite 10 %) · ruptures 0
+  risque 0.15  % : moy.  0.40 %/mois · ≥+1 % 76 % (train 77 / test 74) · pire mois  -4.3 % · creux 9.5 % (limite 10 %) · ruptures 0
+  réglage retenu : risque 0.125 %, plafond 0.50 % · sensibilité aux frais aller-retour : 0.08 % → 76 % des mois ≥+1 %, moy. 0.44 %, ruptures 0 | 0.15 % → 73 % des mois ≥+1 %, moy. 0.38 %, ruptures 0 | 0.25 % → 34 % des mois ≥+1 %, moy. 0.06 %, ruptures 0
+  challenge (+10 %), 36 mois max, 46 départs : réussis 67 % · cassés 0 % · médiane 23 mois
+
+##### FTMO 2-Step (5 % / 10 % statique) #####
+  risque 0.05  % : moy.  0.36 %/mois · ≥+1 % 55 % (train 54 / test 56) · pire mois  -2.1 % · creux 4.8 % (limite 10 %) · ruptures 0
+  risque 0.075 % : moy.  0.42 %/mois · ≥+1 % 72 % (train 67 / test 79) · pire mois  -3.0 % · creux 7.6 % (limite 10 %) · ruptures 0
+  risque 0.1   % : moy.  0.49 %/mois · ≥+1 % 79 % (train 75 / test 85) · pire mois  -3.9 % · creux 8.2 % (limite 10 %) · ruptures 0
+  risque 0.125 % : moy.  0.51 %/mois · ≥+1 % 84 % (train 83 / test 85) · pire mois  -4.9 % · creux 9.1 % (limite 10 %) · ruptures 0
+  risque 0.15  % : moy.  0.56 %/mois · ≥+1 % 87 % (train 85 / test 88) · pire mois  -6.0 % · creux 8.9 % (limite 10 %) · ruptures 0
+  réglage retenu : risque 0.1 %, plafond 0.40 % · sensibilité aux frais aller-retour : 0.08 % → 79 % des mois ≥+1 %, moy. 0.49 %, ruptures 0 | 0.15 % → 77 % des mois ≥+1 %, moy. 0.42 %, ruptures 0 | 0.25 % → 74 % des mois ≥+1 %, moy. 0.26 %, ruptures 1
+  challenge (+10 % puis +5 %), 36 mois max, 46 départs : réussis 61 % · cassés 0 % · médiane 27 mois
+
+##### FundedNext 1-Step (3 % / 6 % statique), 7 cryptos #####
+  risque 0.05  % : moy.  0.38 %/mois · ≥+1 % 52 % (train 52 / test 53) · pire mois  -1.9 % · creux 3.5 % (limite 6 %) · ruptures 0
+  risque 0.075 % : moy.  0.53 %/mois · ≥+1 % 74 % (train 73 / test 76) · pire mois  -2.7 % · creux 4.0 % (limite 6 %) · ruptures 0
+  risque 0.1   % : moy.  0.62 %/mois · ≥+1 % 83 % (train 85 / test 79) · pire mois  -3.3 % · creux 5.7 % (limite 6 %) · ruptures 0
+  risque 0.125 % : moy.  0.61 %/mois · ≥+1 % 84 % (train 88 / test 79) · pire mois  -4.0 % · creux 6.4 % (limite 6 %) · ruptures 1
+  risque 0.15  % : moy.  0.26 %/mois · ≥+1 % 35 % (train 60 / test 0) · pire mois  -4.9 % · creux 6.5 % (limite 6 %) · ruptures 0
+  réglage retenu : risque 0.075 %, plafond 0.30 % · sensibilité aux frais aller-retour : 0.08 % → 74 % des mois ≥+1 %, moy. 0.53 %, ruptures 0 | 0.15 % → 73 % des mois ≥+1 %, moy. 0.47 %, ruptures 0 | 0.25 % → 66 % des mois ≥+1 %, moy. 0.30 %, ruptures 0
+  challenge (+10 %), 36 mois max, 46 départs : réussis 100 % · cassés 0 % · médiane 18 mois
+
+##### FundedNext 2-Step (5 % / 10 % statique), 7 cryptos #####
+  risque 0.05  % : moy.  0.37 %/mois · ≥+1 % 52 % (train 52 / test 53) · pire mois  -1.9 % · creux 3.5 % (limite 10 %) · ruptures 0
+  risque 0.075 % : moy.  0.52 %/mois · ≥+1 % 74 % (train 73 / test 76) · pire mois  -2.8 % · creux 4.1 % (limite 10 %) · ruptures 0
+  risque 0.1   % : moy.  0.65 %/mois · ≥+1 % 85 % (train 88 / test 82) · pire mois  -3.7 % · creux 5.4 % (limite 10 %) · ruptures 0
+  risque 0.125 % : moy.  0.61 %/mois · ≥+1 % 85 % (train 88 / test 82) · pire mois  -4.5 % · creux 6.6 % (limite 10 %) · ruptures 0
+  risque 0.15  % : moy.  0.57 %/mois · ≥+1 % 87 % (train 90 / test 82) · pire mois  -5.1 % · creux 7.6 % (limite 10 %) · ruptures 0
+  réglage retenu : risque 0.15 %, plafond 0.60 % · sensibilité aux frais aller-retour : 0.08 % → 87 % des mois ≥+1 %, moy. 0.57 %, ruptures 0 | 0.15 % → 85 % des mois ≥+1 %, moy. 0.52 %, ruptures 0 | 0.25 % → 79 % des mois ≥+1 %, moy. 0.33 %, ruptures 1
+  challenge (+8 % puis +5 %), 36 mois max, 46 départs : réussis 96 % · cassés 0 % · médiane 20 mois
+
+##### BrightFunded 1-Step (3 % / 6 % suiveuse) #####
+  risque 0.05  % : moy.  0.36 %/mois · ≥+1 % 54 % (train 54 / test 53) · pire mois  -1.9 % · creux 4.4 % (limite 6 %) · ruptures 0
+  risque 0.075 % : moy.  0.45 %/mois · ≥+1 % 73 % (train 67 / test 82) · pire mois  -2.7 % · creux 6.0 % (limite 6 %) · ruptures 1
+  risque 0.1   % : moy.  0.51 %/mois · ≥+1 % 78 % (train 75 / test 82) · pire mois  -3.6 % · creux 6.0 % (limite 6 %) · ruptures 1
+  risque 0.125 % : moy.  0.45 %/mois · ≥+1 % 77 % (train 73 / test 82) · pire mois  -4.8 % · creux 5.9 % (limite 6 %) · ruptures 3
+  risque 0.15  % : moy.  0.18 %/mois · ≥+1 % 41 % (train 71 / test 0) · pire mois  -4.2 % · creux 5.9 % (limite 6 %) · ruptures 1
+  réglage retenu : risque 0.05 %, plafond 0.20 % · sensibilité aux frais aller-retour : 0.08 % → 54 % des mois ≥+1 %, moy. 0.36 %, ruptures 0 | 0.15 % → 48 % des mois ≥+1 %, moy. 0.27 %, ruptures 0 | 0.25 % → 23 % des mois ≥+1 %, moy. 0.11 %, ruptures 0
+  challenge (+10 %), 36 mois max, 46 départs : réussis 65 % · cassés 0 % · médiane 20 mois
+
+##### BrightFunded 2-Step (4 % / 8 % statique) #####
+  risque 0.05  % : moy.  0.35 %/mois · ≥+1 % 54 % (train 52 / test 56) · pire mois  -2.1 % · creux 5.3 % (limite 8 %) · ruptures 0
+  risque 0.075 % : moy.  0.41 %/mois · ≥+1 % 71 % (train 65 / test 79) · pire mois  -2.8 % · creux 7.1 % (limite 8 %) · ruptures 0
+  risque 0.1   % : moy.  0.50 %/mois · ≥+1 % 79 % (train 75 / test 85) · pire mois  -3.7 % · creux 7.7 % (limite 8 %) · ruptures 0
+  risque 0.125 % : moy.  0.52 %/mois · ≥+1 % 83 % (train 81 / test 85) · pire mois  -4.5 % · creux 8.6 % (limite 8 %) · ruptures 0
+  risque 0.15  % : moy.  0.53 %/mois · ≥+1 % 85 % (train 83 / test 88) · pire mois  -5.6 % · creux 8.2 % (limite 8 %) · ruptures 1
+  réglage retenu : risque 0.05 %, plafond 0.20 % · sensibilité aux frais aller-retour : 0.08 % → 54 % des mois ≥+1 %, moy. 0.35 %, ruptures 0 | 0.15 % → 49 % des mois ≥+1 %, moy. 0.27 %, ruptures 0 | 0.25 % → 41 % des mois ≥+1 %, moy. 0.16 %, ruptures 0
+  challenge (+8 % puis +5 %), 36 mois max, 46 départs : réussis 22 % · cassés 0 % · médiane 27 mois

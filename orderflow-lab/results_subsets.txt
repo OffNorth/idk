@@ -1,0 +1,28 @@
+
+=== verrou +1 % · dayStop 1.5 % ===
+risque 0.1 % plafond 0.50 % · 5             cryptos : moy. 0.50 %/mois · ≥+1 % 79 % (train 81 / test 76) · ≥+2 % 0 % · pire mois -3.9 % · creux 6.4 % · ruptures 0
+risque 0.1 % plafond 0.50 % · 8             cryptos : moy. 0.52 %/mois · ≥+1 % 82 % (train 79 / test 85) · ≥+2 % 0 % · pire mois -4.8 % · creux 6.6 % · ruptures 0
+risque 0.1 % plafond 0.50 % · 11            cryptos : moy. 0.49 %/mois · ≥+1 % 80 % (train 75 / test 88) · ≥+2 % 0 % · pire mois -4.8 % · creux 9.1 % · ruptures 0
+risque 0.1 % plafond 0.50 % · 2 (BTC, ETH)  cryptos : moy. 0.45 %/mois · ≥+1 % 72 % (train 75 / test 68) · ≥+2 % 0 % · pire mois -2.1 % · creux 6.7 % · ruptures 0
+risque 0.15 % plafond 0.45 % · 5             cryptos : moy. 0.47 %/mois · ≥+1 % 82 % (train 85 / test 76) · ≥+2 % 1 % · pire mois -4.6 % · creux 7.2 % · ruptures 0
+risque 0.15 % plafond 0.45 % · 8             cryptos : moy. 0.51 %/mois · ≥+1 % 83 % (train 85 / test 79) · ≥+2 % 0 % · pire mois -5.1 % · creux 7.0 % · ruptures 0
+risque 0.15 % plafond 0.45 % · 11            cryptos : moy. 0.48 %/mois · ≥+1 % 80 % (train 79 / test 82) · ≥+2 % 0 % · pire mois -4.6 % · creux 9.6 % · ruptures 0
+risque 0.15 % plafond 0.45 % · 2 (BTC, ETH)  cryptos : moy. 0.51 %/mois · ≥+1 % 77 % (train 81 / test 71) · ≥+2 % 0 % · pire mois -2.6 % · creux 6.4 % · ruptures 0
+risque 0.2 % plafond 0.60 % · 5             cryptos : moy. 0.17 %/mois · ≥+1 % 35 % (train 60 / test 0) · ≥+2 % 0 % · pire mois -5.0 % · creux 10.0 % · ruptures 0
+risque 0.2 % plafond 0.60 % · 8             cryptos : moy. 0.48 %/mois · ≥+1 % 84 % (train 88 / test 79) · ≥+2 % 0 % · pire mois -6.5 % · creux 9.6 % · ruptures 0
+risque 0.2 % plafond 0.60 % · 11            cryptos : moy. 0.55 %/mois · ≥+1 % 85 % (train 85 / test 85) · ≥+2 % 1 % · pire mois -6.1 % · creux 8.9 % · ruptures 0
+risque 0.2 % plafond 0.60 % · 2 (BTC, ETH)  cryptos : moy. 0.45 %/mois · ≥+1 % 79 % (train 83 / test 74) · ≥+2 % 0 % · pire mois -3.4 % · creux 8.3 % · ruptures 0
+
+=== verrou +2 % · dayStop 1.5 % ===
+risque 0.1 % plafond 0.50 % · 5             cryptos : moy. 0.57 %/mois · ≥+1 % 50 % (train 50 / test 50) · ≥+2 % 49 % · pire mois -3.7 % · creux 9.0 % · ruptures 0
+risque 0.1 % plafond 0.50 % · 8             cryptos : moy. 0.84 %/mois · ≥+1 % 62 % (train 60 / test 65) · ≥+2 % 62 % · pire mois -4.8 % · creux 8.9 % · ruptures 0
+risque 0.1 % plafond 0.50 % · 11            cryptos : moy. 0.84 %/mois · ≥+1 % 63 % (train 58 / test 71) · ≥+2 % 61 % · pire mois -4.8 % · creux 6.5 % · ruptures 0
+risque 0.1 % plafond 0.50 % · 2 (BTC, ETH)  cryptos : moy. 0.73 %/mois · ≥+1 % 51 % (train 48 / test 56) · ≥+2 % 48 % · pire mois -2.1 % · creux 6.2 % · ruptures 0
+risque 0.15 % plafond 0.45 % · 5             cryptos : moy. 0.78 %/mois · ≥+1 % 60 % (train 65 / test 53) · ≥+2 % 57 % · pire mois -4.6 % · creux 8.4 % · ruptures 0
+risque 0.15 % plafond 0.45 % · 8             cryptos : moy. 0.65 %/mois · ≥+1 % 57 % (train 60 / test 53) · ≥+2 % 55 % · pire mois -5.1 % · creux 8.5 % · ruptures 0
+risque 0.15 % plafond 0.45 % · 11            cryptos : moy. 0.76 %/mois · ≥+1 % 63 % (train 60 / test 68) · ≥+2 % 59 % · pire mois -4.6 % · creux 9.6 % · ruptures 0
+risque 0.15 % plafond 0.45 % · 2 (BTC, ETH)  cryptos : moy. 0.63 %/mois · ≥+1 % 51 % (train 54 / test 47) · ≥+2 % 50 % · pire mois -2.8 % · creux 7.0 % · ruptures 0
+risque 0.2 % plafond 0.60 % · 5             cryptos : moy. 0.97 %/mois · ≥+1 % 70 % (train 67 / test 74) · ≥+2 % 68 % · pire mois -5.5 % · creux 9.9 % · ruptures 1
+risque 0.2 % plafond 0.60 % · 8             cryptos : moy. 0.96 %/mois · ≥+1 % 72 % (train 73 / test 71) · ≥+2 % 71 % · pire mois -6.5 % · creux 9.6 % · ruptures 0
+risque 0.2 % plafond 0.60 % · 11            cryptos : moy. 0.35 %/mois · ≥+1 % 34 % (train 58 / test 0) · ≥+2 % 34 % · pire mois -5.9 % · creux 10.0 % · ruptures 0
+risque 0.2 % plafond 0.60 % · 2 (BTC, ETH)  cryptos : moy. 0.71 %/mois · ≥+1 % 61 % (train 67 / test 53) · ≥+2 % 60 % · pire mois -3.7 % · creux 8.7 % · ruptures 0
