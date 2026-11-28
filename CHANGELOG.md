@@ -15,6 +15,12 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.46 — 28/11/2026
+- Friend's research merged (orderflow-lab/, pull request #1). The crypto strategy now uses his exact rules: green 4h
+  candle, volume and delta / volume above their 100-candle average + 0.5 sd, entry at the next open (buys only, FTMO,
+  0.25%). With our costs and funding: BTC buys +0.73 R, ETH +0.67 R; FTMO 2020–26 70% → 71%, Nov 24–26 82% → 84%.
+  His 11-crypto version tested: no gain on the FTMO account.
+
 ## v5.45 — 28/11/2026
 - New markets BTC and ETH (Binance perpetuals, 4h candles with the real aggressive-buy volume; Yahoo as a fallback):
   4h breakout confirmed by volume and delta, buys only, stop 1.5 ATR then trailing 3 ATR, 10 days max, on the FTMO account

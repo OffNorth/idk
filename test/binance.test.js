@@ -117,10 +117,10 @@ test('crypto : cassure 4 h + volume + delta (achats seuls), sortie au bout de 10
   const s = CRYPTO[0];
   // 40 bougies calmes puis une cassure avec gros volume acheteur, puis une lente montée
   const bars = [];
-  for (let i = 0; i < 120; i++) {
-    const brk = i === 40;
-    const c = i < 40 ? 100 + (i % 2) : 110 + (i - 40) * 0.05;
-    bars.push({ t: i * 14400, o: c - 0.2, h: c + 0.5, l: c - 0.5, c, v: brk ? 500 : 100 + (i % 3), bv: brk ? 450 : 50 });
+  for (let i = 0; i < 200; i++) {
+    const brk = i === 120;
+    const c = i < 120 ? 100 + (i % 2) : 110 + (i - 120) * 0.05;
+    bars.push({ t: i * 14400, o: c - 0.2, h: c + 0.5, l: c - 0.5, c, v: brk ? 500 : 100 + (i % 3), bv: brk ? 450 : 50 + (i % 2) });
   }
   const r = backtest(s, bars, { size: 1000, feePct: 0.07, barSec: 14400 });
   assert.ok(r.list.length >= 1 && r.list[0].side === 'long', 'achat à la cassure');

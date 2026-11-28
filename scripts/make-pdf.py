@@ -709,6 +709,9 @@ story.append(KeepTogether([Paragraph('Crypto: 4h breakout with volume and real d
     ('+ buys and sells, 0.25%', '50%', '65%', '84%'),
     ('+ at 1% risk', '50%', '33–56%', '63–86%'),
     ], [72 * mm, 36 * mm, 30 * mm, 30 * mm]), Paragraph(
+    '<b>Since v5.46: the friend\u2019s exact rules</b> (orderflow-lab, merged 28/11/2026): green candle, averages over 100 candles, delta / volume, entry at the next open. '
+    'With our costs and funding: BTC buys +0.73 R, ETH +0.67 R (first version +0.59 / +0.44 R); FTMO 54 / 70 / 82% → 54 / 71 / 84%. His 11-crypto version '
+    '(SOL, XRP, ADA, DOGE…: buys +0.17 R on average) does not help the FTMO account (69–72% / 69–82%). '
     'Buys carry the gain: 2020–2026 was very bullish for crypto; a long bear market would remove this contribution. 30% winners only: long '
     'losing streaks while waiting for the big trends. FTMO only (CFD on BTC / ETH), never on Lucid; the AI only gives its opinion on these signals.', note)]))
 
