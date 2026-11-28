@@ -788,5 +788,29 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
     }
     console.log('');
   }
+  /* ---------- 20. FTMO + règles exactes de l'ami (orderflow-lab), BTC/ETH puis 11 cryptos ---------- */
+  if (want(20)) {
+    console.log('=== 20. FTMO (réglage actuel v5.45) + règles de l\'ami ===');
+    const { loadKlines, loadFunding, backtest4h, backtestFriend } = require('./src/crypto4h');
+    const YS = { nas100: '^NDX', spx: '^GSPC', dow: '^DJI', russell: '^RUT', silver: 'SI=F', gold: 'GC=F', tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA', eurusd: 'EURUSD=X' };
+    const TR = {}; const emaOf = (c, n) => { const k = 2 / (n + 1); let e = c[0]; return c.map((x) => (e = x * k + e * (1 - k))); };
+    for (const [m, sym] of Object.entries(YS)) { const d = DLY?.[m]?.c?.length ? DLY[m].c : (await cachedYahoo(CACHE, sym, '1d', {}, 72)).filter((k) => k.c > 0); const c = d.map((k) => k.c); TR[m] = { t: d.map((k) => k.t), c, e50: emaOf(c, 50), e200: emaOf(c, 200) }; }
+    const trendAt = (m, t) => { const T = TR[m]; if (!T) return 0; let lo = 0, hi = T.t.length - 1, i = -1; while (lo <= hi) { const md = (lo + hi) >> 1; if (T.t[md] + 86400 <= t) { i = md; lo = md + 1; } else hi = md - 1; }
+      if (i < 200) return 0; return T.c[i] > T.e50[i] && T.e50[i] > T.e200[i] ? 1 : T.c[i] < T.e50[i] && T.e50[i] < T.e200[i] ? -1 : 0; };
+    const FTL = LIST('ftmo').filter((t) => { if (!t.intraday) return true; const tr = trendAt(t.market, t.entryT); return tr !== 0 && (tr === 1) === (t.side === 'long'); });
+    const tag = (l, s, sid, risk) => l.map((t) => ({ ...t, sid: `${s}:${sid}`, market: s, intraday: false, riskPct: risk }));
+    const LEV = new Proxy({ ...RF.levCap }, { get: (o, k) => (k in o ? o[k] : 3) });
+    const run = (add) => evaluate('ftmo', [...FTL, ...add].sort((a2, b) => a2.entryT - b.entryT || String(a2.sid).localeCompare(String(b.sid))), { dayLockUsd: 5000, levCap: LEV });
+    const cur = ['BTCUSDT', 'ETHUSDT'].flatMap((s) => tag(backtest4h(loadKlines(s), { side: 'long', funding: loadFunding(s) }), s.slice(0, -4).toLowerCase(), 'x_brk4h', 0.25));
+    const base = run([]); const ref = run(cur);
+    console.log(`   sans crypto ${fmt(base)}\n   v5.45 (BTC/ETH, nos règles, achats, 0,25 %) ${fmt(ref)}`);
+    const fr = (syms, side, risk) => syms.flatMap((s) => { let bars; try { bars = loadKlines(s); } catch { return []; } return bars.length > 500 ? tag(backtestFriend(bars, { side, funding: loadFunding(s) }), s.slice(0, -4).toLowerCase(), 'x_flow4h', risk) : []; });
+    const ALL11 = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'XRPUSDT', 'ADAUSDT', 'DOGEUSDT', 'LTCUSDT', 'LINKUSDT', 'DOTUSDT', 'BCHUSDT', 'AVAXUSDT'];
+    for (const [nm, syms] of [['BTC + ETH', ['BTCUSDT', 'ETHUSDT']], ['11 cryptos', ALL11]]) for (const side of ['long', 'both']) for (const risk of [0.1, 0.15, 0.25]) {
+      const add = fr(syms, side, risk); const r = run(add);
+      console.log(`${better(r, ref, 'ftmo') ? '✅' : '  '} règles de l'ami, ${nm}, ${side === 'long' ? 'achats seuls' : 'achats + ventes'}, ${risk} % (${add.length} trades)`.padEnd(80) + fmt(r));
+    }
+    console.log('');
+  }
   console.log('\n✅ = rien ne baisse et au moins un chiffre monte (évaluations : réussite, ≤ 14 j, ≤ 30 j, échecs ≤ 14 j ; financé : retraits, comptes perdus)');
 })().catch((e) => { console.error(e); process.exit(1); });

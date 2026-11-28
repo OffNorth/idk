@@ -31,3 +31,28 @@ const ranked = grid.map((o) => ({ o, tr: score(o, Y(2020), Y(2024)), te: score(o
 for (const x of ranked.slice(0, 8)) console.log(`  N ${x.o.n} · ${x.o.useVol ? `volume ≥ ${x.o.kVol} σ` : 'sans filtre'}${x.o.useDelta ? ` + delta ≥ ${x.o.kDelta} σ` : ''}`.padEnd(46) + `2020–23 ${f(x.tr)}  →  2024–26 ${f(x.te)}`);
 const base = ranked.find((x) => !x.o.useVol);
 console.log(`  (cassure seule N 20 : 2020–23 ${f(base.tr)} → 2024–26 ${f(base.te)})`);
+
+// ---------- Règles exactes de l'ami (orderflow-lab), puis 11 cryptos ----------
+{
+  const { backtestFriend } = require('./src/crypto4h');
+  const sum = (l) => f(st(l));
+  console.log('\n=== Règles de l\'ami (entrée bougie suivante, bougie verte, moyennes sur 100 bougies, delta / volume) ===');
+  for (const [nm, fee, fund] of [['ses coûts (0,04 % par côté, sans funding)', 0.0004, false], ['nos coûts (0,07 % par côté + funding)', 0.0007, true]]) {
+    console.log(` -- ${nm}`);
+    for (const sym of ['BTCUSDT', 'ETHUSDT']) {
+      const tr = backtestFriend(data[sym].bars, { fee, funding: fund ? data[sym].funding : [] });
+      console.log(`  ${sym} total ${sum(tr)} · achats ${sum(tr.filter((t) => t.side === 'long'))} · ventes ${sum(tr.filter((t) => t.side === 'short'))} · 2020–23 ${sum(tr.filter((t) => t.entryT < Y(2024)))} → 2024–26 ${sum(tr.filter((t) => t.entryT >= Y(2024)))}`);
+    }
+  }
+  const ALT = ['SOLUSDT', 'XRPUSDT', 'ADAUSDT', 'DOGEUSDT', 'LTCUSDT', 'LINKUSDT', 'DOTUSDT', 'BCHUSDT', 'AVAXUSDT'];
+  console.log('\n=== Les 9 autres cryptos (jamais utilisées pour choisir les réglages), nos coûts + funding ===');
+  const pool = { long: [], short: [] };
+  for (const sym of ALT) {
+    let bars; try { bars = loadKlines(sym); } catch { bars = []; }
+    if (bars.length < 500) { console.log(`  ${sym} : pas de données`); continue; }
+    const tr = backtestFriend(bars, { fee: 0.0007, funding: loadFunding(sym) });
+    pool.long.push(...tr.filter((t) => t.side === 'long')); pool.short.push(...tr.filter((t) => t.side === 'short'));
+    console.log(`  ${sym.padEnd(9)} depuis ${new Date(bars[0].t * 1000).toISOString().slice(0, 7)} · achats ${sum(tr.filter((t) => t.side === 'long'))} · ventes ${sum(tr.filter((t) => t.side === 'short'))}`);
+  }
+  console.log(`  ENSEMBLE achats ${sum(pool.long)} · ventes ${sum(pool.short)}`);
+}

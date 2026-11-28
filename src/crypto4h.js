@@ -13,9 +13,9 @@ const path = require('path');
 const DIR = path.join(__dirname, '..', 'data', 'research', 'bnv');
 
 /** Bougies 4 h d'un symbole : { t, o, h, l, c, v, delta } (t en secondes), triées. */
-function loadKlines(sym) {
+function loadKlines(sym, tf = '4h') {
   const rows = [];
-  for (const f of fs.readdirSync(DIR).filter((x) => x.startsWith(`${sym}-4h-`)).sort()) {
+  for (const f of fs.readdirSync(DIR).filter((x) => x.startsWith(`${sym}-${tf}-`)).sort()) {
     for (const line of fs.readFileSync(path.join(DIR, f), 'utf8').split('\n')) {
       const p = line.split(',');
       if (p.length < 10 || !/^\d/.test(p[0])) continue;
@@ -97,4 +97,49 @@ function backtest4h(bars, opts = {}) {
   return trades;
 }
 
-module.exports = { loadKlines, loadFunding, backtest4h, DIR };
+/**
+ * Règles exactes de l'ami (orderflow-lab/flow_breakout.cjs, sortie « trail ») : moyennes et écarts-types sur les 100
+ * bougies précédentes, delta rapporté au volume, bougie verte (rouge pour une vente), entrée à l'OUVERTURE de la bougie
+ * suivante, stop 1,5 ATR puis suiveur 3 ATR depuis le meilleur cours de clôture, 60 bougies au plus. Ici : frais
+ * `fee` par côté et funding réel en plus (non comptés dans son étude).
+ */
+function backtestFriend(bars, { N = 20, a = 0.5, b = 0.5, side = 'both', fee = 0.0007, funding = [], W = 100, maxBars = 60 } = {}) {
+  const n = bars.length;
+  const dn = bars.map((x) => (x.v > 0 ? x.delta / x.v : 0)), vv = bars.map((x) => x.v);
+  const roll = (arr) => { const m = new Float64Array(n), sd = new Float64Array(n); let s = 0, s2 = 0;
+    for (let i = 0; i < n; i++) { const k = Math.min(i, W); if (k > 0) { m[i] = s / k; sd[i] = Math.sqrt(Math.max(1e-18, s2 / k - m[i] * m[i])); } s += arr[i]; s2 += arr[i] * arr[i]; if (i >= W) { s -= arr[i - W]; s2 -= arr[i - W] ** 2; } }
+    return { m, sd }; };
+  const D = roll(dn), V = roll(vv);
+  const atr = new Float64Array(n); let at = 0;
+  for (let i = 1; i < n; i++) { const tr = Math.max(bars[i].h - bars[i].l, Math.abs(bars[i].h - bars[i - 1].c), Math.abs(bars[i].l - bars[i - 1].c)); at = i < 15 ? (at * (i - 1) + tr) / i : (at * 13 + tr) / 14; atr[i] = at; }
+  const fundAt = (t0, t1, dir) => { let s = 0; for (const f of funding) { if (f.t > t1) break; if (f.t > t0) s += -dir * f.rate * 100; } return s; };
+  const trades = []; let busy = -1;
+  for (let i = 120; i < n - 1; i++) {
+    if (i <= busy || !(atr[i] > 0)) continue;
+    const x = bars[i];
+    let hh = -Infinity, ll = Infinity; for (let k = i - N; k < i; k++) { if (bars[k].h > hh) hh = bars[k].h; if (bars[k].l < ll) ll = bars[k].l; }
+    const zV = V.sd[i] > 0 ? (vv[i] - V.m[i]) / V.sd[i] : 0, zD = D.sd[i] > 0 ? (dn[i] - D.m[i]) / D.sd[i] : 0;
+    let dir = 0;
+    if (side !== 'short' && x.c > hh && x.c > x.o && zV > a && zD > b) dir = 1;
+    else if (side !== 'long' && x.c < ll && x.c < x.o && zV > a && zD < -b) dir = -1;
+    if (!dir) continue;
+    const e = bars[i + 1].o, risk = 1.5 * atr[i]; let sl = e - dir * risk, best = e, exit = null, j = i + 1, worst = e;
+    for (; j < Math.min(n, i + 1 + maxBars); j++) {
+      const y = bars[j];
+      worst = dir > 0 ? Math.min(worst, y.l) : Math.max(worst, y.h);
+      if (dir > 0 ? y.l <= sl : y.h >= sl) { exit = dir > 0 ? Math.min(sl, y.o) : Math.max(sl, y.o); break; }
+      best = dir > 0 ? Math.max(best, y.c) : Math.min(best, y.c);
+      const ns = best - dir * 3 * atr[j]; sl = dir > 0 ? Math.max(sl, ns) : Math.min(sl, ns);
+    }
+    if (exit === null) { j = Math.min(n - 1, j - 1); exit = bars[j].c; }
+    const t0 = bars[i + 1].t, t1 = bars[j].t + 4 * 3600;
+    const pnlPct = (dir * (exit / e - 1)) * 100 - 2 * fee * 100 + fundAt(t0, t1, dir);
+    const riskPct = (risk / e) * 100;
+    trades.push({ side: dir > 0 ? 'long' : 'short', entry: e, initSl: e - dir * risk, sl: e - dir * risk, entryT: t0, exitT: t1 - 1, exit, pnlPct, r: pnlPct / riskPct,
+      worstPct: (dir * (worst / e - 1)) * 100 - 2 * fee * 100 });
+    busy = j;
+  }
+  return trades;
+}
+
+module.exports = { loadKlines, loadFunding, backtest4h, backtestFriend, DIR };
