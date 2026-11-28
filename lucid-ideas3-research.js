@@ -812,5 +812,34 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
     }
     console.log('');
   }
+  /* ---------- 21. FTMO v5.46 + ventes de cassure en tendance baissière (A) et tendance journalière à l'achat (C) ---------- */
+  if (want(21)) {
+    console.log('=== 21. FTMO (v5.46) + nouvelles stratégies crypto ===');
+    const { loadKlines, loadFunding, backtestFriend, simGeneric, features4h } = require('./src/crypto4h');
+    const YS = { nas100: '^NDX', spx: '^GSPC', dow: '^DJI', russell: '^RUT', silver: 'SI=F', gold: 'GC=F', tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA', eurusd: 'EURUSD=X' };
+    const TR = {}; const emaOf = (c, n) => { const k = 2 / (n + 1); let e = c[0]; return c.map((x) => (e = x * k + e * (1 - k))); };
+    for (const [m, sym] of Object.entries(YS)) { const d = DLY?.[m]?.c?.length ? DLY[m].c : (await cachedYahoo(CACHE, sym, '1d', {}, 72)).filter((k) => k.c > 0); const c = d.map((k) => k.c); TR[m] = { t: d.map((k) => k.t), c, e50: emaOf(c, 50), e200: emaOf(c, 200) }; }
+    const trendAt = (m, t) => { const T = TR[m]; if (!T) return 0; let lo = 0, hi = T.t.length - 1, i = -1; while (lo <= hi) { const md = (lo + hi) >> 1; if (T.t[md] + 86400 <= t) { i = md; lo = md + 1; } else hi = md - 1; }
+      if (i < 200) return 0; return T.c[i] > T.e50[i] && T.e50[i] > T.e200[i] ? 1 : T.c[i] < T.e50[i] && T.e50[i] < T.e200[i] ? -1 : 0; };
+    const FTL = LIST('ftmo').filter((t) => { if (!t.intraday) return true; const tr = trendAt(t.market, t.entryT); return tr !== 0 && (tr === 1) === (t.side === 'long'); });
+    const LEV = new Proxy({ ...RF.levCap }, { get: (o, k) => (k in o ? o[k] : 3) });
+    const run = (add) => evaluate('ftmo', [...FTL, ...add].sort((a2, b) => a2.entryT - b.entryT || String(a2.sid).localeCompare(String(b.sid))), { dayLockUsd: 5000, levCap: LEV });
+    const tag = (l, s, sid, risk) => l.map((t) => ({ ...t, sid: `${s}:${sid}`, market: s, intraday: false, riskPct: risk }));
+    const D = {}; for (const s of ['BTCUSDT', 'ETHUSDT']) { const bars = loadKlines(s); D[s] = { bars, funding: loadFunding(s), ft: features4h(bars) }; }
+    const cur = ['BTCUSDT', 'ETHUSDT'].flatMap((s) => tag(backtestFriend(D[s].bars, { side: 'long', funding: D[s].funding }), s.slice(0, -4).toLowerCase(), 'x_flow4h', 0.25));
+    const A = (risk) => ['BTCUSDT', 'ETHUSDT'].flatMap((s) => { const { bars, funding, ft } = D[s];
+      return tag(backtestFriend(bars, { side: 'short', funding }).filter((t) => { let lo = 0, hi = bars.length - 1; while (lo < hi) { const md = (lo + hi) >> 1; if (bars[md].t < t.entryT) lo = md + 1; else hi = md; } const d = ft.dIdx[lo - 1]; return d >= 200 && ft.e50[d] < ft.e200[d]; }), s.slice(0, -4).toLowerCase(), 'x_flow4h_s', risk); });
+    const C = (risk) => ['BTCUSDT', 'ETHUSDT'].flatMap((s) => { const { bars, funding, ft } = D[s];
+      const side = (i) => { const d = ft.dIdx[i]; if (d < 200 || !Number.isFinite(ft.sma200[d])) return 0; return ft.dCloses[d].c > ft.sma200[d] ? 1 : -1; };
+      return tag(simGeneric(bars, (i) => { if (i < 7 || side(i) !== 1) return null; const isDayEnd = Math.floor(bars[i + 1].t / 86400) !== Math.floor(bars[i].t / 86400); if (!isDayEnd || side(i - 6) === 1) return null; return { dir: 1, risk: 3 * 6 * ft.atr[i] / Math.sqrt(6), maxBars: 180, exit: (j, dir) => side(j) === -dir }; }, { funding }), s.slice(0, -4).toLowerCase(), 'x_sma200d', risk); });
+    const ref = run(cur);
+    console.log(`   v5.46 ${fmt(ref)}`);
+    for (const risk of [0.15, 0.25]) {
+      const rA = run([...cur, ...A(risk)]); console.log(`${better(rA, ref, 'ftmo') ? '✅' : '  '} + A ventes en tendance baissière à ${risk} %`.padEnd(60) + fmt(rA));
+      const rC = run([...cur, ...C(risk)]); console.log(`${better(rC, ref, 'ftmo') ? '✅' : '  '} + C tendance journalière (achats) à ${risk} %`.padEnd(60) + fmt(rC));
+      const rAC = run([...cur, ...A(risk), ...C(risk)]); console.log(`${better(rAC, ref, 'ftmo') ? '✅' : '  '} + A + C à ${risk} %`.padEnd(60) + fmt(rAC));
+    }
+    console.log('');
+  }
   console.log('\n✅ = rien ne baisse et au moins un chiffre monte (évaluations : réussite, ≤ 14 j, ≤ 30 j, échecs ≤ 14 j ; financé : retraits, comptes perdus)');
 })().catch((e) => { console.error(e); process.exit(1); });

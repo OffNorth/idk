@@ -142,4 +142,50 @@ function backtestFriend(bars, { N = 20, a = 0.5, b = 0.5, side = 'both', fee = 0
   return trades;
 }
 
-module.exports = { loadKlines, loadFunding, backtest4h, backtestFriend, DIR };
+/**
+ * Simulateur générique (bougies 4 h) : signal(i) → { dir, risk (prix), target (R, facultatif), maxBars } ; entrée à
+ * l'ouverture suivante ; stop au prix entrée ∓ risk, objectif facultatif, stop suiveur facultatif (trailAtr), funding et frais.
+ */
+function simGeneric(bars, signal, { fee = 0.0007, funding = [], trailAtr = 0, atr = null } = {}) {
+  const n = bars.length; const trades = []; let busy = -1;
+  const fundAt = (t0, t1, dir) => { let s = 0; for (const f of funding) { if (f.t > t1) break; if (f.t > t0) s += -dir * f.rate * 100; } return s; };
+  for (let i = 1; i < n - 1; i++) {
+    if (i <= busy) continue;
+    const sg = signal(i); if (!sg || !sg.dir) continue;
+    const dir = sg.dir, e = bars[i + 1].o, risk = sg.risk; if (!(risk > 0)) continue;
+    let sl = e - dir * risk, best = e, exit = null, j = i + 1;
+    const tp = sg.target ? e + dir * sg.target * risk : null;
+    for (; j < Math.min(n, i + 1 + (sg.maxBars || 60)); j++) {
+      const y = bars[j];
+      if (dir > 0 ? y.l <= sl : y.h >= sl) { exit = dir > 0 ? Math.min(sl, y.o) : Math.max(sl, y.o); break; }
+      if (tp !== null && (dir > 0 ? y.h >= tp : y.l <= tp)) { exit = tp; break; }
+      if (sg.exit && sg.exit(j, dir)) { exit = y.c; break; }
+      if (trailAtr && atr) { best = dir > 0 ? Math.max(best, y.c) : Math.min(best, y.c); const ns = best - dir * trailAtr * atr[j]; sl = dir > 0 ? Math.max(sl, ns) : Math.min(sl, ns); }
+    }
+    if (exit === null) { j = Math.min(n - 1, j - 1); exit = bars[j].c; }
+    const t0 = bars[i + 1].t, t1 = bars[j].t + 4 * 3600;
+    const pnlPct = dir * (exit / e - 1) * 100 - 2 * fee * 100 + fundAt(t0, t1, dir);
+    trades.push({ side: dir > 0 ? 'long' : 'short', entry: e, initSl: e - dir * risk, sl: e - dir * risk, entryT: t0, exitT: t1 - 1, exit, pnlPct, r: pnlPct / ((risk / e) * 100) });
+    busy = j;
+  }
+  return trades;
+}
+
+/** Indicateurs utiles : ATR(14), moyennes journalières (EMA 50 / 200, SMA 200 sur clôtures de 4 h × 6), z du delta / volume. */
+function features4h(bars) {
+  const n = bars.length; const atr = new Float64Array(n); let a = 0;
+  for (let i = 1; i < n; i++) { const tr = Math.max(bars[i].h - bars[i].l, Math.abs(bars[i].h - bars[i - 1].c), Math.abs(bars[i].l - bars[i - 1].c)); a = i < 15 ? (a * (i - 1) + tr) / i : (a * 13 + tr) / 14; atr[i] = a; }
+  // clôtures journalières (dernière bougie 4 h de chaque jour UTC), puis valeur de la VEILLE à chaque bougie
+  const dayOf = (t) => Math.floor(t / 86400);
+  const dCloses = []; const dIdx = new Int32Array(n).fill(-1);
+  for (let i = 0; i < n; i++) { const d = dayOf(bars[i].t); if (!dCloses.length || dCloses[dCloses.length - 1].d !== d) dCloses.push({ d, c: bars[i].c }); else dCloses[dCloses.length - 1].c = bars[i].c; dIdx[i] = dCloses.length - 2; }
+  const ema = (k) => { const al = 2 / (k + 1); let e = dCloses[0]?.c; return dCloses.map((x) => (e = x.c * al + e * (1 - al))); };
+  const e50 = ema(50), e200 = ema(200);
+  const sma200 = dCloses.map((_, j) => (j >= 199 ? dCloses.slice(j - 199, j + 1).reduce((s, x) => s + x.c, 0) / 200 : NaN));
+  const dr = bars.map((b) => (b.v > 0 ? b.delta / b.v : 0)); const W = 100;
+  const zD = new Float64Array(n);
+  for (let i = W; i < n; i++) { let s1 = 0, s2 = 0; for (let k = i - W; k < i; k++) { s1 += dr[k]; s2 += dr[k] * dr[k]; } const m = s1 / W, sd = Math.sqrt(Math.max(1e-18, s2 / W - m * m)); zD[i] = (dr[i] - m) / sd; }
+  return { atr, dIdx, dCloses, e50, e200, sma200, zD };
+}
+
+module.exports = { loadKlines, loadFunding, backtest4h, backtestFriend, simGeneric, features4h, DIR };
