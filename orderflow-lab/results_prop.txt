@@ -1,0 +1,32 @@
+Chargement BTCUSDT…
+Chargement ETHUSDT…
+
+===== FTMO : perte jour 3 %, perte max suiveuse 10 %, objectif +10 % =====
+config                                               | passage continu 2020–26                                                        | challenge démarré chaque mois (12 mois)
+risque 0.25 %, plafond 0.50 %, stop jour −2 %, cible mois — |  1.11 %/mois · ≥+2 %  32 % · >0  60 % · pire mois  -4.3 % · pire jour  -2.1 % · creux  8.3 % · ruptures 0 | réussis  83 % · cassés   0 % · en cours  17 % · médiane 207 j
+risque 0.25 %, plafond 0.50 %, stop jour −2 %, cible mois +2 % |  1.11 %/mois · ≥+2 %  28 % · >0  68 % · pire mois  -4.3 % · pire jour  -1.7 % · creux  8.3 % · ruptures 0 | réussis  83 % · cassés   0 % · en cours  17 % · médiane 219 j
+risque 0.25 %, plafond 1.00 %, stop jour −2 %, cible mois — |  1.66 %/mois · ≥+2 %  40 % · >0  62 % · pire mois  -4.7 % · pire jour  -2.5 % · creux  9.7 % · ruptures 0 | réussis  80 % · cassés   6 % · en cours  14 % · médiane 129 j
+risque 0.25 %, plafond 1.00 %, stop jour −2 %, cible mois +2 % |  2.06 %/mois · ≥+2 %  41 % · >0  74 % · pire mois  -4.3 % · pire jour  -2.5 % · creux 10.0 % · ruptures 1 | réussis  77 % · cassés   7 % · en cours  16 % · médiane 136 j
+risque 0.5 %, plafond 1.00 %, stop jour −2 %, cible mois — |  0.65 %/mois · ≥+2 %  12 % · >0  13 % · pire mois  -4.7 % · pire jour  -3.4 % · creux  9.8 % · ruptures 1 | réussis  76 % · cassés   7 % · en cours  17 % · médiane 83 j
+risque 0.5 %, plafond 1.00 %, stop jour −2 %, cible mois +2 % |  2.29 %/mois · ≥+2 %  46 % · >0  84 % · pire mois  -6.5 % · pire jour  -3.0 % · creux  9.6 % · ruptures 0 | réussis  74 % · cassés   7 % · en cours  19 % · médiane 119 j
+risque 0.5 %, plafond 2.00 %, stop jour −2 %, cible mois — |  0.24 %/mois · ≥+2 %   4 % · >0   5 % · pire mois  -5.4 % · pire jour  -3.0 % · creux  9.7 % · ruptures 0 | réussis  54 % · cassés  24 % · en cours  21 % · médiane 42 j
+risque 0.5 %, plafond 2.00 %, stop jour −2 %, cible mois +2 % |  0.73 %/mois · ≥+2 %  10 % · >0  13 % · pire mois  -7.6 % · pire jour  -3.6 % · creux  9.7 % · ruptures 1 | réussis  69 % · cassés  11 % · en cours  20 % · médiane 80 j
+risque 0.75 %, plafond 1.50 %, stop jour −2 %, cible mois — |  0.26 %/mois · ≥+2 %   4 % · >0   5 % · pire mois  -5.3 % · pire jour  -2.7 % · creux  9.8 % · ruptures 0 | réussis  60 % · cassés  13 % · en cours  27 % · médiane 50 j
+risque 0.75 %, plafond 1.50 %, stop jour −2 %, cible mois +2 % |  1.13 %/mois · ≥+2 %  24 % · >0  34 % · pire mois  -8.1 % · pire jour  -3.8 % · creux  9.9 % · ruptures 2 | réussis  69 % · cassés  14 % · en cours  17 % · médiane 72 j
+risque 0.75 %, plafond 3.00 %, stop jour −2 %, cible mois — |  0.25 %/mois · ≥+2 %   4 % · >0   4 % · pire mois  -8.5 % · pire jour  -3.5 % · creux  9.9 % · ruptures 1 | réussis  24 % · cassés  34 % · en cours  41 % · médiane 18 j
+risque 0.75 %, plafond 3.00 %, stop jour −2 %, cible mois +2 % |  0.15 %/mois · ≥+2 %   4 % · >0   5 % · pire mois  -8.5 % · pire jour  -3.3 % · creux  9.9 % · ruptures 1 | réussis  46 % · cassés  29 % · en cours  26 % · médiane 63 j
+
+===== Lucid : perte jour —, perte max suiveuse 4 %, objectif +6 % =====
+config                                               | passage continu 2020–26                                                        | challenge démarré chaque mois (12 mois)
+risque 0.1 %, plafond 0.20 %, stop jour −1.5 %, cible mois — |  0.44 %/mois · ≥+2 %  11 % · >0  60 % · pire mois  -1.7 % · pire jour  -0.8 % · creux  3.3 % · ruptures 0 | réussis  43 % · cassés   0 % · en cours  57 % · médiane 251 j
+risque 0.1 %, plafond 0.20 %, stop jour −1.5 %, cible mois +2 % |  0.52 %/mois · ≥+2 %  11 % · >0  61 % · pire mois  -1.7 % · pire jour  -0.8 % · creux  3.3 % · ruptures 0 | réussis  49 % · cassés   0 % · en cours  51 % · médiane 265 j
+risque 0.1 %, plafond 0.40 %, stop jour −1.5 %, cible mois — |  0.68 %/mois · ≥+2 %  21 % · >0  62 % · pire mois  -1.9 % · pire jour  -1.0 % · creux  3.9 % · ruptures 0 | réussis  79 % · cassés   0 % · en cours  21 % · médiane 179 j
+risque 0.1 %, plafond 0.40 %, stop jour −1.5 %, cible mois +2 % |  0.72 %/mois · ≥+2 %  20 % · >0  66 % · pire mois  -1.9 % · pire jour  -1.0 % · creux  3.9 % · ruptures 0 | réussis  81 % · cassés   0 % · en cours  19 % · médiane 167 j
+risque 0.2 %, plafond 0.40 %, stop jour −1.5 %, cible mois — |  0.25 %/mois · ≥+2 %   6 % · >0  13 % · pire mois  -2.5 % · pire jour  -1.6 % · creux  3.9 % · ruptures 0 | réussis  70 % · cassés   1 % · en cours  29 % · médiane 129 j
+risque 0.2 %, plafond 0.40 %, stop jour −1.5 %, cible mois +2 % |  0.25 %/mois · ≥+2 %   6 % · >0  15 % · pire mois  -2.5 % · pire jour  -1.6 % · creux  3.9 % · ruptures 0 | réussis  73 % · cassés   4 % · en cours  23 % · médiane 123 j
+risque 0.2 %, plafond 0.80 %, stop jour −1.5 %, cible mois — |  0.25 %/mois · ≥+2 %   5 % · >0   5 % · pire mois  -2.2 % · pire jour  -1.3 % · creux  4.7 % · ruptures 0 | réussis  61 % · cassés   4 % · en cours  34 % · médiane 79 j
+risque 0.2 %, plafond 0.80 %, stop jour −1.5 %, cible mois +2 % |  0.19 %/mois · ≥+2 %   4 % · >0   5 % · pire mois  -2.2 % · pire jour  -1.2 % · creux  3.9 % · ruptures 0 | réussis  74 % · cassés   0 % · en cours  26 % · médiane 82 j
+risque 0.3 %, plafond 0.60 %, stop jour −1.5 %, cible mois — |  0.58 %/mois · ≥+2 %  13 % · >0  29 % · pire mois  -3.4 % · pire jour  -2.3 % · creux  5.2 % · ruptures 2 | réussis  64 % · cassés   4 % · en cours  31 % · médiane 74 j
+risque 0.3 %, plafond 0.60 %, stop jour −1.5 %, cible mois +2 % |  0.70 %/mois · ≥+2 %  16 % · >0  34 % · pire mois  -3.4 % · pire jour  -2.3 % · creux  4.2 % · ruptures 2 | réussis  71 % · cassés   6 % · en cours  23 % · médiane 96 j
+risque 0.3 %, plafond 1.20 %, stop jour −1.5 %, cible mois — |  0.37 %/mois · ≥+2 %   5 % · >0   5 % · pire mois  -2.5 % · pire jour  -1.8 % · creux  7.0 % · ruptures 1 | réussis  41 % · cassés   4 % · en cours  54 % · médiane 26 j
+risque 0.3 %, plafond 1.20 %, stop jour −1.5 %, cible mois +2 % |  0.37 %/mois · ≥+2 %   5 % · >0   7 % · pire mois  -2.5 % · pire jour  -2.3 % · creux  4.0 % · ruptures 1 | réussis  60 % · cassés   1 % · en cours  39 % · médiane 64 j
