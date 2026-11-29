@@ -1104,6 +1104,53 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
     for (const k of [5, 7]) show(`intraday × 3 + 2e intraday × ${k} (sans la combinée)`, speed([[IV, I2], [scale(IV, k / 3), I2]]));
     console.log('');
   }
+  /* ---------- 29. Vitesse Lucid, UNE seule évaluation : jours jusqu'au 1er compte financé, en rachetant l'évaluation après chaque échec ---------- */
+  if (want(29)) {
+    console.log("=== 29. Lucid, une seule évaluation : jours jusqu'au 1er compte financé (évaluation rachetée le jour ouvré suivant chaque échec), nov. 24–26 ===");
+    const nextWd = (t) => { let d = (Math.floor(t / DAY) + 1) * DAY; while ([0, 6].includes(new Date(d * 1000).getUTCDay())) d += DAY; return d; };
+    const chain = (l, o, s0, horizon = 120) => {
+      let s = s0, bought = 0;
+      while (s < s0 + horizon * DAY) {
+        bought++;
+        const r = runPhase(l.filter((t) => t.entryT >= s && t.entryT < s + 200 * DAY), { ...o, from: s });
+        if (r.outcome === 'target') return { d: (r.at - s0) / DAY, bought };
+        if (r.outcome === 'open') return { d: Infinity, bought };
+        s = nextWd(r.at);
+      }
+      return { d: Infinity, bought };
+    };
+    const SPAN = L[L.length - 1].entryT - 130 * DAY;
+    const S0 = starts(A0, SPAN);
+    // chains : liste de [trades, options] lancées en même temps (plusieurs évaluations en parallèle, chacune rachetée)
+    const speed = (chains) => {
+      let n = 0, d14 = 0, d30 = 0, d60 = 0, bought = 0, funded = 0; const ds = [];
+      for (const s0 of S0) {
+        n++; let first = Infinity;
+        for (const [l, o] of chains) { const r = chain(l, o, s0); bought += r.bought; if (Number.isFinite(r.d)) funded++; first = Math.min(first, r.d); }
+        if (first <= 14) d14++; if (first <= 30) d30++; if (first <= 60) d60++; ds.push(first);
+      }
+      const med = median(ds);
+      return { d14: d14 / n, d30: d30 / n, d60: d60 / n, med, evals: bought / n, perFunded: bought / Math.max(1, funded) };
+    };
+    const fmtS = (r, price) => `1er financé ≤ 14 j ${pc(r.d14)} · ≤ 30 j ${pc(r.d30)} · ≤ 60 j ${pc(r.d60)} · médiane ${Number.isFinite(r.med) ? r.med.toFixed(0).padStart(3) : ' — '} j · évaluations achetées ${r.evals.toFixed(1)}${price ? ` (${usd(r.evals * price)})` : ''}`;
+    const show = (name, r, price = PRICE50) => console.log(`   ${name.padEnd(52)} ${fmtS(r, price)}`);
+    const RLI = { ...RL }, RLD = { ...RL, ...NODM };
+    // VP1 Nasdaq hors séance (idée 23), au risque intraday Lucid
+    const { to30, dailyAtr, findLevels, execute } = require('./src/dale');
+    const raw = aggregate(await polygonBars(CACHE, 'QQQ', 1, '2024-11-18', { maxAgeH: Infinity }), 300, 60).filter((b) => b.c > 0);
+    const b30 = to30(raw); const D30 = dailyAtr(b30);
+    const VP = execute(raw, findLevels(b30, D30, new Set(['VP1'])), D30, { slF: 0.15, rr: 2, cost: 0.02, maxSec: DAY }).filter((t) => !nySession([{ t: t.entryT }]).length)
+      .map((t) => ({ ...t, sid: 'nas100:x_vp1x', market: 'nas100', intraday: true, contractUsd: t.entry * 82, contractFee: 2.5, riskPct: (cfg.lucidIntradayRisk ?? 0.45) * EV_MUL }));
+    const withVp = (l) => [...l, ...VP].sort((x, y) => x.entryT - y.entryT);
+    const I2 = { ...RLI, maxLossesPerDay: 2 }; const IV = withVp(INTRA);
+    for (const k of [3, 4, 5, 7, 10]) show(`intraday seule × ${k} (2 pertes + VP1)`, speed([[scale(IV, k / 3), I2]]));
+    show('intraday seule × 3, 3 pertes par jour', speed([[IV, { ...RLI, maxLossesPerDay: 3 }]]));
+    show('intraday seule × 5, sans stop du jour ni limite de pertes', speed([[scale(IV, 5 / 3), { ...RLI, maxLossesPerDay: Infinity, dayProfitCapUsd: Infinity }]]));
+    show('combinée seule (actuelle)', speed([[L, RL]]));
+    show('combinée seule, intraday 2 pertes + VP1', speed([[withVp(L), { ...RL, maxLossesPerDay: 2 }]]));
+    for (const k of [5, 7]) show(`combinée seule, intraday × ${k}, 2 pertes + VP1`, speed([[withVp(L).map((t) => (t.intraday ? { ...t, riskPct: t.riskPct * k / 3 } : t)), { ...RL, maxLossesPerDay: 2 }]]));
+    console.log('');
+  }
   /* ---------- 25. FTMO avec les réglages ACTUELS (filtre de tendance, verrou +5 %, crypto) : VP1 hors séance + vitesse ---------- */
   if (want(25)) {
     console.log('=== 25. FTMO réglages actuels (tendance, verrou +5 %, crypto) : VP1 Nasdaq hors séance, puis vitesse avec rachats ===');
