@@ -1188,6 +1188,28 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
     fline('risque × 3 tout le temps', fRef);
     console.log('');
   }
+  /* ---------- 32. Compte financé Lucid : retraits mois par mois depuis le passage en financé ---------- */
+  if (want(32)) {
+    console.log('=== 32. Compte financé Lucid (réglage actuel) : retraits mois par mois depuis le passage en financé (part du trader 90 %) ===');
+    const after = cfg.lucidFundedRiskMulAfter ?? 1, mul = cfg.lucidFundedRiskMul ?? 3;
+    const o = { sizer: (t, st) => baseSizer(t, st) * (st.paid ? after / mul : 1) };
+    for (const [k, [a0, intra, step]] of Object.entries(FP)) {
+      const xs = FLD.filter((t) => (intra || !t.intraday) && t.entryT >= a0).sort((x, y) => x.entryT - y.entryT);
+      const b = intra ? xs[xs.length - 1].entryT - 365 * DAY : Y(2025);
+      const M = new Array(12).fill(0), alive = new Array(12).fill(0), any = new Array(12).fill(0); let n = 0;
+      for (const s0 of starts(a0, b, step)) {
+        n++;
+        const r = runPhase(xs, { ...RLF, ...o, from: s0, until: s0 + 365 * DAY, payout: payoutWith({}) });
+        const end = r.outcome === 'maxloss' ? r.at : s0 + 365 * DAY;
+        for (const p2 of r.paid) { const m = Math.min(11, Math.floor((p2.t - s0) / (30.4 * DAY))); M[m] += p2.amount * 0.9; any[m]++; }
+        for (let m = 0; m < 12; m++) if (s0 + m * 30.4 * DAY < end) alive[m]++;
+      }
+      console.log(`-- ${k} (${n} départs)`);
+      let cum = 0;
+      for (let m = 0; m < 12; m++) { cum += M[m] / n; console.log(`   mois ${String(m + 1).padStart(2)} : ${usd(M[m] / n).padStart(7)} en moyenne · un retrait ce mois-ci dans ${pc(any[m] / n)} des cas · compte encore en vie ${pc(alive[m] / n)} · cumul ${usd(cum)}`); }
+    }
+    console.log('');
+  }
   /* ---------- 25. FTMO avec les réglages ACTUELS (filtre de tendance, verrou +5 %, crypto) : VP1 hors séance + vitesse ---------- */
   if (want(25)) {
     console.log('=== 25. FTMO réglages actuels (tendance, verrou +5 %, crypto) : VP1 Nasdaq hors séance, puis vitesse avec rachats ===');
