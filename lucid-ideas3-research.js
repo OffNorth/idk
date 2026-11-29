@@ -864,5 +864,31 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
     for (const sid of [...new Set(L.map((t) => t.sid))].sort()) row(sid, evaluate('lucid', L.filter((t) => t.sid === sid)));
     console.log('');
   }
+  /* ---------- 23. Nasdaq : zone d'accumulation de volume (Trader Dale) HORS séance de New York ---------- */
+  if (want(23)) {
+    console.log('=== 23. Nasdaq VP1 hors séance (QQQ avant 9 h 30 / après 16 h, objectif 2 R) ===');
+    const { to30, dailyAtr, findLevels, execute } = require('./src/dale');
+    const raw = aggregate(await polygonBars(CACHE, 'QQQ', 1, '2024-11-18', { maxAgeH: Infinity }), 300, 60).filter((b) => b.c > 0);
+    const b30 = to30(raw); const D30 = dailyAtr(b30); const lv = findLevels(b30, D30, new Set(['VP1']));
+    const inNy = (t) => nySession([{ t }]).length === 1;
+    const vp = (slF) => execute(raw, lv, D30, { slF, rr: 2, cost: 0.02, maxSec: 86400 }).filter((t) => !inNy(t.entryT))
+      .map((t) => ({ ...t, sid: 'nas100:x_vp1x', market: 'nas100', intraday: true, contractUsd: t.entry * 82, contractFee: 2.5 }));
+    for (const slF of [0.15, 0.2]) {
+      const T = vp(slF);
+      console.log(`  stop ${slF * 100} % ATR : ${T.length} trades, ${(T.reduce((a2, t) => a2 + t.r, 0) / T.length).toFixed(2)} R`);
+      for (const k of ['intraday', 'combined']) {
+        const [l, o, intraOnly] = EVALS[k];
+        const risk = (cfg.lucidIntradayRisk ?? 0.45) * (cfg.lucidEvalIntradayMul ?? 3);
+        const r = evalStats([...l, ...T.map((t) => ({ ...t, riskPct: risk }))].sort((a2, b) => a2.entryT - b.entryT), o);
+        console.log(`${evBetter(r, evRef[k], intraOnly) ? '✅' : '  '}   Lucid ${k.padEnd(9)} + VP1 hors séance ${fmtE(r, intraOnly)}   (sans : ${fmtE(evRef[k], intraOnly)})`);
+      }
+      const refF = evaluate('ftmo', LIST('ftmo'));
+      for (const risk of [0.15, 0.3, 0.5]) {
+        const r = evaluate('ftmo', [...LIST('ftmo'), ...T.map((t) => ({ ...t, riskPct: risk }))].sort((a2, b) => a2.entryT - b.entryT));
+        console.log(`${better(r, refF, 'ftmo') ? '✅' : '  '}   FTMO + VP1 hors séance à ${risk} %  ${fmt(r)}   (sans : ${fmt(refF)})`);
+      }
+    }
+    console.log('');
+  }
   console.log('\n✅ = rien ne baisse et au moins un chiffre monte (évaluations : réussite, ≤ 14 j, ≤ 30 j, échecs ≤ 14 j ; financé : retraits, comptes perdus)');
 })().catch((e) => { console.error(e); process.exit(1); });
