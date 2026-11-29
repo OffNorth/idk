@@ -2,7 +2,8 @@
 /**
  * Stop serré, objectif lointain (idée de l'utilisateur, 30/11/2026 : « 1 000 € × 10, stop 0,1 %, objectif 1 % ») : test propre.
  *   Marchés : or XAU/USD 5 min 2009–2026 (HistData), QQQ et SPY 1 min séance de New York 2024–2026 (Polygon),
- *             EUR/USD 5 min 2024–2026 (Polygon), BTC et ETH 5 min 2020–2026 (Binance).
+ *             EUR/USD 5 min 2024–2026 (Polygon), BTC et ETH 5 min 2020–2026, SOL 5 min sept. 2020–2026 (Binance).
+ *   ONLY=SOL npm run rr : un seul marché.
  *   Entrées : A. au hasard (référence), B. au hasard dans le sens de la tendance journalière (clôture > EMA 50 > EMA 200),
  *             C. cassure du range des 30 premières minutes de New York (or, QQQ, SPY, crypto) / de Londres (EUR/USD),
  *             D. 1re cassure du plus haut / bas de la veille, dans le sens de la tendance.
@@ -104,6 +105,13 @@ function signals(name, b, M) {
   const eu = (await polygonBars(CACHE, 'C:EURUSD', 5, '2024-11-18', { maxAgeH: Infinity })).filter((x) => x.c > 0);
   MK.push({ id: 'EUR/USD 5 min', b: eu, cost: 0.005, slip: 0.005, dayOf: (t) => Math.floor(t / DAY), active: (t) => { const m = utcMin(t); return m >= 420 && m < 1020; }, minOf: utcMin, open: 420,
     per: [['nov. 24–nov. 25', 0, Y(2025) + 320 * DAY], ['nov. 25–nov. 26', Y(2025) + 320 * DAY, Infinity]] });
+  // Solana (30/11/2026) : frais « taker » (0,05 % par côté) ou entrée en ordre limite « maker » (0,02 %) + sortie taker ;
+  // plus volatil que le BTC → aussi des stops plus larges
+  const sol = loadKlines('SOLUSDT', '5m');
+  const SOLC = [[0.2, 1], [0.2, 2], [0.3, 2], [0.3, 3], [0.5, 2], [0.5, 3], [1, 3], [1, 5]];
+  const solPer = [['sept. 20–21', Y(2020), Y(2022)], ['2022–23', Y(2022), Y(2024)], ['2024–26', Y(2024), Infinity]];
+  MK.push({ id: 'SOL 5 min (taker)', b: sol, cost: 0.1, slip: 0.02, combos: SOLC, dayOf: (t) => Math.floor(t / DAY), active: nyActive, minOf: nyMin, open: 570, per: solPer });
+  MK.push({ id: 'SOL 5 min (maker)', b: sol, cost: 0.07, slip: 0.02, combos: SOLC, dayOf: (t) => Math.floor(t / DAY), active: nyActive, minOf: nyMin, open: 570, per: solPer });
   for (const s of ['BTCUSDT', 'ETHUSDT']) {
     const b = loadKlines(s, '5m');
     MK.push({ id: `${s.slice(0, 3)} 5 min`, b, cost: 0.1, slip: 0.02, dayOf: (t) => Math.floor(t / DAY), active: nyActive, minOf: nyMin, open: 570,
@@ -111,12 +119,12 @@ function signals(name, b, M) {
   }
   const NAMES = { A: 'A. hasard', B: 'B. hasard dans la tendance', C: 'C. cassure du range d’ouverture', D: 'D. cassure de la veille (tendance)' };
   const best = [];
-  for (const M of MK) {
+  for (const M of MK.filter((x) => !process.env.ONLY || x.id.includes(process.env.ONLY))) {
     console.log(`\n=== ${M.id} : ${M.b.length} bougies, ${new Date(M.b[0].t * 1000).toISOString().slice(0, 10)} → ${new Date(M.b[M.b.length - 1].t * 1000).toISOString().slice(0, 10)} · coûts ${M.cost} % + glissement ${M.slip} % sur les stops ===`);
     for (const sn of ['A', 'B', 'C', 'D']) {
       const sig = signals(sn, M.b, M);
       console.log(`-- ${NAMES[sn]} (${sig.length} entrées)`);
-      for (const [sl, tp] of COMBOS) {
+      for (const [sl, tp] of M.combos || COMBOS) {
         const rs = sig.map((x) => { const r = exitOf(M.b, x.i, x.dir, x.e, sl, tp, M.dayOf); const net = r.pct - M.cost - (r.kind === 'stop' ? M.slip : 0); return { t: M.b[x.i].t, R: net / sl, kind: r.kind }; });
         const parts = M.per.map(([, a, b]) => { const l = rs.filter((r) => r.t >= a && r.t < b); return l.length ? l.reduce((s, r) => s + r.R, 0) / l.length : NaN; });
         const all = rs.reduce((s, r) => s + r.R, 0) / Math.max(1, rs.length);
