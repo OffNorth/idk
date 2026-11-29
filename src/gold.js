@@ -452,7 +452,7 @@ class MarketTrader {
         }
       }
       if (!acc.position && sig.entry) {
-        const size = Math.max(0, (acc.capital * M.positionPct) / 100);
+        const size = Math.max(0, (acc.capital * (strat.positionPct ?? M.positionPct)) / 100); // taille propre à la stratégie (Solana)
         if (size <= 0) continue;
         acc.position = openPos(sig.entry, price, sig, size, now);
         events.push({ type: 'open', market: M, strategy: strat, pos: acc.position, rsi: ind.rsi?.[i] ?? ind.rsi2?.[i] ?? null });

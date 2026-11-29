@@ -15,6 +15,14 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.52 — 30/11/2026
+- New separate €100 paper account on Solana (Binance SOLUSDT perpetual, 5-minute candles; Yahoo SOL-USD if Binance is
+  blocked), to watch the "tight stop, far target" idea live. Opening-range breakout of New York (9:30–10:00 ET, first
+  break until 13:30), entry at the broken level, out at midnight UTC, 1% of the account at risk per trade:
+  x_solorb15 stop 1% / target 5% (npm run rr: +0.02 R per trade 2020–2026, positive in each period but barely) and
+  x_solorb021 stop 0.2% / target 1% (the user's version: −0.14 R). No FTMO / Lucid account follows it. SOL=0 to turn off.
+- npm run rr: tight stop / far target tested on gold (2009–2026), QQQ, SPY, EUR/USD, BTC, ETH and SOL.
+
 ## v5.51 — 30/11/2026
 - New Lucid evaluation "intraday safe" (lucid5.json): the best chance of passing with a single evaluation bought, no
   rebuy (npm run lucid-ideas3, idea 30, about 130 settings tested). Same strategies as the intraday evaluation

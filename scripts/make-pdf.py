@@ -737,6 +737,21 @@ story.append(KeepTogether([Paragraph('Nasdaq outside the New York session: Trade
     'Live, the bot follows a new market “Nasdaq 24h”: Nasdaq futures (Yahoo NQ=F, 5-minute candles with volume, night session included). '
     '<b>Caveats:</b> only 2 years of data and 79 trades; QQQ volume outside the session is thin, futures trade far more at night, so the volume '
     'profile can differ; the rule was picked after several variants. On the last 60 days of NQ futures it would have taken 1 trade (+1.95 R).', note)]))
+story.append(KeepTogether([Paragraph('Tight stop, far target (user idea, 30/11/2026)', h2), Paragraph(
+    'Idea: high leverage, stop 0.1–0.3% of the price, target 1–3% (1:5 to 1:10). Tested (npm run rr) on gold 2009–2026, QQQ, SPY, EUR/USD '
+    '(2 years), BTC, ETH and SOL (2020–2026), with real costs and slippage on stops, four entries: random, random with the trend, opening-range '
+    'breakout, previous-day breakout. Leverage changes nothing; the odds do. A 1–2% target is rarely reached within a day (1–10% of trades '
+    'on gold and indices, 9–24% on SOL), and with a 0.2% stop the costs alone are 0.15 R (indices) to 0.5 R (crypto) per trade.', body),
+    Spacer(1, 3), small_table([
+    ('Positive in every period after costs', 'Average', 'Trades', 'Winners'),
+    ('Gold, previous-day breakout with the trend, stop 0.2% / target 2%', '+0.14 R', '1,003', '1% reach the target'),
+    ('SOL, opening-range breakout, stop 1% / target 5% (taker fees)', '+0.02 R', '2,187', '10%'),
+    ('EUR/USD, opening-range breakout', '+0.03 to +0.05 R', '514', '0–4%'),
+    ('Everything else (QQQ, SPY, BTC, ETH, tight SOL)', 'negative', '', ''),
+    ], [92 * mm, 26 * mm, 20 * mm, 42 * mm]), Paragraph(
+    'Since v5.52 a separate €100 paper account trades SOL both ways to watch it live (stop 1% / target 5%, and the tight stop 0.2% / target 1%), '
+    '1% of the account at risk per trade. No FTMO or Lucid account follows it.', note)]))
+
 story.append(KeepTogether([Paragraph('Passing evaluations faster: days to the first funded account (30/11/2026)', h2), Paragraph(
     'New measure (npm run lucid-ideas3, ideas 24–26): from each start day of Nov 2024–2026, the evaluation is bought again the next working day after '
     'every failure, until one passes. What counts is the number of days to the first funded account and the money spent on evaluations, not the '

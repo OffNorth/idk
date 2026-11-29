@@ -252,6 +252,9 @@ module.exports = {
   nasxEnabled: num('NASX', 1) === 1,
   ftmoNasxStrategies: list('FTMO_NASX_STRATEGIES', 'nasx:x_vp1x'),
   ftmoNasxRisk: num('FTMO_NASX_RISK_PCT', 0.3),
+  // Solana : compte paper à part de 100 € (cassure du range d'ouverture, stop serré / objectif lointain, npm run rr) ;
+  // aucun compte FTMO / Lucid ne le suit. SOL=0 pour couper
+  solEnabled: num('SOL', 1) === 1,
   // Sauvegarde quotidienne des données (comptes, trades, IA, jeu) sur le serveur du site, privée (clé dérivée du token du
   // bot) ; restauration automatique au démarrage si le dossier de données est vide (BACKUP_RESTORE)
   backup: num('BACKUP', 1) === 1 && !process.env.NODE_TEST_CONTEXT,
@@ -422,6 +425,7 @@ module.exports = {
     cfg.ethStrategies = of('eth');
     cfg.btcEnabled = cfg.ethEnabled = cfg.cryptoEnabled;
     cfg.nasxStrategies = of('nasx');
+    cfg.solStrategies = ['x_solorb15', 'x_solorb021']; // compte Solana à part : suivi en paper seulement
     // Actions / ETF (FTMO) : un marché par titre, ses stratégies prises dans FTMO_STRATEGIES
     for (const id of require('./stocks').STOCK_IDS) {
       cfg[`${id}Enabled`] = cfg.stocksEnabled; cfg[`${id}Strategies`] = of(id); cfg[`${id}StartCapital`] = 1000; cfg[`${id}FeePct`] = 0.005;

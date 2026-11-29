@@ -157,6 +157,7 @@ The most useful ones:
 | `CRYPTO` / `FTMO_CRYPTO_RISK_PCT` | 1 / 0.25 | BTC and ETH (Binance perpetuals): 4h breakout with volume and real delta, buys only, FTMO account only |
 | `LUCID_DAILY_EVAL` | 0 | Lucid daily evaluation (off: it does not get funded faster) |
 | `LUCID_AGGRESSIVE` / `LUCID_AGGRESSIVE_EVAL_MUL` | 1 / 5 | 2nd Lucid intraday evaluation at a higher risk (× 5 instead of × 3) |
+| `SOL` | 1 | separate €100 Solana paper account (opening-range breakout, tight stop / far target), followed by no prop account |
 | `LUCID_SAFE` / `LUCID_SAFE_EVAL_MUL` / `LUCID_SAFE_MAX_LOSSES_DAY` | 1 / 1.5 / 1 | Lucid "safe" intraday evaluation: lower risk, day over after 1 loss (best chance with one evaluation) |
 | `LUCID_INTRADAY_MAX_LOSSES_DAY` | 2 | Lucid intraday evaluation: day over after this many losing trades (faster to the first funded account) |
 | `NASX` / `FTMO_NASX_RISK_PCT` | 1 / 0.3 | Nasdaq futures (NQ=F) 24h: Trader Dale volume accumulation outside the New York session, FTMO account only |

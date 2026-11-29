@@ -38,3 +38,24 @@ test('VP1 : zone calme, sortie, retour au POC hors séance → ordre limite au n
   assert.ok(Math.abs(sig.tp - 2 * sig.sl) < 1e-9);
   assert.ok(Math.abs(sig.sl - 0.15 * 104) < 1, `stop 15 % de l'ATR (${sig.sl})`);
 });
+
+test('Solana : compte paper à part de 100 €, cassure du range d’ouverture, ordre au niveau, risque 1 %', () => {
+  const cfg = require('../src/config');
+  const M = require('../src/markets').marketById(cfg, 'sol');
+  assert.strictEqual(M.startCapital, 100);
+  assert.deepStrictEqual(cfg.solStrategies, ['x_solorb15', 'x_solorb021']);
+  const { accountOf } = require('../src/ftmoAccount');
+  for (const id of ['gold', 'lucid', 'lucid3', 'lucid4', 'lucid5', 'lucidf']) assert.ok(!accountOf(cfg, id).strategies.some((s) => s.startsWith('sol:')), `${id} : pas de Solana`);
+  const { SOL } = require('../src/solStrats');
+  // un jour : range 9 h 30 → 10 h New York (14 h 30 → 15 h UTC en hiver) entre 100 et 101, cassure à 10 h 05 au-dessus de 101
+  const t0 = Date.UTC(2026, 0, 14, 0, 0) / 1000; const c = [];
+  for (let k = 0; k < 288; k++) { const t = t0 + k * 300; const m = k * 5; const up = m >= 905 && m < 910; c.push({ t, o: up ? 100.9 : 100.5, h: up ? 102 : 101, l: 100, c: up ? 101.8 : 100.5 }); }
+  const ind = SOL[0].compute(c); const i = ind.entry.findIndex(Boolean);
+  assert.ok(i > 0);
+  const sig = SOL[0].evaluate(ind, i);
+  assert.strictEqual(sig.entry, 'long'); assert.strictEqual(sig.price, 101);
+  assert.ok(Math.abs(sig.sl - 1.01) < 1e-9 && Math.abs(sig.tp - 5.05) < 1e-9, 'stop 1 %, objectif 5 %');
+  assert.strictEqual(SOL[1].evaluate(ind, i).sl.toFixed(3), '0.202');
+  assert.ok(ind.dayEnd[287], 'sortie à minuit UTC');
+  assert.strictEqual(SOL[1].positionPct, 500, 'stop 0,2 % : position 5 × le compte = 1 % de risque');
+});

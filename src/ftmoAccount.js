@@ -520,7 +520,7 @@ function createFtmo({ cfg, store, account = 'gold' }) {
     for (const ev of events) {
       // IA : chaque signal paper (toutes stratégies, suivies ou non) est jugé et mémorisé pour l'apprentissage, par le
       // compte FTMO principal (AI_LEARN_ALL, 27/11/2026 : ≈ 2 à 3 fois plus d'exemples qu'avec les seuls trades du compte)
-      if (ev.type === 'open' && A.id === 'gold' && cfg.autoAdapt && cfg.aiLearnAll !== false && ev.strategy?.id !== 'hold' && !follows(ev)) {
+      if (ev.type === 'open' && A.id === 'gold' && cfg.autoAdapt && cfg.aiLearnAll !== false && ev.strategy?.id !== 'hold' && ev.market.id !== 'sol' && !follows(ev)) { // pas le compte Solana à part
         const ai0 = aiOpinion(ev, ev.pos);
         if (ai0) adapt.recordSignal(store, { market: ev.market.id, sid: ev.strategy.id, entryT: ev.pos.entryT, x: ai0.x, p: ai0.p, ok: ai0.ok, side: ev.pos.side, entry: ev.pos.entry, sl: ev.pos.initSl ?? ev.pos.sl, v: ai0.version, paperOnly: true });
       }

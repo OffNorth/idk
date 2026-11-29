@@ -1204,7 +1204,8 @@ function withBE(s, k, tp, id, name, desc) {
 /* Intraday NAS100 (formation TradingView, module 5) : voir src/intraday.js */
 STRATEGIES.push(...require('./intraday').INTRADAY);
 STRATEGIES.push(...require('./cryptoStrats').CRYPTO);
-STRATEGIES.push(...require('./daleStrats').DALE); // Nasdaq 24 h : accumulation de volume hors séance de New York (compte FTMO) // BTC / ETH : cassure 4 h + volume + delta (compte FTMO)
+STRATEGIES.push(...require('./daleStrats').DALE);
+STRATEGIES.push(...require('./solStrats').SOL); // Solana : cassure du range d'ouverture, compte paper de 100 € à part // Nasdaq 24 h : accumulation de volume hors séance de New York (compte FTMO) // BTC / ETH : cassure 4 h + volume + delta (compte FTMO)
 
 /* ------------------------------------------------------------------ */
 /* Unités de temps                                                     */
