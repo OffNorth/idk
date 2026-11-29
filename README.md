@@ -155,6 +155,7 @@ The most useful ones:
 | `LUCID_FUNDED_STRATEGIES` | `russell:rsi2` | daily strategies taken only by the funded Lucid account (payouts $4,406 → $5,346 over 12 months, Nov 24–26) |
 | `ORDERBOOK` | 1 | record a per-minute summary of the Binance order book (BTC, ETH, gold, silver) in data/orderbook/ for future research |
 | `CRYPTO` / `FTMO_CRYPTO_RISK_PCT` | 1 / 0.25 | BTC and ETH (Binance perpetuals): 4h breakout with volume and real delta, buys only, FTMO account only |
+| `LUCID_INTRADAY_MAX_LOSSES_DAY` | 2 | Lucid intraday evaluation: day over after this many losing trades (faster to the first funded account) |
 | `NASX` / `FTMO_NASX_RISK_PCT` | 1 / 0.3 | Nasdaq futures (NQ=F) 24h: Trader Dale volume accumulation outside the New York session, FTMO account only |
 | `FTMO_TREND_FILTER` / `FTMO_DAY_LOCK_PCT` | 1 / 5 | FTMO intraday only with the daily trend; day locked at +5% during the challenge (pass 42/47/69% → 51/53/84%) |
 | `LUCID_NO_NAS_DAILY` | 1 | no Nasdaq daily strategies on Lucid (multi-day Nasdaq buys blocked the intraday evaluation): median time to a passed evaluation 125 → 42 days, funded payouts ≈ −15% |

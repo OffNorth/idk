@@ -1,15 +1,18 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-test('Nasdaq 24 h : stratégie VP1 hors séance suivie par le compte FTMO à 0,3 %, pas par Lucid', () => {
+test('Nasdaq 24 h : stratégie VP1 hors séance suivie par FTMO à 0,3 % et l’évaluation Lucid intraday', () => {
   const cfg = require('../src/config');
   assert.ok(cfg.nasxStrategies.includes('x_vp1x'));
   const { accountOf } = require('../src/ftmoAccount');
   const A = accountOf(cfg, 'gold');
   assert.ok(A.strategies.includes('nasx:x_vp1x'));
   assert.strictEqual(A.riskOf('nasx', { tf: '5m' }, 1), 0.3);
-  // Lucid : la liste reprend celle de FTMO, mais le risque est nul (pas une de ses stratégies intraday)
-  for (const id of ['lucid', 'lucid2', 'lucid3', 'lucidf']) for (const ph of [1, 'funded']) assert.strictEqual(accountOf(cfg, id).riskOf('nasx', { id: 'x_vp1x', tf: '5m' }, ph), 0);
+  // Lucid : seulement l'évaluation intraday (idée 26), au risque intraday ; pas la combinée, la journalière ni le financé
+  const st = { id: 'x_vp1x', tf: '5m' };
+  assert.ok(accountOf(cfg, 'lucid').riskOf('nasx', st, 1) > 0);
+  assert.strictEqual(accountOf(cfg, 'lucid').maxLosses, 2);
+  for (const id of ['lucid2', 'lucid3', 'lucidf']) assert.strictEqual(accountOf(cfg, id).riskOf('nasx', st, 1), 0);
 });
 
 test('VP1 : zone calme, sortie, retour au POC hors séance → ordre limite au niveau, stop 15 % ATR, objectif 2 R', () => {

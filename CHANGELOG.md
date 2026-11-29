@@ -15,6 +15,15 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.49 — 30/11/2026
+- Faster Lucid evaluations. New measure: days to the first funded account when the evaluation is bought again after
+  each failure (npm run lucid-ideas3, ideas 24–26). The Lucid intraday evaluation now ends its day after 2 losing trades
+  instead of 1 (LUCID_INTRADAY_MAX_LOSSES_DAY=2) and also takes the Nasdaq volume accumulation outside the New York
+  session. With the 3 evaluations at once: median 27 → 14 days, funded within 30 days 59% → 87%, evaluations bought
+  $593 → $617. The daily and combined evaluations and the funded account are unchanged.
+- The FTMO test of v5.48 was redone with the current settings (trend filter, +5% day lock, crypto): still better,
+  Nov 24–26 84% → 86%.
+
 ## v5.48 — 29/11/2026
 - New market "Nasdaq 24h" (Nasdaq futures NQ=F, Yahoo, 5-minute candles with volume, night session included) and
   strategy x_vp1x: Trader Dale volume accumulation, OUTSIDE the New York session only. Six calm 30-minute candles, a

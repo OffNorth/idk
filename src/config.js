@@ -282,6 +282,8 @@ module.exports = {
   // 2,6 → 2,2 évaluations achetées par compte financé (0 = désactivé)
   lucidDayProfitCapPct: num('LUCID_DAY_PROFIT_CAP_PCT', 25),
   lucidMaxLossesDay: num('LUCID_MAX_LOSSES_DAY', 1),
+  // Évaluation intraday seule (quand elle est séparée) : 2 pertes par jour (npm run lucid-ideas3, idée 26 : plus rapide)
+  lucidIntradayMaxLossesDay: num('LUCID_INTRADAY_MAX_LOSSES_DAY', 2),
   // Variantes « objectif 0,5 R » (npm run lucid-research, 24/11/2026) : 66 % de gagnants, ≤ 6 pertes de suite →
   // évaluation réussie 49 / 49 départs sur nov. 24–26 (contre 49 % avec les originales + n_pdlbrk). Pas d'intraday or
   // (1 micro MGC trop gros pour la perte max de 2 000 $), pas de n_pdlbrk (négative sur la séance seule).
@@ -299,7 +301,7 @@ module.exports = {
   // + silver:n_crabel7_15_t075 (npm run lucid-ideas3, idée 14, 27/11/2026 : seule nouvelle stratégie qui améliore le système
   // Lucid avec l'anti-hedging : évaluation intraday 51 → 55 %, au moins une réussie en ≤ 30 j 37 → 41 %, médiane 39 → 35 j,
   // 195 → 192 $ par compte financé ; argent intraday +0,06 / +0,19 R par trade sur les deux années)
-  lucidIntradayStrategies: list('LUCID_INTRADAY_STRATEGIES', 'nas100:n_mom10_t05,nas100:n_orb15_t05,nas100:n_orb10l_t075,nas100:n_orb30l_t075,nas100:n_or60_t05,nas100:n_crabel4_t05,nas100:n_crabel7_15_t075,nas100:n_wvb05_t075,nas100:n_wvb07_t05,silver:n_wvb05_t075,silver:n_crabel7_15_t075,dow:n_mom10_t1be,spx:n_mom10_t1be'),
+  lucidIntradayStrategies: list('LUCID_INTRADAY_STRATEGIES', 'nas100:n_mom10_t05,nas100:n_orb15_t05,nas100:n_orb10l_t075,nas100:n_orb30l_t075,nas100:n_or60_t05,nas100:n_crabel4_t05,nas100:n_crabel7_15_t075,nas100:n_wvb05_t075,nas100:n_wvb07_t05,silver:n_wvb05_t075,silver:n_crabel7_15_t075,dow:n_mom10_t1be,spx:n_mom10_t1be,nasx:x_vp1x'),
   // + spx:n_mom10_t1be (micro MES, npm run lucid-research6, 26/11/2026) : nov. 24–26 51 → 53 %, ≤ 30 j 42 → 43 %, rien ne baisse
   // Journalières propres au compte Lucid (npm run lucid-research4, 25/11/2026) : Double 7 et RSI 2 sur le S&P 500
   // (micro MES), au risque des journalières Lucid ; avec le Dow en break-even (dow:n_mom10_t1be, objectif 1 R) : réussite

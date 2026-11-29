@@ -737,6 +737,27 @@ story.append(KeepTogether([Paragraph('Nasdaq outside the New York session: Trade
     'Live, the bot follows a new market “Nasdaq 24h”: Nasdaq futures (Yahoo NQ=F, 5-minute candles with volume, night session included). '
     '<b>Caveats:</b> only 2 years of data and 79 trades; QQQ volume outside the session is thin, futures trade far more at night, so the volume '
     'profile can differ; the rule was picked after several variants. On the last 60 days of NQ futures it would have taken 1 trade (+1.95 R).', note)]))
+story.append(KeepTogether([Paragraph('Passing evaluations faster: days to the first funded account (30/11/2026)', h2), Paragraph(
+    'New measure (npm run lucid-ideas3, ideas 24–26): from each start day of Nov 2024–2026, the evaluation is bought again the next working day after '
+    'every failure, until one passes. What counts is the number of days to the first funded account and the money spent on evaluations, not the '
+    'pass rate of a single attempt: a setting that fails more often but fails fast can still get funded sooner.', body),
+    Spacer(1, 3), small_table([
+    ('Lucid, 3 evaluations at once (as live)', '≤ 14 days', '≤ 30 days', 'Median', 'Evaluations bought'),
+    ('Before (intraday: day over after 1 loss)', '15%', '59%', '27 days', '4.4 ($593)'),
+    ('Intraday: day over after 2 losses', '38%', '80%', '17 days', '5.0 ($684)'),
+    ('Intraday: + Nasdaq outside the session (VP1)', '25%', '71%', '21 days', '4.3 ($584)'),
+    ('<b>Intraday: 2 losses + VP1 (current, v5.49)</b>', '<b>46%</b>', '<b>87%</b>', '<b>14 days</b>', '4.5 ($617)'),
+    ('Same, intraday risk × 5 instead of × 3', '55%', '88%', '13 days', '5.4 ($734)'),
+    ('Combined evaluation also 2 losses + VP1', '46%', '85%', '14 days', '4.7 ($645)'),
+    ], [66 * mm, 22 * mm, 22 * mm, 22 * mm, 34 * mm]), Spacer(1, 3), small_table([
+    ('FTMO 1-step 100K, rebought after each failure', '≤ 30 days', '≤ 60 days', 'Median', 'Challenges bought'),
+    ('Current (with VP1 at 0.3%)', '13%', '39%', '74 days', '1.2'),
+    ('Risk × 1.5', '27%', '53%', '56 days', '1.7'),
+    ('Risk × 2', '33%', '60%', '48 days', '2.0'),
+    ], [66 * mm, 22 * mm, 22 * mm, 22 * mm, 34 * mm]), Paragraph(
+    'Only the Lucid intraday evaluation changed: 2 losing trades per day instead of 1, and the Nasdaq volume accumulation outside the New York session. '
+    'The daily and combined evaluations and the funded account are unchanged. On FTMO a higher risk is faster but buys more challenges; not changed. '
+    'Caveat: the intraday numbers rest on 2 years of data (Nov 2024–2026).', note)]))
 story.append(KeepTogether([Paragraph('Execution, notifications and tools', h2), Paragraph(
     f'<b>“Real-life” execution</b>: the FTMO and Lucid accounts enter and exit (on signal) at the price {fc["fd"]:g} s after the signal; stops and '
     'targets stay at their level. A price older than the signal data is '

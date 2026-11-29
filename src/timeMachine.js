@@ -54,7 +54,7 @@ function phaseOptions(cfg, A, s) {
     // LUCID_MAX_LOSSES_DAY trade(s) perdant(s)
     const day = funded || A.dayMgmt === false ? {} : {
       ...(cfg.lucidDayProfitCapPct > 0 ? { dayProfitCapUsd: (cfg.lucidDayProfitCapPct / 100) * s.capital * (target / 100) } : {}),
-      ...(cfg.lucidMaxLossesDay > 0 ? { maxLossesPerDay: cfg.lucidMaxLossesDay } : {}),
+      ...((A.maxLosses ?? cfg.lucidMaxLossesDay) > 0 ? { maxLossesPerDay: A.maxLosses ?? cfg.lucidMaxLossesDay } : {}),
     };
     return { ...common, ...day, target, dailyPct: Infinity, maxLossUsd: P.maxUsd, eodTrailing: true, lockAt: P.lockAt, bestDayPct: funded ? 0 : P.bestDay,
       contracts: true, maxContracts: P.maxContracts, minOneRisk: 0.4, leverage: 1000, dayOf: cmeDay };

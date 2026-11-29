@@ -17,6 +17,7 @@ const { RULES } = require('./sizing');
 const MICRO = {
   gold: { mult: 10, fee: 3.5, name: 'MGC' }, // 10 onces
   nas100: { mult: 2, fee: 2.5, name: 'MNQ' }, // 2 $ par point
+  nasx: { mult: 2, fee: 2.5, name: 'MNQ' }, // Nasdaq 24 h (cours des futures NQ=F) : même micro-contrat
   spx: { mult: 5, fee: 4, name: 'MES' }, // 5 $ par point
   eurusd: { mult: 125_000, fee: 17, name: '6E' }, // 125 000 € : Lucid n'a pas le micro M6E (produits autorisés, nov. 2026)
   silver: { mult: 1000, fee: 3.5, name: 'SIL' }, // 1 000 onces (cours SI=F en $ / once)
@@ -84,7 +85,8 @@ function accountOf(cfg, id = 'gold') {
     // 3e évaluation (LUCID_COMBINED, demande de l'utilisateur 27/11/2026) : la version fusionnée, intraday + journalières
     // sur le même compte (avec la gestion de la journée), à côté des deux évaluations séparées
     const L = accountOf({ ...cfg, lucidSplit: false }, 'lucid');
-    return { ...L, id: 'lucid3', label: `${L.label} combined`, file: 'lucid3.json', tag: 'combined', enabled: L.enabled && !!cfg.lucidSplit && !!cfg.lucidCombined };
+    return { ...L, id: 'lucid3', label: `${L.label} combined`, file: 'lucid3.json', tag: 'combined', enabled: L.enabled && !!cfg.lucidSplit && !!cfg.lucidCombined,
+      riskOf: (m, st, phase) => (m === 'nasx' ? 0 : L.riskOf(m, st, phase)) }; // VP1 hors séance : intraday seulement (idée 26)
   }
   if (id === 'lucid2') {
     const L = accountOf({ ...cfg, lucidSplit: false }, 'lucid');
@@ -97,7 +99,11 @@ function accountOf(cfg, id = 'gold') {
   if (id === 'lucid' && cfg.lucidSplit) {
     const L = accountOf({ ...cfg, lucidSplit: false }, 'lucid');
     const intra = (st) => !!(st && st.tf && st.tf !== '1d');
-    return { ...L, label: `${L.label} intraday`, tag: 'intraday', riskOf: (m, st, phase) => (intra(st) ? L.riskOf(m, st, phase) : 0) };
+    // Évaluation intraday : journée finie après LUCID_INTRADAY_MAX_LOSSES_DAY pertes (2) au lieu de 1, et l'accumulation de
+    // volume Nasdaq hors séance (npm run lucid-ideas3, idée 26, 30/11/2026 : 1er compte financé en rachetant après chaque
+    // échec, médiane 27 → 14 j, ≤ 30 j 59 → 87 %, coût 593 → 617 $ pour les 3 évaluations ensemble)
+    return { ...L, label: `${L.label} intraday`, tag: 'intraday', maxLosses: cfg.lucidIntradayMaxLossesDay ?? cfg.lucidMaxLossesDay,
+      riskOf: (m, st, phase) => (intra(st) ? L.riskOf(m, st, phase) : 0) };
   }
   if (id === 'lucid') {
     // Mêmes stratégies et mêmes risques que le compte FTMO combiné (× LUCID_RISK_MUL), règles et contrats Lucid
@@ -520,7 +526,7 @@ function createFtmo({ cfg, store, account = 'gold' }) {
         if (s.phase !== 'funded' && A.dayMgmt !== false) {
           const lucid = A.firm === 'Lucid';
           const capPct = lucid ? cfg.lucidDayProfitCapPct : cfg.ftmoDayProfitCapPct;
-          const maxL = lucid ? cfg.lucidMaxLossesDay : cfg.ftmoMaxLossesDay;
+          const maxL = lucid ? A.maxLosses ?? cfg.lucidMaxLossesDay : cfg.ftmoMaxLossesDay;
           const cap = ((capPct ?? 0) / 100) * s.capital * ((P.target ?? TARGET[s.phase] ?? 10) / 100);
           if (cap > 0 && s.balance - s.dayStart >= cap) { s.dayCapped = (s.dayCapped || 0) + 1; continue; }
           if ((maxL ?? 0) > 0 && (s.dayLosses || 0) >= maxL) { s.dayCapped = (s.dayCapped || 0) + 1; continue; }
@@ -899,7 +905,7 @@ function dailyReport(cfg, store, arg = '') {
     }
     // Gestion de la journée pendant l'évaluation (arrêt après un gain ou N pertes)
     const lucid = a.firm === 'Lucid';
-    const maxL = lucid ? cfg.lucidMaxLossesDay : cfg.ftmoMaxLossesDay;
+    const maxL = lucid ? a.maxLosses ?? cfg.lucidMaxLossesDay : cfg.ftmoMaxLossesDay;
     const capPct = lucid ? cfg.lucidDayProfitCapPct : cfg.ftmoDayProfitCapPct;
     if (s.phase !== 'funded' && a.dayMgmt !== false && (maxL > 0 || capPct > 0)) {
       const cap = ((capPct ?? 0) / 100) * s.capital * ((st.program.target ?? TARGET[s.phase] ?? 10) / 100);
