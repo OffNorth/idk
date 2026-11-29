@@ -1232,6 +1232,42 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
     per('FTMO 100K (avant filtre de tendance et crypto)', LIST('ftmo'), { ...RF, dayLockUsd: 5000 });
     console.log('');
   }
+  /* ---------- 34. Compte PERSO (ton argent, sans règles de prop firm) avec les stratégies du compte FTMO ---------- */
+  if (want(34)) {
+    console.log('=== 34. Compte perso : stratégies du compte FTMO (tendance, crypto, VP1), intérêts composés, sans règles ===');
+    const { loadKlines, loadFunding, backtestFriend } = require('./src/crypto4h');
+    const YS = { nas100: '^NDX', spx: '^GSPC', dow: '^DJI', russell: '^RUT', silver: 'SI=F', gold: 'GC=F', tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA', eurusd: 'EURUSD=X' };
+    const TR = {}; const emaOf = (c, n) => { const k = 2 / (n + 1); let e = c[0]; return c.map((x) => (e = x * k + e * (1 - k))); };
+    for (const [m, sym] of Object.entries(YS)) { const d = DLY?.[m]?.c?.length ? DLY[m].c : (await cachedYahoo(CACHE, sym, '1d', {}, 72)).filter((k) => k.c > 0); const c = d.map((k) => k.c); TR[m] = { t: d.map((k) => k.t), c, e50: emaOf(c, 50), e200: emaOf(c, 200) }; }
+    const trendAt = (m, t) => { const T = TR[m]; if (!T) return 0; let lo = 0, hi = T.t.length - 1, i = -1; while (lo <= hi) { const md = (lo + hi) >> 1; if (T.t[md] + 86400 <= t) { i = md; lo = md + 1; } else hi = md - 1; }
+      if (i < 200) return 0; return T.c[i] > T.e50[i] && T.e50[i] > T.e200[i] ? 1 : T.c[i] < T.e50[i] && T.e50[i] < T.e200[i] ? -1 : 0; };
+    const FTL = LIST('ftmo').filter((t) => { if (!t.intraday) return true; const tr = trendAt(t.market, t.entryT); return tr !== 0 && (tr === 1) === (t.side === 'long'); });
+    const LEV = new Proxy({ ...RF.levCap }, { get: (o, k) => (k in o ? o[k] : 3) });
+    const crypto = ['BTCUSDT', 'ETHUSDT'].flatMap((s2) => backtestFriend(loadKlines(s2), { side: 'long', funding: loadFunding(s2) }).map((t) => ({ ...t, sid: `${s2.slice(0, 3).toLowerCase()}:x_flow4h`, market: s2.slice(0, 3).toLowerCase(), intraday: false, riskPct: 0.25 })));
+    const BASE = [...FTL, ...crypto].sort((a2, b) => a2.entryT - b.entryT);
+    const { to30, dailyAtr, findLevels, execute } = require('./src/dale');
+    const raw = aggregate(await polygonBars(CACHE, 'QQQ', 1, '2024-11-18', { maxAgeH: Infinity }), 300, 60).filter((b) => b.c > 0);
+    const b30 = to30(raw); const D30 = dailyAtr(b30);
+    const VP = execute(raw, findLevels(b30, D30, new Set(['VP1'])), D30, { slF: 0.15, rr: 2, cost: 0.02, maxSec: DAY }).filter((t) => !nySession([{ t: t.entryT }]).length)
+      .map((t) => ({ ...t, sid: 'nasx:x_vp1x', market: 'nas100', intraday: true, riskPct: 0.3 }));
+    const ALL = [...BASE, ...VP].filter((t) => Number.isFinite(t.pnlPct) && stopPct(t) > 0).sort((a2, b) => a2.exitT - b.exitT);
+    // vrai simulateur (levier max, tailles, positions simultanées), taille fixe sur le capital de départ (pas d'intérêts
+    // composés), chaque année civile repartie de zéro ; compte de 10 000 $
+    const CAP = 10_000;
+    const OP = { ...RF, capital: CAP, target: Infinity, maxPct: 1e9, dailyPct: Infinity, trailingMax: false, bestDayPct: 0, minDays: 0, dayLockUsd: Infinity, dayProfitCapUsd: Infinity, maxLossesPerDay: Infinity, levCap: LEV };
+    const PER = { '2009–19 (journalières + or intraday)': [2009, 2019, false], '2020–23 (journalières + crypto)': [2020, 2023, false], '2025 (tout)': [2025, 2025, true] };
+    for (const m of [1, 2, 3]) {
+      console.log(`-- risque × ${m} (taille FTMO × ${m}) sur un compte perso de 10 000 $`);
+      for (const [k, [y0, y1, intra]] of Object.entries(PER)) {
+        const l = ALL.filter((t) => intra || !(t.intraday && t.market !== 'gold')).map((t) => ({ ...t, riskPct: t.riskPct * m })).sort((a2, b) => a2.entryT - b.entryT);
+        const ys = [];
+        for (let y = y0; y <= y1; y++) { const a = Y(y), b = Y(y + 1); const r = runPhase(l.filter((t) => t.entryT >= a && t.entryT < b), { ...OP, from: a, until: b }); ys.push({ y, g: (r.balance - CAP) / CAP, dd: r.maxDd / CAP }); }
+        const avg = ys.reduce((x, z) => x + z.g, 0) / ys.length;
+        console.log(`   ${k.padEnd(36)} moyenne ${(avg * 100).toFixed(0).padStart(4)} % par an (${usd(avg * CAP)}) · pire année ${(Math.min(...ys.map((z) => z.g)) * 100).toFixed(0)} % · pire baisse dans une année ${(Math.max(...ys.map((z) => z.dd)) * 100).toFixed(0)} % · années négatives ${ys.filter((z) => z.g < 0).length}/${ys.length}`);
+      }
+    }
+    console.log('');
+  }
   /* ---------- 25. FTMO avec les réglages ACTUELS (filtre de tendance, verrou +5 %, crypto) : VP1 hors séance + vitesse ---------- */
   if (want(25)) {
     console.log('=== 25. FTMO réglages actuels (tendance, verrou +5 %, crypto) : VP1 Nasdaq hors séance, puis vitesse avec rachats ===');

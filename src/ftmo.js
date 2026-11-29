@@ -60,7 +60,7 @@ const rMultiple = (t) => t.pnlPct / Math.max(1e-9, stopPct(t));
 function runPhase(trades, { capital = 100_000, target = 10, riskPct = 1, leverage = 30, dailyPct = 5, maxPct = 10, minDays = 4, from = 0, dayStopPct = 0, maxOpen = Infinity, riskMul = 1, sizer = null, trailingMax = false, bestDayPct = 0, levCap = null,
   maxLossUsd = null, eodTrailing = false, lockAt = null, contracts = false, maxContracts = Infinity, minOneRisk = 0, dayOf = ftmoDay, until = Infinity, payout = null, effTarget = true, start = null, dayProfitCapUsd = Infinity, maxLossesPerDay = Infinity, abandonBelow = null, scaling = null, lockOnPayout = false, dayCapFn = null, dayLockUsd = Infinity } = {}) {
   const maxLoss = maxLossUsd ?? (capital * maxPct) / 100;
-  let taken = 0;
+  let taken = 0, peakB = capital, maxDd = 0; // plus forte baisse depuis un plus haut ($), pour la recherche
   const events = [];
   for (const t of trades) {
     if (t.entryT < from || t.entryT > until) continue;
@@ -150,8 +150,8 @@ function runPhase(trades, { capital = 100_000, target = 10, riskPct = 1, leverag
     if (lockOnPayout && lockAt !== null && paid.length) floor = capital + lockAt; // Lucid financé : bloqué dès le 1er retrait
     if (e.tr.worstPct !== undefined) {
       const worst = balance + (notional * e.tr.worstPct) / 100;
-      if (worst <= dayStart - (capital * dailyPct) / 100) return { outcome: 'daily', at: e.t, balance: worst, days: days.size, taken, paid };
-      if (worst <= floor) return { outcome: 'maxloss', at: e.t, balance: worst, days: days.size, taken, paid };
+      if (worst <= dayStart - (capital * dailyPct) / 100) return { outcome: 'daily', at: e.t, balance: worst, days: days.size, taken, maxDd, paid };
+      if (worst <= floor) return { outcome: 'maxloss', at: e.t, balance: worst, days: days.size, taken, maxDd, paid };
     }
     let gain = (notional * e.tr.pnlPct) / 100 - fees;
     // Recherche : journée verrouillée à +dayLockUsd (positions fermées quand le gain du jour atteint ce niveau)
@@ -160,17 +160,18 @@ function runPhase(trades, { capital = 100_000, target = 10, riskPct = 1, leverag
     if (gain < 0) dayLosses++;
     dayPnl.set(d, (dayPnl.get(d) || 0) + gain);
     peak = Math.max(peak, balance);
-    if (balance <= dayStart - (capital * dailyPct) / 100) return { outcome: 'daily', at: e.t, balance, days: days.size, taken, paid };
-    if (balance <= floor) return { outcome: 'maxloss', at: e.t, balance, days: days.size, taken, paid };
+    peakB = Math.max(peakB, balance); maxDd = Math.max(maxDd, peakB - balance);
+    if (balance <= dayStart - (capital * dailyPct) / 100) return { outcome: 'daily', at: e.t, balance, days: days.size, taken, maxDd, paid };
+    if (balance <= floor) return { outcome: 'maxloss', at: e.t, balance, days: days.size, taken, maxDd, paid };
     // Évaluation abandonnée (recherche) : solde tombé sous abandonBelow → on rachète une évaluation neuve
-    if (abandonBelow !== null && balance <= abandonBelow && open.size === 0) return { outcome: 'abandon', at: e.t, balance, days: days.size, taken, paid };
+    if (abandonBelow !== null && balance <= abandonBelow && open.size === 0) return { outcome: 'abandon', at: e.t, balance, days: days.size, taken, maxDd, paid };
     if (balance >= capital * (1 + target / 100) && days.size >= minDays && open.size === 0) {
       // Règle du meilleur jour : le meilleur jour ne doit pas dépasser bestDayPct % du gain total (sinon on continue)
       const best = Math.max(...dayPnl.values());
-      if (!(bestDayPct > 0) || best <= ((balance - capital) * bestDayPct) / 100) return { outcome: 'target', at: e.t, balance, days: days.size, taken };
+      if (!(bestDayPct > 0) || best <= ((balance - capital) * bestDayPct) / 100) return { outcome: 'target', at: e.t, balance, days: days.size, taken, maxDd };
     }
   }
-  return { outcome: 'open', at: events.length ? events[events.length - 1].t : from, balance, days: days.size, taken, paid };
+  return { outcome: 'open', at: events.length ? events[events.length - 1].t : from, balance, days: days.size, taken, maxDd, paid };
 }
 
 /**
