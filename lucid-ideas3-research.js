@@ -1210,6 +1210,28 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
     }
     console.log('');
   }
+  /* ---------- 33. Trades par jour de bourse, chaque compte (nov. 24–26, comptes qui continuent sans objectif ni perte max) ---------- */
+  if (want(33)) {
+    console.log('=== 33. Trades pris par jour de bourse, chaque compte (nov. 24–26) ===');
+    const { to30, dailyAtr, findLevels, execute } = require('./src/dale');
+    const raw = aggregate(await polygonBars(CACHE, 'QQQ', 1, '2024-11-18', { maxAgeH: Infinity }), 300, 60).filter((b) => b.c > 0);
+    const b30 = to30(raw); const D30 = dailyAtr(b30);
+    const VP = execute(raw, findLevels(b30, D30, new Set(['VP1'])), D30, { slF: 0.15, rr: 2, cost: 0.02, maxSec: DAY }).filter((t) => !nySession([{ t: t.entryT }]).length)
+      .map((t) => ({ ...t, sid: 'nas100:x_vp1x', market: 'nas100', intraday: true, contractUsd: t.entry * 82, contractFee: 2.5, riskPct: (cfg.lucidIntradayRisk ?? 0.45) * EV_MUL }));
+    const IV = [...INTRA, ...VP].sort((x, y) => x.entryT - y.entryT);
+    const end = L[L.length - 1].entryT; const wd = starts(A0, end).length;
+    const forever = { target: Infinity, maxLossUsd: 1e12, maxPct: 1e9, dailyPct: Infinity, until: end + DAY };
+    const per = (name, l, o) => { const r = runPhase(l.filter((t) => t.entryT >= A0), { ...o, ...forever, from: A0 }); const sig = l.filter((t) => t.entryT >= A0).length;
+      console.log(`   ${name.padEnd(46)} ${(r.taken / wd).toFixed(2)} trade(s) par jour (${r.taken} sur ${wd} jours ; signaux de ses stratégies ${(sig / wd).toFixed(2)} / jour) · jours avec au moins 1 trade : ${r.days} (${pc(r.days / wd)})`); };
+    per('Lucid intraday (× 3, 2 pertes, + VP1)', IV, { ...RL, maxLossesPerDay: 2 });
+    per('Lucid intraday ×5', scale(IV, 5 / 3), { ...RL, maxLossesPerDay: 2 });
+    per('Lucid intraday safe (× 1,5, 1 perte)', scale(IV, 0.5), { ...RL, maxLossesPerDay: 1 });
+    per('Lucid combinée', L, RL);
+    const after = cfg.lucidFundedRiskMulAfter ?? 1, mul = cfg.lucidFundedRiskMul ?? 3;
+    per('Lucid financé (journalières)', FLD, { ...RLF, sizer: (t, st) => baseSizer(t, st) * (st.paid ? after / mul : 1) });
+    per('FTMO 100K (avant filtre de tendance et crypto)', LIST('ftmo'), { ...RF, dayLockUsd: 5000 });
+    console.log('');
+  }
   /* ---------- 25. FTMO avec les réglages ACTUELS (filtre de tendance, verrou +5 %, crypto) : VP1 hors séance + vitesse ---------- */
   if (want(25)) {
     console.log('=== 25. FTMO réglages actuels (tendance, verrou +5 %, crypto) : VP1 Nasdaq hors séance, puis vitesse avec rachats ===');
