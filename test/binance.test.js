@@ -134,3 +134,21 @@ test('crypto : cassure 4 h + volume + delta (achats seuls), sortie au bout de 10
   assert.ok(accountOf(cfg, 'gold').strategies.includes('btc:x_brk4h'));
   for (const id of ['lucid', 'lucid2', 'lucid3', 'lucidf']) assert.strictEqual(accountOf(cfg, id).riskOf('btc', s, 1), 0, `${id} : pas de crypto`);
 });
+
+test('carnet d\'ordres : résumé (déséquilibre, plus gros ordre) et fichier du jour', async () => {
+  const fs = require('fs'); const os = require('os'); const path = require('path');
+  const OB = require('../src/orderbook');
+  const book = { bids: [['100', '5'], ['99.99', '50'], ['99.9', '1']], asks: [['100.02', '1'], ['100.05', '2'], ['100.2', '1']] };
+  const s = OB.summarize(book);
+  assert.ok(Math.abs(s.mid - 100.01) < 1e-9);
+  assert.ok(s.imb5 > 0.8, 'plus d\'achats que de ventes près du prix');
+  assert.ok(Math.abs(s.maxBid.usd - 99.99 * 50) < 1e-6);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ob-'));
+  const { Store } = require('../src/store');
+  const fetcher = async () => ({ ok: true, json: async () => book });
+  const n = await OB.record({ dataDir: dir, orderbook: true }, new Store(dir), { now: Date.UTC(2026, 10, 28, 12), fetcher });
+  assert.strictEqual(n, 4);
+  const txt = fs.readFileSync(path.join(dir, 'orderbook', '2026-11-28.csv'), 'utf8').trim().split('\n');
+  assert.strictEqual(txt[0], OB.HEADER);
+  assert.strictEqual(txt.length, 5);
+});

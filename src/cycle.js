@@ -219,6 +219,8 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
   if (cfg.livePush) require('./livePush').pushLive(cfg, store).catch(() => {});
   // Sauvegarde quotidienne des données (src/backup.js, BACKUP=1)
   require('./backup').pushBackup(cfg, store).catch(() => {});
+  // Carnet d'ordres Binance (BTC, ETH, or, argent) : résumé chaque minute, pour des recherches futures (src/orderbook.js)
+  require('./orderbook').record(cfg, store).catch(() => {});
   return out;
 }
 

@@ -228,6 +228,8 @@ module.exports = {
   // Crypto (BTC, ETH, Binance) : cassure 4 h + volume + delta, achats seuls, compte FTMO seulement (npm run crypto4h,
   // lucid-ideas3 idée 19, 28/11/2026 : réussite FTMO 51/53/84 % → 50/66/84 %) ; CRYPTO=0 pour couper
   cryptoEnabled: num('CRYPTO', 1) === 1,
+  // Enregistrement du carnet d'ordres Binance (résumé chaque minute, data/orderbook/), pour des recherches futures
+  orderbook: num('ORDERBOOK', 1) === 1 && !process.env.NODE_TEST_CONTEXT,
   ftmoCryptoStrategies: list('FTMO_CRYPTO_STRATEGIES', 'btc:x_brk4h,eth:x_brk4h'),
   ftmoCryptoRisk: num('FTMO_CRYPTO_RISK_PCT', 0.25),
   ftmoDayLockPct: num('FTMO_DAY_LOCK_PCT', 5),

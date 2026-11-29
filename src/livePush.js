@@ -103,6 +103,7 @@ function diagOf(cfg, store) {
     dmTargets: cfg.allowedUserIds?.size || (store.getMeta('firstPrivateUser') ? 1 : 0),
     dmLastOk: store.getMeta('dmLastOk') || null,
     lucidIntradayRisk: cfg.lucidIntradayRisk,
+    orderbook: store.getMeta('orderbook') || null,
     ftmo: counters('ftmo.json'),
     lucid: counters('lucid.json'),
     lucid2: counters('lucid2.json'),

@@ -15,6 +15,11 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.47 — 29/11/2026
+- Order book recording: every minute, a summary of the Binance order book for BTC, ETH, gold and silver (mid, spread,
+  resting buy / sell volume within 2, 5 and 10 bps, imbalance, largest order each side) in data/orderbook/ (one CSV per
+  day, compressed once the day is over). For future research only; nothing is traded with it. ORDERBOOK=0 to turn off.
+
 ## v5.46 — 28/11/2026
 - Friend's research merged (orderflow-lab/, pull request #1). The crypto strategy now uses his exact rules: green 4h
   candle, volume and delta / volume above their 100-candle average + 0.5 sd, entry at the next open (buys only, FTMO,
