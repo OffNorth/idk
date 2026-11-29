@@ -1178,6 +1178,16 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
     }
     console.log('');
   }
+  /* ---------- 31. Compte financé Lucid, réglage actuel : combien par mois ---------- */
+  if (want(31)) {
+    console.log('=== 31. Compte financé Lucid, réglage actuel (journalières, risque × 3 jusqu\'au 1er retrait puis × 1), part du trader 90 % ===');
+    const after = cfg.lucidFundedRiskMulAfter ?? 1, mul = cfg.lucidFundedRiskMul ?? 3;
+    const cur = funded(FLD, { sizer: (t, st) => baseSizer(t, st) * (st.paid ? after / mul : 1) });
+    fline('actuel', cur);
+    for (const [k, v] of Object.entries(cur)) if (v) console.log(`   ${k} : ${usd(v.paid)} sur 12 mois → ${usd(v.paid / 12)} par mois en moyenne · ${(v.nPays).toFixed(1)} retraits · compte perdu dans l'année ${pc(v.lost)}`);
+    fline('risque × 3 tout le temps', fRef);
+    console.log('');
+  }
   /* ---------- 25. FTMO avec les réglages ACTUELS (filtre de tendance, verrou +5 %, crypto) : VP1 hors séance + vitesse ---------- */
   if (want(25)) {
     console.log('=== 25. FTMO réglages actuels (tendance, verrou +5 %, crypto) : VP1 Nasdaq hors séance, puis vitesse avec rachats ===');
