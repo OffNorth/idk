@@ -15,6 +15,13 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.51 — 30/11/2026
+- New Lucid evaluation "intraday safe" (lucid5.json): the best chance of passing with a single evaluation bought, no
+  rebuy (npm run lucid-ideas3, idea 30, about 130 settings tested). Same strategies as the intraday evaluation
+  (with the Nasdaq outside the New York session), intraday risk × 1.5 instead of × 3, day over after the 1st loss.
+  Nov 24–26: passes 98% of the time within a year, median 62 days (the fast intraday: 53% in 8 days). Only 2 years of
+  data and a favorable period: expect more like 70–85%. LUCID_SAFE=0 to turn off.
+
 ## v5.50 — 30/11/2026
 - Lucid: the daily evaluation is off (it adds nothing to the speed: median 14 days with or without it;
   LUCID_DAILY_EVAL=1 to bring it back). In its place, a 2nd intraday evaluation "intraday ×5" (lucid4.json): same

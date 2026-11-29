@@ -224,6 +224,12 @@ module.exports = {
   lucidDailyEval: num('LUCID_DAILY_EVAL', 0) === 1,
   lucidAggressive: num('LUCID_AGGRESSIVE', 1) === 1,
   lucidAggressiveEvalMul: num('LUCID_AGGRESSIVE_EVAL_MUL', 5),
+  // Évaluation « sûre » (idée 30, 30/11/2026, une seule évaluation achetée, sans rachat) : intraday au risque × 1,5 au lieu
+  // de × 3, journée finie dès la 1re perte → réussite < 1 an nov. 24–26 98 % en 62 j médians (actuelle : 53 % en 8 j) ;
+  // 2 ans de données seulement, période favorable : compter plutôt 70–85 %
+  lucidSafe: num('LUCID_SAFE', 1) === 1,
+  lucidSafeEvalMul: num('LUCID_SAFE_EVAL_MUL', 1.5),
+  lucidSafeMaxLossesDay: num('LUCID_SAFE_MAX_LOSSES_DAY', 1),
   // Pas de position inverse d'un compte Lucid à l'autre (Lucid interdit le hedging entre comptes, 27/11/2026) ; 0 = libre
   lucidNoCrossHedge: num('LUCID_NO_CROSS_HEDGE', 1) === 1,
   // IA : apprend de tous les signaux paper, pas seulement de ceux du compte FTMO (0 = seulement les signaux des comptes)

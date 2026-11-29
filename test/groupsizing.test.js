@@ -206,4 +206,11 @@ test('Lucid : 2e évaluation intraday au risque × 5 (LUCID_AGGRESSIVE), évalua
   assert.strictEqual(x.file, 'lucid4.json');
   assert.ok(ftmoAccounts({ ...cfg, lucidDailyEval: true }).some((q) => q.id === 'lucid2'), 'LUCID_DAILY_EVAL=1');
   assert.ok(!ftmoAccounts({ ...cfg, lucidAggressive: false }).some((q) => q.id === 'lucid4'), 'LUCID_AGGRESSIVE=0');
+  // évaluation « sûre » : risque × 1,5 au lieu de × 3, 1 perte par jour
+  const y = accountOf(cfg, 'lucid5');
+  assert.ok(ftmoAccounts(cfg).some((q) => q.id === 'lucid5'));
+  assert.ok(Math.abs(y.riskOf('nas100', intra, 'eval') / a.riskOf('nas100', intra, 'eval') - 0.5) < 1e-9);
+  assert.strictEqual(y.riskOf('spx', daily, 'eval'), 0);
+  assert.strictEqual(y.maxLosses, 1);
+  assert.strictEqual(y.riskOf('nasx', { id: 'x_vp1x', tf: '5m' }, 'eval') > 0, true, 'avec le Nasdaq hors séance');
 });

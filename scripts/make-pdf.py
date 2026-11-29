@@ -753,6 +753,14 @@ story.append(KeepTogether([Paragraph('Passing evaluations faster: days to the fi
     ('<b>Daily replaced by a 2nd intraday at risk × 5 (current, v5.50)</b>', '<b>58%</b>', '<b>90%</b>', '<b>11 days</b>', '6.3 ($861)'),
     ('Same with the 2nd intraday at × 7 / × 10', '58–59%', '90–93%', '11 days', '6.8–7.3 ($924–986)'),
     ], [66 * mm, 22 * mm, 22 * mm, 22 * mm, 34 * mm]), Spacer(1, 3), small_table([
+    ('One evaluation bought, no rebuy (idea 30)', 'Passes < 1 year', 'Median days', 'Note'),
+    ('<b>Intraday risk × 1.5, day over after 1 loss, + VP1 ("safe", v5.51)</b>', '<b>98%</b>', '62', 'expect 70–85% live'),
+    ('Intraday risk × 1, 1 loss', '94%', '86', ''),
+    ('Intraday risk × 2, 1 loss', '78–80%', '35–42', ''),
+    ('Intraday fast (× 3, 2 losses)', '53%', '8', 'made to be rebought'),
+    ('Combined, intraday × 1 + VP1', '98% (32% / 51% before 2024)', '75', ''),
+    ('Daily only', '100% (33% in 2009–19)', '168', 'too slow'),
+    ], [66 * mm, 38 * mm, 22 * mm, 40 * mm]), Spacer(1, 3), small_table([
     ('FTMO 1-step 100K, rebought after each failure', '≤ 30 days', '≤ 60 days', 'Median', 'Challenges bought'),
     ('Current (with VP1 at 0.3%)', '13%', '39%', '74 days', '1.2'),
     ('Risk × 1.5', '27%', '53%', '56 days', '1.7'),

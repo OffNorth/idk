@@ -90,6 +90,15 @@ function accountOf(cfg, id = 'gold') {
       enabled: I.enabled && !!cfg.lucidSplit && !!cfg.lucidAggressive,
       riskOf: (m, st, phase) => I.riskOf(m, st, phase) * (phase === 'funded' ? 1 : k) };
   }
+  if (id === 'lucid5') {
+    // Évaluation intraday « sûre » (LUCID_SAFE) : mêmes stratégies, risque intraday × LUCID_SAFE_EVAL_MUL (1,5) au lieu de × 3,
+    // journée finie après LUCID_SAFE_MAX_LOSSES_DAY perte (1) : le plus de chances de réussir avec une seule évaluation
+    const I = accountOf(cfg, 'lucid');
+    const k = (cfg.lucidSafeEvalMul ?? 1.5) / (cfg.lucidEvalIntradayMul || 3);
+    return { ...I, id: 'lucid5', label: `${I.label.replace(/ intraday$/, '')} intraday safe`, file: 'lucid5.json', tag: 'safe',
+      enabled: I.enabled && !!cfg.lucidSplit && !!cfg.lucidSafe, maxLosses: cfg.lucidSafeMaxLossesDay ?? 1,
+      riskOf: (m, st, phase) => I.riskOf(m, st, phase) * (phase === 'funded' ? 1 : k) };
+  }
   if (id === 'lucid3') {
     // 3e évaluation (LUCID_COMBINED, demande de l'utilisateur 27/11/2026) : la version fusionnée, intraday + journalières
     // sur le même compte (avec la gestion de la journée), à côté des deux évaluations séparées
@@ -168,7 +177,7 @@ function accountOf(cfg, id = 'gold') {
   return { id: 'gold', label: 'Gold', emoji: '🥇', file: 'ftmo.json', enabled: cfg.ftmoEnabled, strategies: cfg.ftmoStrategies, risk: cfg.ftmoRisk, riskOf: () => cfg.ftmoRisk * (cfg.ftmoRiskMul ?? 1) };
 }
 /** Comptes FTMO actifs. */
-const ftmoAccounts = (cfg) => ['nas100', 'gold', 'lucidf', 'lucid', 'lucid4', 'lucid2', 'lucid3'].map((id) => accountOf(cfg, id)).filter((a) => a.enabled);
+const ftmoAccounts = (cfg) => ['nas100', 'gold', 'lucidf', 'lucid', 'lucid4', 'lucid5', 'lucid2', 'lucid3'].map((id) => accountOf(cfg, id)).filter((a) => a.enabled);
 const TARGET = { 1: 10, 2: 5 };
 
 /**
