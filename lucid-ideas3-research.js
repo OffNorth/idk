@@ -73,7 +73,7 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
     const o = { ...(id === 'ftmo' ? RF : RL), ...extra };
     const cs = Object.entries(P).map(([k, [a, b]]) => challengeStats(list.filter((t) => inPer(t, k, a, b)), { horizonDays: 365, start: a, ...(Number.isFinite(b) ? { end: b } : {}), ...o }));
     const res = { per: cs.map((c) => c?.passRate ?? NaN), days: cs.map((c) => c?.medianDays), p14: 0, p30: 0, f14: 0 };
-    if (id === 'lucid') {
+    if (id === 'lucid' && !o.noSpeed) {
       const l = list.filter((t) => t.entryT >= A0).sort((x, y) => x.entryT - y.entryT);
       const end = l[l.length - 1].entryT - 60 * DAY; let n = 0;
       for (let s = A0; s < end; s += DAY) {
@@ -1149,6 +1149,33 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
     show('combinée seule (actuelle)', speed([[L, RL]]));
     show('combinée seule, intraday 2 pertes + VP1', speed([[withVp(L), { ...RL, maxLossesPerDay: 2 }]]));
     for (const k of [5, 7]) show(`combinée seule, intraday × ${k}, 2 pertes + VP1`, speed([[withVp(L).map((t) => (t.intraday ? { ...t, riskPct: t.riskPct * k / 3 } : t)), { ...RL, maxLossesPerDay: 2 }]]));
+    console.log('');
+  }
+  /* ---------- 30. UNE évaluation achetée : réglage qui maximise la réussite (sans rachat) ---------- */
+  if (want(30)) {
+    console.log('=== 30. Une seule évaluation achetée : réussite (< 1 an) et délai médian, grille de réglages ===');
+    const { to30, dailyAtr, findLevels, execute } = require('./src/dale');
+    const raw = aggregate(await polygonBars(CACHE, 'QQQ', 1, '2024-11-18', { maxAgeH: Infinity }), 300, 60).filter((b) => b.c > 0);
+    const b30 = to30(raw); const D30 = dailyAtr(b30);
+    const VP = execute(raw, findLevels(b30, D30, new Set(['VP1'])), D30, { slF: 0.15, rr: 2, cost: 0.02, maxSec: DAY }).filter((t) => !nySession([{ t: t.entryT }]).length)
+      .map((t) => ({ ...t, sid: 'nas100:x_vp1x', market: 'nas100', intraday: true, contractUsd: t.entry * 82, contractFee: 2.5, riskPct: (cfg.lucidIntradayRisk ?? 0.45) * EV_MUL }));
+    const withVp = (l) => [...l, ...VP].sort((x, y) => x.entryT - y.entryT);
+    const quick = (l, o) => evaluate('lucid', l, { ...o, noSpeed: true }); // réussite < 1 an seulement (sans la boucle ≤ 14 j)
+    const rows = [];
+    const add = (kind, name, l, o, intraOnly) => { const r = quick(l, o); rows.push({ kind, name, r, intraOnly }); };
+    for (const k of [1, 1.5, 2, 3]) for (const ml of [1, 2, Infinity]) for (const cap of [750, 1500, Infinity]) for (const vp of [false, true])
+      add('intraday', `risque × ${k}, ${ml === Infinity ? 'pertes ∞' : `${ml} perte(s)`}, stop ${cap === Infinity ? '∞' : `+${cap} $`}${vp ? ', + VP1' : ''}`, scale(vp ? withVp(INTRA) : INTRA, k / 3), { maxLossesPerDay: ml, dayProfitCapUsd: cap }, true);
+    for (const ki of [1, 2, 3]) for (const kd of [0.5, 1, 1.5]) for (const ml of [1, 2]) for (const vp of [false, true])
+      add('combinée', `intraday × ${ki}, journalières × ${kd}, ${ml} perte(s)${vp ? ', + VP1' : ''}`, (vp ? withVp(L) : L).map((t) => ({ ...t, riskPct: t.riskPct * (t.intraday ? ki / 3 : kd) })), { maxLossesPerDay: ml }, false);
+    for (const kd of [0.5, 0.75, 1, 1.25, 1.5, 2]) add('journalière', `journalières × ${kd}`, scale(DAILY, kd), NODM, false);
+    const cell = (r, i) => (Number.isFinite(r.per[i]) ? `${r.per[i].toFixed(0).padStart(3)} %${r.days?.[i] ? ` ${r.days[i].toFixed(0).padStart(3)} j` : '      '}` : '   —      ');
+    for (const kind of ['intraday', 'combinée', 'journalière']) {
+      const xs = rows.filter((x) => x.kind === kind).sort((a2, b) => b.r.per[2] - a2.r.per[2] || (a2.r.days[2] || 1e9) - (b.r.days[2] || 1e9));
+      console.log(`-- ${kind} (2009–19 | 2020–26 | nov. 24–26 ; réussite et délai médian), 12 meilleurs sur nov. 24–26 :`);
+      for (const x of xs.slice(0, 12)) console.log(`   ${x.name.padEnd(56)} ${x.intraOnly ? `nov. 24–26 ${cell(x.r, 2)}` : [0, 1, 2].map((i) => cell(x.r, i)).join(' | ')}`);
+      const cur = rows.find((x) => x.kind === kind && (kind === 'intraday' ? x.name === 'risque × 3, 2 perte(s), stop +750 $, + VP1' : kind === 'combinée' ? x.name === 'intraday × 3, journalières × 1, 1 perte(s)' : x.name === 'journalières × 1'));
+      if (cur) console.log(`   (actuel) ${cur.name.padEnd(47)} ${cur.intraOnly ? `nov. 24–26 ${cell(cur.r, 2)}` : [0, 1, 2].map((i) => cell(cur.r, i)).join(' | ')}`);
+    }
     console.log('');
   }
   /* ---------- 25. FTMO avec les réglages ACTUELS (filtre de tendance, verrou +5 %, crypto) : VP1 hors séance + vitesse ---------- */
