@@ -75,7 +75,7 @@ included; an idea is only kept if no period gets worse. Pass rates below are "ch
 | Funded accounts | cushion-based risk on FTMO: payouts over 24 months $17,052 → $23,768, accounts lost 99% → 29%. Funded Lucid with the official rules: ≈ $2,050 of payouts over 12 months, first payout within 60 days 85% (Nov 24–26); the cushion rule would cut that to $1,300, so it is off on Lucid |
 | Validator AI | helps FTMO (+3 to +7 points), not Lucid (opinion only) |
 | Prop firms (same strategies) | Lucid, Tradeify, Topstep, Apex and Take Profit Trader pass about equally often; monthly subscriptions cost 2–5× more per funded account when evaluations last months |
-| Rejected after testing | order flow, ICT, news trading, overnight drift, VIX term structure, risk by hour, longer targets once funded, pullback limit entries, closing before weekends, 1-min gold entries, abandoning bad evaluations, adding to winners, many extra markets |
+| Rejected after testing | Trader Dale volume-profile and price-action setups (npm run dale), order flow, ICT, news trading, overnight drift, VIX term structure, risk by hour, longer targets once funded, pullback limit entries, closing before weekends, 1-min gold entries, abandoning bad evaluations, adding to winners, many extra markets |
 
 Full tables: [docs/strategies.pdf](docs/strategies.pdf), part 3.
 
