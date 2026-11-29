@@ -716,6 +716,27 @@ story.append(KeepTogether([Paragraph('Crypto: 4h breakout with volume and real d
     'losing streaks while waiting for the big trends. FTMO only (CFD on BTC / ETH), never on Lucid; the AI only gives its opinion on these signals.', note)]))
 
 story += part(4, 'The bot day to day')
+story.append(KeepTogether([Paragraph('Nasdaq outside the New York session: Trader Dale volume accumulation (29/11/2026)', h2), Paragraph(
+    'From the book <i>Volume Profile – The Insider’s Guide to Trading</i> (Trader Dale). Six of his setups were turned into exact rules and tested '
+    '(npm run dale) on EUR/USD, GBP/USD, QQQ, SPY, BTC and ETH, 5-minute candles, 2024–2026: all lose or break even, except the volume '
+    'accumulation (VP1) on the Nasdaq, and only <b>outside the New York session</b> (mostly before 9:30 ET). Rule: six calm 30-minute candles '
+    '(range at most half the daily ATR), then a close beyond the range by at least its height; limit order at the zone’s point of control '
+    '(price with the most volume), in the breakout direction, valid 5 days. Stop 15% of the daily ATR, target 2× the stop, 1 day at most.', body),
+    Spacer(1, 3), small_table([
+    ('QQQ 2024–2026, stop 15% ATR, target 2 R', 'Trades', 'Average', 'Note'),
+    ('All hours', '115', '+0.47 R', ''),
+    ('New York session only', '36', '≈ 0', 'the edge is not there'),
+    ('<b>Outside the session</b>', '<b>79</b>', '<b>+0.66 R</b>', 'each quarter positive (0.35 / 0.67 / 0.86 / 0.73)'),
+    ('SPY outside the session', '67', '+0.35 R', 'weaker, not used'),
+    ], [66 * mm, 20 * mm, 24 * mm, 70 * mm]), Spacer(1, 3), small_table([
+    ('Account (npm run lucid-ideas3, idea 23)', 'Without', 'With (Nov 24–26)', 'Decision'),
+    ('<b>FTMO, 0.3% risk</b>', '42 / 47 / 69%', '<b>43 / 47 / 73%</b>', '<b>added (v5.48)</b>'),
+    ('Lucid intraday', '67%', '55%', 'not added (passes less)'),
+    ('Lucid combined', '69%', '61%', 'not added'),
+    ], [66 * mm, 34 * mm, 38 * mm, 42 * mm]), Paragraph(
+    'Live, the bot follows a new market “Nasdaq 24h”: Nasdaq futures (Yahoo NQ=F, 5-minute candles with volume, night session included). '
+    '<b>Caveats:</b> only 2 years of data and 79 trades; QQQ volume outside the session is thin, futures trade far more at night, so the volume '
+    'profile can differ; the rule was picked after several variants. On the last 60 days of NQ futures it would have taken 1 trade (+1.95 R).', note)]))
 story.append(KeepTogether([Paragraph('Execution, notifications and tools', h2), Paragraph(
     f'<b>“Real-life” execution</b>: the FTMO and Lucid accounts enter and exit (on signal) at the price {fc["fd"]:g} s after the signal; stops and '
     'targets stay at their level. A price older than the signal data is '

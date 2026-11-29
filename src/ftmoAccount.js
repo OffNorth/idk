@@ -57,6 +57,8 @@ const FTMO_PAYOUT = { rule: 'ftmo', every: 14 };
 const LUCID_FUNDED_FILE = 'lucid-funded.json';
 /** Marchés crypto (compte FTMO seulement ; pas de micro-contrat crypto pris en compte pour Lucid). */
 const CRYPTO_MARKETS = new Set(['btc', 'eth']);
+/** Marchés à règles propres (risque fixe, pas de filtre de tendance ni de blocage par l'IA) : crypto + Nasdaq 24 h. */
+const OWN_MARKETS = new Set(['btc', 'eth', 'nasx']);
 /** Lucid financé, après le 1er retrait : risque ramené de × LUCID_FUNDED_RISK_MUL à × LUCID_FUNDED_RISK_MUL_AFTER. */
 const lucidAfterPayoutMul = (cfg) => { const b = cfg.lucidFundedRiskMul ?? 1, a = cfg.lucidFundedRiskMulAfter ?? b; return b > 0 ? a / b : 1; };
 /**
@@ -130,13 +132,15 @@ function accountOf(cfg, id = 'gold') {
     // Compte unique or + Nasdaq (npm run ftmo-combo) : chaque marché garde son propre risque par trade
     return {
       id: 'gold', firm: 'FTMO', label: 'Gold + Nasdaq + EUR/USD', emoji: '🌍', file: 'ftmo.json', enabled: cfg.ftmoEnabled,
-      strategies: [...cfg.ftmoStrategies, ...cfg.ftmoNasStrategies, ...(cfg.cryptoEnabled ? cfg.ftmoCryptoStrategies || [] : [])], risk: cfg.ftmoRisk,
+      strategies: [...cfg.ftmoStrategies, ...cfg.ftmoNasStrategies, ...(cfg.cryptoEnabled ? cfg.ftmoCryptoStrategies || [] : []), ...(cfg.nasxEnabled ? cfg.ftmoNasxStrategies || [] : [])], risk: cfg.ftmoRisk,
       // Stratégies intraday (tf ≠ 1d) : risque propre (FTMO_INTRADAY_RISK_PCT), plus petit que celui des journalières
       // × FTMO_RISK_MUL (1,25 : challenge ≈ 2–3 semaines plus rapide, npm run speed)
       // Réglage « comme Lucid » (npm run ftmo-lucidlike) : intraday × FTMO_EVAL_INTRADAY_MUL pendant l'évaluation ;
       // compte financé : tout × FTMO_FUNDED_RISK_MUL (le compte dure et décroche les hausses de capital)
       riskOf: (marketId, strat, phase) => {
         // Crypto (cassure 4 h BTC / ETH) : risque propre FTMO_CRYPTO_RISK_PCT (0,25 %), × FTMO_FUNDED_RISK_MUL une fois financé
+        // Nasdaq 24 h (accumulation de volume hors séance) : FTMO_NASX_RISK_PCT (0,3 %), idem
+        if (marketId === 'nasx') return (cfg.ftmoNasxRisk ?? 0.3) * (phase === 'funded' ? cfg.ftmoFundedRiskMul ?? 1 : 1);
         if (CRYPTO_MARKETS.has(marketId)) return (cfg.ftmoCryptoRisk ?? 0.25) * (phase === 'funded' ? cfg.ftmoFundedRiskMul ?? 1 : 1);
         const intra = !!(strat && strat.tf && strat.tf !== '1d');
         const r = (cfg.ftmoRiskMul ?? 1) * (intra && cfg.ftmoIntradayRisk ? cfg.ftmoIntradayRisk
@@ -224,7 +228,7 @@ function createFtmo({ cfg, store, account = 'gold' }) {
   // Stratégies suivies + candidates promues par l'adaptation automatique (AUTO_ADAPT)
   const follows = (ev) => A.strategies.includes(`${ev.market.id}:${ev.strategy.id}`) || adapt.promotedOf(cfg, store).includes(`${ev.market.id}:${ev.strategy.id}`);
   const key = (marketId, sid, entryT) => `${marketId}:${sid}:${entryT}`;
-  const fee = (marketId) => (marketId === 'nas100' ? cfg.ftmoFeeNas : cfg.ftmoFeeGold);
+  const fee = (marketId) => (marketId === 'nas100' || marketId === 'nasx' ? cfg.ftmoFeeNas : cfg.ftmoFeeGold);
   /** Frais d'une position : par contrat (futures, Lucid) ou en % du montant (CFD, FTMO) ; sides = 1 (sortie) ou 2. */
   const costOf = (p, sides) => (p.n ? (p.n * p.cfee * sides) / 2 : (p.notional * sides * fee(p.market)) / 100);
   const pnlAt = (p, px, sides) => p.notional * (p.side === 'long' ? 1 : -1) * (px / p.entry - 1) - costOf(p, sides);
@@ -523,7 +527,7 @@ function createFtmo({ cfg, store, account = 'gold' }) {
         }
         // FTMO : intraday seulement dans le sens de la tendance journalière de la veille (clôture, EMA 50, EMA 200 alignées ;
         // rien si neutre), FTMO_TREND_FILTER (npm run lucid-ideas3, idée 17) ; pas sur Lucid (moins bien en test)
-        if (A.firm !== 'Lucid' && cfg.ftmoTrendFilter && require('./strategies').tfOf(ev.strategy) !== '1d' && !CRYPTO_MARKETS.has(ev.market.id)) {
+        if (A.firm !== 'Lucid' && cfg.ftmoTrendFilter && require('./strategies').tfOf(ev.strategy) !== '1d' && !OWN_MARKETS.has(ev.market.id)) {
           const tr = store.loadJson(`${ev.market.id}.json`, {})?.trend;
           if (tr && (tr.dir === 0 || (tr.dir === 1) !== (p.side === 'long'))) { s.trendSkip = (s.trendSkip || 0) + 1; continue; }
         }
@@ -599,7 +603,7 @@ function createFtmo({ cfg, store, account = 'gold' }) {
           notional = lots * entry * mc.mult;
         }
         // (crypto : l'IA n'a jamais vu ces marchés → avis seulement, jamais de refus)
-        if (ai && !ai.ok && aiMode === 'block' && !CRYPTO_MARKETS.has(ev.market.id)) {
+        if (ai && !ai.ok && aiMode === 'block' && !OWN_MARKETS.has(ev.market.id)) {
           // Refusé : gardé (avec la taille qu'il aurait eue) pour le bilan des trades refusés
           s.aiRefused = (s.aiRefused || 0) + 1;
           const r = { market: ev.market.id, sid: ev.strategy.id, name: ev.strategy.name, side: p.side, entry: p.entry, sl: p.initSl ?? p.sl, entryT: p.entryT, notional, risk: (notional * stopPct) / 100, ai: { p: ai.p, ok: ai.ok, min: ai.min }, watch: true };

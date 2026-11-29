@@ -15,6 +15,14 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.48 — 29/11/2026
+- New market "Nasdaq 24h" (Nasdaq futures NQ=F, Yahoo, 5-minute candles with volume, night session included) and
+  strategy x_vp1x: Trader Dale volume accumulation, OUTSIDE the New York session only. Six calm 30-minute candles, a
+  breakout, then a limit order at the zone's point of control; stop 15% of the daily ATR, target 2 R, 1 day at most.
+  QQQ 2024–2026 outside the session: +0.66 R (79 trades); in the session: nothing. FTMO account only, 0.3%:
+  Nov 24–26 69% → 73%, nothing worse (npm run lucid-ideas3, idea 23). Lucid passes less with it: not added.
+  NASX=0 to turn off. Limit entries: a strategy can now give its own entry price (the level).
+
 ## v5.47 — 29/11/2026
 - Order book recording: every minute, a summary of the Binance order book for BTC, ETH, gold and silver (mid, spread,
   resting buy / sell volume within 2, 5 and 10 bps, imbalance, largest order each side) in data/orderbook/ (one CSV per

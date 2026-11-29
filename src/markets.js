@@ -429,13 +429,31 @@ function cryptoMarket(cfg, { id, name, emoji, symbol, yahoo }) {
     },
   };
 }
+/**
+ * Nasdaq 24 h : futures NQ (Yahoo NQ=F, bougies 5 min sur 60 jours avec le volume, séance de nuit comprise), pour la
+ * stratégie d'accumulation de volume hors séance de New York (src/daleStrats.js). Compte FTMO seulement.
+ */
+function nasxMarket(cfg) {
+  return {
+    id: 'nasx', name: 'Nasdaq 24h', emoji: '🌙', file: 'nasx.json', enabled: !!cfg.nasxEnabled, strategies: cfg.nasxStrategies || ['x_vp1x', 'hold'],
+    startCapital: 1000, positionPct: 100, feePct: cfg.nasFeePct, financingPct: cfg.nasFinancingPct, yahooSymbol: 'NQ=F', session: false,
+    async fetch() {
+      const [m5, d1] = await Promise.all([
+        cached('nq5m', 60, () => fetchYahoo('NQ=F', '5m', { range: '60d', ...LIVE })),
+        cached('nq1d', 3600, () => fetchYahoo('NQ=F', '1d', { range: '2y', ...LIVE })),
+      ]);
+      const price = m5?.[m5.length - 1]?.c;
+      return { price, stops: m5, daily: d1, fx: null, vix: null, aux: {}, series: { '5m': m5, '1d': d1 }, feed: 'yahoo', source: 'yahoo' };
+    },
+  };
+}
 const btcMarket = (cfg) => cryptoMarket(cfg, { id: 'btc', name: 'Bitcoin', emoji: '₿', symbol: 'BTCUSDT', yahoo: 'BTC-USD' });
 const ethMarket = (cfg) => cryptoMarket(cfg, { id: 'eth', name: 'Ether', emoji: '💠', symbol: 'ETHUSDT', yahoo: 'ETH-USD' });
 
 /** Tous les marchés (actifs ou non). */
 function allMarkets(cfg) {
   // Nasdaq en premier : marché par défaut du panneau, du résumé, des bilans et du jeu ; l'or suit
-  return [nasMarket(cfg), goldMarket(cfg), spxMarket(cfg), eurusdMarket(cfg), silverMarket(cfg), dowMarket(cfg), russellMarket(cfg), btcMarket(cfg), ethMarket(cfg),
+  return [nasMarket(cfg), goldMarket(cfg), spxMarket(cfg), eurusdMarket(cfg), silverMarket(cfg), dowMarket(cfg), russellMarket(cfg), btcMarket(cfg), ethMarket(cfg), nasxMarket(cfg),
     ...require('./stocks').STOCK_IDS.map((id) => { const S = require('./stocks').STOCKS[id]; return sessionMarket(cfg, { id, key: id, name: S.name, emoji: '📈', symbol: S.symbol }); })];
 }
 
@@ -455,4 +473,4 @@ class GoldTrader extends MarketTrader {
   }
 }
 
-module.exports = { useOanda, oandaIntraday, useBinance, binanceIntraday, binanceActive, _bn: bn, _memo: memo, basisOf, goldMarket, nasMarket, eurusdMarket, spxMarket, silverMarket, dowMarket, russellMarket, allMarkets, activeMarkets, marketById, GoldTrader, MarketTrader };
+module.exports = { useOanda, oandaIntraday, useBinance, binanceIntraday, binanceActive, _bn: bn, _memo: memo, basisOf, goldMarket, nasMarket, eurusdMarket, spxMarket, silverMarket, dowMarket, russellMarket, nasxMarket, allMarkets, activeMarkets, marketById, GoldTrader, MarketTrader };

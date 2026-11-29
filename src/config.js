@@ -233,6 +233,12 @@ module.exports = {
   ftmoCryptoStrategies: list('FTMO_CRYPTO_STRATEGIES', 'btc:x_brk4h,eth:x_brk4h'),
   ftmoCryptoRisk: num('FTMO_CRYPTO_RISK_PCT', 0.25),
   ftmoDayLockPct: num('FTMO_DAY_LOCK_PCT', 5),
+  // Nasdaq 24 h (futures NQ=F) : accumulation de volume de Trader Dale HORS séance de New York, compte FTMO seulement
+  // (npm run dale, lucid-ideas3 idée 23, 29/11/2026 : QQQ +0,66 R sur 79 trades ; réussite FTMO 42/47/69 % → 43/47/73 %) ;
+  // NASX=0 pour couper
+  nasxEnabled: num('NASX', 1) === 1,
+  ftmoNasxStrategies: list('FTMO_NASX_STRATEGIES', 'nasx:x_vp1x'),
+  ftmoNasxRisk: num('FTMO_NASX_RISK_PCT', 0.3),
   // Sauvegarde quotidienne des données (comptes, trades, IA, jeu) sur le serveur du site, privée (clé dérivée du token du
   // bot) ; restauration automatique au démarrage si le dossier de données est vide (BACKUP_RESTORE)
   backup: num('BACKUP', 1) === 1 && !process.env.NODE_TEST_CONTEXT,
@@ -386,7 +392,7 @@ module.exports = {
   cfg.trialStrategies = list('TRIAL_STRATEGIES', '');
   if (cfg.ftmoOnly) {
     const all = [...(cfg.ftmoEnabled ? cfg.ftmoStrategies : []), ...(cfg.ftmoEnabled && (cfg.ftmoNasEnabled || cfg.ftmoCombined) ? cfg.ftmoNasStrategies : []),
-      ...(cfg.ftmoEnabled && cfg.lucidEnabled ? [...cfg.lucidIntradayStrategies, ...cfg.lucidDailyStrategies, ...cfg.lucidFundedStrategies] : []), ...(cfg.cryptoEnabled ? cfg.ftmoCryptoStrategies : [])]; // stratégies propres au compte Lucid
+      ...(cfg.ftmoEnabled && cfg.lucidEnabled ? [...cfg.lucidIntradayStrategies, ...cfg.lucidDailyStrategies, ...cfg.lucidFundedStrategies] : []), ...(cfg.cryptoEnabled ? cfg.ftmoCryptoStrategies : []), ...(cfg.nasxEnabled ? cfg.ftmoNasxStrategies : [])]; // stratégies propres au compte Lucid
     // + candidates de l'adaptation automatique (suivies en paper sans être publiées, promues si elles font mieux)
     const cand = cfg.autoAdapt && cfg.adaptStrategies ? cfg.adaptCandidates : [];
     const of = (m) => [...new Set([...all, ...cfg.trialStrategies, ...cand].filter((x) => x.startsWith(`${m}:`)).map((x) => x.slice(m.length + 1))), 'hold'];
@@ -400,6 +406,7 @@ module.exports = {
     cfg.btcStrategies = of('btc');
     cfg.ethStrategies = of('eth');
     cfg.btcEnabled = cfg.ethEnabled = cfg.cryptoEnabled;
+    cfg.nasxStrategies = of('nasx');
     // Actions / ETF (FTMO) : un marché par titre, ses stratégies prises dans FTMO_STRATEGIES
     for (const id of require('./stocks').STOCK_IDS) {
       cfg[`${id}Enabled`] = cfg.stocksEnabled; cfg[`${id}Strategies`] = of(id); cfg[`${id}StartCapital`] = 1000; cfg[`${id}FeePct`] = 0.005;

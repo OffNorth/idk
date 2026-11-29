@@ -102,6 +102,8 @@ async function fetchBacktestData(days = 90) {
 
 function openPos(side, price, sig, size, t) {
   const dir = side === 'long' ? 1 : -1;
+  // Ordre limite (sig.price) : entrée au niveau, stops vérifiés dès la bougie d'entrée (sig.fromT)
+  if (Number.isFinite(sig.price)) price = sig.price;
   return {
     side,
     entry: price,
@@ -111,7 +113,7 @@ function openPos(side, price, sig, size, t) {
     size,
     best: price,
     entryT: t,
-    checkedFrom: t,
+    checkedFrom: Number.isFinite(sig.fromT) ? sig.fromT : t,
   };
 }
 
