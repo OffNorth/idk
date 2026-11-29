@@ -40,7 +40,7 @@ test('compte financé : risque selon la marge restante avant la perte max (FUNDE
 });
 
 test('deux évaluations Lucid (LUCID_SPLIT) : intraday seulement / journalières seulement ; le compte financé prend tout', () => {
-  const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true, lucidSplit: true, lucidParallel: true };
+  const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true, lucidSplit: true, lucidParallel: true, lucidDailyEval: true };
   const { accountOf, ftmoAccounts } = require('../src/ftmoAccount');
   const { selectStrategies } = require('../src/strategies');
   const intra = selectStrategies(['n_mom10_t05'])[0], daily = selectStrategies(['double7'])[0];
@@ -126,7 +126,7 @@ test('Lucid : pas de position inverse d\'un compte Lucid à l\'autre (LUCID_NO_C
   const run = (cross) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xhedge-'));
     const store = new Store(dir);
-    const cfg = { ...require('../src/config'), dataDir: dir, ftmoEnabled: true, lucidEnabled: true, lucidSplit: true, lucidParallel: true, lucidFundedDirect: false,
+    const cfg = { ...require('../src/config'), dataDir: dir, ftmoEnabled: true, lucidEnabled: true, lucidSplit: true, lucidParallel: true, lucidFundedDirect: false, lucidDailyEval: true,
       ftmoAi: 'off', lucidAi: 'off', autoAdapt: false, lucidNoCrossHedge: cross };
     // L'évaluation journalière tient un achat Nasdaq
     const d = createFtmo({ cfg, store, account: 'lucid2' });
@@ -190,4 +190,20 @@ test('FTMO : intraday dans le sens de la tendance journalière seulement, journ�
   f.onCycle([], { gold: 4000 * 1.5 }, T0 + 120);
   assert.strictEqual(Object.keys(f.load().open).length, 0, 'journée verrouillée');
   assert.strictEqual(f.load().dayLocked, 1);
+});
+
+test('Lucid : 2e évaluation intraday au risque × 5 (LUCID_AGGRESSIVE), évaluation journalière coupée par défaut', () => {
+  const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true, lucidSplit: true };
+  const { accountOf, ftmoAccounts } = require('../src/ftmoAccount');
+  const { selectStrategies } = require('../src/strategies');
+  const intra = selectStrategies(['n_mom10_t05'])[0], daily = selectStrategies(['double7'])[0];
+  const a = accountOf(cfg, 'lucid'), x = accountOf(cfg, 'lucid4');
+  const ids = ftmoAccounts(cfg).map((q) => q.id);
+  assert.ok(ids.includes('lucid4') && !ids.includes('lucid2'), ids.join(','));
+  assert.ok(Math.abs(x.riskOf('nas100', intra, 'eval') / a.riskOf('nas100', intra, 'eval') - 5 / 3) < 1e-9, 'risque × 5 au lieu de × 3');
+  assert.strictEqual(x.riskOf('spx', daily, 'eval'), 0, 'intraday seulement');
+  assert.strictEqual(x.maxLosses, 2);
+  assert.strictEqual(x.file, 'lucid4.json');
+  assert.ok(ftmoAccounts({ ...cfg, lucidDailyEval: true }).some((q) => q.id === 'lucid2'), 'LUCID_DAILY_EVAL=1');
+  assert.ok(!ftmoAccounts({ ...cfg, lucidAggressive: false }).some((q) => q.id === 'lucid4'), 'LUCID_AGGRESSIVE=0');
 });

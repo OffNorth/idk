@@ -749,14 +749,18 @@ story.append(KeepTogether([Paragraph('Passing evaluations faster: days to the fi
     ('<b>Intraday: 2 losses + VP1 (current, v5.49)</b>', '<b>46%</b>', '<b>87%</b>', '<b>14 days</b>', '4.5 ($617)'),
     ('Same, intraday risk × 5 instead of × 3', '55%', '88%', '13 days', '5.4 ($734)'),
     ('Combined evaluation also 2 losses + VP1', '46%', '85%', '14 days', '4.7 ($645)'),
+    ('Without the daily evaluation (it adds nothing)', '46%', '87%', '14 days', '3.5 ($481)'),
+    ('<b>Daily replaced by a 2nd intraday at risk × 5 (current, v5.50)</b>', '<b>58%</b>', '<b>90%</b>', '<b>11 days</b>', '6.3 ($861)'),
+    ('Same with the 2nd intraday at × 7 / × 10', '58–59%', '90–93%', '11 days', '6.8–7.3 ($924–986)'),
     ], [66 * mm, 22 * mm, 22 * mm, 22 * mm, 34 * mm]), Spacer(1, 3), small_table([
     ('FTMO 1-step 100K, rebought after each failure', '≤ 30 days', '≤ 60 days', 'Median', 'Challenges bought'),
     ('Current (with VP1 at 0.3%)', '13%', '39%', '74 days', '1.2'),
     ('Risk × 1.5', '27%', '53%', '56 days', '1.7'),
     ('Risk × 2', '33%', '60%', '48 days', '2.0'),
     ], [66 * mm, 22 * mm, 22 * mm, 22 * mm, 34 * mm]), Paragraph(
-    'Only the Lucid intraday evaluation changed: 2 losing trades per day instead of 1, and the Nasdaq volume accumulation outside the New York session. '
-    'The daily and combined evaluations and the funded account are unchanged. On FTMO a higher risk is faster but buys more challenges; not changed. '
+    'Lucid intraday evaluation: 2 losing trades per day instead of 1, and the Nasdaq volume accumulation outside the New York session. Since v5.50 the '
+    'daily evaluation is off (LUCID_DAILY_EVAL=1 to bring it back) and a 2nd intraday evaluation runs at risk × 5 instead of × 3: it passes and fails on '
+    'different days than the first one. Above × 5 it is not faster. The combined evaluation and the funded account are unchanged. On FTMO a higher risk is faster but buys more challenges; not changed. '
     'Caveat: the intraday numbers rest on 2 years of data (Nov 2024–2026).', note)]))
 story.append(KeepTogether([Paragraph('Execution, notifications and tools', h2), Paragraph(
     f'<b>“Real-life” execution</b>: the FTMO and Lucid accounts enter and exit (on signal) at the price {fc["fd"]:g} s after the signal; stops and '

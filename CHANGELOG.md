@@ -15,6 +15,13 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.50 — 30/11/2026
+- Lucid: the daily evaluation is off (it adds nothing to the speed: median 14 days with or without it;
+  LUCID_DAILY_EVAL=1 to bring it back). In its place, a 2nd intraday evaluation "intraday ×5" (lucid4.json): same
+  strategies and rules as the intraday evaluation, intraday risk × 5 instead of × 3. Days to the first funded account
+  (evaluations rebought after each failure): median 14 → 11, within 14 days 46% → 58%, within 30 days 87% → 90%.
+  Higher (× 7, × 10) is not faster. LUCID_AGGRESSIVE=0 to turn off, LUCID_AGGRESSIVE_EVAL_MUL to change.
+
 ## v5.49 — 30/11/2026
 - Faster Lucid evaluations. New measure: days to the first funded account when the evaluation is bought again after
   each failure (npm run lucid-ideas3, ideas 24–26). The Lucid intraday evaluation now ends its day after 2 losing trades

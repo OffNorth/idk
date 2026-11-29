@@ -58,11 +58,12 @@ function buildExport(cfg, store, version = 'inconnue') {
     lucid: store.loadJson('lucid.json', null),
     lucidDaily: store.loadJson('lucid2.json', null),
     lucidCombined: store.loadJson('lucid3.json', null),
+    lucidAggressive: store.loadJson('lucid4.json', null),
     lucidFunded: store.loadJson('lucid-funded.json', null),
   };
   // Trades des challenges / évaluations précédents (archivés à chaque réussite, échec ou /reset)
   const archives = {};
-  for (const [k, id] of [['ftmo', 'gold'], ['lucid', 'lucid'], ['lucidDaily', 'lucid2'], ['lucidCombined', 'lucid3'], ['lucidFunded', 'lucidf']]) {
+  for (const [k, id] of [['ftmo', 'gold'], ['lucid', 'lucid'], ['lucidDaily', 'lucid2'], ['lucidCombined', 'lucid3'], ['lucidAggressive', 'lucid4'], ['lucidFunded', 'lucidf']]) {
     try { archives[k] = require('./ftmoAccount').createFtmo({ cfg, store, account: id }).archived(); } catch { archives[k] = []; }
   }
   const out = {

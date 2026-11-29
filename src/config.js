@@ -217,6 +217,13 @@ module.exports = {
   // 3e évaluation Lucid « combined » (lucid3.json) : intraday + journalières sur le même compte, à côté des deux autres
   // (demande de l'utilisateur 27/11/2026) ; 0 = seulement les deux évaluations séparées
   lucidCombined: num('LUCID_COMBINED', 1) === 1,
+  // Vitesse jusqu'au 1er compte financé (npm run lucid-ideas3, idées 27–28, 30/11/2026, évaluations rachetées après chaque
+  // échec) : l'évaluation journalière n'apporte rien (médiane 14 j avec ou sans) → coupée (LUCID_DAILY_EVAL=1 pour la
+  // remettre) ; à sa place une 2e évaluation intraday au risque × 5 au lieu de × 3 : médiane 14 → 11 j, financé ≤ 14 j
+  // 46 → 58 %, ≤ 30 j 87 → 90 % (au-delà de × 5 : pas plus rapide, plus d'évaluations rachetées)
+  lucidDailyEval: num('LUCID_DAILY_EVAL', 0) === 1,
+  lucidAggressive: num('LUCID_AGGRESSIVE', 1) === 1,
+  lucidAggressiveEvalMul: num('LUCID_AGGRESSIVE_EVAL_MUL', 5),
   // Pas de position inverse d'un compte Lucid à l'autre (Lucid interdit le hedging entre comptes, 27/11/2026) ; 0 = libre
   lucidNoCrossHedge: num('LUCID_NO_CROSS_HEDGE', 1) === 1,
   // IA : apprend de tous les signaux paper, pas seulement de ceux du compte FTMO (0 = seulement les signaux des comptes)

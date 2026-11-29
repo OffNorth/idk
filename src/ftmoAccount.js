@@ -81,6 +81,15 @@ function accountOf(cfg, id = 'gold') {
       strategies: [...new Set([...L.strategies, ...(cfg.lucidFundedStrategies || [])])],
       riskOf: (m, st, phase) => (cfg.lucidFundedDailyOnly !== false && intra(st) ? 0 : L.riskOf(m, st, phase)) };
   }
+  if (id === 'lucid4') {
+    // 2e évaluation intraday, plus agressive (LUCID_AGGRESSIVE) : mêmes stratégies et mêmes règles que l'évaluation
+    // intraday, risque intraday × LUCID_AGGRESSIVE_EVAL_MUL (5) au lieu de × LUCID_EVAL_INTRADAY_MUL (3) pendant l'évaluation
+    const I = accountOf(cfg, 'lucid');
+    const k = (cfg.lucidAggressiveEvalMul ?? 5) / (cfg.lucidEvalIntradayMul || 3);
+    return { ...I, id: 'lucid4', label: `${I.label.replace(/ intraday$/, '')} intraday ×${cfg.lucidAggressiveEvalMul ?? 5}`, file: 'lucid4.json', tag: 'aggressive',
+      enabled: I.enabled && !!cfg.lucidSplit && !!cfg.lucidAggressive,
+      riskOf: (m, st, phase) => I.riskOf(m, st, phase) * (phase === 'funded' ? 1 : k) };
+  }
   if (id === 'lucid3') {
     // 3e évaluation (LUCID_COMBINED, demande de l'utilisateur 27/11/2026) : la version fusionnée, intraday + journalières
     // sur le même compte (avec la gestion de la journée), à côté des deux évaluations séparées
@@ -92,7 +101,7 @@ function accountOf(cfg, id = 'gold') {
     const L = accountOf({ ...cfg, lucidSplit: false }, 'lucid');
     const intra = (st) => !!(st && st.tf && st.tf !== '1d');
     // Sans gestion de la journée (LUCID_DAILY_DAY_MGMT=0, npm run lucid-improve) : réussie 46 → 49 %, ≤ 30 j 61 → 62 %
-    return { ...L, id: 'lucid2', label: `${L.label} daily`, file: 'lucid2.json', tag: 'daily', enabled: L.enabled && !!cfg.lucidSplit,
+    return { ...L, id: 'lucid2', label: `${L.label} daily`, file: 'lucid2.json', tag: 'daily', enabled: L.enabled && !!cfg.lucidSplit && cfg.lucidDailyEval !== false,
       dayMgmt: !!cfg.lucidDailyDayMgmt,
       riskOf: (m, st, phase) => (intra(st) ? 0 : L.riskOf(m, st, phase)) };
   }
@@ -159,7 +168,7 @@ function accountOf(cfg, id = 'gold') {
   return { id: 'gold', label: 'Gold', emoji: '🥇', file: 'ftmo.json', enabled: cfg.ftmoEnabled, strategies: cfg.ftmoStrategies, risk: cfg.ftmoRisk, riskOf: () => cfg.ftmoRisk * (cfg.ftmoRiskMul ?? 1) };
 }
 /** Comptes FTMO actifs. */
-const ftmoAccounts = (cfg) => ['nas100', 'gold', 'lucidf', 'lucid', 'lucid2', 'lucid3'].map((id) => accountOf(cfg, id)).filter((a) => a.enabled);
+const ftmoAccounts = (cfg) => ['nas100', 'gold', 'lucidf', 'lucid', 'lucid4', 'lucid2', 'lucid3'].map((id) => accountOf(cfg, id)).filter((a) => a.enabled);
 const TARGET = { 1: 10, 2: 5 };
 
 /**
