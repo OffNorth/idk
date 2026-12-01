@@ -67,7 +67,7 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
       const firm = acct.firm || 'FTMO';
       const name = `Simulated ${firm} account ${acct.emoji} ${acct.label}`;
       const prices = Object.fromEntries(markets.map((m) => [m.id, store.loadJson(m.file, {}).lastPrice || null]));
-      const button = ui && !acct.fundedOnly ? { reply_markup: { inline_keyboard: [[{ text: '🏦 View the account', callback_data: acct.firm === 'Lucid' ? ({ lucid2: 'm:f:g:l2', lucid3: 'm:f:g:l3', lucid4: 'm:f:g:l4', lucid5: 'm:f:g:l5' }[acct.id] || 'm:f:g:l') : `m:f:${acct.id === 'nas100' ? 'n' : 'g'}` }]] } } : {};
+      const button = ui && !acct.fundedOnly ? { reply_markup: { inline_keyboard: [[{ text: '🏦 View the account', callback_data: acct.firm === 'Lucid' ? ({ lucid2: 'm:f:g:l2', lucid3: 'm:f:g:l3', lucid4: 'm:f:g:l4', lucid5: 'm:f:g:l5', lucid6: 'm:f:g:l6' }[acct.id] || 'm:f:g:l') : acct.id === 'ftmo6' ? 'm:f:g:f6' : `m:f:${acct.id === 'nas100' ? 'n' : 'g'}` }]] } } : {};
       for (const msg of ftmo.onCycle(all, prices, undefined, { fills })) {
         // Chaque trade du compte FTMO (ouverture et clôture) : console + message dans le groupe (FTMO_TRADE_MESSAGES)
         if (msg.type === 'open' || msg.type === 'trade' || msg.type === 'refused' || msg.type === 'refusedResult') {
@@ -248,7 +248,7 @@ function ftmoTradeMessage(msg, st, market) {
   const p = msg.p;
   const mk = market ? `${market.emoji} ${market.id === 'nas100' ? 'Nasdaq' : market.name}` : p.market;
   const name = `<b>${esc(p.name || p.sid)}</b> <code>${esc(p.sid)}</code>`;
-  const tag = st.account?.firm === 'Lucid' ? `🟣 <b>Lucid${st.account.tag ? ` ${st.account.tag}` : ''}</b>` : '🏦 <b>FTMO</b>';
+  const tag = st.account?.firm === 'Lucid' ? `🟣 <b>Lucid${st.account.tag ? ` ${st.account.tag}` : ''}</b>` : `🏦 <b>FTMO${st.account?.tag ? ` ${st.account.tag}` : ''}</b>`;
   if (msg.type === 'open') {
     const pct = st.s.balance ? ((p.risk || 0) / st.s.balance) * 100 : 0;
     return [

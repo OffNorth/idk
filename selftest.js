@@ -169,7 +169,7 @@ async function run({ live = false, log = console.log } = {}) {
     for (const { a, f } of books) {
       const s = f.load();
       const arch = f.archived();
-      const tag = a.firm === 'Lucid' ? `🟣 <b>Lucid${a.tag ? ` ${a.tag}` : ''}</b>` : '🏦 <b>FTMO</b>';
+      const tag = a.firm === 'Lucid' ? `🟣 <b>Lucid${a.tag ? ` ${a.tag}` : ''}</b>` : `🏦 <b>FTMO${a.tag ? ` ${a.tag}` : ''}</b>`;
       const opens = sent.filter((x) => x.startsWith(`${tag} · 📈`) || x.startsWith(`${tag} · 📉`)).length;
       const closes = sent.filter((x) => x.startsWith(`${tag} · 🟢`) || x.startsWith(`${tag} · 🔴`)).length;
       const taken = arch.length + s.closed.length + Object.keys(s.open).length;
@@ -286,7 +286,10 @@ async function run({ live = false, log = console.log } = {}) {
       return cycle();
     };
     cfg.ftmoAi = 'observe';
-    const lucidOpen = () => createFtmo({ cfg, store, account: 'lucid' }).load();
+    // évaluations Lucid actives (intraday arrêtée le 01/12/2026 : sûre, top 6…) : positions et trades réunis
+    const lucidIds = require('./src/ftmoAccount').ftmoAccounts(cfg).filter((a) => a.firm === 'Lucid' && !a.fundedOnly).map((a) => a.id);
+    const lucidOpen = () => { const all = lucidIds.map((id) => createFtmo({ cfg, store, account: id }).load());
+      return { open: Object.assign({}, ...all.map((x) => x.open || {})), closed: all.flatMap((x) => x.closed || []), tooBig: all.reduce((q, x) => q + (x.tooBig || 0), 0) }; };
     // Pas de groupe configuré → achat copié en privé
     cfg.channelId = '';
     let d0 = dmCount();
@@ -305,7 +308,7 @@ async function run({ live = false, log = console.log } = {}) {
     const lucidTook = Object.values(lu.open || {}).some((p) => /_t05$/.test(p.sid)) || [...(lu.closed || [])].some((p) => /_t05$/.test(p.sid));
     step(`Lucid à ${cfg.lucidIntradayRisk} % prend ses signaux Nasdaq intraday « objectif 0,5 R »`, lucidTook, `positions Lucid : ${Object.values(lu.open || {}).map((p) => `${p.sid} ${p.n} ${p.contract}`).join(', ') || 'aucune'} · sautés trop gros : ${lu.tooBig || 0}`);
     const live = require('./src/livePush').buildLive(cfg, store);
-    step('diagnostic envoyé au site (version, groupe, erreurs, compteurs Lucid)', !!live.diag?.group && live.diag.group.set && 'lastError' in live.diag.group && !!live.version && !!live.diag.lucid, JSON.stringify({ version: live.version, group: live.diag?.group?.id, lucid: live.diag?.lucid && { tooBig: live.diag.lucid.tooBig } }));
+    step('diagnostic envoyé au site (version, groupe, erreurs, compteurs Lucid)', !!live.diag?.group && live.diag.group.set && 'lastError' in live.diag.group && !!live.version && !!(live.diag.lucid || live.diag.lucid5 || live.diag.lucid6), JSON.stringify({ version: live.version, group: live.diag?.group?.id, lucid: (live.diag?.lucid || live.diag?.lucid5 || live.diag?.lucid6) && { tooBig: (live.diag.lucid || live.diag.lucid5 || live.diag.lucid6).tooBig } }));
 
     // ---------------------------------------------------------------- erreurs restantes
     const loggedErr = logged.filter((l) => !/réseau coupé|données indisponibles \(simulé\)|échec du passage : données|chat not found/.test(l)); // pannes provoquées par la boucle

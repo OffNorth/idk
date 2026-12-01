@@ -15,6 +15,16 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.54 — 01/12/2026
+- Lucid: the intraday, intraday ×5 and combined evaluations are stopped (all three hit the $2,000 max loss on 30/11, with
+  5 Nasdaq buys open at the same time). Still running: the "safe" evaluation and the funded account.
+  LUCID_INTRADAY_EVAL=1, LUCID_AGGRESSIVE=1, LUCID_COMBINED=1 to bring them back.
+- New "Top 6" accounts, one FTMO (ftmo6.json) and one Lucid evaluation (lucid6.json), trading only the 6 strategies
+  that made the most in paper from 19/11 to 30/11 ($1,000 per trade): nas100:n_noise, gold:g_mom8, gold:g_orb30,
+  nas100:n_or60_t05, nas100:n_orb15, nas100:n_crabel4_t05 (TOP6_STRATEGIES). Same rules and risks as the other accounts
+  of the same firm; gold at 0.2% on Lucid. TOP6=0 to turn off. Telegram: "FTMO top 6" and "Lucid top 6" buttons.
+- Trade messages of a second FTMO account carry its tag ("FTMO top6").
+
 ## v5.53 — 01/12/2026
 - Solana account: candles from Hyperliquid's free public API (SOL perpetual, 5-minute candles), then Binance, then
   Yahoo if one is unreachable. Fees set to Hyperliquid's taker fee (0.045% per side).

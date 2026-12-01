@@ -216,13 +216,20 @@ module.exports = {
   lucidSplit: num('LUCID_SPLIT', 1) === 1,
   // 3e évaluation Lucid « combined » (lucid3.json) : intraday + journalières sur le même compte, à côté des deux autres
   // (demande de l'utilisateur 27/11/2026) ; 0 = seulement les deux évaluations séparées
-  lucidCombined: num('LUCID_COMBINED', 1) === 1,
+  lucidCombined: num('LUCID_COMBINED', 0) === 1, // arrêtée le 01/12/2026 (sautée le 30/11)
   // Vitesse jusqu'au 1er compte financé (npm run lucid-ideas3, idées 27–28, 30/11/2026, évaluations rachetées après chaque
   // échec) : l'évaluation journalière n'apporte rien (médiane 14 j avec ou sans) → coupée (LUCID_DAILY_EVAL=1 pour la
   // remettre) ; à sa place une 2e évaluation intraday au risque × 5 au lieu de × 3 : médiane 14 → 11 j, financé ≤ 14 j
   // 46 → 58 %, ≤ 30 j 87 → 90 % (au-delà de × 5 : pas plus rapide, plus d'évaluations rachetées)
   lucidDailyEval: num('LUCID_DAILY_EVAL', 0) === 1,
-  lucidAggressive: num('LUCID_AGGRESSIVE', 1) === 1,
+  // 01/12/2026 (demande de l'utilisateur) : l'évaluation intraday, l'intraday ×5 et la combinée ont sauté le 30/11 (5 achats
+  // Nasdaq ouverts en même temps) → arrêtées ; restent l'évaluation « sûre », le compte financé et les comptes « Top 6 »
+  lucidIntradayEval: num('LUCID_INTRADAY_EVAL', 0) === 1,
+  // « Top 6 » : un compte FTMO et une évaluation Lucid avec seulement les 6 stratégies qui ont le plus rapporté en paper
+  // du 19/11 au 30/11/2026 (1 000 $ par trade). TOP6=0 pour couper
+  top6: num('TOP6', 1) === 1,
+  top6Strategies: list('TOP6_STRATEGIES', 'nas100:n_noise,gold:g_mom8,gold:g_orb30,nas100:n_or60_t05,nas100:n_orb15,nas100:n_crabel4_t05'),
+  lucidAggressive: num('LUCID_AGGRESSIVE', 0) === 1, // arrêtée le 01/12/2026 (sautée le 30/11)
   lucidAggressiveEvalMul: num('LUCID_AGGRESSIVE_EVAL_MUL', 5),
   // Évaluation « sûre » (idée 30, 30/11/2026, une seule évaluation achetée, sans rachat) : intraday au risque × 1,5 au lieu
   // de × 3, journée finie dès la 1re perte → réussite < 1 an nov. 24–26 98 % en 62 j médians (actuelle : 53 % en 8 j) ;
@@ -410,7 +417,7 @@ module.exports = {
   cfg.trialStrategies = list('TRIAL_STRATEGIES', '');
   if (cfg.ftmoOnly) {
     const all = [...(cfg.ftmoEnabled ? cfg.ftmoStrategies : []), ...(cfg.ftmoEnabled && (cfg.ftmoNasEnabled || cfg.ftmoCombined) ? cfg.ftmoNasStrategies : []),
-      ...(cfg.ftmoEnabled && cfg.lucidEnabled ? [...cfg.lucidIntradayStrategies, ...cfg.lucidDailyStrategies, ...cfg.lucidFundedStrategies] : []), ...(cfg.cryptoEnabled ? cfg.ftmoCryptoStrategies : []), ...(cfg.nasxEnabled ? cfg.ftmoNasxStrategies : [])]; // stratégies propres au compte Lucid
+      ...(cfg.ftmoEnabled && cfg.lucidEnabled ? [...cfg.lucidIntradayStrategies, ...cfg.lucidDailyStrategies, ...cfg.lucidFundedStrategies] : []), ...(cfg.cryptoEnabled ? cfg.ftmoCryptoStrategies : []), ...(cfg.nasxEnabled ? cfg.ftmoNasxStrategies : []), ...(cfg.top6 ? cfg.top6Strategies : [])]; // stratégies propres au compte Lucid
     // + candidates de l'adaptation automatique (suivies en paper sans être publiées, promues si elles font mieux)
     const cand = cfg.autoAdapt && cfg.adaptStrategies ? cfg.adaptCandidates : [];
     const of = (m) => [...new Set([...all, ...cfg.trialStrategies, ...cand].filter((x) => x.startsWith(`${m}:`)).map((x) => x.slice(m.length + 1))), 'hold'];

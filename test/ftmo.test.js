@@ -63,7 +63,7 @@ test('image et vue du panneau FTMO', async () => {
 });
 
 test('2e compte FTMO (Nasdaq) : indépendant du compte or', async () => {
-  const { cfg, store } = setup({ ftmoCombined: false, ftmoNasEnabled: true, ftmoNasStrategies: ['nas100:x_orb5'], ftmoNasRisk: 0.5 });
+  const { cfg, store } = setup({ ftmoCombined: false, ftmoNasEnabled: true, ftmoNasStrategies: ['nas100:x_orb5'], ftmoNasRisk: 0.5, top6: false });
   const { createFtmo, ftmoAccounts } = require('../src/ftmoAccount');
   assert.deepStrictEqual(ftmoAccounts(cfg).map((a) => a.id), ['nas100', 'gold']);
   const nas = createFtmo({ cfg, store, account: 'nas100' });
@@ -84,7 +84,7 @@ test('2e compte FTMO (Nasdaq) : indépendant du compte or', async () => {
 });
 
 test('compte FTMO unique or + Nasdaq : un risque par marché', () => {
-  const { cfg, store } = setup({ ftmoCombined: true, ftmoNasEnabled: true, ftmoStrategies: ['gold:x_rsi2'], ftmoNasStrategies: ['nas100:x_orb5'], ftmoRisk: 0.5, ftmoComboNasRisk: 1 });
+  const { cfg, store } = setup({ ftmoCombined: true, ftmoNasEnabled: true, ftmoStrategies: ['gold:x_rsi2'], ftmoNasStrategies: ['nas100:x_orb5'], ftmoRisk: 0.5, ftmoComboNasRisk: 1, top6: false });
   const { createFtmo, ftmoAccounts } = require('../src/ftmoAccount');
   assert.deepStrictEqual(ftmoAccounts(cfg).map((a) => a.id), ['gold']);
   const acct = createFtmo({ cfg, store, account: 'gold' });

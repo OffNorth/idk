@@ -81,13 +81,33 @@ function accountOf(cfg, id = 'gold') {
       strategies: [...new Set([...L.strategies, ...(cfg.lucidFundedStrategies || [])])],
       riskOf: (m, st, phase) => (cfg.lucidFundedDailyOnly !== false && intra(st) ? 0 : L.riskOf(m, st, phase)) };
   }
+  if (id === 'ftmo6' || id === 'lucid6') {
+    // « Top 6 » (demande de l'utilisateur, 01/12/2026) : un compte FTMO et une évaluation Lucid qui ne tradent que les
+    // 6 stratégies qui ont le plus rapporté en paper depuis le démarrage (19/11 → 30/11, 1 000 $ par trade) : TOP6_STRATEGIES.
+    // Mêmes règles et mêmes risques que les autres comptes de la même société ; sur Lucid, l'or à LUCID_EVAL_GOLD_RISK_PCT.
+    const top = cfg.top6Strategies || [];
+    const intra = (st) => !!(st && st.tf && st.tf !== '1d');
+    if (id === 'ftmo6') {
+      const G = accountOf(cfg, 'gold');
+      return { ...G, id: 'ftmo6', label: 'Top 6', emoji: '🏆', file: 'ftmo6.json', tag: 'top6', enabled: G.enabled && !!cfg.top6, strategies: top,
+        riskOf: (m, st, phase) => (top.includes(`${m}:${st?.id}`) ? G.riskOf(m, st, phase) : 0) };
+    }
+    const L = accountOf({ ...cfg, lucidSplit: false }, 'lucid');
+    const evalMul = cfg.lucidEvalIntradayMul ?? 3;
+    return { ...L, id: 'lucid6', label: `${L.label} top 6`, file: 'lucid6.json', tag: 'top6', enabled: L.enabled && !!cfg.top6, strategies: top,
+      maxLosses: cfg.lucidIntradayMaxLossesDay ?? cfg.lucidMaxLossesDay,
+      riskOf: (m, st, phase) => (!top.includes(`${m}:${st?.id}`) ? 0
+        : !intra(st) ? L.riskOf(m, st, phase)
+          : m === 'gold' ? (phase === 'funded' ? cfg.lucidEvalGoldRisk ?? 0.2 : cfg.lucidEvalGoldRisk ?? 0.2)
+            : (cfg.lucidIntradayRisk ?? 0.45) * (phase === 'funded' ? 1 : evalMul)) };
+  }
   if (id === 'lucid4') {
     // 2e évaluation intraday, plus agressive (LUCID_AGGRESSIVE) : mêmes stratégies et mêmes règles que l'évaluation
     // intraday, risque intraday × LUCID_AGGRESSIVE_EVAL_MUL (5) au lieu de × LUCID_EVAL_INTRADAY_MUL (3) pendant l'évaluation
     const I = accountOf(cfg, 'lucid');
     const k = (cfg.lucidAggressiveEvalMul ?? 5) / (cfg.lucidEvalIntradayMul || 3);
     return { ...I, id: 'lucid4', label: `${I.label.replace(/ intraday$/, '')} intraday ×${cfg.lucidAggressiveEvalMul ?? 5}`, file: 'lucid4.json', tag: 'aggressive',
-      enabled: I.enabled && !!cfg.lucidSplit && !!cfg.lucidAggressive,
+      enabled: accountOf({ ...cfg, lucidSplit: false }, 'lucid').enabled && !!cfg.lucidSplit && !!cfg.lucidAggressive,
       riskOf: (m, st, phase) => I.riskOf(m, st, phase) * (phase === 'funded' ? 1 : k) };
   }
   if (id === 'lucid5') {
@@ -96,7 +116,7 @@ function accountOf(cfg, id = 'gold') {
     const I = accountOf(cfg, 'lucid');
     const k = (cfg.lucidSafeEvalMul ?? 1.5) / (cfg.lucidEvalIntradayMul || 3);
     return { ...I, id: 'lucid5', label: `${I.label.replace(/ intraday$/, '')} intraday safe`, file: 'lucid5.json', tag: 'safe',
-      enabled: I.enabled && !!cfg.lucidSplit && !!cfg.lucidSafe, maxLosses: cfg.lucidSafeMaxLossesDay ?? 1,
+      enabled: accountOf({ ...cfg, lucidSplit: false }, 'lucid').enabled && !!cfg.lucidSplit && !!cfg.lucidSafe, maxLosses: cfg.lucidSafeMaxLossesDay ?? 1,
       riskOf: (m, st, phase) => I.riskOf(m, st, phase) * (phase === 'funded' ? 1 : k) };
   }
   if (id === 'lucid3') {
@@ -120,7 +140,8 @@ function accountOf(cfg, id = 'gold') {
     // Évaluation intraday : journée finie après LUCID_INTRADAY_MAX_LOSSES_DAY pertes (2) au lieu de 1, et l'accumulation de
     // volume Nasdaq hors séance (npm run lucid-ideas3, idée 26, 30/11/2026 : 1er compte financé en rachetant après chaque
     // échec, médiane 27 → 14 j, ≤ 30 j 59 → 87 %, coût 593 → 617 $ pour les 3 évaluations ensemble)
-    return { ...L, label: `${L.label} intraday`, tag: 'intraday', maxLosses: cfg.lucidIntradayMaxLossesDay ?? cfg.lucidMaxLossesDay,
+    // LUCID_INTRADAY_EVAL=0 : évaluation intraday arrêtée (sautée le 30/11/2026, demande de l'utilisateur 01/12/2026)
+    return { ...L, label: `${L.label} intraday`, tag: 'intraday', maxLosses: cfg.lucidIntradayMaxLossesDay ?? cfg.lucidMaxLossesDay, enabled: L.enabled && cfg.lucidIntradayEval !== false,
       riskOf: (m, st, phase) => (intra(st) ? L.riskOf(m, st, phase) : 0) };
   }
   if (id === 'lucid') {
@@ -177,7 +198,7 @@ function accountOf(cfg, id = 'gold') {
   return { id: 'gold', label: 'Gold', emoji: '🥇', file: 'ftmo.json', enabled: cfg.ftmoEnabled, strategies: cfg.ftmoStrategies, risk: cfg.ftmoRisk, riskOf: () => cfg.ftmoRisk * (cfg.ftmoRiskMul ?? 1) };
 }
 /** Comptes FTMO actifs. */
-const ftmoAccounts = (cfg) => ['nas100', 'gold', 'lucidf', 'lucid', 'lucid4', 'lucid5', 'lucid2', 'lucid3'].map((id) => accountOf(cfg, id)).filter((a) => a.enabled);
+const ftmoAccounts = (cfg) => ['nas100', 'gold', 'ftmo6', 'lucidf', 'lucid', 'lucid4', 'lucid5', 'lucid6', 'lucid2', 'lucid3'].map((id) => accountOf(cfg, id)).filter((a) => a.enabled);
 const TARGET = { 1: 10, 2: 5 };
 
 /**

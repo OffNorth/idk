@@ -237,16 +237,19 @@ async function render(cfg, store, view, marketId, args = []) {
   if (view === 'f') {
     const { createFtmo } = require('./ftmoAccount');
     const prices = Object.fromEntries(activeMarkets(cfg).map((m) => [m.id, store.loadJson(m.file, {}).lastPrice || null]));
-    const isLucid = ['l', 'l2', 'l3', 'l4', 'l5', 'lf'].includes(args[0]);
-    const lucidId = { l2: 'lucid2', l3: 'lucid3', l4: 'lucid4', l5: 'lucid5', lf: 'lucidf' }[args[0]] || 'lucid';
+    const isLucid = ['l', 'l2', 'l3', 'l4', 'l5', 'l6', 'lf'].includes(args[0]); const isF6 = args[0] === 'f6';
+    const lucidId = { l2: 'lucid2', l3: 'lucid3', l4: 'lucid4', l5: 'lucid5', l6: 'lucid6', lf: 'lucidf' }[args[0]] || 'lucid';
     const acct = require('./ftmoAccount').accountOf(cfg, isLucid ? lucidId : marketId);
-    const fobj = createFtmo({ cfg, store, account: isLucid ? lucidId : acct.enabled ? marketId : 'gold' });
+    const fobj = createFtmo({ cfg, store, account: isLucid ? lucidId : isF6 ? 'ftmo6' : acct.enabled ? marketId : 'gold' });
     const fst = fobj.status(prices);
     const s = fst.s;
     const rep = cfg.ftmoAi === 'block' ? fobj.refusedReport(prices) : { n: 0 };
-    const sfx = isLucid ? `:${args[0]}` : '';
+    const sfx = isLucid || isF6 ? `:${args[0]}` : '';
     const lucid2On = require('./ftmoAccount').accountOf(cfg, 'lucid2').enabled;
-    const lucidOn = require('./ftmoAccount').accountOf(cfg, 'lucid').enabled;
+    const AO = (id) => require('./ftmoAccount').accountOf(cfg, id).enabled;
+    const lucidIntraOn = AO('lucid');
+    const lucidOn = ['lucid', 'lucid2', 'lucid3', 'lucid4', 'lucid5', 'lucid6'].some(AO);
+    const lucid6On = AO('lucid6'), ftmo6On = AO('ftmo6');
     const lucid3On = require('./ftmoAccount').accountOf(cfg, 'lucid3').enabled;
     const lucid4On = require('./ftmoAccount').accountOf(cfg, 'lucid4').enabled;
     const lucid5On = require('./ftmoAccount').accountOf(cfg, 'lucid5').enabled;
@@ -272,7 +275,9 @@ async function render(cfg, store, view, marketId, args = []) {
       ...(s.history || []).slice(-3).map((h) => `• ${isLucid ? 'evaluation' : 'challenge'} #${h.attempt}${isLucid ? '' : `, step ${h.phase}`}: ${esc(h.outcome)}${h.why ? ` (${esc(h.why)})` : ''}`),
     ];
     const rows = [[btn(`🧾 Trades ${isLucid ? 'Lucid' : 'FTMO'}`, `m:z:${KM[marketId]}:0${sfx}`), ...(rep.n ? [btn('🤖 Refused by the AI', `m:i:${KM[marketId]}:0${sfx}`)] : [])]];
-    if (lucidOn) rows.push([...(isLucid ? [btn('🏦 FTMO account', `m:f:${KM[marketId]}`)] : []), ...(!isLucid || lucidId !== 'lucid' ? [btn(lucid2On || lucid4On ? '🟣 Lucid intraday' : '🟣 Lucid account', `m:f:${KM[marketId]}:l`)] : []),
+    if (ftmo6On || isF6) rows.push([...(isLucid || isF6 ? [btn('🏦 FTMO account', `m:f:${KM[marketId]}`)] : []), ...(!isF6 && ftmo6On ? [btn('🏆 FTMO top 6', `m:f:${KM[marketId]}:f6`)] : [])]);
+    if (lucidOn) rows.push([...(isLucid && !ftmo6On ? [btn('🏦 FTMO account', `m:f:${KM[marketId]}`)] : []), ...(lucidIntraOn && (!isLucid || lucidId !== 'lucid') ? [btn(lucid2On || lucid4On ? '🟣 Lucid intraday' : '🟣 Lucid account', `m:f:${KM[marketId]}:l`)] : []),
+      ...(lucid6On && lucidId !== 'lucid6' ? [btn('🟣 Lucid top 6', `m:f:${KM[marketId]}:l6`)] : []),
       ...(lucid2On && lucidId !== 'lucid2' ? [btn('🟣 Lucid daily', `m:f:${KM[marketId]}:l2`)] : []),
       ...(lucid3On && lucidId !== 'lucid3' ? [btn('🟣 Lucid combined', `m:f:${KM[marketId]}:l3`)] : []),
       ...(lucid4On && lucidId !== 'lucid4' ? [btn(`🟣 Lucid intraday ×${cfg.lucidAggressiveEvalMul ?? 5}`, `m:f:${KM[marketId]}:l4`)] : []),
@@ -347,11 +352,11 @@ async function render(cfg, store, view, marketId, args = []) {
   if (view === 'z') {
     // Trades du compte FTMO simulé
     const { createFtmo } = require('./ftmoAccount');
-    const isLucid = ['l', 'l2', 'l3', 'l4', 'l5', 'lf'].includes(args[1]);
-    const lucidId = { l2: 'lucid2', l3: 'lucid3', l4: 'lucid4', l5: 'lucid5', lf: 'lucidf' }[args[1]] || 'lucid';
-    const sfx = isLucid ? `:${args[1]}` : '';
+    const isLucid = ['l', 'l2', 'l3', 'l4', 'l5', 'l6', 'lf'].includes(args[1]); const isF6 = args[1] === 'f6';
+    const lucidId = { l2: 'lucid2', l3: 'lucid3', l4: 'lucid4', l5: 'lucid5', l6: 'lucid6', lf: 'lucidf' }[args[1]] || 'lucid';
+    const sfx = isLucid || isF6 ? `:${args[1]}` : '';
     const acct = require('./ftmoAccount').accountOf(cfg, marketId);
-    const s = createFtmo({ cfg, store, account: isLucid ? lucidId : acct.enabled ? marketId : 'gold' }).load();
+    const s = createFtmo({ cfg, store, account: isLucid ? lucidId : isF6 ? 'ftmo6' : acct.enabled ? marketId : 'gold' }).load();
     const all = [...(s.closed || [])].map((t) => ({ ...t, name: `${MARKET_EMOJI[t.market] || ''} ${t.sid}`, pnlUsd: t.pnl, pnlPct: (t.pnl / s.capital) * 100 })).sort((a, b) => b.exitT - a.exitT);
     const { rows, page, pages, extra, caption } = tradePage(all, Number(args[0]) || 0, (p) => `m:z:${KM[marketId]}:${p}${sfx}`, 'of account');
     const hist = (s.history || []).slice(-3).map((h) => `• challenge n° ${h.attempt} : ${esc(h.outcome)}${h.why ? ` (${esc(h.why)})` : ''}`);
@@ -364,11 +369,11 @@ async function render(cfg, store, view, marketId, args = []) {
   if (view === 'i') {
     // Signaux refusés par l'IA validatrice : ce qu'ils auraient fait sur le compte FTMO
     const { createFtmo } = require('./ftmoAccount');
-    const isLucid = ['l', 'l2', 'l3', 'l4', 'l5', 'lf'].includes(args[1]);
-    const lucidId = { l2: 'lucid2', l3: 'lucid3', l4: 'lucid4', l5: 'lucid5', lf: 'lucidf' }[args[1]] || 'lucid';
-    const sfx = isLucid ? `:${args[1]}` : '';
+    const isLucid = ['l', 'l2', 'l3', 'l4', 'l5', 'l6', 'lf'].includes(args[1]); const isF6 = args[1] === 'f6';
+    const lucidId = { l2: 'lucid2', l3: 'lucid3', l4: 'lucid4', l5: 'lucid5', l6: 'lucid6', lf: 'lucidf' }[args[1]] || 'lucid';
+    const sfx = isLucid || isF6 ? `:${args[1]}` : '';
     const acct = require('./ftmoAccount').accountOf(cfg, marketId);
-    const f = createFtmo({ cfg, store, account: isLucid ? lucidId : acct.enabled ? marketId : 'gold' });
+    const f = createFtmo({ cfg, store, account: isLucid ? lucidId : isF6 ? 'ftmo6' : acct.enabled ? marketId : 'gold' });
     const s = f.load();
     const prices = Object.fromEntries(activeMarkets(cfg).map((m) => [m.id, store.loadJson(m.file, {}).lastPrice || null]));
     const rep = f.refusedReport(prices);
