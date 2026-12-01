@@ -57,17 +57,22 @@ const lucidProgram = (capital, cfg = {}) => ({
  * à 192 $ (Tradeify). Retraits du compte financé : règles APPROXIMATIVES (cycle de jours gagnants, part du gain, plafond).
  *   dayStopUsd : perte du jour qui ferme les positions et arrête la journée (pas un échec) ; windowDays : jours
  *   calendaires pour réussir (sinon échec) ; lockAt null : perte max qui suit toujours (pas de blocage).
+ *   evalMul / maxLosses : risque intraday d'évaluation (× au lieu du × 3 de Lucid) et pertes par jour, choisis firme par
+ *   firme (npm run lucid-ideas3, idée 41, 01/12/2026, rachat après chaque échec, nov. 24–26) : 1er compte financé en
+ *   6–8 j médians au lieu de 12–13 j, financé en ≤ 30 j 96–99 % au lieu de 84–89 %, coût moyen +6 à +48 $ (évaluations
+ *   rachetées plus souvent) ; les stratégies actuelles restent les meilleures (ajouter d'autres stratégies Nasdaq ou les
+ *   journalières ralentit partout).
  */
 const FIRM_RULES = {
-  bulenox: { brand: 'Bulenox', maxUsd: 2500, lockAt: 100, bestDay: 0, minDays: 1, maxContracts: 70, dayStopUsd: 1100, split: 90, price: '175 $ (≈ 19 $ avec code)',
+  bulenox: { brand: 'Bulenox', evalMul: 5, maxLosses: 2, maxUsd: 2500, lockAt: 100, bestDay: 0, minDays: 1, maxContracts: 70, dayStopUsd: 1100, split: 90, price: '175 $ (≈ 19 $ avec code)',
     payout: { rule: 'lucid', cycleDays: 10, minDay: 1, share: 0.5, cap: 2000, min: 500 } },
-  topstep: { brand: 'Topstep', maxUsd: 2000, lockAt: 0, bestDay: 50, minDays: 2, maxContracts: 50, split: 90, price: '49 $ / mois',
+  topstep: { brand: 'Topstep', evalMul: 5, maxLosses: 3, maxUsd: 2000, lockAt: 0, bestDay: 50, minDays: 2, maxContracts: 50, split: 90, price: '49 $ / mois',
     payout: { rule: 'lucid', cycleDays: 5, minDay: 150, share: 0.5, cap: 5000, min: 125 } },
-  apex: { brand: 'Apex', maxUsd: 2000, lockAt: 100, bestDay: 0, minDays: 1, maxContracts: 60, dayStopUsd: 1000, windowDays: 30, split: 100, price: '249 $ (≈ 60 $ avec code) + activation',
+  apex: { brand: 'Apex', evalMul: 5, maxLosses: 2, maxUsd: 2000, lockAt: 100, bestDay: 0, minDays: 1, maxContracts: 60, dayStopUsd: 1000, windowDays: 30, split: 100, price: '249 $ (≈ 60 $ avec code) + activation',
     payout: { rule: 'lucid', cycleDays: 5, minDay: 250, share: 0.5, cap: 2000, min: 500, max: 6 } },
-  tradeify: { brand: 'Tradeify', maxUsd: 2000, lockAt: null, bestDay: 0, minDays: 1, maxContracts: 40, dayStopUsd: 1250, split: 90, price: '145 $ (≈ 99 $ avec code)',
+  tradeify: { brand: 'Tradeify', evalMul: 5, maxLosses: 2, maxUsd: 2000, lockAt: null, bestDay: 0, minDays: 1, maxContracts: 40, dayStopUsd: 1250, split: 90, price: '145 $ (≈ 99 $ avec code)',
     payout: { rule: 'lucid', cycleDays: 5, minDay: 150, share: 0.5, cap: 2000, min: 500 } },
-  mffu: { brand: 'MyFundedFutures', maxUsd: 2000, lockAt: 100, bestDay: 50, minDays: 1, maxContracts: 50, split: 90, price: '153 $ (≈ 92 $ avec code)',
+  mffu: { brand: 'MyFundedFutures', evalMul: 4, maxLosses: 3, maxUsd: 2000, lockAt: 100, bestDay: 50, minDays: 1, maxContracts: 50, split: 90, price: '153 $ (≈ 92 $ avec code)',
     payout: { rule: 'lucid', cycleDays: 5, minDay: 150, share: 0.5, cap: 2000, min: 500 } },
 };
 const FIRM_IDS = Object.keys(FIRM_RULES);
@@ -119,9 +124,10 @@ function accountOf(cfg, id = 'gold') {
     const intra = (st) => !!(st && st.tf && st.tf !== '1d');
     const F = FIRM_RULES[id];
     return { ...Lb, id, firm: F.brand, futures: true, label: `${F.brand} 50K`, emoji: '🟠', file: `pf-${id}.json`, tag: null, program: firmProgram(id), price: F.price,
-      enabled: Lb.enabled && (cfg.propFirms || []).includes(id), maxLosses: cfg.lucidIntradayMaxLossesDay ?? 2,
+      enabled: Lb.enabled && (cfg.propFirms || []).includes(id), maxLosses: F.maxLosses ?? cfg.lucidIntradayMaxLossesDay ?? 2,
       strategies: [...new Set([...Lb.strategies, ...(cfg.lucidFundedStrategies || [])])],
-      riskOf: (m, st, phase) => (phase === 'funded' ? (intra(st) ? 0 : Lb.riskOf(m, st, phase)) : (intra(st) ? Lb.riskOf(m, st, phase) : 0)) };
+      riskOf: (m, st, phase) => (phase === 'funded' ? (intra(st) ? 0 : Lb.riskOf(m, st, phase))
+        : (intra(st) ? Lb.riskOf(m, st, phase) * ((F.evalMul ?? 3) / (cfg.lucidEvalIntradayMul || 3)) : 0)) };
   }
   if (id === 'ftmo6' || id === 'lucid6') {
     // « Top 6 » (demande de l'utilisateur, 01/12/2026) : un compte FTMO et une évaluation Lucid qui ne tradent que les

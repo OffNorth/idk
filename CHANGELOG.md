@@ -15,6 +15,15 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.59 — 01/12/2026
+- Prop firm accounts tuned firm by firm (npm run lucid-ideas3, idea 41, Nov 2024–26, rebuying after each failure; 48
+  settings then 4 strategy sets per firm). Intraday risk during the evaluation × 5 instead of × 3 (MyFundedFutures × 4),
+  2 losing trades per day (Topstep and MyFundedFutures: 3). First funded account: Bulenox 13 → 6 days (median), funded
+  within 30 days 89% → 99%, average cost $31 → $37; Topstep 13 → 8 days, 84% → 96%, $57 → $51; Apex 12 → 6 days,
+  88% → 99%, $112 → $138; Tradeify 12 → 6 days, 87% → 99%, $190 → $238; MyFundedFutures 13 → 8 days, 84% → 96%,
+  $176 → $210. The current strategies stay: adding four Nasdaq strategies of the FTMO account or the daily ones makes
+  every firm slower.
+
 ## v5.58 — 01/12/2026
 - Telegram: accounts "drawer". /accounts (also /comptes) shows every simulated account at a glance: a picture ranking
   them by gain or loss, a summary per account (value, evaluation number, progress to the target, max loss used, open

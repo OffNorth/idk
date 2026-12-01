@@ -740,16 +740,17 @@ story.append(KeepTogether([Paragraph('Nasdaq outside the New York session: Trade
 story.append(KeepTogether([Paragraph('Other futures prop firms (01/12/2026)', h2), Paragraph(
     'Five more 50K futures evaluations are simulated next to Lucid, with their own rules (secondary sources, Nov 2026; check each site): '
     'Bulenox ($2,500 max loss, $1,100 daily loss that ends the day), Topstep ($2,000, best day ≤ 50%), Apex ($2,000, $1,000 daily loss, 30 days to pass), '
-    'Tradeify ($2,000 trailing without lock, $1,250 daily loss) and MyFundedFutures ($2,000, best day ≤ 50%). All trade like the former Lucid intraday '
-    'evaluation (risk × 3, day over after 2 losses, Nasdaq outside the session). Payout rules of the funded accounts are approximations.', body),
+    'Tradeify ($2,000 trailing without lock, $1,250 daily loss) and MyFundedFutures ($2,000, best day ≤ 50%). They trade the strategies of the former Lucid '
+    'intraday evaluation (with the Nasdaq outside the session), tuned firm by firm since v5.59 (idea 41: 48 settings, then 4 strategy sets): higher risk '
+    'is faster when a failed evaluation is bought again, and other strategies only slow them down. Payout rules of the funded accounts are approximations.', body),
     Spacer(1, 3), small_table([
-    ('Nov 2024–26, rebuying after each failure', 'Funded ≤ 30 days', 'Median', 'Average cost'),
-    ('Lucid', '81%', '15 days', '$263'),
-    ('<b>Bulenox</b> (price with a code)', '<b>90%</b>', '<b>13 days</b>', '<b>$31</b>'),
-    ('Topstep ($49 / month)', '86%', '13 days', '$56'),
-    ('Apex (price with a code, without activation)', '89%', '12 days', '$112'),
-    ('MyFundedFutures (price with a code)', '86%', '13 days', '$175'),
-    ('Tradeify (price with a code)', '88%', '12 days', '$192'),
+    ('Nov 2024–26, rebuying after each failure (v5.59 settings)', 'Funded ≤ 30 days', 'Median', 'Average cost'),
+    ('Lucid (former intraday, × 3)', '81%', '15 days', '$263'),
+    ('<b>Bulenox</b> × 5, 2 losses (price with a code)', '<b>99%</b>', '<b>6 days</b>', '<b>$37</b>'),
+    ('Topstep × 5, 3 losses ($49 / month)', '96%', '8 days', '$51'),
+    ('Apex × 5, 2 losses (price with a code, without activation)', '99%', '6 days', '$138'),
+    ('MyFundedFutures × 4, 3 losses (price with a code)', '96%', '8 days', '$210'),
+    ('Tradeify × 5, 2 losses (price with a code)', '99%', '6 days', '$238'),
     ], [72 * mm, 34 * mm, 26 * mm, 34 * mm]), Paragraph(
     'Prices are quotes from comparison sites (often with a discount code). Most of these firms ask for an identity check before paying out.', note)]))
 
