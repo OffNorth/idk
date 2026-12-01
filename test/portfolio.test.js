@@ -20,7 +20,7 @@ test('portefeuille perso : 50 % monde, 10 % or, 40 % bot, rééquilibré chaque 
   const start = d.SPY[300].t;
   const s = pp.simulate(d, { start, capital: 10_000 });
   assert.ok(s.value > 10_000, 'marchés en hausse : le portefeuille monte');
-  assert.strictEqual(s.sleeves.length, 5);
+  assert.strictEqual(s.sleeves.length, 7, '5 stratégies journalières + Bitcoin et Ethereum');
   assert.ok(Math.abs(Object.values(s.weights).reduce((a, x) => a + x, 0) - 1) < 1e-9);
   assert.ok(s.maxDrawdown <= 0 && s.drawdown <= 0);
   assert.deepStrictEqual(pp.WEIGHTS, { WORLD: 0.5, GLD: 0.1, BOT: 0.4 });
@@ -45,5 +45,24 @@ test('portefeuille perso : ouverture au premier passage, un calcul par jour apr�
   const st = store.loadJson(pp.FILE, null);
   assert.ok(st.value > 0);
   assert.match(pp.report(cfg, store), /Personal portfolio \(simulated\)/);
-  assert.ok(pp.view(store).sleeves.length === 5);
+  assert.ok(pp.view(store).sleeves.length === 7);
+});
+
+test('portefeuille perso : poches Bitcoin et Ethereum, part investie selon 6 signaux de tendance et la volatilité', () => {
+  // Hausse régulière et calme : 6 signaux sur 6, volatilité faible → tout investi ; baisse régulière → rien
+  const day = (n, g) => Array.from({ length: n }, (_, i) => ({ t: T0 + i * 86400, c: 100 * (1 + g) ** i * (1 + (i % 2 ? 0.001 : -0.001)) }));
+  const up = pp.trendMix(day(200, 0.003)); const dn = pp.trendMix(day(200, -0.003));
+  assert.ok(up[199] > 0.99, `hausse : ${up[199]}`);
+  assert.strictEqual(dn[199], 0);
+  assert.strictEqual(up[50], 0, 'pas de décision avant 100 jours d\u2019historique');
+  // Très agité : part réduite (volatilité ciblée à 60 %/an)
+  const wild = Array.from({ length: 200 }, (_, i) => ({ t: T0 + i * 86400, c: 100 * 1.003 ** i * (i % 2 ? 1.06 : 0.94) }));
+  const w = pp.trendMix(wild)[199];
+  assert.ok(w > 0 && w < 0.6, `agité : ${w}`);
+  // Les poches crypto entrent dans la simulation (données Yahoo BTC-USD / ETH-USD, 7 jours sur 7)
+  const d = data();
+  const crypto = Array.from({ length: 900 }, (_, i) => ({ t: T0 + i * 86400, o: 0, h: 0, l: 0, c: 100 * 1.002 ** i, v: 1 }));
+  const s = pp.simulate({ ...d, 'BTC-USD': crypto, 'ETH-USD': crypto }, { start: d.SPY[300].t, capital: 10_000 });
+  const btc = s.sleeves.find((x) => x.sym === 'BTC');
+  assert.ok(btc.open && btc.expo > 0.9);
 });

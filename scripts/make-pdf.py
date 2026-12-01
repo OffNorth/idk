@@ -849,19 +849,23 @@ story.append(KeepTogether([Paragraph('Gold and silver in real time, no account: 
     'BINANCE_FEED=0 to go back to Yahoo.', note)]))
 story.append(KeepTogether([Paragraph('Personal portfolio, without a prop firm', h2), Paragraph(
     'For your own money, over the long run: real ETFs, dividends included, no leverage, 0.1% fees, monthly rebalancing, in euros, '
-    'December 2004 → November 2026. Chosen: <b>50% world, 10% gold, 40% given to five daily bot strategies</b> (RSI 2 and Double 7 on '
-    'the S&amp;P 500, golden cross on the Nasdaq 100, trend and season on gold), simulated live in the bot (/myportfolio, €10,000).', body),
+    'December 2004 → November 2026. Chosen: <b>50% world, 10% gold, 40% given to seven bot sleeves</b> (RSI 2 and Double 7 on '
+    'the S&amp;P 500, golden cross on the Nasdaq 100, trend and season on gold, and since v5.64 a trend mix on Bitcoin and on Ethereum), simulated live in the bot (/myportfolio, €10,000).', body),
     Spacer(1, 3), small_table([
     ('Portfolio (in euros)', 'Per year', 'Worst drawdown', 'Worst year', '€300/month since 2005'),
     ('World (60% S&amp;P 500 + 40% outside the US)', '9.8%', '−53%', '−36%', '€320,000'),
     ('S&amp;P 500', '11.5%', '−51%', '−34%', '€438,000'),
     ('Nasdaq 100', '15.3%', '−47%', '−39%', '€791,000'),
-    ('<b>Core + bot: 50% world, 10% gold, 40% bot (current)</b>', '<b>10.2%</b>', '<b>−26%</b>', '<b>−14%</b>', '<b>€299,000</b>'),
+    ('Core + bot: 50% world, 10% gold, 40% bot (5 daily strategies, until v5.63)', '10.2%', '−26%', '−14%', '€299,000'),
+    ('<b>Same + Bitcoin and Ethereum trend mix sleeves (current)</b>', '<b>12.2%</b>', '<b>−26%</b>', '<b>−15%</b>', '—'),
     ('Bot alone (5 strategies)', '9.3%', '−16%', '−2%', '€252,000'),
     ], [72 * mm, 22 * mm, 26 * mm, 26 * mm, 32 * mm]), Paragraph(
-    'Total paid in: €79,200. The Nasdaq had 20 exceptional years (hindsight bias). A 10% Bitcoin sleeve with a trend rule '
-    '(above its 200-day average, otherwise cash) improved the return without increasing the worst drawdown, even starting from the 2021 top; '
-    'not added. VIX rebound and Turnaround Tuesday as bot sleeves: 10.0 → 9.4–9.6%/yr (invested only 2 to 12% of the time): not added.', note)]))
+    'Total paid in: €79,200. The Nasdaq had 20 exceptional years (hindsight bias). Crypto trend mix (v5.64): the share invested each day is '
+    'the number of bullish signals out of 6 (price above its 20 / 50 / 100-day averages, higher than 7 / 14 / 30 days ago), cut when 30-day '
+    'volatility is above 60%/yr, the rest in cash; never short, no leverage. On Binance candles, Jan 2024 → Oct 2026, checked at 8 different '
+    'times of day: Bitcoin +18 to +27%/yr (holding: +22%, worst drawdown 53% vs ~27%), Ethereum +16 to +30%/yr (holding: −2%). '
+    'Since 2018 the portfolio goes from 12.0 to 15.9%/yr with the same −23% worst drawdown. Before 2014 the crypto sleeves sit in cash. '
+    'The same rule on Solana (+8 to +15%/yr) and a 20-day breakout on Solana (−1 to +23%/yr depending on the check time) were not added. VIX rebound and Turnaround Tuesday as bot sleeves: 10.0 → 9.4–9.6%/yr (invested only 2 to 12% of the time): not added.', note)]))
 
 # Guide « trader sans le bot » (exemples réels : node scripts/guide-examples.js > docs/guide-examples.json)
 _gx = os.path.join(ROOT, 'docs', 'guide-examples.json')

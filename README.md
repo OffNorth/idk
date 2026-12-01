@@ -93,7 +93,7 @@ Full tables: [docs/strategies.pdf](docs/strategies.pdf), part 3.
 | `/history [gold\|nasdaq\|sp500\|eur\|ftmo]` | Trade history |
 | `/simulation [gold\|nasdaq] [year]` | Strategy simulation over the price history |
 | `/strategies` | How each active strategy works |
-| `/myportfolio` | 💼 Simulated personal portfolio (50% world, 10% gold, 40% bot strategies) |
+| `/myportfolio` | 💼 Simulated personal portfolio (50% world, 10% gold, 40% bot strategies incl. Bitcoin and Ethereum trend mix) |
 | `/interface` | 🖥 Live dashboard on the website |
 | `/video` | 🎬 PnL video of a trade (send your own video to the bot in private) |
 | `/game` · `/leaderboard` | 🎯 Daily prediction game |

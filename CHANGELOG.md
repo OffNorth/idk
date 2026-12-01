@@ -15,6 +15,17 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.64 — 01/12/2026
+- Personal portfolio: two new bot sleeves, “Trend mix · Bitcoin” and “Trend mix · Ethereum” (Yahoo BTC-USD / ETH-USD,
+  daily). Each day the share invested is the number of bullish signals out of 6 (price above its 20 / 50 / 100-day
+  averages, higher than 7 / 14 / 30 days ago) divided by 6, cut when 30-day volatility is above 60%/yr; the rest earns the
+  cash rate. No short, no leverage, 0.1% fees. The 40% bot part is now split over 7 sleeves (5.7% each). Research on
+  Binance candles, Jan 2024 → Oct 2026, signal checked at 8 different times of day: Bitcoin +18 to +27%/yr (worst
+  drawdown ~27%, holding Bitcoin −53%), Ethereum +16 to +30%/yr (~36%). Portfolio history 2005–2026: 10.2 → 12.2%/yr,
+  worst drawdown −26% unchanged; since 2018: 12.0 → 15.9%/yr. Not added: the same rule on Solana (+8 to +15%/yr) and a
+  20-day breakout on Solana (−1 to +23%/yr depending on the check time: too fragile).
+- /myportfolio and the website show the share invested in each crypto sleeve.
+
 ## v5.63 — 01/12/2026
 - Solana €100 account: x_solorb021 (stop 0.2% / target 1%, 5× position) removed. It was negative in the backtest
   (−0.14 R per trade) and fees take about half of a 0.2% stop; live it lost on both of its trades. x_solorb15 (stop 1% /

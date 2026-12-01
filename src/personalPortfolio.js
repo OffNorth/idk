@@ -5,6 +5,11 @@
  * investie dans son ETF ou en liquidités (obligations 1–3 ans) sinon. ETF réels, dividendes inclus (Yahoo, cours
  * ajustés), rééquilibrage mensuel, frais 0,1 % du montant échangé, valeur en euros.
  * Historique 2005–2026 : 10,2 %/an, pire baisse −26 %, pire année −14 % (ETF monde seul : 9,8 %, −53 %, −36 %).
+ * v5.64 : 2 poches crypto en plus (« mélange de tendances » sur le Bitcoin et l'Ethereum) : chaque jour, part investie =
+ * nombre de signaux haussiers sur 6 (cours au-dessus de ses moyennes 20 / 50 / 100 jours, plus haut qu'il y a 7 / 14 /
+ * 30 jours) ÷ 6, réduite si la volatilité sur 30 jours dépasse 60 %/an ; le reste en liquidités. Jamais de vente à
+ * découvert ni de levier. Recherche (bougies Binance 2020–2026, frais compris, signal vérifié à 8 heures différentes) :
+ * 2024 → oct. 2026, Bitcoin +18 à +27 %/an (pire baisse ~27 %), Ethereum +16 à +30 %/an (~36 %).
  *
  * La valeur est recalculée chaque jour depuis la date d'ouverture du compte (data/portfolio.json), avec les mêmes
  * règles que la recherche ; un message part dans le groupe quand une stratégie du bot achète ou vend, et au
@@ -18,6 +23,53 @@ const { computeAll } = require('./indicators');
 const DAY = 86400;
 const COST = 0.001;
 const ETF = ['SPY', 'EFA', 'QQQ', 'GLD', 'SHY'];
+// Poches crypto (cours Yahoo en dollars, 7 jours sur 7) : [nom, symbole, clé des données]
+const CRYPTO = [['Trend mix · Bitcoin', 'BTC', 'BTC-USD'], ['Trend mix · Ethereum', 'ETH', 'ETH-USD']];
+const VOL_TARGET = 0.6;
+
+/** Part investie chaque jour (0 à 1) : 6 signaux de tendance, réduite par la volatilité. Bougies journalières. */
+function trendMix(k) {
+  const c = k.map((x) => x.c);
+  const n = c.length;
+  const avg = (i, w) => { if (i + 1 < w) return null; let a = 0; for (let j = i - w + 1; j <= i; j++) a += c[j]; return a / w; };
+  const out = new Array(n).fill(0);
+  for (let i = 0; i < n; i++) {
+    const sig = [20, 50, 100].map((w) => { const m = avg(i, w); return m !== null && c[i] > m; })
+      .concat([7, 14, 30].map((w) => i >= w && c[i] > c[i - w]));
+    let vol = null;
+    if (i >= 30) { const r = []; for (let j = i - 29; j <= i; j++) r.push(Math.log(c[j] / c[j - 1])); const m = r.reduce((a, x) => a + x, 0) / r.length; vol = Math.sqrt(r.reduce((a, x) => a + (x - m) ** 2, 0) / (r.length - 1)) * Math.sqrt(365); }
+    const raw = sig.filter(Boolean).length / 6;
+    out[i] = i >= 100 && vol ? raw * Math.min(1, VOL_TARGET / vol) : 0;
+  }
+  return out;
+}
+
+/**
+ * Poche crypto : valeur de la stratégie jour par jour (part décidée à la clôture, tenue le jour suivant, frais sur la
+ * part échangée), puis lue aux jours du portefeuille ; la part non investie rapporte comme les liquidités (SHY).
+ */
+function cryptoSleeve(k, days, shy) {
+  if (!k?.length) return { r: days.map((_, i) => (i ? shy[i] : 0)), expo: 0, since: null, entry: null, trades: [] };
+  const e = trendMix(k);
+  const eq = [1];
+  for (let i = 1; i < k.length; i++) eq.push(eq[i - 1] * (1 + e[i - 1] * (k[i].c / k[i - 1].c - 1) - Math.abs(e[i - 1] - (e[i - 2] || 0)) * COST));
+  let j = -1;
+  const at = days.map((t) => { while (j + 1 < k.length && k[j + 1].t <= t + 12 * 3600) j++; return j; });
+  const r = days.map((_, i) => {
+    if (!i) return 0;
+    const a = at[i - 1], b = at[i];
+    if (a < 0 || b < 0) return shy[i];
+    return eq[b] / eq[a] - 1 + (1 - e[a]) * shy[i];
+  });
+  // Périodes investies (part > 0) : depuis quand, et trades passés
+  const trades = []; let open = null;
+  for (let i = 0; i < k.length; i++) {
+    if (e[i] > 0 && !open) open = { i };
+    if (e[i] === 0 && open) { trades.push({ entryT: k[open.i].t, exitT: k[i].t, pnlPct: (eq[i] / eq[open.i] - 1) * 100 }); open = null; }
+  }
+  const last = k.length - 1;
+  return { r, expo: e[last], since: open ? k[open.i].t : null, entry: open ? k[open.i].c : null, trades };
+}
 // Poches gérées par le bot : [nom, ETF, stratégie]
 const BOT = [['RSI 2 · S&P 500', 'SPY', 'rsi2'], ['Double 7 · S&P 500', 'SPY', 'double7'], ['Golden cross · Nasdaq 100', 'QQQ', 'golden'],
   ['Trend · gold', 'GLD', 'trendmix'], ['Season · gold', 'GLD', 'season']];
@@ -51,6 +103,11 @@ function simulate(data, { start, capital = 10_000 } = {}) {
     const trades = out.list.filter((tr) => tr.exitT >= days[0]).map((tr) => ({ entryT: tr.entryT, exitT: tr.exitT, pnlPct: tr.pnlPct }));
     return { name, sym, id, r, open: !!out.open, last, trades };
   });
+  for (const [name, sym, key] of CRYPTO) {
+    const cs = cryptoSleeve(data[key], days, R.SHY);
+    sleeves.push({ name, sym, id: 'trendmix-crypto', r: cs.r, open: cs.expo > 0, expo: Math.round(cs.expo * 100) / 100,
+      last: cs.since ? { since: cs.since, entry: cs.entry } : null, trades: cs.trades.filter((tr) => tr.exitT >= days[0]) });
+  }
   R.BOT = days.map((_, i) => sleeves.reduce((a, s) => a + s.r[i], 0) / sleeves.length);
   const monthEnd = days.map((t, i) => i === days.length - 1 || new Date(days[i + 1] * 1000).getUTCMonth() !== new Date(t * 1000).getUTCMonth());
   let v = capital; let w = { ...WEIGHTS }; let peak = capital; let dd = 0;
@@ -75,7 +132,7 @@ function simulate(data, { start, capital = 10_000 } = {}) {
   }
   return {
     start: days[0], at: days[days.length - 1], capital, value: v, ret: v / capital - 1, drawdown: v / peak - 1, maxDrawdown: dd, lastRebal,
-    weights: w, sleeves: sleeves.map(({ name, sym, id, open, last, trades }) => ({ name, sym, id, open, last, trades: trades.slice(-10) })), curve,
+    weights: w, sleeves: sleeves.map(({ name, sym, id, open, last, trades, expo }) => ({ name, sym, id, open, last, trades: trades.slice(-10), ...(expo !== undefined ? { expo } : {}) })), curve,
   };
 }
 
@@ -88,6 +145,7 @@ async function loadData(fetcher = fetchYahoo) {
   for (const s of ETF) data[s] = (await fetcher(s, '1d', { period1: 0, adjusted: true })).filter((k) => k.c > 0);
   data.EURUSD = (await fetcher('EURUSD=X', '1d', { period1: 0 })).filter((k) => k.c > 0);
   data.VIX = (await fetcher('^VIX', '1d', { range: '5y' }).catch(() => [])).filter((k) => k.c > 0);
+  for (const [, , key] of CRYPTO) data[key] = ((await fetcher(key, '1d', { period1: 0 }).catch(() => [])) || []).filter((k) => k.c > 0); // sans crypto : poches en liquidités
   cache = { day, data };
   return data;
 }
@@ -110,6 +168,8 @@ async function update(cfg, store, { fetcher, now = Date.now() } = {}) {
   if (!sim) { store.saveJson(FILE, { ...(prev || {}), startT: startSec, day: today }); return []; }
   const events = [];
   const before = Object.fromEntries((prev?.sleeves || []).map((s) => [s.id + s.sym, s.open]));
+  // Nouvelles poches (ajoutées après l'ouverture du compte) : pas de faux achat le premier jour
+  for (const s of sim.sleeves) if (prev && !(s.id + s.sym in before)) before[s.id + s.sym] = s.open;
   if (prev) {
     for (const s of sim.sleeves) {
       const was = before[s.id + s.sym];
@@ -129,7 +189,9 @@ function eventMessage(ev, st) {
   const head = `💼 <b>Personal portfolio</b> · ${st ? `${eur(st.value)} (${pct(st.ret)})` : ''}`;
   if (ev.type === 'rebalance') return `${head}\n🔁 Monthly rebalance: 50% world · 10% gold · 40% bot strategies.\n<i>Simulated account, fake money.</i>`;
   const s = ev.sleeve;
-  return `${head}\n${ev.type === 'buy' ? '🟢 Buy' : '🔴 Sell'} <b>${s.sym}</b> — ${s.name}${ev.type === 'buy' ? ' (8% of the portfolio)' : ' → cash'}\n<i>Simulated account, fake money.</i>`;
+  const share = (WEIGHTS.BOT * 100) / (BOT.length + CRYPTO.length);
+  const part = s.expo !== undefined ? `${Math.round(s.expo * share * 10) / 10}% of the portfolio (${Math.round(s.expo * 100)}% of its ${share.toFixed(1)}% sleeve)` : `${share.toFixed(1)}% of the portfolio`;
+  return `${head}\n${ev.type === 'buy' ? '🟢 Buy' : '🔴 Sell'} <b>${s.sym}</b> — ${s.name}${ev.type === 'buy' ? ` (${part})` : ' → cash'}\n<i>Simulated account, fake money.</i>`;
 }
 
 /** Texte de /portefeuille. */
@@ -142,9 +204,9 @@ function report(cfg, store) {
     `💼 <b>Personal portfolio (simulated)</b> · opened on ${new Date(st.startT * 1000).toLocaleDateString('en-US')}`,
     `Value <b>${eur(st.value)}</b> (${pct(st.ret)} on ${eur(st.capital)}) · drawdown from the high ${pct(st.drawdown)} · worst drawdown ${pct(st.maxDrawdown)}`,
     `Current allocation: world ${Math.round((w.WORLD || 0) * 100)}% · gold ${Math.round((w.GLD || 0) * 100)}% · bot ${Math.round((w.BOT || 0) * 100)}% (target 50 / 10 / 40, rebalanced monthly)`,
-    '', '<b>Bot sleeves</b> (8% each):',
-    ...st.sleeves.map((s) => `• ${s.name}: ${s.open ? `🟢 invested in ${s.sym} since ${new Date(s.last.since * 1000).toLocaleDateString('en-US')}` : '⚪ in cash'}`),
-    '', '<i>2005–2026 history of this allocation: 10.2%/yr, worst drawdown −26% (world ETF alone: 9.8%/yr, −53%). Simulation: no real money, not financial advice.</i>',
+    '', `<b>Bot sleeves</b> (${((WEIGHTS.BOT * 100) / st.sleeves.length).toFixed(1)}% each):`,
+    ...st.sleeves.map((s) => `• ${s.name}: ${s.open ? `🟢 ${s.expo !== undefined ? `${Math.round(s.expo * 100)}% ` : ''}invested in ${s.sym}${s.last ? ` since ${new Date(s.last.since * 1000).toLocaleDateString('en-US')}` : ''}` : '⚪ in cash'}`),
+    '', '<i>2005–2026 history of this allocation: 12.2%/yr, worst drawdown −26% (10.2%/yr before the Bitcoin and Ethereum sleeves; world ETF alone: 9.8%/yr, −53%). Simulation: no real money, not financial advice.</i>',
   ];
   return lines.join('\n');
 }
@@ -154,8 +216,8 @@ function view(store) {
   const st = store.loadJson(FILE, null);
   if (!st || !st.value) return null;
   return { startT: st.startT, at: st.at, capital: st.capital, value: Math.round(st.value * 100) / 100, ret: st.ret, drawdown: st.drawdown, maxDrawdown: st.maxDrawdown,
-    weights: st.weights, target: WEIGHTS, sleeves: st.sleeves.map((s) => ({ name: s.name, sym: s.sym, open: s.open, since: s.last?.since || null, trades: s.trades })),
+    weights: st.weights, target: WEIGHTS, sleeves: st.sleeves.map((s) => ({ name: s.name, sym: s.sym, open: s.open, since: s.last?.since || null, trades: s.trades, ...(s.expo !== undefined ? { expo: s.expo } : {}) })),
     curve: (st.curve || []).map((p) => [p.t, Math.round(p.v * 100) / 100]) };
 }
 
-module.exports = { simulate, update, report, view, eventMessage, loadData, BOT, WEIGHTS, FILE };
+module.exports = { simulate, update, report, view, eventMessage, loadData, trendMix, BOT, CRYPTO, WEIGHTS, FILE };
