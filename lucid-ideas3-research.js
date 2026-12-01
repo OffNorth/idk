@@ -1307,6 +1307,71 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
     for (const m of [0.5, 1.5, 2]) { const r = run(BASE.map((t) => (t.sid === 'gold:g_orb30' ? { ...t, riskPct: t.riskPct * m } : t))); console.log(`${better(r, ref, 'ftmo') ? '✅' : '  '} g_orb30 risque × ${String(m).padEnd(15)} ${fmt(r)}`); }
     console.log('');
   }
+  /* ---------- 36. g_orb30 (or) sur les évaluations Lucid, réglages actuels : jours jusqu'au 1er compte financé, en rachetant l'évaluation après chaque échec ---------- */
+  if (want(36)) {
+    console.log("=== 36. g_orb30 sur Lucid : jours jusqu'au 1er compte financé (évaluation rachetée le jour ouvré suivant chaque échec), nov. 24–26 ===");
+    const nextWd = (t) => { let d = (Math.floor(t / DAY) + 1) * DAY; while ([0, 6].includes(new Date(d * 1000).getUTCDay())) d += DAY; return d; };
+    const chain = (l, o, s0, horizon = 120) => {
+      let s = s0, bought = 0;
+      while (s < s0 + horizon * DAY) {
+        bought++;
+        const r = runPhase(l.filter((t) => t.entryT >= s && t.entryT < s + 200 * DAY), { ...o, from: s });
+        if (r.outcome === 'target') return { d: (r.at - s0) / DAY, bought };
+        if (r.outcome === 'open') return { d: Infinity, bought };
+        s = nextWd(r.at);
+      }
+      return { d: Infinity, bought };
+    };
+    const SPAN = L[L.length - 1].entryT - 130 * DAY;
+    const S0 = starts(A0, SPAN);
+    // chains : liste de [trades, options] lancées en même temps (plusieurs évaluations en parallèle, chacune rachetée)
+    const speed = (chains) => {
+      let n = 0, d14 = 0, d30 = 0, d60 = 0, bought = 0, funded = 0; const ds = [];
+      for (const s0 of S0) {
+        n++; let first = Infinity;
+        for (const [l, o] of chains) { const r = chain(l, o, s0); bought += r.bought; if (Number.isFinite(r.d)) funded++; first = Math.min(first, r.d); }
+        if (first <= 14) d14++; if (first <= 30) d30++; if (first <= 60) d60++; ds.push(first);
+      }
+      const med = median(ds);
+      return { d14: d14 / n, d30: d30 / n, d60: d60 / n, med, evals: bought / n, perFunded: bought / Math.max(1, funded) };
+    };
+    const fmtS = (r, price) => `1er financé ≤ 14 j ${pc(r.d14)} · ≤ 30 j ${pc(r.d30)} · ≤ 60 j ${pc(r.d60)} · médiane ${Number.isFinite(r.med) ? r.med.toFixed(0).padStart(3) : ' — '} j · évaluations achetées ${r.evals.toFixed(1)}${price ? ` (${usd(r.evals * price)})` : ''}`;
+    const show = (name, r, price = PRICE50) => console.log(`   ${name.padEnd(52)} ${fmtS(r, price)}`);
+    const show2 = (name, r) => console.log(`   ${name.padEnd(52)} ${fmtE(r, true)}`);
+    const RLI = { ...RL }, RLD = { ...RL, ...NODM };
+    // VP1 Nasdaq hors séance (idée 23), au risque intraday Lucid
+    const { to30, dailyAtr, findLevels, execute } = require('./src/dale');
+    const raw = aggregate(await polygonBars(CACHE, 'QQQ', 1, '2024-11-18', { maxAgeH: Infinity }), 300, 60).filter((b) => b.c > 0);
+    const b30 = to30(raw); const D30 = dailyAtr(b30);
+    const VP = execute(raw, findLevels(b30, D30, new Set(['VP1'])), D30, { slF: 0.15, rr: 2, cost: 0.02, maxSec: DAY }).filter((t) => !nySession([{ t: t.entryT }]).length)
+      .map((t) => ({ ...t, sid: 'nas100:x_vp1x', market: 'nas100', intraday: true, contractUsd: t.entry * 82, contractFee: 2.5, riskPct: (cfg.lucidIntradayRisk ?? 0.45) * EV_MUL }));
+    const withVp = (l) => [...l, ...VP].sort((x, y) => x.entryT - y.entryT);
+    const I2 = { ...RLI, maxLossesPerDay: 2 }; const IV = withVp(INTRA);
+    const YS = { gold: 'GC=F' }; const TR = {}; const emaOf = (c, n) => { const k = 2 / (n + 1); let e = c[0]; return c.map((x) => (e = x * k + e * (1 - k))); };
+    for (const [m, sym] of Object.entries(YS)) { const d = DLY?.[m]?.c?.length ? DLY[m].c : (await cachedYahoo(CACHE, sym, '1d', {}, 72)).filter((k) => k.c > 0); const c = d.map((k) => k.c); TR[m] = { t: d.map((k) => k.t), c, e50: emaOf(c, 50), e200: emaOf(c, 200) }; }
+    const trendAt = (m, t) => { const T = TR[m]; if (!T) return 0; let lo = 0, hi = T.t.length - 1, k = -1; while (lo <= hi) { const md = (lo + hi) >> 1; if (T.t[md] + 86400 <= t) { k = md; lo = md + 1; } else hi = md - 1; }
+      if (k < 200) return 0; return T.c[k] > T.e50[k] && T.e50[k] > T.e200[k] ? 1 : T.c[k] < T.e50[k] && T.e50[k] < T.e200[k] ? -1 : 0; };
+    const G0 = all.filter((t) => t.sid === 'gold:g_orb30' && t.intraday);
+    const GT = G0.filter((t) => { const tr = trendAt('gold', t.entryT); return tr !== 0 && (tr === 1) === (t.side === 'long'); });
+    console.log(`   g_orb30 : ${G0.length} trades (${GT.length} dans le sens de la tendance) ; exemple de contrat : ${G0[0]?.contractUsd ? 'MGC' : 'CFD'}`);
+    const withG = (l, G, risk) => [...l, ...G.map((t) => ({ ...t, riskPct: risk }))].sort((x, y) => x.entryT - y.entryT);
+    const EVR = (cfg.lucidIntradayRisk ?? 0.45) * EV_MUL; // risque intraday d'évaluation (× 3)
+    console.log('  Une seule évaluation intraday (réussite nov. 24–26, ≤ 14 / 30 j, échecs ≤ 14 j) :');
+    show2('actuelle (2 pertes + VP1)', evalStats(IV, { maxLossesPerDay: 2 }));
+    for (const [gn, G] of [['', G0], [' (tendance)', GT]]) for (const risk of [0.2, 0.45, EVR]) show2(`+ g_orb30${gn} à ${risk.toFixed(2)} %`, evalStats(withG(IV, G, risk), { maxLossesPerDay: 2 }));
+    console.log('  Vitesse : 3 évaluations en parallèle (intraday × 3, intraday × 5, combinée), rachat après chaque échec :');
+    show('actuel', speed([[IV, I2], [scale(IV, 5 / 3), I2], [L, RL]]));
+    for (const [gn, G] of [['', G0], [' (tendance)', GT]]) for (const risk of [0.2, 0.45, EVR]) {
+      const a = withG(IV, G, risk), b = withG(scale(IV, 5 / 3), G, risk * 5 / 3);
+      show(`+ g_orb30${gn} à ${risk.toFixed(2)} % sur les 2 intraday`, speed([[a, I2], [b, I2], [L, RL]]));
+    }
+    show('+ g_orb30 (tendance) à 0,45 % sur les 2 intraday ET la combinée', speed([[withG(IV, GT, 0.45), I2], [withG(scale(IV, 5 / 3), GT, 0.75), I2], [withG(L, GT, 0.45), RL]]));
+    console.log('  Évaluation « sûre » (× 1,5, 1 perte par jour), une seule achetée : réussite < 1 an nov. 24–26');
+    const SAFE = scale(IV, 0.5);
+    show2('actuelle', evalStats(SAFE, { maxLossesPerDay: 1 }));
+    for (const risk of [0.2, 0.45, 0.68]) show2(`+ g_orb30 (tendance) à ${risk} %`, evalStats(withG(SAFE, GT, risk), { maxLossesPerDay: 1 }));
+    console.log('');
+  }
   /* ---------- 25. FTMO avec les réglages ACTUELS (filtre de tendance, verrou +5 %, crypto) : VP1 hors séance + vitesse ---------- */
   if (want(25)) {
     console.log('=== 25. FTMO réglages actuels (tendance, verrou +5 %, crypto) : VP1 Nasdaq hors séance, puis vitesse avec rachats ===');
