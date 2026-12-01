@@ -146,7 +146,7 @@ test('règle du meilleur jour : objectif effectif pour la taille des trades (pas
 });
 
 test('/financer : évaluation bloquée → compte financé, risque normal (plus de réduction), positions gardées', () => {
-  const { cfg, store } = setup({ ftmoSizing: 'objectif : dégressif doux', ftmoRisk: 1 });
+  const { cfg, store } = setup({ ftmoSizing: 'objectif : dégressif doux', ftmoRisk: 1, ftmoMaxSameDir: 0 });
   const { createFtmo, financerReport } = require('../src/ftmoAccount');
   const f = createFtmo({ cfg, store });
   store.saveJson('ftmo.json', { ...f.load(), balance: 110270, peak: 110270, dayStart: 110270, day: '2026-11-16', days: ['a', 'b', 'c'], dayPnl: { a: 2768, b: 7569, c: -67 }, closed: [{ market: 'gold', sid: 'x_rsi2', entryT: 1, exitT: 2, pnl: 7569 }] });

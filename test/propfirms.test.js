@@ -79,3 +79,23 @@ test('Telegram : panneau « 🗂 Comptes » (tiroir) avec un bouton par compte',
   const f = await render(cfg, store, 'f', 'gold', ['pb']);
   assert.ok(f.keyboard.inline_keyboard.flat().some((b) => b.callback_data === 'm:a:g'), 'bouton « All accounts » dans le panneau d’un compte');
 });
+
+test('FTMO : 1 position au plus dans le même sens par groupe (indices ensemble), g_mom8 retirée', () => {
+  const { cfg, store } = setup({ ftmoCombined: true });
+  const { createFtmo, accountOf } = require('../src/ftmoAccount');
+  const A = accountOf(cfg, 'gold');
+  assert.strictEqual(A.maxSameDir, 1);
+  assert.ok(!A.strategies.includes('gold:g_mom8'));
+  assert.strictEqual(accountOf(cfg, 'bulenox').maxSameDir || 0, 0, 'pas sur les prop firms');
+  const f = createFtmo({ cfg: { ...cfg, ftmoTrendFilter: false }, store, account: 'gold' });
+  const S = (id) => require('../src/strategies').selectStrategies([id])[0];
+  const ev = (market, sid, side, k) => ({ type: 'open', market: { id: market, name: market }, strategy: S(sid), pos: { side, entry: 26000, sl: side === 'long' ? 25900 : 26100, initSl: side === 'long' ? 25900 : 26100, entryT: T0 + k } });
+  f.onCycle([ev('nas100', 'n_noise', 'long', 0)], { nas100: 26000 }, T0);
+  f.onCycle([ev('nas100', 'n_orb15', 'long', 60)], { nas100: 26000 }, T0 + 60); // même groupe, même sens → refusé
+  let s = f.load();
+  assert.strictEqual(Object.keys(s.open).length, 1);
+  assert.strictEqual(s.sameDirSkip, 1);
+  f.onCycle([ev('gold', 'g_orb30', 'short', 120)], { nas100: 26000, gold: 26000 }, T0 + 120); // or : autre groupe → accepté
+  s = f.load();
+  assert.strictEqual(Object.keys(s.open).length, 2);
+});

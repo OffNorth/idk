@@ -15,6 +15,15 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.60 — 01/12/2026
+- Main FTMO account: at most one open position in the same direction per group of markets (indices together: Nasdaq,
+  S&P, Dow, Russell, Nasdaq 24h; gold and every other market on its own), and gold:g_mom8 removed (FTMO_MAX_SAME_DIR=1,
+  0 to turn off). npm run lucid-ideas3, ideas 42–43 (36 settings, then strategy sets): passes within a year
+  48/69/86% → 84/77/90% (2009–19 | 2020–26 | Nov 24–26), median time Nov 24–26 43 → 62 days. Lower risk (× 0.75)
+  was 2 points better on average but a month slower: not kept.
+- Lucid safe evaluation: its settings are already the best of 48 (passes 100% within a year, 65 days median, Nov 24–26)
+  and its strategies too (without gold or without the Nasdaq outside the session: 71–76%). Unchanged.
+
 ## v5.59 — 01/12/2026
 - Prop firm accounts tuned firm by firm (npm run lucid-ideas3, idea 41, Nov 2024–26, rebuying after each failure; 48
   settings then 4 strategy sets per firm). Intraday risk during the evaluation × 5 instead of × 3 (MyFundedFutures × 4),

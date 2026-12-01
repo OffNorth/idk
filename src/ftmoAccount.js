@@ -137,7 +137,7 @@ function accountOf(cfg, id = 'gold') {
     const intra = (st) => !!(st && st.tf && st.tf !== '1d');
     if (id === 'ftmo6') {
       const G = accountOf(cfg, 'gold');
-      return { ...G, id: 'ftmo6', label: 'Top 6', emoji: '🏆', file: 'ftmo6.json', tag: 'top6', enabled: G.enabled && !!cfg.top6, strategies: top,
+      return { ...G, id: 'ftmo6', label: 'Top 6', emoji: '🏆', file: 'ftmo6.json', tag: 'top6', maxSameDir: 0, enabled: G.enabled && !!cfg.top6, strategies: top,
         riskOf: (m, st, phase) => (top.includes(`${m}:${st?.id}`) ? G.riskOf(m, st, phase) : 0) };
     }
     const L = accountOf({ ...cfg, lucidSplit: false }, 'lucid');
@@ -203,7 +203,7 @@ function accountOf(cfg, id = 'gold') {
     const capital = cfg.lucidCapital || 50_000;
     const mul = cfg.lucidRiskMul ?? 1;
     return {
-      ...base, id: 'lucid', firm: 'Lucid', futures: true, label: `LucidFlex ${Math.round(capital / 1000)}K`, emoji: '🟣', file: 'lucid.json',
+      ...base, id: 'lucid', firm: 'Lucid', futures: true, maxSameDir: 0, label: `LucidFlex ${Math.round(capital / 1000)}K`, emoji: '🟣', file: 'lucid.json',
       // + ses stratégies intraday propres (variantes « objectif 0,5 R »), que le compte FTMO ne suit pas
       // − LUCID_EXCLUDE (stratégies du compte FTMO que Lucid ne prend pas)
       strategies: [...new Set([...base.strategies, ...(cfg.lucidIntradayStrategies || []), ...(cfg.lucidDailyStrategies || [])])].filter((k) => !excluded.has(k)),
@@ -227,7 +227,7 @@ function accountOf(cfg, id = 'gold') {
   if (cfg.ftmoCombined) {
     // Compte unique or + Nasdaq (npm run ftmo-combo) : chaque marché garde son propre risque par trade
     return {
-      id: 'gold', firm: 'FTMO', label: 'Gold + Nasdaq + EUR/USD', emoji: '🌍', file: 'ftmo.json', enabled: cfg.ftmoEnabled,
+      id: 'gold', firm: 'FTMO', label: 'Gold + Nasdaq + EUR/USD', emoji: '🌍', file: 'ftmo.json', enabled: cfg.ftmoEnabled, maxSameDir: cfg.ftmoMaxSameDir || 0,
       strategies: [...cfg.ftmoStrategies, ...cfg.ftmoNasStrategies, ...(cfg.cryptoEnabled ? cfg.ftmoCryptoStrategies || [] : []), ...(cfg.nasxEnabled ? cfg.ftmoNasxStrategies || [] : [])], risk: cfg.ftmoRisk,
       // Stratégies intraday (tf ≠ 1d) : risque propre (FTMO_INTRADAY_RISK_PCT), plus petit que celui des journalières
       // × FTMO_RISK_MUL (1,25 : challenge ≈ 2–3 semaines plus rapide, npm run speed)
@@ -629,6 +629,13 @@ function createFtmo({ cfg, store, account = 'gold' }) {
         if (!A.futures && cfg.ftmoTrendFilter && require('./strategies').tfOf(ev.strategy) !== '1d' && !OWN_MARKETS.has(ev.market.id)) {
           const tr = store.loadJson(`${ev.market.id}.json`, {})?.trend;
           if (tr && (tr.dir === 0 || (tr.dir === 1) !== (p.side === 'long'))) { s.trendSkip = (s.trendSkip || 0) + 1; continue; }
+        }
+        // Pas plus de A.maxSameDir positions ouvertes dans le même sens sur un même groupe de marchés (indices ensemble :
+        // Nasdaq, S&P, Dow, Russell, Nasdaq 24 h ; les autres marchés chacun à part) : npm run lucid-ideas3, idées 38 et 42
+        if (A.maxSameDir > 0) {
+          const grp = (m) => (['nas100', 'spx', 'dow', 'russell', 'nasx'].includes(m) ? 'idx' : m);
+          const same = Object.values(s.open).filter((o) => o.side === p.side && grp(o.market) === grp(ev.market.id)).length;
+          if (same >= A.maxSameDir) { s.sameDirSkip = (s.sameDirSkip || 0) + 1; continue; }
         }
         // Pas d'achat et de vente en même temps sur le même marché (FTMO_NO_HEDGE) : le signal opposé est ignoré
         if (cfg.ftmoNoHedge !== false && Object.values(s.open).some((o) => o.market === ev.market.id && o.side !== p.side)) {
