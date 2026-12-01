@@ -15,6 +15,10 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.57 — 01/12/2026
+- Website: prop firm accounts show their daily loss that ends the day (Bulenox, Apex, Tradeify) and Apex's days
+  left to pass, instead of "daily loss: no limit".
+
 ## v5.56 — 01/12/2026
 - The Lucid "safe" evaluation takes no intraday trade on Fed decision days (LUCID_SAFE_SKIP_EVENTS=fomc; cpi and nfp
   also possible, empty to turn off). npm run lucid-ideas3 (idea 40, Nov 2024–26): intraday trades on Fed days average

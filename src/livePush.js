@@ -48,6 +48,13 @@ function accountView(cfg, store, id, prices) {
     dailyLimitPct: Number.isFinite(P.daily) ? P.daily : null,
     dailyFloor: Number.isFinite(P.daily) ? r6(s.dayStart - (s.capital * P.daily) / 100) : null,
     dailyUsed: r6(st.dailyUsed),
+    // prop firms : perte du jour qui arrête la journée sans échec (Bulenox, Apex, Tradeify) et délai pour réussir (Apex)
+    dayStopUsd: s.phase !== 'funded' && P.dayStopUsd ? P.dayStopUsd : null,
+    dayStopFloor: s.phase !== 'funded' && P.dayStopUsd ? r6(s.dayStart - P.dayStopUsd) : null,
+    dayStopUsed: s.phase !== 'funded' && P.dayStopUsd ? r6(Math.min(1, Math.max(0, (s.dayStart - st.equity) / P.dayStopUsd))) : null,
+    dayStopped: !!(P.dayStopUsd && s.dayStopDay && s.dayStopDay === s.day),
+    windowDays: s.phase !== 'funded' && P.windowDays ? P.windowDays : null,
+    daysLeft: s.phase !== 'funded' && P.windowDays ? Math.max(0, Math.ceil(P.windowDays - (Date.now() / 1000 - s.startedAt) / 86400)) : null,
     maxLoss: P.maxUsd ? P.maxUsd : (s.capital * (P.max || 10)) / 100,
     maxFloor: r6(st.floor),
     maxUsed: r6(st.maxUsed),
