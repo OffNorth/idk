@@ -737,6 +737,22 @@ story.append(KeepTogether([Paragraph('Nasdaq outside the New York session: Trade
     'Live, the bot follows a new market “Nasdaq 24h”: Nasdaq futures (Yahoo NQ=F, 5-minute candles with volume, night session included). '
     '<b>Caveats:</b> only 2 years of data and 79 trades; QQQ volume outside the session is thin, futures trade far more at night, so the volume '
     'profile can differ; the rule was picked after several variants. On the last 60 days of NQ futures it would have taken 1 trade (+1.95 R).', note)]))
+story.append(KeepTogether([Paragraph('Other futures prop firms (01/12/2026)', h2), Paragraph(
+    'Five more 50K futures evaluations are simulated next to Lucid, with their own rules (secondary sources, Nov 2026; check each site): '
+    'Bulenox ($2,500 max loss, $1,100 daily loss that ends the day), Topstep ($2,000, best day ≤ 50%), Apex ($2,000, $1,000 daily loss, 30 days to pass), '
+    'Tradeify ($2,000 trailing without lock, $1,250 daily loss) and MyFundedFutures ($2,000, best day ≤ 50%). All trade like the former Lucid intraday '
+    'evaluation (risk × 3, day over after 2 losses, Nasdaq outside the session). Payout rules of the funded accounts are approximations.', body),
+    Spacer(1, 3), small_table([
+    ('Nov 2024–26, rebuying after each failure', 'Funded ≤ 30 days', 'Median', 'Average cost'),
+    ('Lucid', '81%', '15 days', '$263'),
+    ('<b>Bulenox</b> (price with a code)', '<b>90%</b>', '<b>13 days</b>', '<b>$31</b>'),
+    ('Topstep ($49 / month)', '86%', '13 days', '$56'),
+    ('Apex (price with a code, without activation)', '89%', '12 days', '$112'),
+    ('MyFundedFutures (price with a code)', '86%', '13 days', '$175'),
+    ('Tradeify (price with a code)', '88%', '12 days', '$192'),
+    ], [72 * mm, 34 * mm, 26 * mm, 34 * mm]), Paragraph(
+    'Prices are quotes from comparison sites (often with a discount code). Most of these firms ask for an identity check before paying out.', note)]))
+
 story.append(KeepTogether([Paragraph('Tight stop, far target (user idea, 30/11/2026)', h2), Paragraph(
     'Idea: high leverage, stop 0.1–0.3% of the price, target 1–3% (1:5 to 1:10). Tested (npm run rr) on gold 2009–2026, QQQ, SPY, EUR/USD '
     '(2 years), BTC, ETH and SOL (2020–2026), with real costs and slippage on stops, four entries: random, random with the trend, opening-range '

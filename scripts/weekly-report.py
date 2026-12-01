@@ -82,7 +82,7 @@ def bullets(items):
     return [Paragraph(x, bullet, bulletText='•') for x in items or []]
 
 
-NAMES = {'ftmo': 'FTMO 100K', 'gold': 'FTMO 100K', 'lucid': 'Lucid évaluation intraday', 'lucid2': 'Lucid évaluation daily', 'lucid3': 'Lucid évaluation combinée', 'lucid4': 'Lucid évaluation intraday ×5', 'lucid5': 'Lucid évaluation sûre', 'lucid6': 'Lucid top 6', 'ftmo6': 'FTMO top 6', 'lucidf': 'Lucid financé'}
+NAMES = {'ftmo': 'FTMO 100K', 'gold': 'FTMO 100K', 'lucid': 'Lucid évaluation intraday', 'lucid2': 'Lucid évaluation daily', 'lucid3': 'Lucid évaluation combinée', 'lucid4': 'Lucid évaluation intraday ×5', 'lucid5': 'Lucid évaluation sûre', 'lucid6': 'Lucid top 6', 'ftmo6': 'FTMO top 6', 'bulenox': 'Bulenox 50K', 'topstep': 'Topstep 50K', 'apex': 'Apex 50K', 'tradeify': 'Tradeify 50K', 'mffu': 'MyFundedFutures 50K', 'lucidf': 'Lucid financé'}
 story = [Paragraph('Analyse de la semaine', title), Paragraph(f"Du {fr(S['from'])} au {fr(S['to'])} · bot {S.get('version', '')} · comptes simulés FTMO et Lucid", sub)]
 if A.get('summary'):
     story.append(Paragraph(A['summary'], body))

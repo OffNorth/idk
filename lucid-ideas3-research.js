@@ -1496,6 +1496,95 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
     for (const [vn, vo] of VARS) { const r = evaluate('ftmo', FTMO_MAIN, { ...OF, ...vo }); console.log(`   ${vn.padEnd(14)} ${fmt(r)}`); }
     console.log('');
   }
+  /* ---------- 39. Autres prop firms futures (règles nov. 2026, sources secondaires) ---------- */
+  if (want(39)) {
+    console.log('=== 39. Prop firms futures 50K : réussite, vitesse et coût jusqu\'au 1er compte financé (nov. 24–26) ===');
+    const { loadKlines, loadFunding, backtestFriend } = require('./src/crypto4h');
+    const YS = { nas100: '^NDX', spx: '^GSPC', dow: '^DJI', russell: '^RUT', silver: 'SI=F', gold: 'GC=F', tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA', eurusd: 'EURUSD=X' };
+    const TR = {}; const emaOf = (c, n) => { const k = 2 / (n + 1); let e = c[0]; return c.map((x) => (e = x * k + e * (1 - k))); };
+    for (const [m, sym] of Object.entries(YS)) { const d = DLY?.[m]?.c?.length ? DLY[m].c : (await cachedYahoo(CACHE, sym, '1d', {}, 72)).filter((k) => k.c > 0); const c = d.map((k) => k.c); TR[m] = { t: d.map((k) => k.t), c, e50: emaOf(c, 50), e200: emaOf(c, 200) }; }
+    const trendAt = (m, t) => { const T = TR[m]; if (!T) return 0; let lo = 0, hi = T.t.length - 1, i = -1; while (lo <= hi) { const md = (lo + hi) >> 1; if (T.t[md] + 86400 <= t) { i = md; lo = md + 1; } else hi = md - 1; }
+      if (i < 200) return 0; return T.c[i] > T.e50[i] && T.e50[i] > T.e200[i] ? 1 : T.c[i] < T.e50[i] && T.e50[i] < T.e200[i] ? -1 : 0; };
+    const FTL = LIST('ftmo').filter((t) => { if (!t.intraday) return true; const tr = trendAt(t.market, t.entryT); return tr !== 0 && (tr === 1) === (t.side === 'long'); });
+    const LEV = new Proxy({ ...RF.levCap }, { get: (o, k) => (k in o ? o[k] : 3) });
+    const crypto = ['BTCUSDT', 'ETHUSDT'].flatMap((s2) => backtestFriend(loadKlines(s2), { side: 'long', funding: loadFunding(s2) }).map((t) => ({ ...t, sid: `${s2.slice(0, 3).toLowerCase()}:x_flow4h`, market: s2.slice(0, 3).toLowerCase(), intraday: false, riskPct: 0.25 })));
+    const BASE = [...FTL, ...crypto].sort((a2, b) => a2.entryT - b.entryT);
+    const OF = { dayLockUsd: 5000, levCap: LEV };
+    const { to30, dailyAtr, findLevels, execute } = require('./src/dale');
+    const raw = aggregate(await polygonBars(CACHE, 'QQQ', 1, '2024-11-18', { maxAgeH: Infinity }), 300, 60).filter((b) => b.c > 0);
+    const b30 = to30(raw); const D30 = dailyAtr(b30);
+    const VPx = execute(raw, findLevels(b30, D30, new Set(['VP1'])), D30, { slF: 0.15, rr: 2, cost: 0.02, maxSec: DAY }).filter((t) => !nySession([{ t: t.entryT }]).length);
+    const inTrend = (t) => { if (!t.intraday) return true; const tr = trendAt(t.market, t.entryT); return tr !== 0 && (tr === 1) === (t.side === 'long'); };
+    const TOP = cfg.top6Strategies;
+    const EVR = (cfg.lucidIntradayRisk ?? 0.45) * EV_MUL;
+    // trades des stratégies Nasdaq du top 6 sur la séance de New York (QQQ 2024–2026), comme le reste du banc d'essai
+    const nyTrades = (sid, risk, mult, fee) => { const [m] = sid.split(':'); const [b] = NYB[m]; return nyRun(b, strat(sid)[1], sid, m, mult, fee).map((t) => ({ ...t, riskPct: risk })); };
+    const goldTop = (risk) => all.filter((t) => ['gold:g_mom8', 'gold:g_orb30'].includes(t.sid) && t.intraday).map((t) => ({ ...t, riskPct: risk }));
+    // FTMO
+    const FTMO_MAIN = [...BASE, ...VPx.map((t) => ({ ...t, sid: 'nasx:x_vp1x', market: 'nas100', intraday: true, riskPct: 0.3 }))].sort((a2, b) => a2.entryT - b.entryT);
+    const fIntra = accountOf(cfg, 'ftmo6').riskOf('nas100', strat('nas100:n_noise')[1], 1); // risque réel du compte en évaluation (0,375 %)
+    const FTMO_TOP = [...goldTop(fIntra), ...['nas100:n_noise', 'nas100:n_orb15', 'nas100:n_or60_t05', 'nas100:n_crabel4_t05'].flatMap((sid) => nyTrades(sid, fIntra, 82, 2.5))]
+      .filter(inTrend).sort((a2, b) => a2.entryT - b.entryT);
+    // Lucid
+    const IV = [...INTRA, ...VPx.map((t) => ({ ...t, sid: 'nas100:x_vp1x', market: 'nas100', intraday: true, contractUsd: t.entry * 82, contractFee: 2.5, riskPct: EVR }))].sort((x, y) => x.entryT - y.entryT);
+    const SAFE = scale(IV, (cfg.lucidSafeEvalMul ?? 1.5) / EV_MUL);
+    // règles 50K (sources secondaires nov. 2026, à vérifier sur chaque site) ; dayStopUsd = perte du jour qui arrête la
+    // journée (pas un échec) ; window = jours calendaires pour réussir ; price = [prix catalogue, prix avec code promo]
+    const FIRMS = {
+      Lucid: { maxLossUsd: 2000, lockAt: 100, bestDayPct: cfg.lucidConsistency ?? 40, minDays: 2, maxContracts: 40, price: [136, 136] },
+      Bulenox: { maxLossUsd: 2500, lockAt: 100, bestDayPct: 0, minDays: 1, maxContracts: 70, dayStopUsd: 1100, price: [175, 19] },
+      Topstep: { maxLossUsd: 2000, lockAt: 0, bestDayPct: 50, minDays: 2, maxContracts: 50, price: [49, 49], monthly: true },
+      Apex: { maxLossUsd: 2000, lockAt: 100, bestDayPct: 0, minDays: 1, maxContracts: 60, dayStopUsd: 1000, window: 30, price: [249, 60] },
+      Tradeify: { maxLossUsd: 2000, lockAt: null, bestDayPct: 0, minDays: 1, maxContracts: 40, dayStopUsd: 1250, price: [145, 99] },
+      MFFU: { maxLossUsd: 2000, lockAt: 100, bestDayPct: 50, minDays: 1, maxContracts: 50, price: [153, 92] },
+    };
+    const optsOf = (F) => ({ ...RL, maxLossUsd: F.maxLossUsd, lockAt: F.lockAt, bestDayPct: F.bestDayPct, minDays: F.minDays, maxContracts: F.maxContracts,
+      dayStopPct: F.dayStopUsd ? (F.dayStopUsd / 50000) * 100 : 0 });
+    const nextWd2 = (t) => { let d = (Math.floor(t / DAY) + 1) * DAY; while ([0, 6].includes(new Date(d * 1000).getUTCDay())) d += DAY; return d; };
+    // évaluation rachetée après chaque échec ; fenêtre (Apex) : pas réussie à temps = échec
+    const chainW = (l, o, F, s0, horizon = 120) => {
+      let s2 = s0, bought = 0;
+      while (s2 < s0 + horizon * DAY) {
+        bought++;
+        const until = F.window ? s2 + F.window * DAY : Infinity;
+        const r = runPhase(l.filter((t) => t.entryT >= s2 && t.entryT < Math.min(until, s2 + 200 * DAY)), { ...o, from: s2, until });
+        if (r.outcome === 'target') return { d: (r.at - s0) / DAY, bought };
+        if (r.outcome === 'open' && !F.window) return { d: Infinity, bought };
+        s2 = nextWd2(r.outcome === 'open' ? until : r.at);
+      }
+      return { d: Infinity, bought };
+    };
+    const firmStats = (l, o, F) => {
+      let n = 0, d14 = 0, d30 = 0, d60 = 0, b = 0, cost = 0; const ds = [];
+      for (const s0 of starts(A0, l[l.length - 1].entryT - 130 * DAY)) {
+        n++; const r = chainW(l, o, F, s0); b += r.bought;
+        // Topstep : abonnement mensuel tant qu'on n'est pas financé
+        cost += F.monthly ? Math.ceil((Number.isFinite(r.d) ? r.d : 120) / 30) * F.price[0] : r.bought * F.price[1];
+        if (r.d <= 14) d14++; if (r.d <= 30) d30++; if (r.d <= 60) d60++; ds.push(r.d);
+      }
+      const md = median(ds);
+      return `≤ 14 j ${pc(d14 / n)} · ≤ 30 j ${pc(d30 / n)} · ≤ 60 j ${pc(d60 / n)} · médiane ${Number.isFinite(md) ? md.toFixed(0).padStart(3) : '  —'} j · ${(b / n).toFixed(1)} éval. · coût moyen ${usd(cost / n)}`;
+    };
+    const single = (l, o, F) => { // réussite d'une seule évaluation (< 1 an, ou dans la fenêtre)
+      let n = 0, ok = 0; const days = [];
+      for (const s0 of starts(A0, l[l.length - 1].entryT - 130 * DAY)) {
+        n++;
+        const until = F.window ? s0 + F.window * DAY : s0 + 365 * DAY;
+        const r = runPhase(l.filter((t) => t.entryT >= s0 && t.entryT < until), { ...o, from: s0, until });
+        if (r.outcome === 'target') { ok++; days.push((r.at - s0) / DAY); }
+      }
+      return `réussite ${pc(ok / n)} (${days.length ? median(days).toFixed(0) : '—'} j)`;
+    };
+    const SET = { 'sûre (× 1,5, 1 perte)': [SAFE, { maxLossesPerDay: 1 }], 'rapide (× 3, 2 pertes + VP1)': [IV, { maxLossesPerDay: 2 }] };
+    for (const [fn, F] of Object.entries(FIRMS)) {
+      console.log(`-- ${fn} (perte max ${F.maxLossUsd} $${F.dayStopUsd ? `, arrêt du jour ${F.dayStopUsd} $` : ''}${F.bestDayPct ? `, meilleur jour ≤ ${F.bestDayPct} %` : ''}${F.window ? `, ${F.window} j pour réussir` : ''} ; prix ${F.monthly ? `${F.price[0]} $/mois` : `${F.price[0]} $ (${F.price[1]} $ avec code)`})`);
+      for (const [sn, [l, o0]] of Object.entries(SET)) {
+        const o = { ...optsOf(F), ...o0 };
+        console.log(`   ${sn.padEnd(30)} ${single(l, o, F).padEnd(22)} || avec rachats ${firmStats(l, o, F)}`);
+      }
+    }
+    console.log('');
+  }
   /* ---------- 25. FTMO avec les réglages ACTUELS (filtre de tendance, verrou +5 %, crypto) : VP1 hors séance + vitesse ---------- */
   if (want(25)) {
     console.log('=== 25. FTMO réglages actuels (tendance, verrou +5 %, crypto) : VP1 Nasdaq hors séance, puis vitesse avec rachats ===');

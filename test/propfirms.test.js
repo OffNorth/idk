@@ -1,0 +1,54 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs'); const os = require('os'); const path = require('path');
+
+const setup = (extra = {}) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pf-'));
+  const cfg = { ...require('../src/config'), dataDir: dir, ftmoAi: 'off', lucidAi: 'off', autoAdapt: false, fillDelaySec: 0, ...extra };
+  const { Store } = require('../src/store');
+  return { cfg, store: new Store(dir) };
+};
+const strategy = () => require('../src/strategies').selectStrategies(['n_mom10_t05'])[0];
+const T0 = Date.UTC(2026, 10, 17, 15) / 1000; // mardi 17/11/2026, séance de New York
+const open = (sl = 25900) => ({ type: 'open', market: { id: 'nas100', name: 'Nasdaq 100' }, strategy: strategy(), pos: { side: 'long', entry: 26000, sl, initSl: sl, entryT: T0 } });
+
+test('prop firms futures : 5 comptes (Bulenox, Topstep, Apex, Tradeify, MyFundedFutures), règles propres, contrats MNQ', () => {
+  const { cfg } = setup();
+  const { accountOf, ftmoAccounts, FIRM_IDS } = require('../src/ftmoAccount');
+  assert.deepStrictEqual(FIRM_IDS, ['bulenox', 'topstep', 'apex', 'tradeify', 'mffu']);
+  const ids = ftmoAccounts(cfg).map((a) => a.id);
+  for (const id of FIRM_IDS) assert.ok(ids.includes(id), id);
+  const b = accountOf(cfg, 'bulenox');
+  assert.strictEqual(b.firm, 'Bulenox'); assert.ok(b.futures); assert.strictEqual(b.program.maxUsd, 2500); assert.strictEqual(b.file, 'pf-bulenox.json');
+  assert.strictEqual(accountOf(cfg, 'apex').program.windowDays, 30);
+  assert.strictEqual(accountOf(cfg, 'topstep').program.bestDay, 50);
+  assert.ok(!ftmoAccounts({ ...cfg, propFirms: [] }).some((a) => FIRM_IDS.includes(a.id)), 'PROP_FIRMS vide : coupés');
+  // évaluation : intraday au risque de l'évaluation Lucid intraday ; financé : journalières seulement
+  const st = strategy();
+  assert.ok(b.riskOf('nas100', st, 1) > 1);
+  assert.strictEqual(b.riskOf('nas100', st, 'funded'), 0);
+});
+
+test('prop firms : perte du jour = positions fermées et journée finie, pas un échec ; Apex : échec après 30 jours', () => {
+  const { cfg, store } = setup();
+  const { createFtmo } = require('../src/ftmoAccount');
+  const f = createFtmo({ cfg, store, account: 'bulenox' });
+  f.onCycle([open(25700)], { nas100: 26000 }, T0);
+  const n = Object.values(f.load().open)[0].n;
+  assert.ok(n >= 1);
+  // baisse qui coûte plus que 1 100 $ (perte du jour Bulenox) mais moins que 2 500 $ (perte max)
+  const px = 26000 - Math.ceil(1200 / (2 * n));
+  const out = f.onCycle([], { nas100: px }, T0 + 600);
+  const s = f.load();
+  assert.ok(!out.some((x) => x.type === 'fail'), 'pas un échec');
+  assert.strictEqual(Object.keys(s.open).length, 0, 'positions fermées');
+  assert.strictEqual(s.dayStopDay, s.day);
+  f.onCycle([{ ...open(), pos: { ...open().pos, entryT: T0 + 900 } }], { nas100: px }, T0 + 900);
+  assert.strictEqual(Object.keys(f.load().open).length, 0, 'plus de trade ce jour-là');
+  // Apex : pas réussi en 30 jours → échec
+  const a = createFtmo({ cfg, store, account: 'apex' });
+  a.onCycle([], { nas100: 26000 }, T0);
+  store.saveJson('pf-apex.json', { ...a.load(), startedAt: T0 });
+  const res = a.onCycle([], { nas100: 26000 }, T0 + 31 * 86400);
+  assert.ok(res.some((x) => x.type === 'fail' && /30 days/.test(x.why)), JSON.stringify(res.map((x) => x.why)));
+});

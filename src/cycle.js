@@ -67,7 +67,7 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
       const firm = acct.firm || 'FTMO';
       const name = `Simulated ${firm} account ${acct.emoji} ${acct.label}`;
       const prices = Object.fromEntries(markets.map((m) => [m.id, store.loadJson(m.file, {}).lastPrice || null]));
-      const button = ui && !acct.fundedOnly ? { reply_markup: { inline_keyboard: [[{ text: '🏦 View the account', callback_data: acct.firm === 'Lucid' ? ({ lucid2: 'm:f:g:l2', lucid3: 'm:f:g:l3', lucid4: 'm:f:g:l4', lucid5: 'm:f:g:l5', lucid6: 'm:f:g:l6' }[acct.id] || 'm:f:g:l') : acct.id === 'ftmo6' ? 'm:f:g:f6' : `m:f:${acct.id === 'nas100' ? 'n' : 'g'}` }]] } } : {};
+      const button = ui && !acct.fundedOnly ? { reply_markup: { inline_keyboard: [[{ text: '🏦 View the account', callback_data: acct.futures ? ({ lucid2: 'm:f:g:l2', lucid3: 'm:f:g:l3', lucid4: 'm:f:g:l4', lucid5: 'm:f:g:l5', lucid6: 'm:f:g:l6', bulenox: 'm:f:g:pb', topstep: 'm:f:g:pt', apex: 'm:f:g:pa', tradeify: 'm:f:g:pr', mffu: 'm:f:g:pm' }[acct.id] || 'm:f:g:l') : acct.id === 'ftmo6' ? 'm:f:g:f6' : `m:f:${acct.id === 'nas100' ? 'n' : 'g'}` }]] } } : {};
       for (const msg of ftmo.onCycle(all, prices, undefined, { fills })) {
         // Chaque trade du compte FTMO (ouverture et clôture) : console + message dans le groupe (FTMO_TRADE_MESSAGES)
         if (msg.type === 'open' || msg.type === 'trade' || msg.type === 'refused' || msg.type === 'refusedResult') {
@@ -78,7 +78,7 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
           // Même signal refusé par FTMO et par Lucid dans ce passage : annoncé une seule fois (par FTMO)
           const sigKey = `${msg.type}:${msg.p.market}:${msg.p.sid}:${msg.p.entryT}`;
           if (msg.type === 'refused' || msg.type === 'refusedResult') {
-            if (acct.firm === 'Lucid' && refusedSeen.has(sigKey)) continue;
+            if (acct.futures && refusedSeen.has(sigKey)) continue;
             refusedSeen.add(sigKey);
           }
           console.log(`[${firm.toLowerCase()}] ${{ open: 'open', trade: 'close', refused: 'blocked by the AI', refusedResult: 'blocked trade result' }[msg.type]} ${msg.p.market}:${msg.p.sid} ${msg.p.side}${msg.type === 'trade' ? ` ${usd(msg.p.pnl)}` : ''}${msg.p.ai ? ` (AI ${Math.round(msg.p.ai.p * 100)}%)` : ''}`);
@@ -106,7 +106,7 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
         }
         if (msg.type === 'payout') {
           const pct = Math.round((msg.trader / msg.amount) * 100);
-          const text = `${firm === 'Lucid' ? '🟣' : '🏦'}💸 <b>${name}: simulated payout #${msg.n}</b>\n${dollars(msg.amount)} withdrawn from the funded account → <b>${dollars(msg.trader)} for you</b> (${pct}%) · total ${dollars(msg.total)}\n<i>Simulated account: no real money.</i>`;
+          const text = `${acct.futures ? '🟣' : '🏦'}💸 <b>${name}: simulated payout #${msg.n}</b>\n${dollars(msg.amount)} withdrawn from the funded account → <b>${dollars(msg.trader)} for you</b> (${pct}%) · total ${dollars(msg.total)}\n<i>Simulated account: no real money.</i>`;
           console.log(`[${firm.toLowerCase()}] retrait simulé ${dollars(msg.amount)} (${dollars(msg.trader)} pour le trader)`);
           if (publish) await safeSend(channel, text, button, { dm: true });
           continue;
@@ -122,9 +122,9 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
         const oneStep = st.program?.steps === 1;
         const split = st.program?.split || 80;
         const text = msg.type === 'pass'
-          ? (oneStep ? `🏦🏆 <b>${name}: ${firm === 'Lucid' ? 'evaluation' : '1-step challenge'} passed (+${st.program?.target || 10}%), funded account!</b>\nNow tracking monthly gains (${split}% split).`
+          ? (oneStep ? `🏦🏆 <b>${name}: ${acct.futures ? 'evaluation' : '1-step challenge'} passed (+${st.program?.target || 10}%), funded account!</b>\nNow tracking monthly gains (${split}% split).`
             : msg.phase === 1 ? `🏦✅ <b>${name}: step 1 passed (+10%)</b>\nMoving to step 2 (verification, +5% target).` : `🏦🏆 <b>${name}: step 2 passed, funded account!</b>\nNow tracking monthly gains (80% split).`)
-          : `🏦❌ <b>${name}: ${firm === 'Lucid' ? 'evaluation' : 'challenge'} #${msg.s.attempt} failed</b>\n${msg.why}. A new challenge starts on the next trading day.`;
+          : `🏦❌ <b>${name}: ${acct.futures ? 'evaluation' : 'challenge'} #${msg.s.attempt} failed</b>\n${msg.why}. A new challenge starts on the next trading day.`;
         await channel.sendPhoto(ftmoImage(st), text, button, { dm: true }).catch((err) => console.error(`[ftmo] ${explainTelegramError(err)}`));
       }
     } catch (err) {
@@ -248,7 +248,7 @@ function ftmoTradeMessage(msg, st, market) {
   const p = msg.p;
   const mk = market ? `${market.emoji} ${market.id === 'nas100' ? 'Nasdaq' : market.name}` : p.market;
   const name = `<b>${esc(p.name || p.sid)}</b> <code>${esc(p.sid)}</code>`;
-  const tag = st.account?.firm === 'Lucid' ? `🟣 <b>Lucid${st.account.tag ? ` ${st.account.tag}` : ''}</b>` : `🏦 <b>FTMO${st.account?.tag ? ` ${st.account.tag}` : ''}</b>`;
+  const tag = st.account?.futures ? `🟣 <b>${st.account.firm}${st.account.tag ? ` ${st.account.tag}` : ''}</b>` : `🏦 <b>FTMO${st.account?.tag ? ` ${st.account.tag}` : ''}</b>`;
   if (msg.type === 'open') {
     const pct = st.s.balance ? ((p.risk || 0) / st.s.balance) * 100 : 0;
     return [

@@ -338,9 +338,9 @@ function ftmoImage(st) {
   const s = st.s;
   const cv = new Canvas(W, 600, THEME.bg);
   const firm = st.account?.firm || 'FTMO';
-  const lucid = firm === 'Lucid';
+  const lucid = !!st.account?.futures || firm === 'Lucid';
   const phase = s.phase === 'funded' ? 'Funded account' : lucid ? 'LucidFlex evaluation' : st.program?.steps === 1 ? '1-step challenge' : `Step ${s.phase} of 2`;
-  header(cv, { market: st.account ? { id: st.account.firm === 'Lucid' ? 'gold' : st.account.id, name: st.account.label } : null, title: `Simulated ${firm} account · ${phase}`, subtitle: `${lucid ? 'Evaluation' : 'Challenge'} #${s.attempt} · capital ${money(s.capital)} · ${lucid ? 'micro futures, whole contracts' : 'risk per trade from the stop'} · since ${date(s.startedAt)}` });
+  header(cv, { market: st.account ? { id: st.account.futures ? 'gold' : st.account.id, name: st.account.label } : null, title: `Simulated ${firm} account · ${phase}`, subtitle: `${lucid ? 'Evaluation' : 'Challenge'} #${s.attempt} · capital ${money(s.capital)} · ${lucid ? 'micro futures, whole contracts' : 'risk per trade from the stop'} · since ${date(s.startedAt)}` });
   const ret = (st.equity / s.capital - 1) * 100;
   cv.roundRect(24, 96, 952, 150, 16, THEME.surface);
   cv.text('ACCOUNT VALUE', 48, 112, { style: 'b', size: 13, color: THEME.muted });

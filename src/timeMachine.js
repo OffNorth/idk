@@ -40,10 +40,10 @@ function businessDays(t, horizonDays) {
 /** Options runPhase du compte (règles de la formule FTMO ou Lucid, réglages du bot). */
 function phaseOptions(cfg, A, s) {
   const P = A.program || programOf(cfg);
-  const common = { riskPct: 1, sizer: s.phase === 'funded' && A.firm !== 'Lucid' && cfg.fundedCushion !== false
-    ? ((rule) => (t, st) => rule(t, st) * require('./sizing').cushionMul(st.room))(require('./sizing').ruleFor(cfg, A.firm)) : require('./sizing').ruleFor(cfg, A.firm), dayStopPct: cfg.ftmoDayStop || 0, capital: s.capital, minDays: P.minDays ?? 4 };
+  const common = { riskPct: 1, sizer: s.phase === 'funded' && !A.futures && cfg.fundedCushion !== false
+    ? ((rule) => (t, st) => rule(t, st) * require('./sizing').cushionMul(st.room))(require('./sizing').ruleFor(cfg, A.futures ? 'Lucid' : A.firm)) : require('./sizing').ruleFor(cfg, A.futures ? 'Lucid' : A.firm), dayStopPct: cfg.ftmoDayStop || 0, capital: s.capital, minDays: P.minDays ?? 4 };
   const funded = s.phase === 'funded';
-  if (funded && A.firm === 'Lucid') {
+  if (funded && A.futures) {
     // Lucid financé : risque réduit après le 1er retrait (déjà fait → réduit tout de suite)
     const k = require('./ftmoAccount').lucidAfterPayoutMul(cfg), rule = common.sizer, done = !!s.funded?.payouts?.length;
     if (k !== 1) common.sizer = (t, st) => rule(t, st) * (done || st.paid ? k : 1);

@@ -62,11 +62,12 @@ function buildExport(cfg, store, version = 'inconnue') {
     lucidSafe: store.loadJson('lucid5.json', null),
     ftmoTop6: store.loadJson('ftmo6.json', null),
     lucidTop6: store.loadJson('lucid6.json', null),
+    ...Object.fromEntries(require('./ftmoAccount').FIRM_IDS.map((id) => [id, store.loadJson(`pf-${id}.json`, null)])),
     lucidFunded: store.loadJson('lucid-funded.json', null),
   };
   // Trades des challenges / évaluations précédents (archivés à chaque réussite, échec ou /reset)
   const archives = {};
-  for (const [k, id] of [['ftmo', 'gold'], ['lucid', 'lucid'], ['lucidDaily', 'lucid2'], ['lucidCombined', 'lucid3'], ['lucidAggressive', 'lucid4'], ['lucidSafe', 'lucid5'], ['ftmoTop6', 'ftmo6'], ['lucidTop6', 'lucid6'], ['lucidFunded', 'lucidf']]) {
+  for (const [k, id] of [['ftmo', 'gold'], ['lucid', 'lucid'], ['lucidDaily', 'lucid2'], ['lucidCombined', 'lucid3'], ['lucidAggressive', 'lucid4'], ['lucidSafe', 'lucid5'], ['ftmoTop6', 'ftmo6'], ['lucidTop6', 'lucid6'], ...require('./ftmoAccount').FIRM_IDS.map((id) => [id, id]), ['lucidFunded', 'lucidf']]) {
     try { archives[k] = require('./ftmoAccount').createFtmo({ cfg, store, account: id }).archived(); } catch { archives[k] = []; }
   }
   const out = {

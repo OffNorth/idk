@@ -15,6 +15,19 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.55 — 01/12/2026
+- 5 more simulated futures prop firms, 50K evaluations: Bulenox, Topstep, Apex, Tradeify and MyFundedFutures
+  (pf-<firm>.json). Their own rules (from secondary sources, Nov 2026, to be checked on each site): max loss (Bulenox
+  $2,500, others $2,000, end-of-day trailing), locking, consistency (Topstep and MyFundedFutures: best day ≤ 50%),
+  daily loss that ends the day without failing (Bulenox $1,100, Apex $1,000, Tradeify $1,250), Apex 30 days to pass,
+  contract caps. They trade like the former Lucid intraday evaluation (risk × 3, day over after 2 losses, Nasdaq
+  outside the session); once funded, on the same account, daily strategies only with a progressive contract cap.
+  Payout rules of the funded accounts are approximations. npm run lucid-ideas3 (idea 39), Nov 2024–26, rebuying after
+  each failure: first funded account in 12–13 days (median) for all five, average cost $31 (Bulenox with a code),
+  $56 (Topstep), $112 (Apex with a code), $175 (MyFundedFutures), $192 (Tradeify), against $263 at Lucid.
+  PROP_FIRMS to choose (empty to turn off). Telegram: one button per firm.
+- Accounts now carry a "futures" flag (micro contracts, Lucid-style day management) instead of testing the "Lucid" name.
+
 ## v5.54 — 01/12/2026
 - Lucid: the intraday, intraday ×5 and combined evaluations are stopped (all three hit the $2,000 max loss on 30/11, with
   5 Nasdaq buys open at the same time). Still running: the "safe" evaluation and the funded account.

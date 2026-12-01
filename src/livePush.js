@@ -142,7 +142,7 @@ function toChartScale(list, off, open = false) {
 function buildLive(cfg, store, version = '') {
   const markets = activeMarkets(cfg);
   const prices = Object.fromEntries(markets.map((m) => [m.id, store.loadJson(m.file, {}).lastPrice || null]));
-  const accounts = ['gold', 'ftmo6', 'lucid', 'lucid4', 'lucid5', 'lucid6', 'lucid2', 'lucid3', 'lucidf'].map((id) => accountView(cfg, store, id, prices)).filter(Boolean);
+  const accounts = ['gold', 'ftmo6', 'lucid', 'lucid4', 'lucid5', 'lucid6', 'lucid2', 'lucid3', 'lucidf', ...require('./ftmoAccount').FIRM_IDS].map((id) => accountView(cfg, store, id, prices)).filter(Boolean);
   const adapt = cfg.autoAdapt ? require('./adapt').summary(cfg, store) : '';
   // Trades paper des stratégies suivies (tous marchés, depuis le démarrage), 500 les plus récents
   // (comptes FTMO et Lucid : l'analyse du dimanche lit aussi les stratégies propres à Lucid)

@@ -50,6 +50,36 @@ const lucidProgram = (capital, cfg = {}) => ({
     scaling: capital > 75_000 ? [[0, 30], [1000, 40], [2000, 50], [3000, 60]] : [[0, 20], [1000, 30], [2000, 40]],
   },
 });
+/**
+ * Autres prop firms futures 50K (demande de l'utilisateur, 01/12/2026), règles d'évaluation d'après des sources
+ * secondaires de nov. 2026 (à vérifier sur chaque site) ; npm run lucid-ideas3, idée 39 : en mode « rapide » (comme
+ * l'ancienne évaluation Lucid intraday), 1er compte financé en 12–13 j médians, coût moyen 31 $ (Bulenox avec code)
+ * à 192 $ (Tradeify). Retraits du compte financé : règles APPROXIMATIVES (cycle de jours gagnants, part du gain, plafond).
+ *   dayStopUsd : perte du jour qui ferme les positions et arrête la journée (pas un échec) ; windowDays : jours
+ *   calendaires pour réussir (sinon échec) ; lockAt null : perte max qui suit toujours (pas de blocage).
+ */
+const FIRM_RULES = {
+  bulenox: { brand: 'Bulenox', maxUsd: 2500, lockAt: 100, bestDay: 0, minDays: 1, maxContracts: 70, dayStopUsd: 1100, split: 90, price: '175 $ (≈ 19 $ avec code)',
+    payout: { rule: 'lucid', cycleDays: 10, minDay: 1, share: 0.5, cap: 2000, min: 500 } },
+  topstep: { brand: 'Topstep', maxUsd: 2000, lockAt: 0, bestDay: 50, minDays: 2, maxContracts: 50, split: 90, price: '49 $ / mois',
+    payout: { rule: 'lucid', cycleDays: 5, minDay: 150, share: 0.5, cap: 5000, min: 125 } },
+  apex: { brand: 'Apex', maxUsd: 2000, lockAt: 100, bestDay: 0, minDays: 1, maxContracts: 60, dayStopUsd: 1000, windowDays: 30, split: 100, price: '249 $ (≈ 60 $ avec code) + activation',
+    payout: { rule: 'lucid', cycleDays: 5, minDay: 250, share: 0.5, cap: 2000, min: 500, max: 6 } },
+  tradeify: { brand: 'Tradeify', maxUsd: 2000, lockAt: null, bestDay: 0, minDays: 1, maxContracts: 40, dayStopUsd: 1250, split: 90, price: '145 $ (≈ 99 $ avec code)',
+    payout: { rule: 'lucid', cycleDays: 5, minDay: 150, share: 0.5, cap: 2000, min: 500 } },
+  mffu: { brand: 'MyFundedFutures', maxUsd: 2000, lockAt: 100, bestDay: 50, minDays: 1, maxContracts: 50, split: 90, price: '153 $ (≈ 92 $ avec code)',
+    payout: { rule: 'lucid', cycleDays: 5, minDay: 150, share: 0.5, cap: 2000, min: 500 } },
+};
+const FIRM_IDS = Object.keys(FIRM_RULES);
+const firmProgram = (id) => {
+  const F = FIRM_RULES[id];
+  return {
+    key: `${id}50k`, label: `${F.brand} evaluation`, firm: F.brand, steps: 1, target: 6, daily: Infinity, maxUsd: F.maxUsd, lockAt: F.lockAt, eod: true,
+    bestDay: F.bestDay, minDays: F.minDays, contracts: true, maxContracts: F.maxContracts, levCap: null, split: F.split, dayStopUsd: F.dayStopUsd, windowDays: F.windowDays,
+    // compte financé : plan de contrats progressif comme Lucid (sans lui, les journalières à 7,5 % prendraient plus que la perte max)
+    payout: F.payout, funded: { label: `${F.brand} funded`, bestDay: 0, minDays: 0, windowDays: undefined, dayStopUsd: undefined, scaling: [[0, 20], [1000, 30], [2000, 40]] },
+  };
+};
 /** Plafond de contrats du compte financé Lucid selon le gain du début de séance (plan de scaling). */
 const scaledContracts = (tiers, profit) => tiers.reduce((n, [from, max]) => (profit >= from ? max : n), tiers[0][1]);
 /** Retraits FTMO (compte financé) : tout le gain tous les 14 jours, 80 % pour le trader, le compte repart du capital. */
@@ -80,6 +110,18 @@ function accountOf(cfg, id = 'gold') {
     return { ...L, id: 'lucidf', label: `${L.label} funded`, file: LUCID_FUNDED_FILE, fundedOnly: true, tag: 'funded', enabled: L.enabled && !!cfg.lucidParallel,
       strategies: [...new Set([...L.strategies, ...(cfg.lucidFundedStrategies || [])])],
       riskOf: (m, st, phase) => (cfg.lucidFundedDailyOnly !== false && intra(st) ? 0 : L.riskOf(m, st, phase)) };
+  }
+  if (FIRM_RULES[id]) {
+    // Prop firm futures (Bulenox, Topstep, Apex, Tradeify, MyFundedFutures) : stratégies et risques de l'ancienne
+    // évaluation Lucid intraday (« rapide » : × 3, 2 pertes par jour, Nasdaq hors séance) ; une fois financé, sur place,
+    // journalières seulement comme le compte Lucid financé
+    const Lb = accountOf({ ...cfg, lucidSplit: false }, 'lucid');
+    const intra = (st) => !!(st && st.tf && st.tf !== '1d');
+    const F = FIRM_RULES[id];
+    return { ...Lb, id, firm: F.brand, futures: true, label: `${F.brand} 50K`, emoji: '🟠', file: `pf-${id}.json`, tag: null, program: firmProgram(id), price: F.price,
+      enabled: Lb.enabled && (cfg.propFirms || []).includes(id), maxLosses: cfg.lucidIntradayMaxLossesDay ?? 2,
+      strategies: [...new Set([...Lb.strategies, ...(cfg.lucidFundedStrategies || [])])],
+      riskOf: (m, st, phase) => (phase === 'funded' ? (intra(st) ? 0 : Lb.riskOf(m, st, phase)) : (intra(st) ? Lb.riskOf(m, st, phase) : 0)) };
   }
   if (id === 'ftmo6' || id === 'lucid6') {
     // « Top 6 » (demande de l'utilisateur, 01/12/2026) : un compte FTMO et une évaluation Lucid qui ne tradent que les
@@ -152,7 +194,7 @@ function accountOf(cfg, id = 'gold') {
     const capital = cfg.lucidCapital || 50_000;
     const mul = cfg.lucidRiskMul ?? 1;
     return {
-      ...base, id: 'lucid', firm: 'Lucid', label: `LucidFlex ${Math.round(capital / 1000)}K`, emoji: '🟣', file: 'lucid.json',
+      ...base, id: 'lucid', firm: 'Lucid', futures: true, label: `LucidFlex ${Math.round(capital / 1000)}K`, emoji: '🟣', file: 'lucid.json',
       // + ses stratégies intraday propres (variantes « objectif 0,5 R »), que le compte FTMO ne suit pas
       // − LUCID_EXCLUDE (stratégies du compte FTMO que Lucid ne prend pas)
       strategies: [...new Set([...base.strategies, ...(cfg.lucidIntradayStrategies || []), ...(cfg.lucidDailyStrategies || [])])].filter((k) => !excluded.has(k)),
@@ -198,7 +240,7 @@ function accountOf(cfg, id = 'gold') {
   return { id: 'gold', label: 'Gold', emoji: '🥇', file: 'ftmo.json', enabled: cfg.ftmoEnabled, strategies: cfg.ftmoStrategies, risk: cfg.ftmoRisk, riskOf: () => cfg.ftmoRisk * (cfg.ftmoRiskMul ?? 1) };
 }
 /** Comptes FTMO actifs. */
-const ftmoAccounts = (cfg) => ['nas100', 'gold', 'ftmo6', 'lucidf', 'lucid', 'lucid4', 'lucid5', 'lucid6', 'lucid2', 'lucid3'].map((id) => accountOf(cfg, id)).filter((a) => a.enabled);
+const ftmoAccounts = (cfg) => ['nas100', 'gold', 'ftmo6', 'lucidf', 'lucid', 'lucid4', 'lucid5', 'lucid6', 'lucid2', 'lucid3', ...FIRM_IDS].map((id) => accountOf(cfg, id)).filter((a) => a.enabled);
 const TARGET = { 1: 10, 2: 5 };
 
 /**
@@ -440,7 +482,7 @@ function createFtmo({ cfg, store, account = 'gold' }) {
     // Stop suiveur du compte FTMO (npm run ftmo-tsl) : dès que le meilleur cours de clôture des bougies de la stratégie
     // (suivi par le paper trading) a fait +FTMO_TRAIL_ACT_R × le risque initial, le stop suit à FTMO_TRAIL_DIST_R × le
     // risque de ce meilleur cours ; il ne recule jamais. Lucid n'est pas concerné.
-    const trailAct = A.firm !== 'Lucid' ? cfg.ftmoTrailActR || 0 : 0;
+    const trailAct = !A.futures ? cfg.ftmoTrailActR || 0 : 0;
     for (const [k, p] of Object.entries(s.open)) {
       const px = prices[p.market];
       papers[p.market] ??= store.loadJson(`${p.market}.json`, null);
@@ -448,7 +490,7 @@ function createFtmo({ cfg, store, account = 'gold' }) {
       const paperPos = acc?.position && Math.abs(acc.position.entryT - p.entryT) < 2 ? acc.position : null;
       // Compte financé FTMO : sorties partielles (FTMO_FUNDED_PARTIALS, en R) — à chaque niveau atteint, une part égale de
       // la position d'origine est fermée au niveau (ordre limite) ; le reste suit le stop suiveur (npm run ftmo-partial)
-      if (A.firm !== 'Lucid' && s.phase === 'funded' && (cfg.ftmoFundedPartials || []).length && p.sl) {
+      if (!A.futures && s.phase === 'funded' && (cfg.ftmoFundedPartials || []).length && p.sl) {
         p.sl0 ??= p.sl;
         p.notional0 ??= p.notional;
         const r0 = Math.abs(p.entry - p.sl0);
@@ -533,7 +575,7 @@ function createFtmo({ cfg, store, account = 'gold' }) {
     for (const v of refusedVerdicts(t)) out.push({ type: 'refusedResult', s, p: v });
     let aiMode = adapt.aiModeOf(cfg, store); // l'adaptation peut repasser l'IA en observation
     // Lucid : l'IA ne refuse rien par défaut (LUCID_AI=observe, voir config.js) ; avis toujours affiché
-    if (A.firm === 'Lucid' && aiMode && aiMode !== 'off') aiMode = cfg.lucidAi === 'block' ? aiMode : cfg.lucidAi === 'off' ? 'off' : 'observe';
+    if (A.futures && aiMode && aiMode !== 'off') aiMode = cfg.lucidAi === 'block' ? aiMode : cfg.lucidAi === 'off' ? 'off' : 'observe';
     const prevDay = rollDay(s, t);
     if (prevDay && s.phase === 'funded') payoutCheck(s, prevDay, t, out);
     if (s.waitDay && s.day !== s.waitDay) s.waitDay = null; // nouveau challenge : reprise le jour suivant
@@ -559,11 +601,12 @@ function createFtmo({ cfg, store, account = 'gold' }) {
         const stopPct = (Math.abs(entry - sl) / entry) * 100;
         if (!(stopPct > 0)) continue;
         if (cfg.ftmoDayStop > 0 && s.balance <= s.dayStart - (s.capital * cfg.ftmoDayStop) / 100) continue; // stop du jour maison
+        if (rulesOf(s).dayStopUsd && s.dayStopDay === s.day) continue; // perte du jour de la prop firm atteinte : journée finie
         // Lucid, pendant l'évaluation (npm run lucid-research5) : journée finie dès que le gain du jour atteint
         // LUCID_DAY_PROFIT_CAP_PCT % de l'objectif ou après LUCID_MAX_LOSSES_DAY trade(s) perdant(s)
         // FTMO pendant l'évaluation, même gestion (FTMO_DAY_PROFIT_CAP_PCT, FTMO_MAX_LOSSES_DAY ; npm run ftmo-lucidlike)
         if (s.phase !== 'funded' && A.dayMgmt !== false) {
-          const lucid = A.firm === 'Lucid';
+          const lucid = A.futures;
           const capPct = lucid ? cfg.lucidDayProfitCapPct : cfg.ftmoDayProfitCapPct;
           const maxL = lucid ? A.maxLosses ?? cfg.lucidMaxLossesDay : cfg.ftmoMaxLossesDay;
           const cap = ((capPct ?? 0) / 100) * s.capital * ((P.target ?? TARGET[s.phase] ?? 10) / 100);
@@ -572,7 +615,7 @@ function createFtmo({ cfg, store, account = 'gold' }) {
         }
         // FTMO : intraday seulement dans le sens de la tendance journalière de la veille (clôture, EMA 50, EMA 200 alignées ;
         // rien si neutre), FTMO_TREND_FILTER (npm run lucid-ideas3, idée 17) ; pas sur Lucid (moins bien en test)
-        if (A.firm !== 'Lucid' && cfg.ftmoTrendFilter && require('./strategies').tfOf(ev.strategy) !== '1d' && !OWN_MARKETS.has(ev.market.id)) {
+        if (!A.futures && cfg.ftmoTrendFilter && require('./strategies').tfOf(ev.strategy) !== '1d' && !OWN_MARKETS.has(ev.market.id)) {
           const tr = store.loadJson(`${ev.market.id}.json`, {})?.trend;
           if (tr && (tr.dir === 0 || (tr.dir === 1) !== (p.side === 'long'))) { s.trendSkip = (s.trendSkip || 0) + 1; continue; }
         }
@@ -601,7 +644,7 @@ function createFtmo({ cfg, store, account = 'gold' }) {
           continue;
         }
         // Levier dynamique (src/sizing.js, FTMO_SIZING) : le risque du trade est ajusté selon l'état du compte
-        const rule = require('./sizing').ruleFor(cfg, A.firm);
+        const rule = require('./sizing').ruleFor(cfg, A.futures ? 'Lucid' : A.firm);
         const mul = rule({ ...p, market: ev.market.id, sid: `${ev.market.id}:${ev.strategy.id}` }, { balance: s.balance, capital: s.capital, dayStart: s.dayStart, target: effTarget(s) ?? Infinity, open: Object.keys(s.open).length, openTrades: Object.values(s.open) });
         if (!(mul > 0)) continue;
         // levier max (par marché sur le compte Swing ; actions / ETF : 1:5 chez FTMO)
@@ -612,10 +655,10 @@ function createFtmo({ cfg, store, account = 'gold' }) {
         // × 1 avec toute la marge, × 0,5 à mi-chemin de la perte max, × 0,25 au plus bas
         // (FTMO seulement : sur Lucid financé, la perte max bloquée dès le 1er retrait rend la règle nuisible — retraits
         // 12 mois 1 304 → 2 054 $ sans elle, npm run lucid-funded avec les règles officielles)
-        const cushion = s.phase === 'funded' && A.firm !== 'Lucid' && cfg.fundedCushion !== false
+        const cushion = s.phase === 'funded' && !A.futures && cfg.fundedCushion !== false
           ? require('./sizing').cushionMul((s.balance - maxFloor(s)) / (P.maxUsd || (s.capital * P.max) / 100)) : 1;
         // Lucid financé : × LUCID_FUNDED_RISK_MUL jusqu'au 1er retrait, puis × LUCID_FUNDED_RISK_MUL_AFTER (npm run lucid-ideas3)
-        const afterPay = A.firm === 'Lucid' && s.phase === 'funded' && s.funded?.payouts?.length ? lucidAfterPayoutMul(cfg) : 1;
+        const afterPay = A.futures && s.phase === 'funded' && s.funded?.payouts?.length ? lucidAfterPayoutMul(cfg) : 1;
         let notional = Math.min((s.balance * riskPct * mul * wAdapt * cushion * afterPay) / stopPct, s.balance * cap);
         let lots = null;
         if (P.contracts) {
@@ -677,7 +720,7 @@ function createFtmo({ cfg, store, account = 'gold' }) {
 
     // FTMO pendant le challenge : journée verrouillée dès +FTMO_DAY_LOCK_PCT % (positions fermées), pour qu'un seul gros
     // jour ne pèse pas plus de 50 % du gain (npm run lucid-ideas3, idée 17, 28/11/2026)
-    if (s.phase !== 'funded' && A.firm !== 'Lucid' && cfg.ftmoDayLockPct > 0 && Object.keys(s.open).length
+    if (s.phase !== 'funded' && !A.futures && cfg.ftmoDayLockPct > 0 && Object.keys(s.open).length
       && equity(s, prices) - s.dayStart >= (s.capital * cfg.ftmoDayLockPct) / 100) {
       closeAll(s, prices, t, `day locked at +${cfg.ftmoDayLockPct}%`, out);
       s.dayLocked = (s.dayLocked || 0) + 1;
@@ -688,9 +731,16 @@ function createFtmo({ cfg, store, account = 'gold' }) {
       const eq = equity(s, prices);
       const dFloor = dailyFloor(s);
       const mFloor = maxFloor(s);
-      if (eq <= dFloor || eq <= mFloor) {
+      // Perte du jour de la prop firm (Apex, Bulenox, Tradeify) : positions fermées, journée finie, pas un échec
+      if (P.dayStopUsd && eq <= s.dayStart - P.dayStopUsd && eq > mFloor && s.dayStopDay !== s.day) {
+        closeAll(s, prices, t, `${A.firm} daily loss limit ($${P.dayStopUsd.toLocaleString('en-US')}): day over`, out);
+        s.dayStopDay = s.day;
+      }
+      const timeUp = P.windowDays && t - s.startedAt > P.windowDays * 86400;
+      if (eq <= dFloor || eq <= mFloor || timeUp) {
         closeAll(s, prices, t, `${A.firm || 'FTMO'} rule`, out);
-        const why = eq <= mFloor
+        const why = timeUp && !(eq <= dFloor || eq <= mFloor) ? `not passed within ${P.windowDays} days`
+          : eq <= mFloor
           ? (P.maxUsd ? `max loss ($${P.maxUsd.toLocaleString('en-US')} below the highest closing balance) hit` : `max loss (−${P.max}%${P.trailing ? ' from the high' : ''}) hit`)
           : `daily loss (−${P.daily}%) hit`;
         out.push({ type: 'fail', s: { ...s }, why });
@@ -851,7 +901,7 @@ function createFtmo({ cfg, store, account = 'gold' }) {
 /** /financer : passe les comptes simulés (tous, « ftmo » ou « lucid ») en compte financé ; texte de réponse (HTML). */
 function financerReport(cfg, store, arg = '') {
   const a0 = String(arg || '').trim().toLowerCase();
-  const accts = ftmoAccounts(cfg).filter((a) => (a0 === 'lucid' ? a.firm === 'Lucid' : a0 === 'ftmo' ? a.firm !== 'Lucid' : true));
+  const accts = ftmoAccounts(cfg).filter((a) => (a0 === 'lucid' ? a.futures : a0 === 'ftmo' ? !a.futures : true));
   if (!accts.length) return 'No active simulated account. Usage: /financer · /financer ftmo · /financer lucid';
   const money = (v) => `$${Math.round(v).toLocaleString('en-US')}`;
   const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -882,7 +932,7 @@ function financerReport(cfg, store, arg = '') {
 function resetReport(cfg, store, arg = '') {
   const words = String(arg || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
   const which = words.includes('lucid') ? 'lucid' : words.includes('ftmo') ? 'ftmo' : 'tous';
-  const accts = ftmoAccounts(cfg).filter((a) => (which === 'lucid' ? a.firm === 'Lucid' : which === 'ftmo' ? a.firm !== 'Lucid' : true));
+  const accts = ftmoAccounts(cfg).filter((a) => (which === 'lucid' ? a.futures : which === 'ftmo' ? !a.futures : true));
   if (!accts.length) return 'No active simulated account.';
   const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const money = (v) => `$${Math.round(v).toLocaleString('en-US')}`;
@@ -916,7 +966,7 @@ function dailyReport(cfg, store, arg = '') {
   const words = String(arg || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
   const nDays = Math.min(30, Math.max(1, Number(words.find((w) => /^\d+$/.test(w))) || 7));
   const which = words.includes('lucid') ? 'lucid' : words.includes('ftmo') ? 'ftmo' : 'tous';
-  const accts = ftmoAccounts(cfg).filter((a) => (which === 'lucid' ? a.firm === 'Lucid' : which === 'ftmo' ? a.firm !== 'Lucid' : true));
+  const accts = ftmoAccounts(cfg).filter((a) => (which === 'lucid' ? a.futures : which === 'ftmo' ? !a.futures : true));
   if (!accts.length) return 'No active simulated account.';
   const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const usd = (v) => `${v < -0.004 ? '−' : v > 0.004 ? '+' : ''}$${Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
@@ -943,7 +993,7 @@ function dailyReport(cfg, store, arg = '') {
       lines.push(`Daily loss: $${Math.round(room).toLocaleString('en-US')} left before the limit (${st.program.daily}%, floor $${Math.round(st.dayFloor).toLocaleString('en-US')})`);
     }
     // Gestion de la journée pendant l'évaluation (arrêt après un gain ou N pertes)
-    const lucid = a.firm === 'Lucid';
+    const lucid = a.futures;
     const maxL = lucid ? a.maxLosses ?? cfg.lucidMaxLossesDay : cfg.ftmoMaxLossesDay;
     const capPct = lucid ? cfg.lucidDayProfitCapPct : cfg.ftmoDayProfitCapPct;
     if (s.phase !== 'funded' && a.dayMgmt !== false && (maxL > 0 || capPct > 0)) {
@@ -983,4 +1033,4 @@ function shiftOpen(store, marketId, shift) {
   }
 }
 
-module.exports = { lucidAfterPayoutMul, shiftOpen, openOn, createFtmo, accountOf, ftmoAccounts, TARGET, PROGRAMS, programOf, MICRO, lucidProgram, FTMO_PAYOUT, financerReport, resetReport, dailyReport };
+module.exports = { lucidAfterPayoutMul, shiftOpen, openOn, createFtmo, accountOf, ftmoAccounts, TARGET, PROGRAMS, programOf, MICRO, lucidProgram, FTMO_PAYOUT, financerReport, resetReport, dailyReport, FIRM_RULES, FIRM_IDS, firmProgram };
