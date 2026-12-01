@@ -15,6 +15,11 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.58 — 01/12/2026
+- Telegram: accounts "drawer". /accounts (also /comptes) shows every simulated account at a glance: a picture ranking
+  them by gain or loss, a summary per account (value, evaluation number, progress to the target, max loss used, open
+  positions) and one button per account to open its panel. Each account panel has an "🗂 All accounts" button.
+
 ## v5.57 — 01/12/2026
 - Website: prop firm accounts show their daily loss that ends the day (Bulenox, Apex, Tradeify) and Apex's days
   left to pass, instead of "daily loss: no limit".

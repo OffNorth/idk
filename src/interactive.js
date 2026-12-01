@@ -234,6 +234,43 @@ async function render(cfg, store, view, marketId, args = []) {
   const st = tr.stats();
   const head = `${market.emoji} <b>${esc(market.name)}</b>`;
 
+  if (view === 'a') {
+    // « Tiroir » des comptes : tous les comptes simulés en un coup d'œil, un bouton par compte pour ouvrir son panneau
+    const { createFtmo, ftmoAccounts } = require('./ftmoAccount');
+    const prices = Object.fromEntries(activeMarkets(cfg).map((m) => [m.id, store.loadJson(m.file, {}).lastPrice || null]));
+    const KEY = { gold: '', nas100: '', ftmo6: 'f6', lucid: 'l', lucid2: 'l2', lucid3: 'l3', lucid4: 'l4', lucid5: 'l5', lucid6: 'l6', lucidf: 'lf', bulenox: 'pb', topstep: 'pt', apex: 'pa', tradeify: 'pr', mffu: 'pm' };
+    const list = [];
+    for (const a of ftmoAccounts(cfg)) {
+      const f = createFtmo({ cfg, store, account: a.id });
+      if (f.asleep()) { list.push({ a, sleeping: true }); continue; }
+      const fst = f.status(prices);
+      list.push({ a, fst, ret: (fst.equity / fst.s.capital - 1) * 100 });
+    }
+    const name = (a) => (a.id === 'gold' || a.id === 'nas100' ? `FTMO main${a.id === 'nas100' ? ' (Nasdaq)' : ''}` : a.futures ? a.label : `${a.firm || 'FTMO'} ${a.label}`).replace(/^LucidFlex 50K /, 'Lucid ');
+    const live = list.filter((x) => !x.sleeping);
+    const png = C.rankingImage({ market: null, title: 'Simulated accounts', subtitle: `${live.length} account(s) · gain or loss since the start of the current evaluation / funded account`,
+      rows: [...live].sort((p, q) => q.ret - p.ret).map((x) => ({ label: name(x.a), value: x.ret, text: pct(x.ret), rgb: x.ret >= 0 ? [26, 127, 90] : [194, 65, 59], badge: Object.keys(x.fst.s.open || {}).length ? '●' : '' })), minScale: 1 });
+    const group = (x) => (x.a.futures ? (x.a.firm === 'Lucid' ? 'Lucid' : 'Prop firms') : 'FTMO');
+    const lines = ['🗂 <b>Simulated accounts</b> · tap a button to open one'];
+    for (const g of ['FTMO', 'Lucid', 'Prop firms']) {
+      const xs = list.filter((x) => group(x) === g);
+      if (!xs.length) continue;
+      lines.push(`\n<b>${g}</b>`);
+      for (const x of xs) {
+        if (x.sleeping) { lines.push(`• ${esc(name(x.a))}: waiting for a passed evaluation`); continue; }
+        const s = x.fst.s; const P = x.fst.program || {};
+        const goal = s.phase === 'funded' ? `funded · ${s.funded?.payouts?.length || 0} payout(s)` : `#${s.attempt} · target ${Math.round(Math.min(1, Math.max(0, x.fst.progress || 0)) * 100)}%`;
+        lines.push(`• ${esc(name(x.a))}: <b>${money(x.fst.equity)}</b> (${pct(x.ret)}) · ${goal} · max loss used ${Math.round(Math.max(0, x.fst.maxUsed || 0) * 100)}%${Object.keys(s.open || {}).length ? ` · ${Object.keys(s.open).length} pos` : ''}`);
+        void P;
+      }
+    }
+    const btns = list.filter((x) => !x.sleeping && x.a.id in KEY).map((x) => btn(`${x.a.futures ? (x.a.firm === 'Lucid' ? '🟣' : '🟠') : '🏦'} ${name(x.a)}`.slice(0, 40), `m:f:${x.a.id === 'nas100' ? 'n' : 'g'}${KEY[x.a.id] ? `:${KEY[x.a.id]}` : ''}`));
+    const rows = [];
+    for (let i = 0; i < btns.length; i += 2) rows.push(btns.slice(i, i + 2));
+    if (cfg.siteUrl) rows.push([{ text: '🖥 Live interface', url: `${cfg.siteUrl}/#bot` }]);
+    return { png, caption: fitCaption(lines), keyboard: { inline_keyboard: rows } };
+  }
+
   if (view === 'f') {
     const { createFtmo } = require('./ftmoAccount');
     const prices = Object.fromEntries(activeMarkets(cfg).map((m) => [m.id, store.loadJson(m.file, {}).lastPrice || null]));
@@ -274,7 +311,7 @@ async function render(cfg, store, view, marketId, args = []) {
       ...(cfg.autoAdapt ? [require('./adapt').summary(cfg, store)] : []),
       ...(s.history || []).slice(-3).map((h) => `• ${isLucid ? 'evaluation' : 'challenge'} #${h.attempt}${isLucid ? '' : `, step ${h.phase}`}: ${esc(h.outcome)}${h.why ? ` (${esc(h.why)})` : ''}`),
     ];
-    const rows = [[btn(`🧾 Trades ${isLucid ? fst.account.firm : 'FTMO'}`, `m:z:${KM[marketId]}:0${sfx}`), ...(rep.n ? [btn('🤖 Refused by the AI', `m:i:${KM[marketId]}:0${sfx}`)] : [])]];
+    const rows = [[btn(`🧾 Trades ${isLucid ? fst.account.firm : 'FTMO'}`, `m:z:${KM[marketId]}:0${sfx}`), btn('🗂 All accounts', `m:a:${KM[marketId]}`), ...(rep.n ? [btn('🤖 Refused by the AI', `m:i:${KM[marketId]}:0${sfx}`)] : [])]];
     if (ftmo6On || isF6) rows.push([...(isLucid || isF6 ? [btn('🏦 FTMO account', `m:f:${KM[marketId]}`)] : []), ...(!isF6 && ftmo6On ? [btn('🏆 FTMO top 6', `m:f:${KM[marketId]}:f6`)] : [])]);
     if (lucidOn) rows.push([...(isLucid && !ftmo6On ? [btn('🏦 FTMO account', `m:f:${KM[marketId]}`)] : []), ...(lucidIntraOn && (!isLucid || lucidId !== 'lucid') ? [btn(lucid2On || lucid4On ? '🟣 Lucid intraday' : '🟣 Lucid account', `m:f:${KM[marketId]}:l`)] : []),
       ...(lucid6On && lucidId !== 'lucid6' ? [btn('🟣 Lucid top 6', `m:f:${KM[marketId]}:l6`)] : []),

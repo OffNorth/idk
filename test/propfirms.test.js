@@ -67,3 +67,15 @@ test('Lucid sûre : pas de position intraday un jour de décision de la Fed (LUC
   const g = createFtmo({ cfg: { ...cfg, lucidSafeSkipEvents: [] }, store, account: 'lucid5' });
   void g;
 });
+
+test('Telegram : panneau « 🗂 Comptes » (tiroir) avec un bouton par compte', async () => {
+  const { cfg, store } = setup();
+  const { render } = require('../src/interactive');
+  const out = await render(cfg, store, 'a', 'gold', []);
+  assert.ok(out.png && out.png.length > 1000, 'image');
+  assert.match(out.caption, /Simulated accounts/);
+  const cbs = out.keyboard.inline_keyboard.flat().map((b) => b.callback_data).filter(Boolean);
+  for (const k of ['m:f:g', 'm:f:g:l5', 'm:f:g:pb', 'm:f:g:pt', 'm:f:g:pa', 'm:f:g:pr', 'm:f:g:pm']) assert.ok(cbs.includes(k), k);
+  const f = await render(cfg, store, 'f', 'gold', ['pb']);
+  assert.ok(f.keyboard.inline_keyboard.flat().some((b) => b.callback_data === 'm:a:g'), 'bouton « All accounts » dans le panneau d’un compte');
+});

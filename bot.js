@@ -234,6 +234,15 @@ bot.command('timemachine', async (ctx) => {
   return ctx.reply(require('./src/timeMachine').report(cfg, store), HTML);
 });
 
+// « Tiroir » des comptes : tous les comptes simulés, un bouton par compte
+bot.command(['comptes', 'accounts', 'tiroir'], async (ctx) => {
+  try {
+    await sendPanel(ctx.api, ctx.chat.id, cfg, store, { view: 'a', marketId: 'gold', extra: ctx.message?.message_thread_id ? { message_thread_id: ctx.message.message_thread_id } : {} });
+  } catch (err) {
+    await ctx.reply(`❌ ${esc(err.message)}`);
+  }
+});
+
 bot.command(['financer', 'fund'], (ctx) => ctx.reply(require('./src/ftmoAccount').financerReport(cfg, store, ctx.match), HTML));
 // Portefeuille perso simulé (50 % monde, 10 % or, 40 % stratégies du bot)
 bot.command(['portefeuille', 'myportfolio'], (ctx) => ctx.reply(require('./src/personalPortfolio').report(cfg, store), HTML));
@@ -416,6 +425,7 @@ console.log(`Démarrage du bot (version ${version()}, commit ${require('./src/ve
   await step('commandes du menu', bot.api.setMyCommands([
     { command: 'menu', description: '🎛 Interactive panel (Nasdaq; /menu gold for gold)' },
     { command: 'chart', description: '🕯 Candlestick chart: /chart (Nasdaq) · /chart gold' },
+    { command: 'accounts', description: '🗂 All simulated accounts at a glance (FTMO, Lucid, other prop firms)' },
     { command: 'ftmo', description: '🏦 Simulated FTMO accounts: /ftmo (Nasdaq) · /ftmo gold' },
     { command: 'lucid', description: '🟣 Lucid accounts: /lucid (intraday) · /lucid daily · /lucid combined · /lucid funded' },
     { command: 'pnl', description: '📅 Daily PnL: /pnl · /pnl lucid · /pnl 30 (days)' },
