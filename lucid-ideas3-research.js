@@ -1372,6 +1372,72 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
     for (const risk of [0.2, 0.45, 0.68]) show2(`+ g_orb30 (tendance) à ${risk} %`, evalStats(withG(SAFE, GT, risk), { maxLossesPerDay: 1 }));
     console.log('');
   }
+  /* ---------- 37. Statistiques des comptes actuels (v5.54) sur les données historiques ---------- */
+  if (want(37)) {
+    console.log('=== 37. Comptes actuels (v5.54) sur les données historiques ===');
+    const { loadKlines, loadFunding, backtestFriend } = require('./src/crypto4h');
+    const YS = { nas100: '^NDX', spx: '^GSPC', dow: '^DJI', russell: '^RUT', silver: 'SI=F', gold: 'GC=F', tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA', eurusd: 'EURUSD=X' };
+    const TR = {}; const emaOf = (c, n) => { const k = 2 / (n + 1); let e = c[0]; return c.map((x) => (e = x * k + e * (1 - k))); };
+    for (const [m, sym] of Object.entries(YS)) { const d = DLY?.[m]?.c?.length ? DLY[m].c : (await cachedYahoo(CACHE, sym, '1d', {}, 72)).filter((k) => k.c > 0); const c = d.map((k) => k.c); TR[m] = { t: d.map((k) => k.t), c, e50: emaOf(c, 50), e200: emaOf(c, 200) }; }
+    const trendAt = (m, t) => { const T = TR[m]; if (!T) return 0; let lo = 0, hi = T.t.length - 1, i = -1; while (lo <= hi) { const md = (lo + hi) >> 1; if (T.t[md] + 86400 <= t) { i = md; lo = md + 1; } else hi = md - 1; }
+      if (i < 200) return 0; return T.c[i] > T.e50[i] && T.e50[i] > T.e200[i] ? 1 : T.c[i] < T.e50[i] && T.e50[i] < T.e200[i] ? -1 : 0; };
+    const FTL = LIST('ftmo').filter((t) => { if (!t.intraday) return true; const tr = trendAt(t.market, t.entryT); return tr !== 0 && (tr === 1) === (t.side === 'long'); });
+    const LEV = new Proxy({ ...RF.levCap }, { get: (o, k) => (k in o ? o[k] : 3) });
+    const crypto = ['BTCUSDT', 'ETHUSDT'].flatMap((s2) => backtestFriend(loadKlines(s2), { side: 'long', funding: loadFunding(s2) }).map((t) => ({ ...t, sid: `${s2.slice(0, 3).toLowerCase()}:x_flow4h`, market: s2.slice(0, 3).toLowerCase(), intraday: false, riskPct: 0.25 })));
+    const BASE = [...FTL, ...crypto].sort((a2, b) => a2.entryT - b.entryT);
+    const OF = { dayLockUsd: 5000, levCap: LEV };
+    const { to30, dailyAtr, findLevels, execute } = require('./src/dale');
+    const raw = aggregate(await polygonBars(CACHE, 'QQQ', 1, '2024-11-18', { maxAgeH: Infinity }), 300, 60).filter((b) => b.c > 0);
+    const b30 = to30(raw); const D30 = dailyAtr(b30);
+    const VPx = execute(raw, findLevels(b30, D30, new Set(['VP1'])), D30, { slF: 0.15, rr: 2, cost: 0.02, maxSec: DAY }).filter((t) => !nySession([{ t: t.entryT }]).length);
+    const inTrend = (t) => { if (!t.intraday) return true; const tr = trendAt(t.market, t.entryT); return tr !== 0 && (tr === 1) === (t.side === 'long'); };
+    const TOP = cfg.top6Strategies;
+    const EVR = (cfg.lucidIntradayRisk ?? 0.45) * EV_MUL;
+    // trades des stratégies Nasdaq du top 6 sur la séance de New York (QQQ 2024–2026), comme le reste du banc d'essai
+    const nyTrades = (sid, risk, mult, fee) => { const [m] = sid.split(':'); const [b] = NYB[m]; return nyRun(b, strat(sid)[1], sid, m, mult, fee).map((t) => ({ ...t, riskPct: risk })); };
+    const goldTop = (risk) => all.filter((t) => ['gold:g_mom8', 'gold:g_orb30'].includes(t.sid) && t.intraday).map((t) => ({ ...t, riskPct: risk }));
+    // FTMO
+    const FTMO_MAIN = [...BASE, ...VPx.map((t) => ({ ...t, sid: 'nasx:x_vp1x', market: 'nas100', intraday: true, riskPct: 0.3 }))].sort((a2, b) => a2.entryT - b.entryT);
+    const fIntra = accountOf(cfg, 'ftmo6').riskOf('nas100', strat('nas100:n_noise')[1], 1); // risque réel du compte en évaluation (0,375 %)
+    const FTMO_TOP = [...goldTop(fIntra), ...['nas100:n_noise', 'nas100:n_orb15', 'nas100:n_or60_t05', 'nas100:n_crabel4_t05'].flatMap((sid) => nyTrades(sid, fIntra, 82, 2.5))]
+      .filter(inTrend).sort((a2, b) => a2.entryT - b.entryT);
+    // Lucid
+    const IV = [...INTRA, ...VPx.map((t) => ({ ...t, sid: 'nas100:x_vp1x', market: 'nas100', intraday: true, contractUsd: t.entry * 82, contractFee: 2.5, riskPct: EVR }))].sort((x, y) => x.entryT - y.entryT);
+    const SAFE = scale(IV, (cfg.lucidSafeEvalMul ?? 1.5) / EV_MUL);
+    const LTOP = [...goldTop(cfg.lucidEvalGoldRisk ?? 0.2), ...['nas100:n_noise', 'nas100:n_orb15', 'nas100:n_or60_t05', 'nas100:n_crabel4_t05'].flatMap((sid) => nyTrades(sid, EVR, 82, 2.5))].sort((x, y) => x.entryT - y.entryT);
+    if (process.env.DBG) {
+      const per = (l, nm) => { const by = {}; for (const t of l.filter((x) => x.entryT >= A0)) { (by[t.sid] ??= []).push(R(t)); }
+        console.log(nm); for (const [k, r] of Object.entries(by)) console.log(`   ${k.padEnd(26)} ${String(r.length).padStart(4)} trades nov. 24–26 · ${(r.reduce((x, y) => x + y, 0) / r.length).toFixed(2)} R/trade · ${(100 * r.filter((x) => x > 0).length / r.length).toFixed(0)} % gagnants · risque ${l.find((t) => t.sid === k).riskPct}`); };
+      per(FTMO_TOP, 'FTMO top 6'); per(LTOP, 'Lucid top 6'); per(FTMO_MAIN.filter((t) => TOP.includes(t.sid)), 'mêmes stratégies dans le compte FTMO principal');
+      per(INTRA.filter((t) => TOP.includes(t.sid)), 'mêmes stratégies dans les listes Lucid');
+    }
+    const nextWd = (t) => { let d = (Math.floor(t / DAY) + 1) * DAY; while ([0, 6].includes(new Date(d * 1000).getUTCDay())) d += DAY; return d; };
+    const chain = (l, o, s0, horizon = 120) => { let s2 = s0, bought = 0;
+      while (s2 < s0 + horizon * DAY) { bought++; const r = runPhase(l.filter((t) => t.entryT >= s2 && t.entryT < s2 + 200 * DAY), { ...o, from: s2 });
+        if (r.outcome === 'target') return { d: (r.at - s0) / DAY, bought }; if (r.outcome === 'open') return { d: Infinity, bought }; s2 = nextWd(r.at); }
+      return { d: Infinity, bought }; };
+    const speed = (l, o) => { let n = 0, d14 = 0, d30 = 0, d60 = 0, b = 0; const ds = [];
+      for (const s0 of starts(A0, l[l.length - 1].entryT - 130 * DAY)) { n++; const r = chain(l, o, s0); b += r.bought; if (r.d <= 14) d14++; if (r.d <= 30) d30++; if (r.d <= 60) d60++; ds.push(r.d); }
+      const md = median(ds); return `avec rachats : 1er financé ≤ 14 j ${pc(d14 / n)} · ≤ 30 j ${pc(d30 / n)} · ≤ 60 j ${pc(d60 / n)} · médiane ${Number.isFinite(md) ? md.toFixed(0) : '—'} j · ${(b / n).toFixed(1)} achetés`; };
+    const cell = (r, i2) => (Number.isFinite(r.per[i2]) ? `${r.per[i2].toFixed(0).padStart(3)} %${r.days?.[i2] ? ` en ${r.days[i2].toFixed(0)} j` : ''}` : '—');
+    const tr = (l) => l.length;
+    console.log(`\n-- FTMO 100K 1 étape (+10 %, perte du jour 3 %, perte max 10 % suiveuse) : réussite < 1 an et délai médian`);
+    for (const [nm, l] of [['FTMO principal', FTMO_MAIN], ['FTMO top 6', FTMO_TOP]]) {
+      const r = evaluate('ftmo', l, OF);
+      console.log(`   ${nm.padEnd(16)} 2009–19 ${cell(r, 0)} · 2020–26 ${cell(r, 1)} · nov. 24–26 ${cell(r, 2)}   (${tr(l)} trades)`);
+      console.log(`   ${''.padEnd(16)} ${speed(l, { ...RF, ...OF })}`);
+    }
+    console.log('\n-- Lucid 50K (+3 000 $, perte max 2 000 $ suiveuse en fin de journée) : nov. 24–26');
+    for (const [nm, l, o] of [['Lucid sûre', SAFE, { maxLossesPerDay: 1 }], ['Lucid top 6', LTOP, { maxLossesPerDay: 2 }]]) {
+      const r = evalStats(l, o);
+      console.log(`   ${nm.padEnd(16)} réussite < 1 an ${pc(r.per[2] / 100)} · ≤ 14 j ${pc(r.p14 / 100)} · ≤ 30 j ${pc(r.p30 / 100)} · échec ≤ 14 j ${pc(r.f14 / 100)}   (${tr(l.filter((t) => t.entryT >= A0))} trades)`);
+      console.log(`   ${''.padEnd(16)} ${speed(l, { ...RL, ...o })}`);
+    }
+    console.log('\n-- Lucid financé (journalières, × 3 jusqu\'au 1er retrait puis × 1), part du trader 90 %, sur 12 mois');
+    const after = cfg.lucidFundedRiskMulAfter ?? 1, mul = cfg.lucidFundedRiskMul ?? 3;
+    fline('Lucid financé', funded(FLD, { sizer: (t, st) => baseSizer(t, st) * (st.paid ? after / mul : 1) }));
+    console.log('');
+  }
   /* ---------- 25. FTMO avec les réglages ACTUELS (filtre de tendance, verrou +5 %, crypto) : VP1 hors séance + vitesse ---------- */
   if (want(25)) {
     console.log('=== 25. FTMO réglages actuels (tendance, verrou +5 %, crypto) : VP1 Nasdaq hors séance, puis vitesse avec rachats ===');
