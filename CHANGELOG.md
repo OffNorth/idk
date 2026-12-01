@@ -15,6 +15,14 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.61 — 01/12/2026
+- Main FTMO account tuned for SPEED (the goal is to get funded fast; npm run lucid-ideas3, idea 44, Nov 2024–26,
+  rebuying the challenge after each failure, 60 settings): risk × 2.5 during the challenge on every market
+  (FTMO_SPEED_MUL; normal risk once funded) and at most 2 open positions per direction and group of markets
+  (FTMO_MAX_SAME_DIR=2). First funded account: median 75 → 43 days, within 30 days 14% → 36%, within 60 days
+  38% → 63%, challenges bought 1.1 → 2.3. The v5.60 setting (one position per group) passed more often but was slower
+  (median 99 days with rebuys). Other accounts unchanged.
+
 ## v5.60 — 01/12/2026
 - Main FTMO account: at most one open position in the same direction per group of markets (indices together: Nasdaq,
   S&P, Dow, Russell, Nasdaq 24h; gold and every other market on its own), and gold:g_mom8 removed (FTMO_MAX_SAME_DIR=1,

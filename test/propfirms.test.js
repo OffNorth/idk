@@ -81,7 +81,7 @@ test('Telegram : panneau « 🗂 Comptes » (tiroir) avec un bouton par compte',
 });
 
 test('FTMO : 1 position au plus dans le même sens par groupe (indices ensemble), g_mom8 retirée', () => {
-  const { cfg, store } = setup({ ftmoCombined: true });
+  const { cfg, store } = setup({ ftmoCombined: true, ftmoMaxSameDir: 1 });
   const { createFtmo, accountOf } = require('../src/ftmoAccount');
   const A = accountOf(cfg, 'gold');
   assert.strictEqual(A.maxSameDir, 1);
@@ -98,4 +98,17 @@ test('FTMO : 1 position au plus dans le même sens par groupe (indices ensemble)
   f.onCycle([ev('gold', 'g_orb30', 'short', 120)], { nas100: 26000, gold: 26000 }, T0 + 120); // or : autre groupe → accepté
   s = f.load();
   assert.strictEqual(Object.keys(s.open).length, 2);
+});
+
+test('FTMO réglé pour la vitesse : risque × FTMO_SPEED_MUL pendant le challenge seulement, pas sur les autres comptes', () => {
+  const { cfg } = setup({ ftmoCombined: true });
+  const { accountOf } = require('../src/ftmoAccount');
+  const S = (id) => require('../src/strategies').selectStrategies([id])[0];
+  const base = accountOf({ ...cfg, ftmoSpeedMul: 1 }, 'gold'), fast = accountOf({ ...cfg, ftmoSpeedMul: 2.5 }, 'gold');
+  for (const [m, st] of [['nas100', S('n_noise')], ['gold', S('down3')], ['btc', null]]) {
+    assert.ok(Math.abs(fast.riskOf(m, st, 1) / base.riskOf(m, st, 1) - 2.5) < 1e-9, `${m} : × 2,5 en challenge`);
+    assert.strictEqual(fast.riskOf(m, st, 'funded'), base.riskOf(m, st, 'funded'), `${m} : risque normal une fois financé`);
+  }
+  const c = { ...cfg, ftmoSpeedMul: 2.5 };
+  for (const id of ['ftmo6', 'lucid5', 'bulenox']) assert.strictEqual(accountOf(c, id).riskOf('nas100', S('n_mom10_t05'), 1), accountOf({ ...c, ftmoSpeedMul: 1 }, id).riskOf('nas100', S('n_mom10_t05'), 1), `${id} inchangé`);
 });

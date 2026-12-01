@@ -258,9 +258,13 @@ module.exports = {
   ftmoCryptoRisk: num('FTMO_CRYPTO_RISK_PCT', 0.25),
   ftmoDayLockPct: num('FTMO_DAY_LOCK_PCT', 5),
   // Compte FTMO : pas plus de FTMO_MAX_SAME_DIR position(s) ouverte(s) dans le même sens par groupe de marchés (indices
-  // ensemble, or à part…) et g_mom8 retirée (npm run lucid-ideas3, idées 42–43, 01/12/2026) : réussite < 1 an
-  // 48/69/86 % → 84/77/90 % (2009–19 | 2020–26 | nov. 24–26), délai médian nov. 24–26 43 → 62 j. 0 pour couper
-  ftmoMaxSameDir: num('FTMO_MAX_SAME_DIR', 1),
+  // ensemble, or à part…), g_mom8 retirée (idées 42–43) ; 0 pour couper
+  ftmoMaxSameDir: num('FTMO_MAX_SAME_DIR', process.env.NODE_TEST_CONTEXT ? 0 : 2), // tests : réglages de base
+  // Compte FTMO réglé pour la VITESSE (demande de l'utilisateur, idée 44, 01/12/2026, rachat après chaque échec,
+  // nov. 24–26) : risque × FTMO_SPEED_MUL pendant le challenge (tous les marchés), 2 positions au plus par groupe et par
+  // sens → 1er compte financé médiane 75 → 43 j, ≤ 30 j 14 → 36 %, ≤ 60 j 38 → 63 %, 1,1 → 2,3 challenges achetés.
+  // Compte financé : risque normal
+  ftmoSpeedMul: num('FTMO_SPEED_MUL', process.env.NODE_TEST_CONTEXT ? 1 : 2.5),
   // Nasdaq 24 h (futures NQ=F) : accumulation de volume de Trader Dale HORS séance de New York, compte FTMO seulement
   // (npm run dale, lucid-ideas3 idée 23, 29/11/2026 : QQQ +0,66 R sur 79 trades ; réussite FTMO 42/47/69 % → 43/47/73 %) ;
   // NASX=0 pour couper

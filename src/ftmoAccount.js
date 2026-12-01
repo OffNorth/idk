@@ -136,7 +136,7 @@ function accountOf(cfg, id = 'gold') {
     const top = cfg.top6Strategies || [];
     const intra = (st) => !!(st && st.tf && st.tf !== '1d');
     if (id === 'ftmo6') {
-      const G = accountOf(cfg, 'gold');
+      const G = accountOf({ ...cfg, ftmoSpeedMul: 1 }, 'gold');
       return { ...G, id: 'ftmo6', label: 'Top 6', emoji: '🏆', file: 'ftmo6.json', tag: 'top6', maxSameDir: 0, enabled: G.enabled && !!cfg.top6, strategies: top,
         riskOf: (m, st, phase) => (top.includes(`${m}:${st?.id}`) ? G.riskOf(m, st, phase) : 0) };
     }
@@ -198,7 +198,7 @@ function accountOf(cfg, id = 'gold') {
   if (id === 'lucid') {
     // Mêmes stratégies et mêmes risques que le compte FTMO combiné (× LUCID_RISK_MUL), règles et contrats Lucid
     // (FTMO_RISK_MUL ne s'applique pas à Lucid : il a son propre multiplicateur LUCID_RISK_MUL)
-    const base = accountOf({ ...cfg, ftmoCombined: true, ftmoRiskMul: 1, ftmoEvalIntradayMul: 1, ftmoFundedRiskMul: 1 }, 'gold');
+    const base = accountOf({ ...cfg, ftmoCombined: true, ftmoRiskMul: 1, ftmoEvalIntradayMul: 1, ftmoFundedRiskMul: 1, ftmoSpeedMul: 1 }, 'gold');
     const excluded = new Set(cfg.lucidExclude || []);
     const capital = cfg.lucidCapital || 50_000;
     const mul = cfg.lucidRiskMul ?? 1;
@@ -233,7 +233,7 @@ function accountOf(cfg, id = 'gold') {
       // × FTMO_RISK_MUL (1,25 : challenge ≈ 2–3 semaines plus rapide, npm run speed)
       // Réglage « comme Lucid » (npm run ftmo-lucidlike) : intraday × FTMO_EVAL_INTRADAY_MUL pendant l'évaluation ;
       // compte financé : tout × FTMO_FUNDED_RISK_MUL (le compte dure et décroche les hausses de capital)
-      riskOf: (marketId, strat, phase) => {
+      riskOf: (marketId, strat, phase) => (phase !== 'funded' && phase !== undefined ? cfg.ftmoSpeedMul || 1 : 1) * ((() => {
         // Crypto (cassure 4 h BTC / ETH) : risque propre FTMO_CRYPTO_RISK_PCT (0,25 %), × FTMO_FUNDED_RISK_MUL une fois financé
         // Nasdaq 24 h (accumulation de volume hors séance) : FTMO_NASX_RISK_PCT (0,3 %), idem
         if (marketId === 'nasx') return (cfg.ftmoNasxRisk ?? 0.3) * (phase === 'funded' ? cfg.ftmoFundedRiskMul ?? 1 : 1);
@@ -243,7 +243,7 @@ function accountOf(cfg, id = 'gold') {
           : marketId === 'nas100' ? cfg.ftmoComboNasRisk : marketId === 'eurusd' ? cfg.ftmoEurRisk ?? cfg.ftmoRisk : marketId === 'spx' ? cfg.ftmoSpxRisk ?? cfg.ftmoRisk : cfg.ftmoRisk);
         if (phase === 'funded') return r * (cfg.ftmoFundedRiskMul ?? 1);
         return r * (intra && phase !== undefined ? cfg.ftmoEvalIntradayMul ?? 1 : 1);
-      },
+      })()),
     };
   }
   return { id: 'gold', label: 'Gold', emoji: '🥇', file: 'ftmo.json', enabled: cfg.ftmoEnabled, strategies: cfg.ftmoStrategies, risk: cfg.ftmoRisk, riskOf: () => cfg.ftmoRisk * (cfg.ftmoRiskMul ?? 1) };
