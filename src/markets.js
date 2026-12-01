@@ -430,23 +430,35 @@ function cryptoMarket(cfg, { id, name, emoji, symbol, yahoo }) {
   };
 }
 /**
- * Solana (contrat perpétuel Binance SOLUSDT, bougies 5 min) : compte paper à part de 100 € (src/solStrats.js), frais
- * « taker » 0,05 % par côté, financement ≈ 8 %/an. SOL=0 pour couper.
+ * Solana (contrat perpétuel SOL de Hyperliquid, bougies 5 min ; secours Binance SOLUSDT puis Yahoo SOL-USD) : compte
+ * paper à part de 100 € (src/solStrats.js), frais « taker » Hyperliquid 0,045 % par côté, financement ≈ 8 %/an.
+ * SOL=0 pour couper.
  */
 function solMarket(cfg) {
   return {
     id: 'sol', name: 'Solana', emoji: '◎', file: 'sol.json', enabled: cfg.solEnabled !== false, strategies: cfg.solStrategies || ['x_solorb15', 'x_solorb021'],
-    startCapital: 100, currency: '€', positionPct: 100, feePct: 0.05, financingPct: 8, yahooSymbol: 'SOL-USD', session: false, crypto: true,
+    startCapital: 100, currency: '€', positionPct: 100, feePct: 0.045, financingPct: 8, yahooSymbol: 'SOL-USD', session: false, crypto: true,
     async fetch() {
-      let m5 = null, d1 = null, src = 'binance';
+      let m5 = null, d1 = null, src = 'hyperliquid';
+      const hl = require('./hyperliquid');
       try {
+        // Hyperliquid (API publique gratuite, demande de l'utilisateur 01/12/2026) : contrat perpétuel SOL
         [m5, d1] = await Promise.all([
-          cached('sol5m', 50, () => binance.klines('SOLUSDT', 300, { limit: 500 })),
-          cached('sol1d', 3600, () => binance.klines('SOLUSDT', 86400, { limit: 300 })),
+          cached('sol5mH', 50, () => hl.candles('SOL', 300, {})),
+          cached('sol1dH', 3600, () => hl.candles('SOL', 86400, { from: Math.floor(Date.now() / 1000) - 300 * 86400 })),
         ]);
+        if (!m5?.length) throw new Error('Hyperliquid : aucune bougie');
       } catch {
-        // Binance injoignable (pays ou hébergeur bloqué) : Yahoo SOL-USD (même échelle de prix, à quelques centimes près)
-        src = 'yahoo';
+        src = 'binance';
+        try {
+          [m5, d1] = await Promise.all([
+            cached('sol5m', 50, () => binance.klines('SOLUSDT', 300, { limit: 500 })),
+            cached('sol1d', 3600, () => binance.klines('SOLUSDT', 86400, { limit: 300 })),
+          ]);
+        } catch { src = 'yahoo'; }
+      }
+      if (src === 'yahoo') {
+        // Hyperliquid et Binance injoignables : Yahoo SOL-USD (même échelle de prix, à quelques centimes près)
         [m5, d1] = await Promise.all([
           cached('sol5mY', 60, () => fetchYahoo('SOL-USD', '5m', { range: '5d', ...LIVE })),
           cached('sol1dY', 3600, () => fetchYahoo('SOL-USD', '1d', { range: '1y', ...LIVE })),

@@ -749,8 +749,10 @@ story.append(KeepTogether([Paragraph('Tight stop, far target (user idea, 30/11/2
     ('EUR/USD, opening-range breakout', '+0.03 to +0.05 R', '514', '0–4%'),
     ('Everything else (QQQ, SPY, BTC, ETH, tight SOL)', 'negative', '', ''),
     ], [92 * mm, 26 * mm, 20 * mm, 42 * mm]), Paragraph(
+    'Trailing stop instead of a fixed target (TRAIL=1 npm run rr): no help on SOL with taker fees; on gold (previous-day breakout) +0.14 R as well, '
+    'but positive in each of the 5 periods (+0.08 to +0.19 R) with 38–54% winners. '
     'Since v5.52 a separate €100 paper account trades SOL both ways to watch it live (stop 1% / target 5%, and the tight stop 0.2% / target 1%), '
-    '1% of the account at risk per trade. No FTMO or Lucid account follows it.', note)]))
+    '1% of the account at risk per trade, with candles from Hyperliquid (free public API) since v5.53. No FTMO or Lucid account follows it.', note)]))
 
 story.append(KeepTogether([Paragraph('Passing evaluations faster: days to the first funded account (30/11/2026)', h2), Paragraph(
     'New measure (npm run lucid-ideas3, ideas 24–26): from each start day of Nov 2024–2026, the evaluation is bought again the next working day after '

@@ -15,6 +15,14 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.53 — 01/12/2026
+- Solana account: candles from Hyperliquid's free public API (SOL perpetual, 5-minute candles), then Binance, then
+  Yahoo if one is unreachable. Fees set to Hyperliquid's taker fee (0.045% per side).
+- npm run rr with TRAIL=1: trailing stop instead of a fixed target (stop 0.3–1%, trailing 0.5–2%, from the start or
+  after +1 R, out at the end of the day or after 3 days). It does not rescue SOL: nothing positive with taker fees
+  (+0.03 to +0.04 R only with maker fees). Gold previous-day breakout: +0.14 R, same as with a fixed target, but
+  positive in each of the 5 periods (+0.08 to +0.19 R) and 38–54% winners instead of 1–10%.
+
 ## v5.52 — 30/11/2026
 - New separate €100 paper account on Solana (Binance SOLUSDT perpetual, 5-minute candles; Yahoo SOL-USD if Binance is
   blocked), to watch the "tight stop, far target" idea live. Opening-range breakout of New York (9:30–10:00 ET, first

@@ -59,3 +59,15 @@ test('Solana : compte paper à part de 100 €, cassure du range d’ouverture, 
   assert.ok(ind.dayEnd[287], 'sortie à minuit UTC');
   assert.strictEqual(SOL[1].positionPct, 500, 'stop 0,2 % : position 5 × le compte = 1 % de risque');
 });
+
+test('Hyperliquid : bougies lues depuis l’API publique (prix en texte, temps en ms)', async () => {
+  const { candles } = require('../src/hyperliquid');
+  let body = null;
+  const fake = async (url, opt) => { body = JSON.parse(opt.body); return { ok: true, json: async () => [
+    { t: 1796112300000, o: '73.2', h: '73.3', l: '73.0', c: '73.1', v: '10' }, { t: 1796112000000, o: '73.1', h: '73.4', l: '73.1', c: '73.2', v: '5' }] }; };
+  const c = await candles('SOL', 300, { from: 1796100000, to: 1796113000 }, fake);
+  assert.strictEqual(body.type, 'candleSnapshot'); assert.strictEqual(body.req.coin, 'SOL'); assert.strictEqual(body.req.interval, '5m');
+  assert.strictEqual(body.req.startTime, 1796100000 * 1000);
+  assert.deepStrictEqual(c.map((x) => x.t), [1796112000, 1796112300]);
+  assert.strictEqual(c[1].c, 73.1);
+});

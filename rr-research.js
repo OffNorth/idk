@@ -3,7 +3,7 @@
  * Stop serré, objectif lointain (idée de l'utilisateur, 30/11/2026 : « 1 000 € × 10, stop 0,1 %, objectif 1 % ») : test propre.
  *   Marchés : or XAU/USD 5 min 2009–2026 (HistData), QQQ et SPY 1 min séance de New York 2024–2026 (Polygon),
  *             EUR/USD 5 min 2024–2026 (Polygon), BTC et ETH 5 min 2020–2026, SOL 5 min sept. 2020–2026 (Binance).
- *   ONLY=SOL npm run rr : un seul marché.
+ *   ONLY=SOL npm run rr : un seul marché. TRAIL=1 : stop suiveur (TSL) au lieu de l'objectif fixe.
  *   Entrées : A. au hasard (référence), B. au hasard dans le sens de la tendance journalière (clôture > EMA 50 > EMA 200),
  *             C. cassure du range des 30 premières minutes de New York (or, QQQ, SPY, crypto) / de Londres (EUR/USD),
  *             D. 1re cassure du plus haut / bas de la veille, dans le sens de la tendance.
@@ -52,6 +52,23 @@ function exitOf(b, i, dir, e, sl, tp, dayOf) {
     if (dayOf(b[j].t) !== d0) return { pct: dir * (b[j - 1].c / e - 1) * 100, kind: 'time' };
     if (dir > 0 ? b[j].l <= S : b[j].h >= S) return { pct: -sl, kind: 'stop' };
     if (dir > 0 ? b[j].h >= T : b[j].l <= T) return { pct: tp, kind: 'target' };
+  }
+  return { pct: dir * (b[b.length - 1].c / e - 1) * 100, kind: 'time' };
+}
+
+/**
+ * Sortie avec stop suiveur (TSL) : stop initial sl %, puis, dès que le gain atteint act × le risque, stop à trail % sous
+ * le meilleur cours (au-dessus pour une vente) ; le stop ne recule jamais. Sortie au stop ou après maxDays jour(s)
+ * (fin de journée du dernier jour). Bougie qui touche le stop : sortie au stop (prudent : le meilleur cours de la
+ * bougie compte seulement pour les bougies suivantes).
+ */
+function exitTrail(b, i, dir, e, sl, trail, act, maxDays, dayOf) {
+  let stop = e * (1 - (dir * sl) / 100), best = e; const d0 = dayOf(b[i].t);
+  for (let j = i + 1; j < b.length; j++) {
+    if (dayOf(b[j].t) - d0 >= maxDays) return { pct: dir * (b[j - 1].c / e - 1) * 100, kind: 'time' };
+    if (dir > 0 ? b[j].l <= stop : b[j].h >= stop) return { pct: dir * (stop / e - 1) * 100, kind: dir * (stop / e - 1) * 100 > 0 ? 'trail' : 'stop' };
+    best = dir > 0 ? Math.max(best, b[j].h) : Math.min(best, b[j].l);
+    if (dir * (best / e - 1) * 100 >= act * sl) { const ts = best * (1 - (dir * trail) / 100); stop = dir > 0 ? Math.max(stop, ts) : Math.min(stop, ts); }
   }
   return { pct: dir * (b[b.length - 1].c / e - 1) * 100, kind: 'time' };
 }
@@ -121,9 +138,25 @@ function signals(name, b, M) {
   const best = [];
   for (const M of MK.filter((x) => !process.env.ONLY || x.id.includes(process.env.ONLY))) {
     console.log(`\n=== ${M.id} : ${M.b.length} bougies, ${new Date(M.b[0].t * 1000).toISOString().slice(0, 10)} → ${new Date(M.b[M.b.length - 1].t * 1000).toISOString().slice(0, 10)} · coûts ${M.cost} % + glissement ${M.slip} % sur les stops ===`);
-    for (const sn of ['A', 'B', 'C', 'D']) {
+    for (const sn of process.env.TRAIL ? ['A', 'C', 'D'] : ['A', 'B', 'C', 'D']) {
       const sig = signals(sn, M.b, M);
       console.log(`-- ${NAMES[sn]} (${sig.length} entrées)`);
+      if (process.env.TRAIL) {
+        const SL = M.trailSl || [0.3, 0.5, 1];
+        for (const sl of SL) for (const trail of [0.5, 1, 2]) for (const act of [0, 1]) for (const maxDays of [1, 3]) {
+          const rs = sig.map((x) => { const r = exitTrail(M.b, x.i, x.dir, x.e, sl, trail, act, maxDays, M.dayOf); const net = r.pct - M.cost - (r.kind === 'stop' || r.kind === 'trail' ? M.slip : 0); return { t: M.b[x.i].t, R: net / sl, kind: r.kind }; });
+          const parts = M.per.map(([, a, b]) => { const l = rs.filter((r) => r.t >= a && r.t < b); return l.length ? l.reduce((q, r) => q + r.R, 0) / l.length : NaN; });
+          const all = rs.reduce((q, r) => q + r.R, 0) / Math.max(1, rs.length);
+          const wins = rs.filter((r) => r.R > 0).length / Math.max(1, rs.length);
+          let streak = 0, worst = 0; for (const r of rs) { streak = r.R < 0 ? streak + 1 : 0; worst = Math.max(worst, streak); }
+          const big = rs.length ? Math.max(...rs.map((r) => r.R)) : 0;
+          const allPos = parts.every((p) => !(p <= 0));
+          const name = `stop ${sl} %, suiveur ${trail} %${act ? ' après +1 R' : ' tout de suite'}, ${maxDays} j max`;
+          if (allPos && rs.length >= 100) best.push({ m: M.id, s: NAMES[sn], name, all, parts, n: rs.length, wins, worst });
+          console.log(`   ${allPos ? '✅' : '  '} ${name.padEnd(46)} ${(all >= 0 ? '+' : '') + all.toFixed(2)} R · gagnants ${(wins * 100).toFixed(0).padStart(2)} % · plus gros gain ${big.toFixed(1)} R · pire série ${String(worst).padStart(3)} · ${parts.map((p) => (Number.isFinite(p) ? (p >= 0 ? '+' : '') + p.toFixed(2) : '—')).join(' / ')}`);
+        }
+        continue;
+      }
       for (const [sl, tp] of M.combos || COMBOS) {
         const rs = sig.map((x) => { const r = exitOf(M.b, x.i, x.dir, x.e, sl, tp, M.dayOf); const net = r.pct - M.cost - (r.kind === 'stop' ? M.slip : 0); return { t: M.b[x.i].t, R: net / sl, kind: r.kind }; });
         const parts = M.per.map(([, a, b]) => { const l = rs.filter((r) => r.t >= a && r.t < b); return l.length ? l.reduce((s, r) => s + r.R, 0) / l.length : NaN; });
@@ -137,7 +170,7 @@ function signals(name, b, M) {
     }
   }
   console.log('\n=== Positif sur CHAQUE période, après coûts (≥ 100 trades) ===');
-  for (const x of best.sort((a, b) => b.all - a.all)) console.log(`   ${x.m.padEnd(22)} ${x.s.padEnd(36)} stop ${x.sl} % / objectif ${x.tp} % : ${x.all >= 0 ? '+' : ''}${x.all.toFixed(2)} R (${x.n} trades, ${(x.wins * 100).toFixed(0)} % gagnants, pire série ${x.worst}) · ${x.parts.map((p) => (Number.isFinite(p) ? p.toFixed(2) : '—')).join(' / ')}`);
+  for (const x of best.sort((a, b) => b.all - a.all)) console.log(`   ${x.m.padEnd(22)} ${x.s.padEnd(36)} ${x.name || `stop ${x.sl} % / objectif ${x.tp} %`} : ${x.all >= 0 ? '+' : ''}${x.all.toFixed(2)} R (${x.n} trades, ${(x.wins * 100).toFixed(0)} % gagnants, pire série ${x.worst}) · ${x.parts.map((p) => (Number.isFinite(p) ? p.toFixed(2) : '—')).join(' / ')}`);
   if (!best.length) console.log('   aucun');
   console.log('\n✅ = positif sur chaque période après coûts');
 })();
