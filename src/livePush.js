@@ -172,6 +172,24 @@ function buildLive(cfg, store, version = '') {
     toChartScale(a.refused?.last, off);
   }
   toChartScale(paper, off);
+  // Compte Solana à 100 € (paper) : un compte de 100 € par stratégie, gains réinvestis
+  const solM = markets.find((m) => m.id === 'sol');
+  const solSt = solM ? store.loadJson(solM.file, null) : null;
+  const sol = solM && solSt ? {
+    start: solM.startCapital, currency: solM.currency || '€', price: r6(solSt.lastPrice),
+    strategies: solM.strategies.map((sid) => {
+      const acc = solSt.accounts?.[sid] || {};
+      const pos = acc.position;
+      const cap = acc.capital ?? solM.startCapital;
+      const unr = pos && solSt.lastPrice ? pos.size * (pos.side === 'long' ? 1 : -1) * (solSt.lastPrice / pos.entry - 1) : 0;
+      const name = require('./solStrats').SOL.find((x) => x.id === sid)?.name || sid;
+      return {
+        sid, name, capital: r6(cap), equity: r6(cap + unr), unrealized: r6(unr),
+        open: pos ? { side: pos.side, entry: r6(pos.entry), sl: r6(pos.sl), tp: r6(pos.tp), entryT: pos.entryT, size: r6(pos.size) } : null,
+        closed: (acc.closed || []).slice(-100).map((t) => ({ side: t.side, entry: r6(t.entry), exit: r6(t.exit), entryT: t.entryT, exitT: t.exitT, pnl: r6(t.pnlUsd), pnlPct: r6(t.pnlPct), reason: t.reason })),
+      };
+    }),
+  } : null;
   return {
     v: 1,
     at: Date.now(),
@@ -183,6 +201,7 @@ function buildLive(cfg, store, version = '') {
     adapt,
     paper: paper.slice(-500),
     aiScore: cfg.autoAdapt ? require('./adapt').aiScore(store.loadJson('ai-samples.json', [])) : null,
+    sol,
     portfolio: cfg.portfolioEnabled ? require('./personalPortfolio').view(store) : null,
   };
 }

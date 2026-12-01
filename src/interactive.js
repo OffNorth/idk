@@ -20,8 +20,8 @@ const C = require('./cards');
 const { esc } = require('./format');
 const VERDICT_EN = require('./verdicts.en.json'); // notes du banc d'essai en anglais (stratégies actives)
 
-const MK = { g: 'gold', n: 'nas100', e: 'eurusd', p: 'spx' };
-const KM = { gold: 'g', nas100: 'n', eurusd: 'e', spx: 'p' };
+const MK = { g: 'gold', n: 'nas100', e: 'eurusd', p: 'spx', so: 'sol' };
+const KM = { gold: 'g', nas100: 'n', eurusd: 'e', spx: 'p', sol: 'so' };
 const YEARS = { gold: [2001, 2010, 2016, 2021], nas100: [1990, 2000, 2010, 2020], eurusd: [2004, 2010, 2016, 2021], spx: [1990, 2000, 2010, 2020] };
 const money = (v) => `$${Math.round(v).toLocaleString('en-US')}`;
 /** Cours : 4 décimales sous 10 (EUR/USD), entier au-delà de 1 000, 2 décimales sinon. */
@@ -264,9 +264,24 @@ async function render(cfg, store, view, marketId, args = []) {
         void P;
       }
     }
+    // Compte Solana à 100 € (paper, une stratégie = un compte de 100 €)
+    const solM = activeMarkets(cfg).find((m) => m.id === 'sol');
+    const solSt = solM ? store.loadJson(solM.file, null) : null;
+    if (solM && solSt) {
+      lines.push(`\n<b>◎ Solana ${solM.startCapital} €</b>`);
+      for (const sid of solM.strategies) {
+        const acc = solSt.accounts?.[sid];
+        const pos = acc?.position;
+        const cap = acc?.capital ?? solM.startCapital;
+        const unr = pos && solSt.lastPrice ? pos.size * (pos.side === 'long' ? 1 : -1) * (solSt.lastPrice / pos.entry - 1) : 0;
+        const eq = cap + unr;
+        lines.push(`• <code>${esc(sid)}</code>: <b>${eq.toFixed(2)} €</b> (${pct((eq / solM.startCapital - 1) * 100)}) · ${(acc?.closed || []).length} trade(s)${pos ? ` · ${pos.side} open` : ''}`);
+      }
+    }
     const btns = list.filter((x) => !x.sleeping && x.a.id in KEY).map((x) => btn(`${x.a.futures ? (x.a.firm === 'Lucid' ? '🟣' : '🟠') : '🏦'} ${name(x.a)}`.slice(0, 40), `m:f:${x.a.id === 'nas100' ? 'n' : 'g'}${KEY[x.a.id] ? `:${KEY[x.a.id]}` : ''}`));
     const rows = [];
     for (let i = 0; i < btns.length; i += 2) rows.push(btns.slice(i, i + 2));
+    if (solM && solSt) rows.push([btn(`◎ Solana ${solM.startCapital} €`, 'm:h:so')]);
     if (cfg.siteUrl) rows.push([{ text: '🖥 Live interface', url: `${cfg.siteUrl}/#bot` }]);
     return { png, caption: fitCaption(lines), keyboard: { inline_keyboard: rows } };
   }
@@ -334,7 +349,7 @@ async function render(cfg, store, view, marketId, args = []) {
     const total = strat.reduce((s, r) => s + r.equity, 0);
     const best = [...strat].sort((a, b) => b.returnPct - a.returnPct)[0];
     const caption = [
-      `${head} · portfolio <b>${money(total)}</b> (${pct((total / (market.startCapital * strat.length) - 1) * 100)})`,
+      `${head} · portfolio <b>${market.currency === "€" ? `${total.toFixed(2)} €` : money(total)}</b> (${pct((total / (market.startCapital * strat.length) - 1) * 100)})`,
       best ? `Leading: ${esc(best.strategy.name)} (${pct(best.returnPct)})` : '',
       '<i>Paper trading, fake money. Tap the buttons to switch views.</i>',
     ].filter(Boolean).join('\n');

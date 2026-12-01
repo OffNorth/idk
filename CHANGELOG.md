@@ -15,6 +15,12 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.62 — 01/12/2026
+- €100 Solana account shown everywhere: Telegram accounts drawer (/accounts) lists each Solana strategy (value in €,
+  return, trades, open position) with a ◎ Solana €100 button to its panel (portfolio, positions, history, chart); the
+  Solana portfolio total is in €. The website receives it too (new `sol` block in the live state) and shows it as an
+  account card and in the accounts drawer.
+
 ## v5.61 — 01/12/2026
 - Main FTMO account tuned for SPEED (the goal is to get funded fast; npm run lucid-ideas3, idea 44, Nov 2024–26,
   rebuying the challenge after each failure, 60 settings): risk × 2.5 during the challenge on every market
