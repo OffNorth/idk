@@ -111,14 +111,8 @@ function diagOf(cfg, store) {
     dmLastOk: store.getMeta('dmLastOk') || null,
     lucidIntradayRisk: cfg.lucidIntradayRisk,
     orderbook: store.getMeta('orderbook') || null,
-    ftmo: counters('ftmo.json'),
-    lucid: counters('lucid.json'),
-    lucid2: counters('lucid2.json'),
-    lucid3: counters('lucid3.json'),
-    lucid4: counters('lucid4.json'),
-    lucid5: counters('lucid5.json'),
-    lucid6: counters('lucid6.json'),
-    lucidFunded: counters('lucid-funded.json'),
+    // compteurs de chaque compte simulé (même liste que le recalage des positions : aucun compte oublié)
+    ...Object.fromEntries(require('./ftmoAccount').ACCOUNT_FILES.map((f) => [f === 'lucid-funded.json' ? 'lucidFunded' : f === 'ftmo.json' ? 'ftmo' : f.replace(/\.json$/, ''), counters(f)])),
   };
 }
 

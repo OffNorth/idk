@@ -77,7 +77,9 @@ async function fetchQuote(symbol, opts = {}) {
   if (!res.ok) throw new Error(`Yahoo ${symbol} : HTTP ${res.status}`);
   const m = (await res.json())?.chart?.result?.[0]?.meta;
   if (!(m?.regularMarketPrice > 0) || !m.regularMarketTime) throw new Error(`Yahoo ${symbol} : pas de cours`);
-  const q = { price: m.regularMarketPrice, t: m.regularMarketTime };
+  // fin de la séance régulière (Yahoo met regularMarketTime à l'heure courante même marché fermé, ex. ^NDX le soir)
+  const end = m.currentTradingPeriod?.regular?.end;
+  const q = { price: m.regularMarketPrice, t: m.regularMarketTime, end: Number.isFinite(end) ? end : null };
   quoteCache.set(symbol, { at: Date.now(), q });
   return q;
 }

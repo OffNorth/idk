@@ -15,6 +15,22 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.65 — 01/12/2026
+Fixes from a full audit of the bot and the website:
+- Stale-feed fallback: no more home-made candles every evening after the New York close. Yahoo keeps a current
+  `regularMarketTime` for ^NDX after the close; the fallback now stops when the regular session is over
+  (`currentTradingPeriod.regular.end`) or when the price has not moved for 15 minutes.
+- Tradeify funded (lockAt null = never locked): the max loss no longer locks at the starting capital after the first
+  payout (`lockAt != null`). For every account with a dollar trailing max loss, a payout also lowers the highest
+  end-of-day balance, so a payout alone can no longer put the balance on the floor.
+- Price-source switch (Yahoo ↔ Binance/OANDA): open positions of all accounts are shifted, not only 6 of them
+  (FTMO Top 6, Lucid ×5 / safe / top 6 and the 5 prop firms were missing). A test checks the list against every account.
+- Day lock / loss limit closing all positions now updates the account high and the day's loss count like any close.
+- FTMO 1-step: trailing max loss recalculated at midnight (Prague time) from the highest end-of-day balance, as in
+  FTMO's rules for accounts ordered since 12/10/2026 (it followed every trade before), and reset at each payout.
+- An unreadable data file is no longer silently replaced: it is copied aside and logged.
+- Website diagnostics list every account.
+
 ## v5.64 — 01/12/2026
 - Personal portfolio: two new bot sleeves, “Trend mix · Bitcoin” and “Trend mix · Ethereum” (Yahoo BTC-USD / ETH-USD,
   daily). Each day the share invested is the number of bullish signals out of 6 (price above its 20 / 50 / 100-day

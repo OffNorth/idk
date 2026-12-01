@@ -33,9 +33,16 @@ class Store {
 }
 
 function load(file) {
+  let text;
+  try { text = fs.readFileSync(file, 'utf8'); } catch { return {}; } // fichier absent : état vide
   try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch {
+    return JSON.parse(text);
+  } catch (err) {
+    // Fichier illisible (coupure pendant une écriture, disque plein…) : on le garde de côté au lieu de l'écraser
+    // à la prochaine sauvegarde, et on le signale (le compte repart de zéro, mais la copie permet de le récupérer)
+    const copy = `${file}.illisible-${new Date().toISOString().replace(/[:.]/g, '-')}`;
+    try { fs.copyFileSync(file, copy); } catch { /* rien */ }
+    console.error(`[store] ${path.basename(file)} illisible (${err.message}) : copie gardée dans ${path.basename(copy)}, état remis à zéro`);
     return {};
   }
 }

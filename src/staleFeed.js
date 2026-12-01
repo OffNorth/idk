@@ -49,6 +49,11 @@ async function patch(market, data, { now = Math.floor(Date.now() / 1000), quoteO
   let q;
   try { q = await quoteOf(market.yahooSymbol); } catch { return data; }
   if (!q?.price || !(now - q.t < FRESH_MIN * 60)) return stop('marché fermé');
+  // Séance terminée (Yahoo garde une heure de cours à jour après la clôture) : pas de bougies maison
+  if (Number.isFinite(q.end) && now > q.end + 60) return stop('séance terminée');
+  // Cours qui ne bouge plus depuis FRESH_MIN minutes : marché fermé en réalité
+  if (B.lastPrice !== q.price) { B.lastPrice = q.price; B.lastMove = now; }
+  if (B.lastMove && now - B.lastMove > FRESH_MIN * 60) return stop('cours figé');
   // Relevé du passage → bougie de la minute du cours
   const m = Math.floor(q.t / 60) * 60;
   const b = B.bars.get(m) || { t: m, o: q.price, h: q.price, l: q.price, c: q.price, v: 0, syn: true };

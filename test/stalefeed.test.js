@@ -42,3 +42,21 @@ test('bougies Yahoo figées, cours à jour : bougies maison 1 / 5 / 15 min ; mar
   assert.ok(!out.synthetic);
   assert.ok(logs.some((x) => /fin du secours/.test(x)));
 });
+
+test('Yahoo après la clôture : heure du cours à jour mais séance finie ou cours figé → pas de bougies maison', async () => {
+  const { patch, _books } = require('../src/staleFeed');
+  _books.clear();
+  const T = 1_800_000_000 - (1_800_000_000 % 3600);
+  const bar = (t, c) => ({ t, o: c, h: c, l: c, c, v: 1 });
+  const y5 = Array.from({ length: 12 }, (_, i) => bar(T + i * 300, 100));
+  const data = () => ({ price: 100, stops: y5, series: { '5m': y5 }, feed: 'yahoo' });
+  const market = { id: 'nas100', yahooSymbol: '^NDX' };
+  const end = T + 3600;
+  // ^NDX le soir : regularMarketTime = maintenant, mais la séance régulière est finie depuis 1 h
+  let out = await patch(market, data(), { now: end + 3600, quoteOf: async () => ({ price: 100, t: end + 3590, end }), log: () => {} });
+  assert.ok(!out.synthetic, 'séance terminée');
+  // Sans heure de fin connue : cours identique pendant plus de 15 min → arrêt du secours
+  _books.clear();
+  for (let k = 0; k <= 20; k++) out = await patch(market, data(), { now: end + 1800 + k * 60, quoteOf: async () => ({ price: 100, t: end + 1790 + k * 60 }), log: () => {} });
+  assert.ok(!out.synthetic, 'cours figé');
+});

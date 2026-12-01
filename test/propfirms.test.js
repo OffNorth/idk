@@ -112,3 +112,28 @@ test('FTMO réglé pour la vitesse : risque × FTMO_SPEED_MUL pendant le challen
   const c = { ...cfg, ftmoSpeedMul: 2.5 };
   for (const id of ['ftmo6', 'lucid5', 'bulenox']) assert.strictEqual(accountOf(c, id).riskOf('nas100', S('n_mom10_t05'), 1), accountOf({ ...c, ftmoSpeedMul: 1 }, id).riskOf('nas100', S('n_mom10_t05'), 1), `${id} inchangé`);
 });
+
+test('Tradeify financé : la perte max n’est jamais bloquée au capital (lockAt null), même après un retrait', () => {
+  const { cfg, store } = setup();
+  const { createFtmo, accountOf } = require('../src/ftmoAccount');
+  const f = createFtmo({ cfg, store, account: 'tradeify' });
+  f.forceFunded();
+  const file = accountOf(cfg, 'tradeify').file;
+  const s = store.loadJson(file, null);
+  assert.strictEqual(s.phase, 'funded');
+  const maxUsd = f.status({}).program.maxUsd;
+  // plus haut de clôture à capital + 3 000 $, puis un retrait
+  Object.assign(s, { balance: s.capital + 1000, eodPeak: s.capital + 3000, funded: { ...(s.funded || {}), payouts: [{ t: T0, amount: 2000, trader: 1600 }] } });
+  store.saveJson(file, s);
+  const floor = f.status({}).floor;
+  assert.strictEqual(floor, s.capital + 3000 - maxUsd, `seuil suiveur (${floor}), pas bloqué au capital`);
+});
+
+test('tous les comptes simulés sont dans la liste des fichiers recalés au changement de source des cours', () => {
+  const { cfg } = setup({ top6: true, lucidSplit: true, lucidCombined: true, lucidDailyEval: true, lucidAggressive: true, lucidSafe: true, lucidParallel: true });
+  const { accountOf, ACCOUNT_FILES, FIRM_IDS } = require('../src/ftmoAccount');
+  for (const id of ['gold', 'nas100', 'ftmo6', 'lucid', 'lucid2', 'lucid3', 'lucid4', 'lucid5', 'lucid6', 'lucidf', ...FIRM_IDS]) {
+    const file = accountOf(cfg, id).file;
+    assert.ok(ACCOUNT_FILES.includes(file), `${id} → ${file}`);
+  }
+});

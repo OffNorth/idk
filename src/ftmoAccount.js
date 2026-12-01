@@ -289,10 +289,12 @@ function createFtmo({ cfg, store, account = 'gold' }) {
   const effTarget = (s) => (targetPct(s) === null ? null : effectiveTarget(targetPct(s), P.bestDay, s.capital, bestDayOf(s)));
   /** Seuil de perte max : Lucid = plus haut solde de clôture − perte max ($), bloqué à capital + 100 $ ; FTMO = 10 %. */
   const maxFloor = (s) => (P.maxUsd
-    // Lucid financé : perte max bloquée à capital + lockAt dès le 1er retrait demandé
-    ? (s.phase === 'funded' && P.lockAt !== undefined && s.funded?.payouts?.length ? s.capital + P.lockAt
+    // Lucid financé : perte max bloquée à capital + lockAt dès le 1er retrait demandé (lockAt null = jamais bloquée, Tradeify)
+    ? (s.phase === 'funded' && P.lockAt != null && s.funded?.payouts?.length ? s.capital + P.lockAt
       : Math.min((s.eodPeak ?? s.capital) - P.maxUsd, s.capital + (P.lockAt ?? Infinity)))
-    : (P.trailing ? s.peak ?? s.capital : s.capital) - (s.capital * P.max) / 100);
+    // FTMO 1 étape : perte max suiveuse recalculée à minuit (heure de Prague) sur le plus haut solde de fin de journée
+    // (règle FTMO des comptes commandés depuis le 12/10/2026), jamais sous le capital de départ
+    : (P.trailing ? Math.max(s.capital, s.eodPeak ?? s.capital) : s.capital) - (s.capital * P.max) / 100);
   const dailyFloor = (s) => (Number.isFinite(P.daily) ? s.dayStart - (s.capital * P.daily) / 100 : -Infinity);
   const load = () => {
     const s = store.loadJson(FILE, null);
@@ -373,7 +375,10 @@ function createFtmo({ cfg, store, account = 'gold' }) {
     s.balance -= amount;
     s.dayStart = s.balance;
     f.cycleStart = s.balance;
-    if (PAY.rule !== 'lucid') s.peak = s.balance; // FTMO : le compte repart du capital
+    if (PAY.rule !== 'lucid') { s.peak = s.balance; s.eodPeak = s.balance; } // FTMO : le compte repart du capital, limite remise à zéro
+    // perte max suiveuse en dollars : le retrait baisse aussi le plus haut de clôture (sinon le retrait seul ferait
+    // tomber le solde sur le seuil et perdre le compte)
+    if (P.maxUsd) s.eodPeak = Math.max(s.balance, (s.eodPeak ?? s.capital) - amount);
     f.payouts.push({ t, amount, trader });
     f.paid = (f.paid || 0) + amount;
     f.traderPaid = (f.traderPaid || 0) + trader;
@@ -401,6 +406,9 @@ function createFtmo({ cfg, store, account = 'gold' }) {
       const done = { ...p, exit: px, exitT: t, pnl, reason };
       s.closed.push(done);
       delete s.open[k];
+      // comme une clôture normale : plus haut du compte (perte max suiveuse) et pertes du jour
+      s.peak = Math.max(s.peak ?? s.capital, s.balance);
+      if (pnl < 0) s.dayLosses = (s.dayLosses || 0) + 1;
       if (out) out.push({ type: 'trade', s, p: done });
     }
   }
@@ -1031,7 +1039,10 @@ function dailyReport(cfg, store, arg = '') {
   return lines.join('\n');
 }
 
-const ACCOUNT_FILES = ['ftmo.json', 'ftmo-nas.json', 'lucid.json', 'lucid2.json', 'lucid3.json', 'lucid-funded.json'];
+// Tous les fichiers de comptes simulés (positions recalées au changement de source des cours) : vérifié par un test
+// contre accountOf() pour chaque compte, pour qu'aucun nouveau compte ne soit oublié
+const ACCOUNT_FILES = ['ftmo.json', 'ftmo-nas.json', 'ftmo6.json', 'lucid.json', 'lucid2.json', 'lucid3.json', 'lucid4.json', 'lucid5.json', 'lucid6.json',
+  'lucid-funded.json', ...FIRM_IDS.map((id) => `pf-${id}.json`)];
 /** Positions ouvertes sur ce marché dans un des comptes FTMO / Lucid ? */
 function openOn(store, marketId) {
   return ACCOUNT_FILES.some((f) => Object.values(store.loadJson(f, null)?.open || {}).some((p) => p.market === marketId));
@@ -1051,4 +1062,4 @@ function shiftOpen(store, marketId, shift) {
   }
 }
 
-module.exports = { lucidAfterPayoutMul, shiftOpen, openOn, createFtmo, accountOf, ftmoAccounts, TARGET, PROGRAMS, programOf, MICRO, lucidProgram, FTMO_PAYOUT, financerReport, resetReport, dailyReport, FIRM_RULES, FIRM_IDS, firmProgram };
+module.exports = { ACCOUNT_FILES, lucidAfterPayoutMul, shiftOpen, openOn, createFtmo, accountOf, ftmoAccounts, TARGET, PROGRAMS, programOf, MICRO, lucidProgram, FTMO_PAYOUT, financerReport, resetReport, dailyReport, FIRM_RULES, FIRM_IDS, firmProgram };
