@@ -239,6 +239,8 @@ module.exports = {
   lucidSafe: num('LUCID_SAFE', 1) === 1,
   lucidSafeEvalMul: num('LUCID_SAFE_EVAL_MUL', 1.5),
   lucidSafeMaxLossesDay: num('LUCID_SAFE_MAX_LOSSES_DAY', 1),
+  // jours d'annonces sans intraday sur l'évaluation sûre : fomc, cpi, nfp (vide pour couper) ; idée 40, 01/12/2026
+  lucidSafeSkipEvents: list('LUCID_SAFE_SKIP_EVENTS', 'fomc'),
   // Pas de position inverse d'un compte Lucid à l'autre (Lucid interdit le hedging entre comptes, 27/11/2026) ; 0 = libre
   lucidNoCrossHedge: num('LUCID_NO_CROSS_HEDGE', 1) === 1,
   // IA : apprend de tous les signaux paper, pas seulement de ceux du compte FTMO (0 = seulement les signaux des comptes)

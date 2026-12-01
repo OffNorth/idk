@@ -159,6 +159,9 @@ function accountOf(cfg, id = 'gold') {
     const k = (cfg.lucidSafeEvalMul ?? 1.5) / (cfg.lucidEvalIntradayMul || 3);
     return { ...I, id: 'lucid5', label: `${I.label.replace(/ intraday$/, '')} intraday safe`, file: 'lucid5.json', tag: 'safe',
       enabled: accountOf({ ...cfg, lucidSplit: false }, 'lucid').enabled && !!cfg.lucidSplit && !!cfg.lucidSafe, maxLosses: cfg.lucidSafeMaxLossesDay ?? 1,
+      // pas d'intraday les jours de décision de la Fed (LUCID_SAFE_SKIP_EVENTS, npm run lucid-ideas3, idée 40 : réussite
+      // 98 → 100 %, échecs en ≤ 14 j 8 → 6 %, même vitesse ; intraday ces jours-là −0,40 R par trade)
+      skipEvents: cfg.lucidSafeSkipEvents || [],
       riskOf: (m, st, phase) => I.riskOf(m, st, phase) * (phase === 'funded' ? 1 : k) };
   }
   if (id === 'lucid3') {
@@ -602,6 +605,8 @@ function createFtmo({ cfg, store, account = 'gold' }) {
         if (!(stopPct > 0)) continue;
         if (cfg.ftmoDayStop > 0 && s.balance <= s.dayStart - (s.capital * cfg.ftmoDayStop) / 100) continue; // stop du jour maison
         if (rulesOf(s).dayStopUsd && s.dayStopDay === s.day) continue; // perte du jour de la prop firm atteinte : journée finie
+        // jours d'annonces évités (A.skipEvents : 'fomc', 'cpi', 'nfp') : pas de nouvelle position intraday ce jour-là
+        if (A.skipEvents?.length && require('./strategies').tfOf(ev.strategy) !== '1d' && require('./econEvents').eventsOn(p.entryT || t, A.skipEvents).length) { s.eventSkip = (s.eventSkip || 0) + 1; continue; }
         // Lucid, pendant l'évaluation (npm run lucid-research5) : journée finie dès que le gain du jour atteint
         // LUCID_DAY_PROFIT_CAP_PCT % de l'objectif ou après LUCID_MAX_LOSSES_DAY trade(s) perdant(s)
         // FTMO pendant l'évaluation, même gestion (FTMO_DAY_PROFIT_CAP_PCT, FTMO_MAX_LOSSES_DAY ; npm run ftmo-lucidlike)

@@ -15,6 +15,15 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.56 — 01/12/2026
+- The Lucid "safe" evaluation takes no intraday trade on Fed decision days (LUCID_SAFE_SKIP_EVENTS=fomc; cpi and nfp
+  also possible, empty to turn off). npm run lucid-ideas3 (idea 40, Nov 2024–26): intraday trades on Fed days average
+  −0.40 R (44 trades), on jobs-report days −0.24 R, on inflation days +0.15 R (overall +0.14 R). Safe evaluation: passes
+  98% → 100%, failures within 14 days 8% → 6%, same speed. Not applied elsewhere: on FTMO the effect is mixed, and the
+  fast evaluations get slower without those volatile days.
+- New calendar of US announcements (src/econEvents.js): Fed decisions 2009–2027 (federalreserve.gov), inflation and
+  jobs reports 2009–2026 (ALFRED, St. Louis Fed).
+
 ## v5.55 — 01/12/2026
 - 5 more simulated futures prop firms, 50K evaluations: Bulenox, Topstep, Apex, Tradeify and MyFundedFutures
   (pf-<firm>.json). Their own rules (from secondary sources, Nov 2026, to be checked on each site): max loss (Bulenox

@@ -52,3 +52,18 @@ test('prop firms : perte du jour = positions fermées et journée finie, pas un 
   const res = a.onCycle([], { nas100: 26000 }, T0 + 31 * 86400);
   assert.ok(res.some((x) => x.type === 'fail' && /30 days/.test(x.why)), JSON.stringify(res.map((x) => x.why)));
 });
+
+test('Lucid sûre : pas de position intraday un jour de décision de la Fed (LUCID_SAFE_SKIP_EVENTS)', () => {
+  const { cfg, store } = setup();
+  const { createFtmo, accountOf } = require('../src/ftmoAccount');
+  assert.deepStrictEqual(accountOf(cfg, 'lucid5').skipEvents, ['fomc']);
+  const FOMC = Date.UTC(2026, 11, 9, 16) / 1000; // 09/12/2026, décision de la Fed
+  const f = createFtmo({ cfg, store, account: 'lucid5' });
+  f.onCycle([{ ...open(25900), pos: { ...open(25900).pos, entryT: FOMC } }], { nas100: 26000 }, FOMC);
+  assert.strictEqual(Object.keys(f.load().open).length, 0, 'pas de trade le jour de la Fed');
+  assert.strictEqual(f.load().eventSkip, 1);
+  f.onCycle([{ ...open(25900), pos: { ...open(25900).pos, entryT: FOMC + 86400 } }], { nas100: 26000 }, FOMC + 86400);
+  assert.strictEqual(Object.keys(f.load().open).length, 1, 'le lendemain : normal');
+  const g = createFtmo({ cfg: { ...cfg, lucidSafeSkipEvents: [] }, store, account: 'lucid5' });
+  void g;
+});
