@@ -1268,6 +1268,45 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
     }
     console.log('');
   }
+  /* ---------- 35. Examen de g_orb30 et g_mom8 (or intraday) ---------- */
+  if (want(35)) {
+    console.log('=== 35. g_orb30 et g_mom8 : résultats par période, par année, par sens, et apport au compte FTMO ===');
+    const { loadKlines, loadFunding, backtestFriend } = require('./src/crypto4h');
+    const YS = { nas100: '^NDX', spx: '^GSPC', dow: '^DJI', russell: '^RUT', silver: 'SI=F', gold: 'GC=F', tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA', eurusd: 'EURUSD=X' };
+    const TR = {}; const emaOf = (c, n) => { const k = 2 / (n + 1); let e = c[0]; return c.map((x) => (e = x * k + e * (1 - k))); };
+    for (const [m, sym] of Object.entries(YS)) { const d = DLY?.[m]?.c?.length ? DLY[m].c : (await cachedYahoo(CACHE, sym, '1d', {}, 72)).filter((k) => k.c > 0); const c = d.map((k) => k.c); TR[m] = { t: d.map((k) => k.t), c, e50: emaOf(c, 50), e200: emaOf(c, 200) }; }
+    const trendAt = (m, t) => { const T = TR[m]; if (!T) return 0; let lo = 0, hi = T.t.length - 1, i = -1; while (lo <= hi) { const md = (lo + hi) >> 1; if (T.t[md] + 86400 <= t) { i = md; lo = md + 1; } else hi = md - 1; }
+      if (i < 200) return 0; return T.c[i] > T.e50[i] && T.e50[i] > T.e200[i] ? 1 : T.c[i] < T.e50[i] && T.e50[i] < T.e200[i] ? -1 : 0; };
+    const FTL = LIST('ftmo').filter((t) => { if (!t.intraday) return true; const tr = trendAt(t.market, t.entryT); return tr !== 0 && (tr === 1) === (t.side === 'long'); });
+    const LEV = new Proxy({ ...RF.levCap }, { get: (o, k) => (k in o ? o[k] : 3) });
+    const crypto = ['BTCUSDT', 'ETHUSDT'].flatMap((s2) => backtestFriend(loadKlines(s2), { side: 'long', funding: loadFunding(s2) }).map((t) => ({ ...t, sid: `${s2.slice(0, 3).toLowerCase()}:x_flow4h`, market: s2.slice(0, 3).toLowerCase(), intraday: false, riskPct: 0.25 })));
+    const BASE = [...FTL, ...crypto].sort((a2, b) => a2.entryT - b.entryT);
+    const OF = { dayLockUsd: 5000, levCap: LEV };
+    const PERS = [['2009–12', Y(2009), Y(2013)], ['2013–16', Y(2013), Y(2017)], ['2017–19', Y(2017), Y(2020)], ['2020–23', Y(2020), Y(2024)], ['2024–26', Y(2024), Infinity]];
+    const st = (l) => { const n = l.length; if (!n) return '—'; const r = l.map(R); const s2 = r.reduce((a2, b) => a2 + b, 0); return `${String(n).padStart(4)} trades · ${(100 * r.filter((x) => x > 0).length / n).toFixed(0).padStart(2)} % gagnants · ${(s2 / n >= 0 ? '+' : '') + (s2 / n).toFixed(2)} R/trade · total ${(s2 >= 0 ? '+' : '') + s2.toFixed(0)} R`; };
+    const allG = LIST('ftmo').filter((t) => t.market === 'gold');
+    for (const sid of ['gold:g_orb30', 'gold:g_mom8']) {
+      const raw = allG.filter((t) => t.sid === sid), kept = BASE.filter((t) => t.sid === sid);
+      console.log(`\n-- ${sid} (risque FTMO ${raw[0]?.riskPct ?? '—'} %)`);
+      console.log(`   tout, sans filtre de tendance    ${st(raw)}`);
+      console.log(`   avec le filtre de tendance (actuel) ${st(kept)}  · trades écartés par le filtre : ${st(raw.filter((t) => !kept.includes(t)))}`);
+      for (const [k, a, b] of PERS) console.log(`   ${k.padEnd(9)} avec filtre ${st(kept.filter((t) => t.entryT >= a && t.entryT < b))}`);
+      for (const side of ['long', 'short']) console.log(`   ${side === 'long' ? 'achats ' : 'ventes '}          ${st(kept.filter((t) => t.side === side))}`);
+      const ys = {}; for (const t of kept) { const y = new Date(t.entryT * 1000).getUTCFullYear(); (ys[y] ??= []).push(R(t)); }
+      console.log(`   par année (R) : ${Object.entries(ys).map(([y, r]) => `${y} ${(r.reduce((a2, b) => a2 + b, 0) >= 0 ? '+' : '')}${r.reduce((a2, b) => a2 + b, 0).toFixed(0)}`).join(' · ')}`);
+      const ex = [...new Set(kept.map((t) => t.reason))].slice(0, 5); void ex;
+    }
+    console.log('\n-- Compte FTMO (réglages actuels) : réussite < 1 an (2009–19 | 2020–26 | nov. 24–26)');
+    const run = (l) => evaluate('ftmo', l, OF);
+    const ref = run(BASE);
+    console.log(`   actuel                         ${fmt(ref)}`);
+    for (const [nm, drop] of [['sans g_orb30', ['gold:g_orb30']], ['sans g_mom8', ['gold:g_mom8']], ['sans les deux', ['gold:g_orb30', 'gold:g_mom8']]]) {
+      const r = run(BASE.filter((t) => !drop.includes(t.sid))); console.log(`${better(r, ref, 'ftmo') ? '✅' : '  '} ${nm.padEnd(30)} ${fmt(r)}`);
+    }
+    for (const m of [0.5, 1.5, 2]) { const r = run(BASE.map((t) => (t.sid === 'gold:g_mom8' ? { ...t, riskPct: t.riskPct * m } : t))); console.log(`${better(r, ref, 'ftmo') ? '✅' : '  '} g_mom8 risque × ${String(m).padEnd(16)} ${fmt(r)}`); }
+    for (const m of [0.5, 1.5, 2]) { const r = run(BASE.map((t) => (t.sid === 'gold:g_orb30' ? { ...t, riskPct: t.riskPct * m } : t))); console.log(`${better(r, ref, 'ftmo') ? '✅' : '  '} g_orb30 risque × ${String(m).padEnd(15)} ${fmt(r)}`); }
+    console.log('');
+  }
   /* ---------- 25. FTMO avec les réglages ACTUELS (filtre de tendance, verrou +5 %, crypto) : VP1 hors séance + vitesse ---------- */
   if (want(25)) {
     console.log('=== 25. FTMO réglages actuels (tendance, verrou +5 %, crypto) : VP1 Nasdaq hors séance, puis vitesse avec rachats ===');

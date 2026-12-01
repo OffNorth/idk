@@ -29,8 +29,8 @@ const FAMILIES = [
 ];
 
 const VERDICT = {
-  g_orb30: ['essai', 'Or au comptant réel (HistData) : −13 % · +46 % · +5 % · +31 % (2009–12 · 13–16 · 17–19 · 20–26) ; perdante sur 2009–2012 → à l’essai en paper trading, pas sur le compte FTMO'],
-  g_mom8: ['dispo', 'Or au comptant réel : −13 % · +18 % · −6 % · +51 % (2009–12 · 13–16 · 17–19 · 20–26) ; perdante sur 2 périodes → pas sur le compte FTMO'],
+  g_orb30: ['retenue', 'Or au comptant 2009–2026 (npm run lucid-ideas3, idée 35, 01/12/2026), avec le filtre de tendance du compte FTMO : 1 935 trades, 25 % gagnants, +0,24 R par trade (sans le filtre : +0,05 R) ; par période −0,02 · +0,53 · +0,35 · +0,19 · +0,14 R (2009–12 · 13–16 · 17–19 · 20–23 · 24–26) ; ventes +0,49 R, achats +0,12 R. Compte FTMO sans elle : 84 → 80 % (nov. 24–26). Sur le compte FTMO depuis le 19/11/2026'],
+  g_mom8: ['retenue', 'Or au comptant 2009–2026 (idée 35, 01/12/2026), avec le filtre de tendance : 813 trades, 38 % gagnants, +0,01 R par trade (≈ 0) ; par période −0,15 · +0,13 · +0,07 · −0,07 · +0,11 R. Compte FTMO sans elle : 48/69/84 % → 47/71/86 % (2009–19 | 2020–26 | nov. 24–26), délai médian 48 → 55 j : apport presque nul. Sur le compte FTMO depuis le 19/11/2026 (plus de trades par jour)'],
   g_gap: ['dispo', 'Or au comptant réel : −9 % · +22 % · −2 % · +46 % (2009–12 · 13–16 · 17–19 · 20–26) ; perdante sur 2 périodes → pas sur le compte FTMO'],
   g_night: ['rejet', 'Littérature (effet de nuit, Blose et al.) : PAXG 2020–2026, 24 variantes d’horaires toutes perdantes sur 2020–2022 (−7 à −39 %), gagnantes depuis : pas stable'],
   n_noise: ['essai', 'Zarattini, Aziz & Barbon 2024 : QQQ 2 ans, +4,5 % · −0,6 % · +8,3 % (3 tranches de 8 mois) ; échoue de peu à la règle stricte → à l’essai en paper trading, hors compte FTMO'],
