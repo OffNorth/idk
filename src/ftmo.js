@@ -58,7 +58,7 @@ const rMultiple = (t) => t.pnlPct / Math.max(1e-9, stopPct(t));
  * Retourne l'issue (target / daily / maxloss / open), le solde et le nombre de jours de trading.
  */
 function runPhase(trades, { capital = 100_000, target = 10, riskPct = 1, leverage = 30, dailyPct = 5, maxPct = 10, minDays = 4, from = 0, dayStopPct = 0, maxOpen = Infinity, riskMul = 1, sizer = null, trailingMax = false, bestDayPct = 0, levCap = null,
-  maxLossUsd = null, eodTrailing = false, lockAt = null, contracts = false, maxContracts = Infinity, minOneRisk = 0, dayOf = ftmoDay, until = Infinity, payout = null, effTarget = true, start = null, dayProfitCapUsd = Infinity, maxLossesPerDay = Infinity, abandonBelow = null, scaling = null, lockOnPayout = false, dayCapFn = null, dayLockUsd = Infinity } = {}) {
+  maxLossUsd = null, eodTrailing = false, lockAt = null, contracts = false, maxContracts = Infinity, minOneRisk = 0, dayOf = ftmoDay, until = Infinity, payout = null, effTarget = true, start = null, dayProfitCapUsd = Infinity, maxLossesPerDay = Infinity, abandonBelow = null, scaling = null, lockOnPayout = false, dayCapFn = null, dayLockUsd = Infinity, maxSameDir = Infinity, sameDirKey = null } = {}) {
   const maxLoss = maxLossUsd ?? (capital * maxPct) / 100;
   let taken = 0, peakB = capital, maxDd = 0; // plus forte baisse depuis un plus haut ($), pour la recherche
   const events = [];
@@ -99,6 +99,13 @@ function runPhase(trades, { capital = 100_000, target = 10, riskPct = 1, leverag
     if (e.kind === 'open') {
       if (dayStopPct > 0 && balance <= dayStart - (capital * dayStopPct) / 100) continue;
       if (open.size >= maxOpen) continue; // pas plus de maxOpen positions en même temps (limite le risque d'un trou de cotation)
+      // Pas plus de maxSameDir positions ouvertes dans le même sens sur le même marché (ou le même groupe : sameDirKey)
+      if (maxSameDir < Infinity) {
+        const key = sameDirKey || ((tr) => tr.market);
+        let same = 0;
+        for (const tr of open.keys()) if (tr.side === e.tr.side && key(tr) === key(e.tr)) same++;
+        if (same >= maxSameDir) continue;
+      }
       // Gestion de la journée : plus de nouveau trade après un gain du jour ≥ dayProfitCapUsd (règle du meilleur jour)
       // ou après maxLossesPerDay trades perdants dans la journée
       if (balance - dayStart >= dayProfitCapUsd || dayLosses >= maxLossesPerDay) continue;
