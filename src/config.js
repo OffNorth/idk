@@ -444,7 +444,7 @@ module.exports = {
     cfg.ethStrategies = of('eth');
     cfg.btcEnabled = cfg.ethEnabled = cfg.cryptoEnabled;
     cfg.nasxStrategies = of('nasx');
-    cfg.solStrategies = ['x_solorb15', 'x_solorb021']; // compte Solana à part : suivi en paper seulement
+    cfg.solStrategies = ['x_solorb15']; // compte Solana à part : suivi en paper seulement
     // Actions / ETF (FTMO) : un marché par titre, ses stratégies prises dans FTMO_STRATEGIES
     for (const id of require('./stocks').STOCK_IDS) {
       cfg[`${id}Enabled`] = cfg.stocksEnabled; cfg[`${id}Strategies`] = of(id); cfg[`${id}StartCapital`] = 1000; cfg[`${id}FeePct`] = 0.005;

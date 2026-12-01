@@ -15,6 +15,12 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.63 — 01/12/2026
+- Solana €100 account: x_solorb021 (stop 0.2% / target 1%, 5× position) removed. It was negative in the backtest
+  (−0.14 R per trade) and fees take about half of a 0.2% stop; live it lost on both of its trades. x_solorb15 (stop 1% /
+  target 5%) keeps running. Random-direction "spam" trading with a 0.1–1% stop or a 0.1% trailing stop was also tested on
+  SOL 5-minute candles 2022–2026: every setting ruined the account once fees were counted. Not added.
+
 ## v5.62 — 01/12/2026
 - €100 Solana account shown everywhere: Telegram accounts drawer (/accounts) lists each Solana strategy (value in €,
   return, trades, open position) with a ◎ Solana €100 button to its panel (portfolio, positions, history, chart); the

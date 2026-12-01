@@ -6,7 +6,7 @@
  *   niveau cassé (ordre stop), dans le sens de la cassure ; sortie au stop, à l'objectif ou à minuit UTC.
  *   x_solorb15 : stop 1 % / objectif 5 % → +0,02 R par trade (2 187 trades, 10 % gagnants), positif sur les 3 périodes
  *                (+0,01 / +0,02 / +0,02) : à peine au-dessus de zéro ;
- *   x_solorb021 : stop 0,2 % / objectif 1 % (la version de l'utilisateur) → −0,14 R par trade (+0,06 / −0,14 / −0,21).
+ *   (x_solorb021, stop 0,2 % / objectif 1 %, supprimée en v5.63 : −0,14 R par trade (+0,06 / −0,14 / −0,21).
  * Risque 1 % du compte par trade : position = 1 × le compte (stop 1 %) ou 5 × le compte (stop 0,2 %). Aucun compte FTMO /
  * Lucid ne suit ces stratégies.
  */
@@ -42,7 +42,6 @@ const make = (id, slPct, tpPct, positionPct, name) => ({
 
 const SOL = [
   make('x_solorb15', 1, 5, 100, 'Solana: NY opening-range breakout, stop 1% / target 5%'),
-  make('x_solorb021', 0.2, 1, 500, 'Solana: NY opening-range breakout, stop 0.2% / target 1% (tight)'),
 ];
 
 module.exports = { SOL, compute };

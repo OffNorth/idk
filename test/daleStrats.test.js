@@ -43,7 +43,7 @@ test('Solana : compte paper à part de 100 €, cassure du range d’ouverture, 
   const cfg = require('../src/config');
   const M = require('../src/markets').marketById(cfg, 'sol');
   assert.strictEqual(M.startCapital, 100);
-  assert.deepStrictEqual(cfg.solStrategies, ['x_solorb15', 'x_solorb021']);
+  assert.deepStrictEqual(cfg.solStrategies, ['x_solorb15']);
   const { accountOf } = require('../src/ftmoAccount');
   for (const id of ['gold', 'lucid', 'lucid3', 'lucid4', 'lucid5', 'lucidf']) assert.ok(!accountOf(cfg, id).strategies.some((s) => s.startsWith('sol:')), `${id} : pas de Solana`);
   const { SOL } = require('../src/solStrats');
@@ -55,9 +55,8 @@ test('Solana : compte paper à part de 100 €, cassure du range d’ouverture, 
   const sig = SOL[0].evaluate(ind, i);
   assert.strictEqual(sig.entry, 'long'); assert.strictEqual(sig.price, 101);
   assert.ok(Math.abs(sig.sl - 1.01) < 1e-9 && Math.abs(sig.tp - 5.05) < 1e-9, 'stop 1 %, objectif 5 %');
-  assert.strictEqual(SOL[1].evaluate(ind, i).sl.toFixed(3), '0.202');
   assert.ok(ind.dayEnd[287], 'sortie à minuit UTC');
-  assert.strictEqual(SOL[1].positionPct, 500, 'stop 0,2 % : position 5 × le compte = 1 % de risque');
+  assert.strictEqual(SOL.length, 1, 'x_solorb021 (stop 0,2 %) supprimée');
 });
 
 test('Hyperliquid : bougies lues depuis l’API publique (prix en texte, temps en ms)', async () => {

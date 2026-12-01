@@ -436,7 +436,7 @@ function cryptoMarket(cfg, { id, name, emoji, symbol, yahoo }) {
  */
 function solMarket(cfg) {
   return {
-    id: 'sol', name: 'Solana', emoji: '◎', file: 'sol.json', enabled: cfg.solEnabled !== false, strategies: cfg.solStrategies || ['x_solorb15', 'x_solorb021'],
+    id: 'sol', name: 'Solana', emoji: '◎', file: 'sol.json', enabled: cfg.solEnabled !== false, strategies: cfg.solStrategies || ['x_solorb15'],
     startCapital: 100, currency: '€', positionPct: 100, feePct: 0.045, financingPct: 8, yahooSymbol: 'SOL-USD', session: false, crypto: true,
     async fetch() {
       let m5 = null, d1 = null, src = 'hyperliquid';
