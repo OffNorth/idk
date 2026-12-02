@@ -229,10 +229,17 @@ async function pushLive(cfg, store, { now = Date.now(), version = '', fetchImpl 
     if (!res.ok) throw new Error(`HTTP ${res.status} ${(await res.text().catch(() => '')).slice(0, 120)}`);
     // Archive : toutes les 10 minutes (emplacement à part, lu par le site seulement pour l'historique)
     if (now - lastArchive > 600_000) {
+      const archBody = JSON.stringify(buildArchive(cfg, store, version));
       const ra = await fetchImpl(`${cfg.livePushUrl || URL_DEFAULT}?action=put&slot=archive`, {
-        method: 'POST', headers: { 'content-type': 'application/json', 'x-bot-key': keyOf(store) }, body: JSON.stringify(buildArchive(cfg, store, version)), signal: AbortSignal.timeout(10000),
-      }).catch(() => null);
-      if (ra?.ok) lastArchive = now;
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-bot-key': keyOf(store) }, body: archBody, signal: AbortSignal.timeout(30000),
+      }).catch((err) => ({ ok: false, status: 0, text: async () => String(err.message || err) }));
+      if (ra.ok) { if (lastArchiveError) console.log('[interface] archive envoyée de nouveau'); lastArchiveError = ''; lastArchive = now; }
+      else {
+        // échec : message dans la console (une fois par erreur différente), nouvel essai dans 2 minutes
+        const msg = `HTTP ${ra.status} ${(await ra.text().catch(() => '')).slice(0, 120)} (${Math.round(archBody.length / 1024)} Ko)`;
+        if (msg !== lastArchiveError) console.warn(`[interface] envoi de l'archive impossible : ${msg}`);
+        lastArchiveError = msg; lastArchive = now - 480_000;
+      }
     }
     if (lastError) console.log('[interface] envoi rétabli');
     lastError = '';
@@ -285,6 +292,7 @@ function trackEvents(store, accounts, now = Date.now()) {
 }
 
 let lastArchive = 0;
+let lastArchiveError = '';
 const resetThrottle = () => { lastPush = 0; lastArchive = 0; };
 
 module.exports = { feedOffsets, toChartScale, buildLive, buildArchive, trackEvents, pushLive, keyOf, resetThrottle, SYMBOL };

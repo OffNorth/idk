@@ -15,6 +15,11 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.68 — 02/12/2026
+- Archive sent to the website: 30 s timeout instead of 10 s, failures written to the console (once per different
+  error, with the size sent) and retried after 2 minutes. On 02/12 the archive never reached the server while the main
+  state did, and the failure was silent.
+
 ## v5.67 — 02/12/2026
 - New Telegram command /today (also /stats, /aujourdhui): today's stats of every simulated account in one image
   (bars: gain or loss of the day, realized + unrealized, ● = position open) with a short summary (total, trades,
