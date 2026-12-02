@@ -1,0 +1,55 @@
+  (pas de données pour spx:s_crabel7_30)
+  (pas de données pour silver:n_wvb05_t075)
+  (pas de données pour silver:n_crabel7_15_t075)
+  (pas de données pour dow:n_mom10_t1be)
+  (pas de données pour spx:n_mom10_t1be)
+Référence · FTMO   7 % | 16 % | 27 %
+            Lucid  32 % | 31 % | 69 % || ≤14 j 11 % · ≤30 j 37 % · échec ≤14 j 29 %  (réussite < 1 an 2009–19 | 2020–26 | nov. 24–26)
+
+Référence (réglages actuels)
+   intraday  nov. 24–26  67 % · ≤14 j  11 % · ≤30 j  38 % · échec ≤14 j  30 %
+   daily      33 % | 59 % |100 % · ≤14 j   0 % · ≤30 j   0 % · échec ≤14 j   0 %
+   combined   32 % | 31 % | 69 % · ≤14 j  11 % · ≤30 j  37 % · échec ≤14 j  29 %
+   financé (journalières, × 2)                  nov. 24–26 : retraits 12 mois 5 516 $ (3.1 retraits) · 1er ≤ 60 j  55 % · perdus  39 %  |  2020–24 : retraits 12 mois 2 617 $ (1.5 retraits) · 1er ≤ 60 j  42 % · perdus  81 %
+
+=== 46. Jour de Fed (Nasdaq, clôture veille → clôture du jour) sur les comptes ===
+   141 jours de Fed dans les données (10373 jours)
+   trade seul : 83/141 gagnants, moyenne 0.30 % (stop 2 %)
+   ftmo  actuel                                           7 % | 16 % | 27 %
+✅ ftmo  + jour de Fed (stop 1.5 %, risque × 1)           8 % | 18 % | 33 %
+✅ ftmo  + jour de Fed (stop 1.5 %, risque × 2)           8 % | 18 % | 33 %
+✅ ftmo  + jour de Fed (stop 3 %, risque × 1)             8 % | 18 % | 33 %
+✅ ftmo  + jour de Fed (stop 3 %, risque × 2)             8 % | 18 % | 33 %
+   lucid actuel                                          32 % | 31 % | 69 % || ≤14 j 11 % · ≤30 j 37 % · échec ≤14 j 29 %
+   lucid + jour de Fed (stop 1.5 %, risque × 1)          31 % | 33 % | 69 % || ≤14 j 11 % · ≤30 j 37 % · échec ≤14 j 29 %
+   lucid + jour de Fed (stop 1.5 %, risque × 2)          30 % | 29 % | 69 % || ≤14 j 11 % · ≤30 j 37 % · échec ≤14 j 29 %
+   lucid + jour de Fed (stop 3 %, risque × 1)            30 % | 32 % | 69 % || ≤14 j 11 % · ≤30 j 37 % · échec ≤14 j 29 %
+✅ lucid + jour de Fed (stop 3 %, risque × 2)            32 % | 33 % | 69 % || ≤14 j 11 % · ≤30 j 37 % · échec ≤14 j 29 %
+
+-- Bulenox
+   actuel                                  financé ≤ 30 j  99 % · médiane   6 j · 1.96 éval. achetées
+   + jour de Fed (stop 1.5 %)                financé ≤ 30 j  99 % · médiane   6 j · 1.96 éval. achetées
+   + jour de Fed (stop 3 %)                financé ≤ 30 j  99 % · médiane   6 j · 1.96 éval. achetées
+
+-- Topstep
+   actuel                                  financé ≤ 30 j  96 % · médiane   8 j · 2.65 éval. achetées
+   + jour de Fed (stop 1.5 %)                financé ≤ 30 j  96 % · médiane   8 j · 2.65 éval. achetées
+   + jour de Fed (stop 3 %)                financé ≤ 30 j  96 % · médiane   8 j · 2.65 éval. achetées
+
+-- Apex
+   actuel                                  financé ≤ 30 j  99 % · médiane   6 j · 2.30 éval. achetées
+   + jour de Fed (stop 1.5 %)                financé ≤ 30 j  99 % · médiane   6 j · 2.30 éval. achetées
+   + jour de Fed (stop 3 %)                financé ≤ 30 j  99 % · médiane   6 j · 2.30 éval. achetées
+
+-- Tradeify
+   actuel                                  financé ≤ 30 j  99 % · médiane   6 j · 2.40 éval. achetées
+   + jour de Fed (stop 1.5 %)                financé ≤ 30 j  99 % · médiane   6 j · 2.40 éval. achetées
+   + jour de Fed (stop 3 %)                financé ≤ 30 j  99 % · médiane   6 j · 2.40 éval. achetées
+
+-- MFFU
+   actuel                                  financé ≤ 30 j  96 % · médiane   8 j · 2.29 éval. achetées
+   + jour de Fed (stop 1.5 %)                financé ≤ 30 j  96 % · médiane   8 j · 2.29 éval. achetées
+   + jour de Fed (stop 3 %)                financé ≤ 30 j  96 % · médiane   8 j · 2.29 éval. achetées
+
+
+✅ = rien ne baisse et au moins un chiffre monte (évaluations : réussite, ≤ 14 j, ≤ 30 j, échecs ≤ 14 j ; financé : retraits, comptes perdus)

@@ -1416,3 +1416,13 @@ excès sur une détention quelconque). Résultat complet : `docs/newstrats-marke
 - **Jour de Fed : excès positif sur 2010–19 et 2020–26 pour la plupart des actifs** (Nasdaq +0,10 / +0,27 %, S&P +0,07 /
   +0,05 %, or +0,08 / +0,07 %, devises contre le dollar), cohérent avec la baisse du dollar ces jours-là ; 8 jours par an.
 Conclusion : rien d'assez solide pour les comptes, sauf peut-être le jour de Fed sur le Nasdaq (à tester sur un compte).
+
+
+### 🏦 Jour de Fed sur les comptes (`ONLY=46 npm run lucid-ideas3`, 02/12/2026) : rien d'ajouté
+
+Nasdaq acheté à la clôture de la veille d'une annonce de la Fed, revendu à la clôture du jour (stop 1,5 ou 3 %) : 141 jours
+depuis 1985, 59 % gagnants, +0,30 % en moyenne. Ajouté aux comptes : **prop firms inchangées** (une évaluation dure 6 à 8 jours,
+il n'y a que 8 jours de Fed par an : presque aucune ne le voit), **Lucid inchangé** (32 / 31 / 69 % → 30–32 / 29–33 / 69 %, selon
+le stop et le risque), **FTMO un peu mieux mais sans lien avec la taille** (7 / 16 / 27 % → 8 / 18 / 33 % pour tous les réglages,
+risque × 1 ou × 2 : l'effet vient surtout des jours de trading en plus, pas du gain du trade). Pas assez pour l'ajouter.
+Résultat complet : `docs/fedday-accounts-2026-12-02.txt`.
