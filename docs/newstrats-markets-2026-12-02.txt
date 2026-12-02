@@ -1,0 +1,371 @@
+=== INTRADAY, séance de New York · R par trade, frais ≈ 0,04 R · 1re moitié | 2e moitié des données ===
+    ✅ = positif sur les deux moitiés avec au moins 8 trades de chaque côté
+
+── Nasdaq 100 (QQQ · MNQ / US100) [futures + FTMO] (2024–2026, 496 jours)
+      cassure plus haut / bas de la veille |  85 tr +0.25 R | 112 tr -0.08 R
+      gap-and-go 0.3×amp → clôture       |  57 tr -0.13 R |  78 tr +0.01 R
+      gap-and-go 0.5×amp → 2 R           |  29 tr -0.02 R |  50 tr +0.07 R
+      retour VWAP en tendance → 1,5 R    | 185 tr -0.03 R | 173 tr -0.10 R
+── S&P 500 (SPY · MES / US500) [futures + FTMO] (2024–2026, 496 jours)
+   ✅ cassure plus haut / bas de la veille | 100 tr +0.08 R | 114 tr +0.01 R
+      gap-and-go 0.3×amp → clôture       |  53 tr -0.24 R |  70 tr +0.34 R
+      gap-and-go 0.5×amp → 2 R           |  34 tr -0.17 R |  42 tr -0.02 R
+      retour VWAP en tendance → 1,5 R    | 179 tr -0.10 R | 199 tr -0.06 R
+── Dow Jones (DIA · MYM / US30) [futures + FTMO] (2024–2026, 496 jours)
+      cassure plus haut / bas de la veille | 108 tr -0.08 R | 102 tr +0.05 R
+      gap-and-go 0.3×amp → clôture       |  50 tr +0.12 R |  63 tr -0.27 R
+   ✅ gap-and-go 0.5×amp → 2 R           |  31 tr +0.10 R |  40 tr +0.04 R
+      retour VWAP en tendance → 1,5 R    | 164 tr -0.07 R | 177 tr +0.02 R
+── Russell 2000 (IWM · M2K / US2000) [futures + FTMO] (2024–2026, 496 jours)
+      cassure plus haut / bas de la veille |  92 tr -0.21 R | 105 tr +0.05 R
+      gap-and-go 0.3×amp → clôture       |  44 tr -0.25 R |  56 tr +0.30 R
+      gap-and-go 0.5×amp → 2 R           |  24 tr -0.18 R |  33 tr +0.25 R
+      retour VWAP en tendance → 1,5 R    | 172 tr -0.06 R | 182 tr +0.00 R
+── Or (XAUUSD · MGC) [futures + FTMO] (2009–2026, 4348 jours)
+      cassure plus haut / bas de la veille | 741 tr +0.03 R | 770 tr -0.04 R
+   ✅ gap-and-go 0.3×amp → clôture       | 584 tr +0.20 R | 670 tr +0.03 R
+      gap-and-go 0.5×amp → 2 R           | 395 tr +0.01 R | 455 tr -0.02 R
+      retour VWAP en tendance → 1,5 R    | 1708 tr -0.03 R | 1715 tr -0.02 R
+── Argent (SLV · SIL / XAGUSD) [futures + FTMO] (2024–2026, 496 jours)
+      cassure plus haut / bas de la veille |  61 tr +0.20 R |  69 tr -0.20 R
+      gap-and-go 0.3×amp → clôture       |  73 tr -0.07 R |  84 tr -0.12 R
+   ✅ gap-and-go 0.5×amp → 2 R           |  54 tr +0.06 R |  67 tr +0.00 R
+      retour VWAP en tendance → 1,5 R    | 170 tr -0.02 R | 192 tr +0.04 R
+── Platine (PPLT · PL / XPTUSD) [futures + FTMO] (2024–2026, 483 jours)
+      cassure plus haut / bas de la veille |  67 tr +0.25 R |  58 tr -0.09 R
+      gap-and-go 0.3×amp → clôture       |  78 tr -0.09 R |  93 tr -0.32 R
+      gap-and-go 0.5×amp → 2 R           |  48 tr +0.06 R |  70 tr -0.42 R
+      retour VWAP en tendance → 1,5 R    | 157 tr -0.07 R | 189 tr -0.11 R
+── Cuivre (CPER · MHG) [futures] (2024–2026, 434 jours)
+   ✅ cassure plus haut / bas de la veille |  49 tr +0.38 R |  67 tr +0.02 R
+      gap-and-go 0.3×amp → clôture       |  63 tr +0.05 R |  72 tr -0.14 R
+      gap-and-go 0.5×amp → 2 R           |  50 tr -0.15 R |  61 tr -0.23 R
+      retour VWAP en tendance → 1,5 R    | 135 tr -0.05 R | 159 tr +0.15 R
+── Pétrole (USO · MCL / USOIL) [futures + FTMO] (2024–2026, 496 jours)
+      cassure plus haut / bas de la veille |  83 tr -0.09 R |  74 tr -0.10 R
+      gap-and-go 0.3×amp → clôture       |  66 tr +0.22 R | 100 tr -0.19 R
+      gap-and-go 0.5×amp → 2 R           |  44 tr +0.12 R |  70 tr -0.11 R
+      retour VWAP en tendance → 1,5 R    | 191 tr +0.05 R | 198 tr -0.02 R
+── Gaz naturel (UNG · NG / NATGAS) [futures + FTMO] (2024–2026, 496 jours)
+      cassure plus haut / bas de la veille |  84 tr -0.12 R |  70 tr +0.05 R
+   ✅ gap-and-go 0.3×amp → clôture       |  72 tr +0.13 R |  90 tr +0.03 R
+   ✅ gap-and-go 0.5×amp → 2 R           |  50 tr +0.23 R |  66 tr +0.11 R
+      retour VWAP en tendance → 1,5 R    | 186 tr -0.13 R | 208 tr -0.02 R
+── Obligations US (TLT · ZB) [futures + FTMO] (2024–2026, 496 jours)
+      cassure plus haut / bas de la veille |  75 tr +0.04 R |  90 tr -0.01 R
+   ✅ gap-and-go 0.3×amp → clôture       |  63 tr +0.09 R |  88 tr +0.05 R
+      gap-and-go 0.5×amp → 2 R           |  40 tr -0.08 R |  65 tr -0.27 R
+      retour VWAP en tendance → 1,5 R    | 181 tr -0.16 R | 201 tr +0.02 R
+── EUR/USD (6E / EURUSD) [futures + FTMO] (2024–2026, 511 jours)
+      cassure plus haut / bas de la veille |  71 tr -0.13 R |  72 tr -0.25 R
+      gap-and-go 0.3×amp → clôture       |  80 tr -0.34 R |  91 tr -0.27 R
+      gap-and-go 0.5×amp → 2 R           |  56 tr -0.34 R |  67 tr -0.06 R
+      retour VWAP en tendance → 1,5 R    | 202 tr +0.03 R | 219 tr -0.16 R
+── GBP/USD (6B) [futures + FTMO] (2024–2026, 513 jours)
+   ✅ cassure plus haut / bas de la veille |  68 tr +0.17 R |  82 tr +0.07 R
+      gap-and-go 0.3×amp → clôture       |  83 tr +0.04 R |  80 tr -0.14 R
+      gap-and-go 0.5×amp → 2 R           |  54 tr -0.12 R |  62 tr +0.06 R
+      retour VWAP en tendance → 1,5 R    | 196 tr +0.05 R | 219 tr -0.04 R
+── USD/JPY (6J) [futures + FTMO] (2024–2026, 513 jours)
+      cassure plus haut / bas de la veille |  66 tr +0.03 R |  64 tr -0.41 R
+      gap-and-go 0.3×amp → clôture       |  90 tr +0.34 R |  97 tr -0.17 R
+      gap-and-go 0.5×amp → 2 R           |  77 tr +0.00 R |  72 tr -0.20 R
+   ✅ retour VWAP en tendance → 1,5 R    | 185 tr +0.03 R | 220 tr +0.04 R
+── AUD/USD (6A) [futures + FTMO] (2024–2026, 507 jours)
+      cassure plus haut / bas de la veille |  62 tr -0.12 R |  71 tr -0.20 R
+      gap-and-go 0.3×amp → clôture       |  76 tr -0.45 R |  88 tr -0.44 R
+      gap-and-go 0.5×amp → 2 R           |  56 tr -0.52 R |  73 tr -0.27 R
+      retour VWAP en tendance → 1,5 R    | 189 tr -0.06 R | 216 tr -0.09 R
+── NZD/USD (6N) [futures + FTMO] (2024–2026, 513 jours)
+      cassure plus haut / bas de la veille |  65 tr -0.03 R |  68 tr +0.07 R
+      gap-and-go 0.3×amp → clôture       |  71 tr -0.37 R |  85 tr -0.49 R
+      gap-and-go 0.5×amp → 2 R           |  60 tr -0.28 R |  62 tr -0.19 R
+      retour VWAP en tendance → 1,5 R    | 202 tr -0.08 R | 221 tr -0.13 R
+── USD/CAD (6C) [futures + FTMO] (2024–2026, 513 jours)
+      cassure plus haut / bas de la veille |  89 tr +0.29 R |  93 tr -0.03 R
+      gap-and-go 0.3×amp → clôture       |  53 tr -0.50 R |  86 tr -0.07 R
+      gap-and-go 0.5×amp → 2 R           |  30 tr -0.37 R |  59 tr -0.53 R
+      retour VWAP en tendance → 1,5 R    | 200 tr -0.12 R | 214 tr +0.04 R
+── USD/CHF (6S) [futures + FTMO] (2024–2026, 513 jours)
+      cassure plus haut / bas de la veille |  73 tr +0.02 R |  84 tr -0.08 R
+      gap-and-go 0.3×amp → clôture       |  84 tr -0.02 R |  83 tr -0.22 R
+      gap-and-go 0.5×amp → 2 R           |  55 tr -0.14 R |  59 tr -0.11 R
+      retour VWAP en tendance → 1,5 R    | 209 tr +0.03 R | 226 tr -0.11 R
+── Bitcoin (BTCUSD) [FTMO] (2024–2026, 730 jours)
+      cassure plus haut / bas de la veille | 104 tr -0.08 R | 115 tr +0.06 R
+   ✅ gap-and-go 0.3×amp → clôture       | 111 tr +0.03 R | 112 tr +0.24 R
+      gap-and-go 0.5×amp → 2 R           |  73 tr -0.12 R |  78 tr -0.11 R
+      retour VWAP en tendance → 1,5 R    | 276 tr -0.05 R | 298 tr -0.05 R
+── Action AAPL [FTMO] (2024–2026, 496 jours)
+      cassure plus haut / bas de la veille | 117 tr -0.07 R | 124 tr +0.13 R
+      gap-and-go 0.3×amp → clôture       |  33 tr -0.16 R |  31 tr -0.20 R
+      gap-and-go 0.5×amp → 2 R           |  18 tr +0.06 R |  15 tr -0.24 R
+      retour VWAP en tendance → 1,5 R    | 142 tr -0.10 R | 162 tr +0.09 R
+── Action MSFT [FTMO] (2024–2026, 496 jours)
+      cassure plus haut / bas de la veille | 119 tr -0.15 R | 107 tr -0.01 R
+      gap-and-go 0.3×amp → clôture       |  40 tr -0.21 R |  48 tr +0.01 R
+      gap-and-go 0.5×amp → 2 R           |  16 tr -0.46 R |  25 tr +0.10 R
+      retour VWAP en tendance → 1,5 R    | 149 tr -0.04 R | 147 tr +0.02 R
+── Action NVDA [FTMO] (2024–2026, 496 jours)
+      cassure plus haut / bas de la veille |  81 tr -0.45 R | 111 tr +0.08 R
+      gap-and-go 0.3×amp → clôture       |  64 tr -0.25 R |  66 tr +0.20 R
+      gap-and-go 0.5×amp → 2 R           |  32 tr -0.45 R |  38 tr -0.05 R
+      retour VWAP en tendance → 1,5 R    | 151 tr -0.03 R | 157 tr +0.01 R
+── Action AMZN [FTMO] (2024–2026, 496 jours)
+      cassure plus haut / bas de la veille |  97 tr -0.11 R | 115 tr +0.09 R
+      gap-and-go 0.3×amp → clôture       |  42 tr -0.22 R |  45 tr +0.23 R
+      gap-and-go 0.5×amp → 2 R           |  25 tr -0.21 R |  27 tr -0.23 R
+      retour VWAP en tendance → 1,5 R    | 140 tr -0.14 R | 153 tr +0.06 R
+── Action GOOGL [FTMO] (2024–2026, 496 jours)
+      cassure plus haut / bas de la veille | 112 tr -0.10 R | 126 tr +0.04 R
+   ✅ gap-and-go 0.3×amp → clôture       |  37 tr +0.15 R |  51 tr +0.05 R
+   ✅ gap-and-go 0.5×amp → 2 R           |  23 tr +0.02 R |  23 tr +0.05 R
+      retour VWAP en tendance → 1,5 R    | 147 tr +0.12 R | 156 tr -0.03 R
+── Action META [FTMO] (2024–2026, 496 jours)
+      cassure plus haut / bas de la veille | 105 tr -0.10 R | 116 tr -0.34 R
+      gap-and-go 0.3×amp → clôture       |  45 tr -0.54 R |  49 tr +0.10 R
+      gap-and-go 0.5×amp → 2 R           |  24 tr -0.61 R |  23 tr +0.21 R
+      retour VWAP en tendance → 1,5 R    | 142 tr -0.07 R | 156 tr -0.09 R
+── Action TSLA [FTMO] (2024–2026, 496 jours)
+      cassure plus haut / bas de la veille | 108 tr -0.01 R | 113 tr +0.16 R
+   ✅ gap-and-go 0.3×amp → clôture       |  49 tr +0.20 R |  55 tr +0.29 R
+   ✅ gap-and-go 0.5×amp → 2 R           |  26 tr +0.30 R |  30 tr +0.28 R
+   ✅ retour VWAP en tendance → 1,5 R    | 160 tr +0.00 R | 160 tr +0.01 R
+── Action AVGO [FTMO] (2024–2026, 496 jours)
+      cassure plus haut / bas de la veille |  98 tr -0.30 R | 108 tr -0.06 R
+      gap-and-go 0.3×amp → clôture       |  33 tr -0.45 R |  73 tr -0.06 R
+      gap-and-go 0.5×amp → 2 R           |  21 tr -0.41 R |  48 tr +0.09 R
+      retour VWAP en tendance → 1,5 R    | 152 tr -0.05 R | 153 tr -0.06 R
+── Action AMD [FTMO] (2024–2026, 496 jours)
+   ✅ cassure plus haut / bas de la veille |  97 tr +0.02 R |  98 tr +0.01 R
+      gap-and-go 0.3×amp → clôture       |  65 tr -0.01 R |  71 tr -0.06 R
+      gap-and-go 0.5×amp → 2 R           |  40 tr -0.14 R |  49 tr +0.05 R
+      retour VWAP en tendance → 1,5 R    | 146 tr -0.02 R | 148 tr -0.06 R
+── Action NFLX [FTMO] (2024–2026, 496 jours)
+      cassure plus haut / bas de la veille | 122 tr -0.09 R | 117 tr +0.08 R
+      gap-and-go 0.3×amp → clôture       |  29 tr -0.01 R |  34 tr -0.30 R
+      gap-and-go 0.5×amp → 2 R           |  11 tr +0.12 R |  16 tr -0.00 R
+   ✅ retour VWAP en tendance → 1,5 R    | 158 tr +0.04 R | 134 tr +0.04 R
+── Action PLTR [FTMO] (2024–2026, 496 jours)
+      cassure plus haut / bas de la veille | 100 tr +0.06 R | 122 tr -0.11 R
+      gap-and-go 0.3×amp → clôture       |  40 tr -0.38 R |  49 tr -0.03 R
+      gap-and-go 0.5×amp → 2 R           |  23 tr -0.29 R |  22 tr -0.05 R
+      retour VWAP en tendance → 1,5 R    | 144 tr -0.06 R | 162 tr -0.05 R
+── Action COIN [FTMO] (2024–2026, 496 jours)
+      cassure plus haut / bas de la veille | 109 tr +0.11 R | 117 tr -0.20 R
+   ✅ gap-and-go 0.3×amp → clôture       |  47 tr +0.24 R |  49 tr +0.05 R
+      gap-and-go 0.5×amp → 2 R           |  26 tr +0.07 R |  32 tr -0.10 R
+      retour VWAP en tendance → 1,5 R    | 151 tr -0.09 R | 168 tr -0.00 R
+── Action MSTR [FTMO] (2024–2026, 496 jours)
+      cassure plus haut / bas de la veille |  97 tr +0.39 R | 105 tr -0.07 R
+   ✅ gap-and-go 0.3×amp → clôture       |  48 tr +0.20 R |  76 tr +0.08 R
+      gap-and-go 0.5×amp → 2 R           |  20 tr -0.07 R |  39 tr +0.15 R
+      retour VWAP en tendance → 1,5 R    | 169 tr -0.01 R | 171 tr -0.07 R
+── Action JPM [FTMO] (2024–2026, 496 jours)
+      cassure plus haut / bas de la veille | 113 tr -0.15 R | 115 tr +0.15 R
+      gap-and-go 0.3×amp → clôture       |  35 tr -0.39 R |  44 tr -0.10 R
+      gap-and-go 0.5×amp → 2 R           |  18 tr -0.08 R |  16 tr -0.19 R
+      retour VWAP en tendance → 1,5 R    | 152 tr -0.03 R | 144 tr +0.02 R
+── Action XOM [FTMO] (2024–2026, 496 jours)
+      cassure plus haut / bas de la veille | 106 tr -0.18 R |  95 tr +0.05 R
+      gap-and-go 0.3×amp → clôture       |  40 tr +0.44 R |  65 tr -0.04 R
+      gap-and-go 0.5×amp → 2 R           |  13 tr +0.17 R |  35 tr -0.03 R
+      retour VWAP en tendance → 1,5 R    | 159 tr +0.02 R | 146 tr -0.10 R
+── Action UNH [FTMO] (2024–2026, 496 jours)
+      cassure plus haut / bas de la veille | 118 tr -0.05 R | 119 tr -0.04 R
+      gap-and-go 0.3×amp → clôture       |  20 tr +0.76 R |  26 tr -0.21 R
+   ✅ gap-and-go 0.5×amp → 2 R           |  12 tr +0.90 R |  13 tr +0.08 R
+      retour VWAP en tendance → 1,5 R    | 148 tr -0.09 R | 147 tr -0.02 R
+── Action LLY [FTMO] (2024–2026, 496 jours)
+      cassure plus haut / bas de la veille | 116 tr +0.10 R | 103 tr -0.14 R
+      gap-and-go 0.3×amp → clôture       |  27 tr -0.05 R |  34 tr +0.22 R
+      gap-and-go 0.5×amp → 2 R           |  14 tr -0.40 R |  16 tr +0.38 R
+      retour VWAP en tendance → 1,5 R    | 135 tr -0.07 R | 140 tr -0.01 R
+── Action BA [FTMO] (2024–2026, 496 jours)
+      cassure plus haut / bas de la veille | 115 tr -0.13 R | 136 tr -0.07 R
+      gap-and-go 0.3×amp → clôture       |  30 tr -0.30 R |  38 tr +0.22 R
+      gap-and-go 0.5×amp → 2 R           |  14 tr +0.62 R |  11 tr -0.01 R
+      retour VWAP en tendance → 1,5 R    | 154 tr -0.08 R | 161 tr -0.03 R
+
+=== JOURNALIER · excès de gain par trade sur une détention quelconque de même durée (1990–2009 | 2010–19 | 2020–26) ===
+    ✅ = excès positif sur toutes les périodes disponibles (≥ 20 trades par période)
+
+── Nasdaq 100 [futures + FTMO]
+   ✅ fin de mois 240 +0.22 % | 120 +0.00 % |  83 +0.07 %
+   ✅ jour de Fed      —      |  79 +0.10 % |  54 +0.27 %
+── S&P 500 [futures + FTMO]
+      fin de mois 240 +0.16 % | 120 -0.02 % |  83 +0.08 %
+   ✅ jour de Fed      —      |  79 +0.07 % |  54 +0.05 %
+── Dow Jones [futures + FTMO]
+      fin de mois 215 +0.11 % | 120 -0.10 % |  83 +0.14 %
+      jour de Fed      —      |  79 +0.06 % |  54 -0.07 %
+── Russell 2000 [futures + FTMO]
+      fin de mois 240 +0.30 % | 120 -0.14 % |  83 -0.09 %
+   ✅ jour de Fed      —      |  79 +0.02 % |  54 +0.16 %
+── DAX (GER40) [FTMO]
+      fin de mois 240 +0.53 % | 120 -0.18 % |  83 +0.04 %
+      jour de Fed      —      |  77 -0.01 % |  53 +0.29 %
+── Nikkei 225 (NKD / JP225) [futures + FTMO]
+      fin de mois 240 +0.42 % | 120 -0.37 % |  83 -0.33 %
+   ✅ jour de Fed      —      |  73 +0.10 % |  48 +0.20 %
+── Or [futures + FTMO]
+      fin de mois 111 -0.16 % | 120 +0.22 % |  83 +0.38 %
+   ✅ jour de Fed      —      |  79 +0.08 % |  54 +0.07 %
+── Argent [futures + FTMO]
+      fin de mois 111 +0.36 % | 120 +0.08 % |  83 -0.11 %
+   ✅ jour de Fed      —      |  79 +0.31 % |  54 +0.20 %
+── Cuivre [futures]
+      fin de mois 111 +0.53 % | 120 +0.11 % |  83 -0.20 %
+      jour de Fed      —      |  79 -0.03 % |  54 +0.13 %
+── Platine [futures + FTMO]
+      fin de mois 105 +0.56 % | 120 +0.47 % |  83 -0.03 %
+      jour de Fed      —      |  79 +0.11 % |  54 -0.27 %
+── Pétrole [futures + FTMO]
+      fin de mois 112 +0.37 % | 120 -0.27 % |  83 +1.97 %
+   ✅ jour de Fed      —      |  79 +0.17 % |  54 +0.92 %
+── Gaz naturel [futures + FTMO]
+      fin de mois 111 -1.07 % | 120 -0.89 % |  83 -0.25 %
+   ✅ jour de Fed      —      |  79 +0.06 % |  54 +0.17 %
+── Euro (6E) [futures + FTMO]
+      fin de mois 111 -0.01 % | 120 +0.04 % |  83 -0.07 %
+   ✅ jour de Fed      —      |  79 +0.13 % |  54 +0.08 %
+── Livre (6B) [futures + FTMO]
+      fin de mois 108 +0.09 % | 120 +0.01 % |  83 -0.01 %
+   ✅ jour de Fed      —      |  79 +0.11 % |  54 +0.14 %
+── Yen (6J) [futures + FTMO]
+      fin de mois 111 -1.91 % | 120 -0.06 % |  83 +0.10 %
+      jour de Fed      —      |  79 -0.05 % |  54 +0.19 %
+── Dollar australien (6A) [futures + FTMO]
+   ✅ fin de mois 109 +0.20 % | 120 +0.10 % |  83 +0.11 %
+      jour de Fed      —      |  79 -0.01 % |  54 +0.22 %
+── Dollar canadien (6C) [futures + FTMO]
+   ✅ fin de mois 115 +0.02 % | 120 +0.19 % |  83 +0.09 %
+   ✅ jour de Fed      —      |  79 +0.01 % |  54 +0.07 %
+── Franc suisse (6S) [futures + FTMO]
+      fin de mois 109 +0.01 % | 120 -0.13 % |  83 -0.06 %
+   ✅ jour de Fed      —      |  79 +0.21 % |  54 +0.04 %
+── Dollar néo-zélandais (6N) [futures + FTMO]
+   ✅ fin de mois 107 +0.12 % | 120 +0.12 % |  83 +0.09 %
+   ✅ jour de Fed      —      |  79 +0.05 % |  54 +0.16 %
+── Maïs (ZC) [futures]
+      fin de mois 113 -0.01 % | 120 +0.47 % |  83 -0.02 %
+      jour de Fed      —      |  79 -0.11 % |  54 -0.06 %
+── Soja (ZS) [futures]
+   ✅ fin de mois 111 +0.05 % | 120 +0.16 % |  83 +0.16 %
+      jour de Fed      —      |  79 -0.03 % |  54 +0.15 %
+── Blé (ZW) [futures]
+      fin de mois 113 -0.30 % | 120 +0.59 % |  83 +0.00 %
+      jour de Fed      —      |  79 -0.11 % |  54 -0.38 %
+── Huile de soja (ZL) [futures]
+   ✅ fin de mois 117 +0.41 % | 120 +0.38 % |  83 +0.13 %
+      jour de Fed      —      |  79 +0.02 % |  54 -0.04 %
+── Tourteau de soja (ZM) [futures]
+      fin de mois 113 -0.19 % | 120 -0.22 % |  83 -0.08 %
+      jour de Fed      —      |  79 -0.03 % |  54 +0.09 %
+── Bovins (LE) [futures]
+      fin de mois 104 -0.39 % | 120 -0.84 % |  83 -0.64 %
+      jour de Fed      —      |  79 -0.03 % |  54 -0.10 %
+── Porcs (HE) [futures]
+      fin de mois 108 +0.37 % | 120 -0.04 % |  83 -0.51 %
+      jour de Fed      —      |  79 +0.20 % |  54 -0.15 %
+── Bitcoin [FTMO]
+      fin de mois      —      |  63 +1.97 % |  83 -0.35 %
+      jour de Fed      —      |  42 -1.04 % |  54 +0.99 %
+── Action AAPL [FTMO]
+      fin de mois 240 +0.34 % | 120 -0.01 % |  83 -0.04 %
+   ✅ jour de Fed      —      |  79 +0.51 % |  54 +0.28 %
+── Action MSFT [FTMO]
+      fin de mois 240 -0.23 % | 120 -0.26 % |  83 +0.05 %
+      jour de Fed      —      |  79 -0.08 % |  54 +0.14 %
+── Action NVDA [FTMO]
+      fin de mois 131 +0.15 % | 120 -0.31 % |  83 -0.20 %
+   ✅ jour de Fed      —      |  79 +0.27 % |  54 +0.79 %
+── Action AMZN [FTMO]
+      fin de mois 151 -1.00 % | 120 -0.16 % |  83 +0.24 %
+   ✅ jour de Fed      —      |  79 +0.16 % |  54 +0.25 %
+── Action GOOGL [FTMO]
+      fin de mois  64 -0.29 % | 120 -0.02 % |  83 +0.41 %
+   ✅ jour de Fed      —      |  79 +0.11 % |  54 +0.32 %
+── Action META [FTMO]
+      fin de mois      —      |  91 -0.28 % |  83 +0.87 %
+   ✅ jour de Fed      —      |  60 +0.21 % |  54 +0.27 %
+── Action TSLA [FTMO]
+      fin de mois      —      | 113 -0.15 % |  83 -0.20 %
+   ✅ jour de Fed      —      |  75 +0.03 % |  54 +0.52 %
+── Action AVGO [FTMO]
+      fin de mois      —      | 120 -0.45 % |  83 -0.12 %
+   ✅ jour de Fed      —      |  79 +0.30 % |  54 +0.70 %
+── Action AMD [FTMO]
+      fin de mois 240 +0.63 % | 120 -0.30 % |  83 -0.23 %
+   ✅ jour de Fed      —      |  79 +0.91 % |  54 +0.78 %
+── Action NFLX [FTMO]
+      fin de mois  91 -0.31 % | 120 +0.25 % |  83 +0.44 %
+   ✅ jour de Fed      —      |  79 +0.18 % |  54 +0.17 %
+── Action JPM [FTMO]
+      fin de mois 240 +0.34 % | 120 +0.01 % |  83 -0.29 %
+      jour de Fed      —      |  79 +0.20 % |  54 -0.00 %
+── Action XOM [FTMO]
+      fin de mois 240 -0.17 % | 120 +0.04 % |  83 +0.06 %
+      jour de Fed      —      |  79 -0.05 % |  54 -0.05 %
+── Action UNH [FTMO]
+      fin de mois 240 +0.44 % | 120 -0.38 % |  83 +0.59 %
+      jour de Fed      —      |  79 -0.02 % |  54 -0.15 %
+── Action LLY [FTMO]
+      fin de mois 240 +0.16 % | 120 -0.03 % |  83 +0.39 %
+   ✅ jour de Fed      —      |  79 +0.29 % |  54 +0.11 %
+── Action BA [FTMO]
+      fin de mois 240 +0.49 % | 120 -0.32 % |  83 +0.70 %
+   ✅ jour de Fed      —      |  79 +0.22 % |  54 +0.35 %
+
+=== RÉSUMÉ : ce qui tient (✅) ===
+   S&P 500 (SPY · MES / US500)        [futures + FTMO] cassure plus haut / bas de la veille  (214 trades : +0.08 | +0.01 R)
+   Dow Jones (DIA · MYM / US30)       [futures + FTMO] gap-and-go 0.5×amp → 2 R  (71 trades : +0.10 | +0.04 R)
+   Or (XAUUSD · MGC)                  [futures + FTMO] gap-and-go 0.3×amp → clôture  (1254 trades : +0.20 | +0.03 R)
+   Argent (SLV · SIL / XAGUSD)        [futures + FTMO] gap-and-go 0.5×amp → 2 R  (121 trades : +0.06 | +0.00 R)
+   Cuivre (CPER · MHG)                [futures       ] cassure plus haut / bas de la veille  (116 trades : +0.38 | +0.02 R)
+   Gaz naturel (UNG · NG / NATGAS)    [futures + FTMO] gap-and-go 0.3×amp → clôture  (162 trades : +0.13 | +0.03 R)
+   Gaz naturel (UNG · NG / NATGAS)    [futures + FTMO] gap-and-go 0.5×amp → 2 R  (116 trades : +0.23 | +0.11 R)
+   Obligations US (TLT · ZB)          [futures + FTMO] gap-and-go 0.3×amp → clôture  (151 trades : +0.09 | +0.05 R)
+   GBP/USD (6B)                       [futures + FTMO] cassure plus haut / bas de la veille  (150 trades : +0.17 | +0.07 R)
+   USD/JPY (6J)                       [futures + FTMO] retour VWAP en tendance → 1,5 R  (405 trades : +0.03 | +0.04 R)
+   Bitcoin (BTCUSD)                   [FTMO          ] gap-and-go 0.3×amp → clôture  (223 trades : +0.03 | +0.24 R)
+   Action GOOGL                       [FTMO          ] gap-and-go 0.3×amp → clôture  (88 trades : +0.15 | +0.05 R)
+   Action GOOGL                       [FTMO          ] gap-and-go 0.5×amp → 2 R  (46 trades : +0.02 | +0.05 R)
+   Action TSLA                        [FTMO          ] gap-and-go 0.3×amp → clôture  (104 trades : +0.20 | +0.29 R)
+   Action TSLA                        [FTMO          ] gap-and-go 0.5×amp → 2 R  (56 trades : +0.30 | +0.28 R)
+   Action TSLA                        [FTMO          ] retour VWAP en tendance → 1,5 R  (320 trades : +0.00 | +0.01 R)
+   Action AMD                         [FTMO          ] cassure plus haut / bas de la veille  (195 trades : +0.02 | +0.01 R)
+   Action NFLX                        [FTMO          ] retour VWAP en tendance → 1,5 R  (292 trades : +0.04 | +0.04 R)
+   Action COIN                        [FTMO          ] gap-and-go 0.3×amp → clôture  (96 trades : +0.24 | +0.05 R)
+   Action MSTR                        [FTMO          ] gap-and-go 0.3×amp → clôture  (124 trades : +0.20 | +0.08 R)
+   Action UNH                         [FTMO          ] gap-and-go 0.5×amp → 2 R  (25 trades : +0.90 | +0.08 R)
+   Nasdaq 100                         [futures + FTMO] fin de mois
+   Nasdaq 100                         [futures + FTMO] jour de Fed
+   S&P 500                            [futures + FTMO] jour de Fed
+   Russell 2000                       [futures + FTMO] jour de Fed
+   Nikkei 225 (NKD / JP225)           [futures + FTMO] jour de Fed
+   Or                                 [futures + FTMO] jour de Fed
+   Argent                             [futures + FTMO] jour de Fed
+   Pétrole                            [futures + FTMO] jour de Fed
+   Gaz naturel                        [futures + FTMO] jour de Fed
+   Euro (6E)                          [futures + FTMO] jour de Fed
+   Livre (6B)                         [futures + FTMO] jour de Fed
+   Dollar australien (6A)             [futures + FTMO] fin de mois
+   Dollar canadien (6C)               [futures + FTMO] fin de mois
+   Dollar canadien (6C)               [futures + FTMO] jour de Fed
+   Franc suisse (6S)                  [futures + FTMO] jour de Fed
+   Dollar néo-zélandais (6N)          [futures + FTMO] fin de mois
+   Dollar néo-zélandais (6N)          [futures + FTMO] jour de Fed
+   Soja (ZS)                          [futures       ] fin de mois
+   Huile de soja (ZL)                 [futures       ] fin de mois
+   Action AAPL                        [FTMO          ] jour de Fed
+   Action NVDA                        [FTMO          ] jour de Fed
+   Action AMZN                        [FTMO          ] jour de Fed
+   Action GOOGL                       [FTMO          ] jour de Fed
+   Action META                        [FTMO          ] jour de Fed
+   Action TSLA                        [FTMO          ] jour de Fed
+   Action AVGO                        [FTMO          ] jour de Fed
+   Action AMD                         [FTMO          ] jour de Fed
+   Action NFLX                        [FTMO          ] jour de Fed
+   Action LLY                         [FTMO          ] jour de Fed
+   Action BA                          [FTMO          ] jour de Fed

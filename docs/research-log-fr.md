@@ -1401,3 +1401,18 @@ Intraday QQQ / SPY 1 min (choix nov. 24–25 | vérification nov. 25–26), R pa
   quelconque ; S&P plus faible. Peu de trades (8 par an).
 - Perdants ou instables : retour sur le VWAP en tendance, cassure du plus haut / bas de la veille (+0,28 puis −0,09 R),
   momentum de la dernière demi-heure (négatif partout), dérive avant la Fed en intraday, veille de jour férié (Nasdaq).
+
+
+### 🌐 Mêmes idées sur tous les marchés des prop firms (`python3 scripts/newstrats-markets.py`, 02/12/2026)
+
+37 marchés intraday (indices, métaux, énergie, obligations, 7 devises, Bitcoin, 18 actions FTMO ; séance de New York,
+seuils en fraction de l'amplitude journalière, frais 0,04 R) et 46 séries journalières (fin de mois et jour de Fed, en
+excès sur une détention quelconque). Résultat complet : `docs/newstrats-markets-2026-12-02.txt`.
+- **Intraday : 21 réglages positifs sur les deux moitiés sur 148 essayés, soit moins que le hasard (≈ 1 sur 4 attendu).**
+  Avec des seuils adaptés à la volatilité, le gap-and-go du Nasdaq n'est plus stable (−0,13 / +0,01 R ; −0,02 / +0,07 R).
+  Les plus nets (2 ans seulement) : gap-and-go TSLA (+0,20 / +0,29 R ; 2 R : +0,30 / +0,28 R), gaz naturel 2 R
+  (+0,23 / +0,11 R), cassure de la veille GBP/USD (+0,17 / +0,07 R).
+- **Fin de mois : faible une fois retiré le gain normal du marché** (Nasdaq +0,22 / +0,00 / +0,07 % ; S&P −0,02 % sur 2010–19).
+- **Jour de Fed : excès positif sur 2010–19 et 2020–26 pour la plupart des actifs** (Nasdaq +0,10 / +0,27 %, S&P +0,07 /
+  +0,05 %, or +0,08 / +0,07 %, devises contre le dollar), cohérent avec la baisse du dollar ces jours-là ; 8 jours par an.
+Conclusion : rien d'assez solide pour les comptes, sauf peut-être le jour de Fed sur le Nasdaq (à tester sur un compte).
