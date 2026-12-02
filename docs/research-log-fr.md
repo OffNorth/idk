@@ -1385,3 +1385,19 @@ position est réduite pour tenir, ou pas prise). Nov. 24–26, rachat après cha
 Conclusion : le plafond évite quelques échecs mais double le temps pour être financé. Objectif « vite » : non retenu,
 réglage actuel gardé. Limite du banc d'essai : le pire moment est vérifié trade par trade, pas pour deux positions
 ouvertes ensemble ; les échecs sont donc un peu sous-estimés sans plafond.
+
+
+### 🔎 7 nouvelles idées (`python3 scripts/newstrats-screen.py`, 02/12/2026)
+
+Intraday QQQ / SPY 1 min (choix nov. 24–25 | vérification nov. 25–26), R par trade frais compris ; journalier ^NDX / ^GSPC
+(1990–2009 | 2010–19 | 2020–26) :
+- **Gap-and-go** (écart d'ouverture ≥ 0,3–0,8 %, 1re bougie de 15 min dans le même sens, stop à l'autre bout) : **QQQ
+  positif les deux années** (≥ 0,3 % → clôture +0,20 / +0,09 R ; ≥ 0,5 % → 2 R +0,18 / +0,08 R ; ≥ 0,8 % → 2 R +0,26 /
+  +0,09 R ; 45 à 90 trades par an), SPY instable. À tester sur les comptes.
+- **Fin de mois** (avant-dernier jour → 3e jour ouvré) : positif sur les 3 périodes, Nasdaq +0,51 / +0,33 / +0,45 % par
+  trade (contre ≈ +0,25 / +0,28 / +0,34 % pour 5 jours quelconques), S&P +0,29 / +0,20 / +0,35 % (≈ +0,09 / +0,18 / +0,22 %).
+  Effet connu, petit mais régulier. À tester sur les comptes et le portefeuille perso.
+- **Jour de Fed** (clôture veille → clôture) : Nasdaq +0,16 / +0,34 % (2010–19 / 2020–26) contre +0,06 / +0,07 % un jour
+  quelconque ; S&P plus faible. Peu de trades (8 par an).
+- Perdants ou instables : retour sur le VWAP en tendance, cassure du plus haut / bas de la veille (+0,28 puis −0,09 R),
+  momentum de la dernière demi-heure (négatif partout), dérive avant la Fed en intraday, veille de jour férié (Nasdaq).
