@@ -76,6 +76,8 @@ const FIRM_RULES = {
     payout: { rule: 'lucid', cycleDays: 5, minDay: 150, share: 0.5, cap: 2000, min: 500 } },
 };
 const FIRM_IDS = Object.keys(FIRM_RULES);
+// Comptes de prop firms futures suivis par le bot : les 5 firmes + Bulenox « top 6 » (règles Bulenox, 6 meilleures stratégies)
+const PROP_IDS = [...FIRM_IDS, 'bulenox6'];
 const firmProgram = (id) => {
   const F = FIRM_RULES[id];
   return {
@@ -115,6 +117,15 @@ function accountOf(cfg, id = 'gold') {
     return { ...L, id: 'lucidf', label: `${L.label} funded`, file: LUCID_FUNDED_FILE, fundedOnly: true, tag: 'funded', enabled: L.enabled && !!cfg.lucidParallel,
       strategies: [...new Set([...L.strategies, ...(cfg.lucidFundedStrategies || [])])],
       riskOf: (m, st, phase) => (cfg.lucidFundedDailyOnly !== false && intra(st) ? 0 : L.riskOf(m, st, phase)) };
+  }
+  if (id === 'bulenox6') {
+    // Bulenox « top 6 » (demande de l'utilisateur, 02/12/2026) : règles et programme du compte Bulenox (perte max 2 500 $,
+    // perte du jour 1 100 $, retraits), stratégies et risques du compte Lucid top 6 (TOP6_STRATEGIES, × 3 en évaluation,
+    // or à LUCID_EVAL_GOLD_RISK_PCT). BULENOX_TOP6=0 pour le couper.
+    const B = accountOf(cfg, 'bulenox');
+    const L6 = accountOf({ ...cfg, top6: true }, 'lucid6');
+    return { ...B, id: 'bulenox6', label: 'Bulenox 50K top 6', file: 'pf-bulenox6.json', tag: 'top6', maxSameDir: 0,
+      enabled: B.enabled && !!cfg.top6 && cfg.bulenoxTop6 !== false, strategies: L6.strategies, maxLosses: L6.maxLosses, riskOf: L6.riskOf };
   }
   if (FIRM_RULES[id]) {
     // Prop firm futures (Bulenox, Topstep, Apex, Tradeify, MyFundedFutures) : stratégies et risques de l'ancienne
@@ -249,7 +260,7 @@ function accountOf(cfg, id = 'gold') {
   return { id: 'gold', label: 'Gold', emoji: '🥇', file: 'ftmo.json', enabled: cfg.ftmoEnabled, strategies: cfg.ftmoStrategies, risk: cfg.ftmoRisk, riskOf: () => cfg.ftmoRisk * (cfg.ftmoRiskMul ?? 1) };
 }
 /** Comptes FTMO actifs. */
-const ftmoAccounts = (cfg) => ['nas100', 'gold', 'ftmo6', 'lucidf', 'lucid', 'lucid4', 'lucid5', 'lucid6', 'lucid2', 'lucid3', ...FIRM_IDS].map((id) => accountOf(cfg, id)).filter((a) => a.enabled);
+const ftmoAccounts = (cfg) => ['nas100', 'gold', 'ftmo6', 'lucidf', 'lucid', 'lucid4', 'lucid5', 'lucid6', 'lucid2', 'lucid3', ...PROP_IDS].map((id) => accountOf(cfg, id)).filter((a) => a.enabled);
 const TARGET = { 1: 10, 2: 5 };
 
 /**
@@ -1042,7 +1053,7 @@ function dailyReport(cfg, store, arg = '') {
 // Tous les fichiers de comptes simulés (positions recalées au changement de source des cours) : vérifié par un test
 // contre accountOf() pour chaque compte, pour qu'aucun nouveau compte ne soit oublié
 const ACCOUNT_FILES = ['ftmo.json', 'ftmo-nas.json', 'ftmo6.json', 'lucid.json', 'lucid2.json', 'lucid3.json', 'lucid4.json', 'lucid5.json', 'lucid6.json',
-  'lucid-funded.json', ...FIRM_IDS.map((id) => `pf-${id}.json`)];
+  'lucid-funded.json', ...PROP_IDS.map((id) => `pf-${id}.json`)];
 /** Positions ouvertes sur ce marché dans un des comptes FTMO / Lucid ? */
 function openOn(store, marketId) {
   return ACCOUNT_FILES.some((f) => Object.values(store.loadJson(f, null)?.open || {}).some((p) => p.market === marketId));
@@ -1062,4 +1073,4 @@ function shiftOpen(store, marketId, shift) {
   }
 }
 
-module.exports = { ACCOUNT_FILES, lucidAfterPayoutMul, shiftOpen, openOn, createFtmo, accountOf, ftmoAccounts, TARGET, PROGRAMS, programOf, MICRO, lucidProgram, FTMO_PAYOUT, financerReport, resetReport, dailyReport, FIRM_RULES, FIRM_IDS, firmProgram };
+module.exports = { PROP_IDS, ACCOUNT_FILES, lucidAfterPayoutMul, shiftOpen, openOn, createFtmo, accountOf, ftmoAccounts, TARGET, PROGRAMS, programOf, MICRO, lucidProgram, FTMO_PAYOUT, financerReport, resetReport, dailyReport, FIRM_RULES, FIRM_IDS, firmProgram };

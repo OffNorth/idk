@@ -15,6 +15,11 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.69 — 02/12/2026
+- New simulated account **Bulenox 50K top 6**: Bulenox rules and programme (max loss $2,500, daily loss $1,100 that ends
+  the day, payouts), strategies and risks of the Lucid top 6 account (TOP6_STRATEGIES, × 3 during the evaluation, gold at
+  LUCID_EVAL_GOLD_RISK_PCT). In /accounts, /today, /pnl, the website and the exports. BULENOX_TOP6=0 to turn it off.
+
 ## v5.68 — 02/12/2026
 - Archive sent to the website: 30 s timeout instead of 10 s, failures written to the console (once per different
   error, with the size sent) and retried after 2 minutes. On 02/12 the archive never reached the server while the main

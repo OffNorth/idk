@@ -159,6 +159,7 @@ The most useful ones:
 | `LUCID_AGGRESSIVE` / `LUCID_AGGRESSIVE_EVAL_MUL` | 1 / 5 | 2nd Lucid intraday evaluation at a higher risk (× 5 instead of × 3) |
 | `FTMO_SPEED_MUL` | 2.5 | main FTMO account: risk multiplier during the challenge (speed); 1 for the normal risk |
 | `FTMO_MAX_SAME_DIR` | 2 | main FTMO account: max open positions in the same direction per group of markets (indices together); 0 to turn off |
+| `BULENOX_TOP6` | 1 | Bulenox 50K account trading the 6 best strategies (Lucid top 6 risks) |
 | `PROP_FIRMS` | bulenox,topstep,apex,tradeify,mffu | other simulated futures prop firms (50K evaluations, their own rules); empty to turn off |
 | `TOP6` / `TOP6_STRATEGIES` | 1 / 6 strategies | FTMO and Lucid "Top 6" accounts: only the 6 strategies that made the most in paper (19/11 → 30/11) |
 | `LUCID_INTRADAY_EVAL` / `LUCID_AGGRESSIVE` / `LUCID_COMBINED` | 0 / 0 / 0 | Lucid intraday, intraday ×5 and combined evaluations (stopped on 01/12/2026) |

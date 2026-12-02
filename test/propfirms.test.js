@@ -137,3 +137,16 @@ test('tous les comptes simulés sont dans la liste des fichiers recalés au chan
     assert.ok(ACCOUNT_FILES.includes(file), `${id} → ${file}`);
   }
 });
+
+test('Bulenox top 6 : règles Bulenox, 6 meilleures stratégies au risque du compte Lucid top 6', () => {
+  const { cfg } = setup();
+  const { accountOf, ftmoAccounts, PROP_IDS, ACCOUNT_FILES } = require('../src/ftmoAccount');
+  const a = accountOf(cfg, 'bulenox6'), b = accountOf(cfg, 'bulenox'), l6 = accountOf(cfg, 'lucid6');
+  assert.ok(PROP_IDS.includes('bulenox6') && ACCOUNT_FILES.includes('pf-bulenox6.json'));
+  assert.ok(ftmoAccounts(cfg).some((x) => x.id === 'bulenox6'));
+  assert.strictEqual(a.firm, 'Bulenox'); assert.strictEqual(a.program.maxUsd, b.program.maxUsd); assert.strictEqual(a.program.dayStopUsd, 1100);
+  assert.deepStrictEqual(a.strategies, cfg.top6Strategies);
+  const st = require('../src/strategies').selectStrategies(['n_noise'])[0];
+  assert.strictEqual(a.riskOf('nas100', st, 1), l6.riskOf('nas100', st, 1));
+  assert.ok(!ftmoAccounts({ ...cfg, bulenoxTop6: false }).some((x) => x.id === 'bulenox6'), 'BULENOX_TOP6=0 : coupé');
+});

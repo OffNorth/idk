@@ -228,6 +228,7 @@ module.exports = {
   // « Top 6 » : un compte FTMO et une évaluation Lucid avec seulement les 6 stratégies qui ont le plus rapporté en paper
   // du 19/11 au 30/11/2026 (1 000 $ par trade). TOP6=0 pour couper
   top6: num('TOP6', 1) === 1,
+  bulenoxTop6: num('BULENOX_TOP6', 1) === 1, // compte Bulenox « top 6 » (règles Bulenox, 6 meilleures stratégies)
   // Autres prop firms futures 50K simulées (01/12/2026) : PROP_FIRMS=bulenox,topstep,apex,tradeify,mffu (vide pour couper)
   propFirms: list('PROP_FIRMS', 'bulenox,topstep,apex,tradeify,mffu'),
   top6Strategies: list('TOP6_STRATEGIES', 'nas100:n_noise,gold:g_mom8,gold:g_orb30,nas100:n_or60_t05,nas100:n_orb15,nas100:n_crabel4_t05'),
