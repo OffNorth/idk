@@ -60,8 +60,27 @@ test('interface en direct : anciens trades (archive des challenges et trades pap
   assert.strictEqual(live.paper.length, 500); // 500 plus récents, stratégies suivies seulement
   assert.ok(live.paper.every((t) => t.sid === 'g_mom8'));
   assert.strictEqual(live.paper[499].entryT, T0 + 899 * 600);
+  // l'état principal ne porte plus l'archive (seulement son nombre) : elle part dans l'emplacement « archive »
   const ftmo = live.accounts.find((a) => a.id === 'ftmo');
-  assert.strictEqual(ftmo.archive.length, 300);
-  assert.strictEqual(ftmo.archive[0].attempt, 1);
+  assert.strictEqual(ftmo.archive.length, 0);
+  assert.strictEqual(ftmo.archiveN, 300);
   assert.ok(JSON.stringify(live).length < 400_000);
+  const arch = require('../src/livePush').buildArchive(cfg, store);
+  assert.strictEqual(arch.accounts.ftmo.length, 300);
+  assert.strictEqual(arch.accounts.ftmo[0].attempt, 1);
+  assert.ok(JSON.stringify(arch).length < 400_000);
+});
+
+test('interface en direct : événements des comptes (évaluation réussie, compte perdu, retrait) pour les notifications', () => {
+  const { store } = setup();
+  const { trackEvents } = require('../src/livePush');
+  const acc = (o) => ({ id: 'lucid5', firm: 'Lucid', label: 'LucidFlex 50K intraday safe', phase: 1, attempt: 1, payouts: null, ...o });
+  assert.deepStrictEqual(trackEvents(store, [acc({})], 1_000_000), []); // 1er passage : rien
+  let ev = trackEvents(store, [acc({ phase: 'funded' })], 2_000_000);
+  assert.strictEqual(ev.at(-1).kind, 'funded');
+  ev = trackEvents(store, [acc({ phase: 'funded', payouts: { n: 1, list: [{ amount: 1000, trader: 900 }] } })], 3_000_000);
+  assert.strictEqual(ev.at(-1).kind, 'payout'); assert.strictEqual(ev.at(-1).amount, 900);
+  ev = trackEvents(store, [acc({ phase: 1, attempt: 2 })], 4_000_000);
+  assert.strictEqual(ev.at(-1).kind, 'failed');
+  assert.strictEqual(new Set(ev.map((e) => e.id)).size, ev.length, 'identifiants uniques');
 });

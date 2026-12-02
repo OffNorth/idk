@@ -15,6 +15,14 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.66 — 02/12/2026
+- Website state: the archive of previous challenges' trades is no longer in the main state (pushed every 15 s); it is
+  sent every 10 minutes to its own slot (`archive`) and the website loads it only when the history needs it. The main
+  state stays small: the Supabase function refuses states over 400 KB, so the growing archive would have stopped the
+  live updates sooner or later. The `archive` slot only accepts the key already registered for the main state.
+- Account events for the website notifications (evaluation passed, account failed, funded, payout): tracked in
+  data/live-events.json, the last 30 are sent with the state.
+
 ## v5.65 — 01/12/2026
 Fixes from a full audit of the bot and the website:
 - Stale-feed fallback: no more home-made candles every evening after the New York close. Yahoo keeps a current

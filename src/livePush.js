@@ -140,7 +140,7 @@ function toChartScale(list, off, open = false) {
 }
 
 /** État complet envoyé au site. */
-function buildLive(cfg, store, version = '') {
+function buildLive(cfg, store, version = '', { withArchive = false } = {}) {
   const markets = activeMarkets(cfg);
   const prices = Object.fromEntries(markets.map((m) => [m.id, store.loadJson(m.file, {}).lastPrice || null]));
   const accounts = ['gold', 'ftmo6', 'lucid', 'lucid4', 'lucid5', 'lucid6', 'lucid2', 'lucid3', 'lucidf', ...require('./ftmoAccount').FIRM_IDS].map((id) => accountView(cfg, store, id, prices)).filter(Boolean);
@@ -166,6 +166,8 @@ function buildLive(cfg, store, version = '') {
     toChartScale(a.refused?.last, off);
   }
   toChartScale(paper, off);
+  // Archive des challenges précédents : envoyée à part (buildArchive) ; ici seulement leur nombre par compte
+  if (!withArchive) for (const a of accounts) { a.archiveN = a.archive.length; a.archive = []; }
   // Compte Solana à 100 € (paper) : un compte de 100 € par stratégie, gains réinvestis
   const solM = markets.find((m) => m.id === 'sol');
   const solSt = solM ? store.loadJson(solM.file, null) : null;
@@ -218,11 +220,20 @@ async function pushLive(cfg, store, { now = Date.now(), version = '', fetchImpl 
   if (now - lastPush < 15_000) return false;
   lastPush = now;
   try {
-    const body = JSON.stringify(buildLive(cfg, store, version));
+    const live = buildLive(cfg, store, version);
+    live.events = trackEvents(store, live.accounts, now);
+    const body = JSON.stringify(live);
     const res = await fetchImpl(`${cfg.livePushUrl || URL_DEFAULT}?action=put&slot=main`, {
       method: 'POST', headers: { 'content-type': 'application/json', 'x-bot-key': keyOf(store) }, body, signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status} ${(await res.text().catch(() => '')).slice(0, 120)}`);
+    // Archive : toutes les 10 minutes (emplacement à part, lu par le site seulement pour l'historique)
+    if (now - lastArchive > 600_000) {
+      const ra = await fetchImpl(`${cfg.livePushUrl || URL_DEFAULT}?action=put&slot=archive`, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-bot-key': keyOf(store) }, body: JSON.stringify(buildArchive(cfg, store, version)), signal: AbortSignal.timeout(10000),
+      }).catch(() => null);
+      if (ra?.ok) lastArchive = now;
+    }
     if (lastError) console.log('[interface] envoi rétabli');
     lastError = '';
     return true;
@@ -233,6 +244,47 @@ async function pushLive(cfg, store, { now = Date.now(), version = '', fetchImpl 
     return false;
   }
 }
-const resetThrottle = () => { lastPush = 0; };
+/**
+ * Archive des trades des challenges précédents, par compte (emplacement « archive » de la fonction, ≤ 400 Ko) :
+ * les plus récents d'abord gardés, réduits jusqu'à tenir dans la limite.
+ */
+function buildArchive(cfg, store, version = '') {
+  const full = buildLive(cfg, store, version, { withArchive: true });
+  let keep = 300, out;
+  do {
+    out = { v: 1, at: Date.now(), accounts: Object.fromEntries(full.accounts.map((a) => [a.id, a.archive.slice(-keep)])) };
+    keep = Math.floor(keep * 0.7);
+  } while (JSON.stringify(out).length > 380_000 && keep > 5);
+  return out;
+}
 
-module.exports = { feedOffsets, toChartScale, buildLive, pushLive, keyOf, resetThrottle, SYMBOL };
+/**
+ * Événements des comptes à annoncer (notifications du site) : évaluation réussie, compte perdu, retrait.
+ * Comparaison avec l'état précédent gardé dans data/live-events.json ; les 30 derniers sont envoyés au site.
+ */
+function trackEvents(store, accounts, now = Date.now()) {
+  const st = store.loadJson('live-events.json', { snap: {}, list: [] });
+  const t = Math.floor(now / 1000);
+  for (const a of accounts) {
+    const cur = { phase: a.phase, attempt: a.attempt, payouts: a.payouts?.n || 0 };
+    const prev = st.snap[a.id];
+    st.snap[a.id] = cur;
+    if (!prev) continue; // 1er passage : pas d'annonce
+    const base = { acct: a.id, firm: a.firm, label: a.label, t };
+    if (cur.attempt > prev.attempt) st.list.push({ ...base, kind: 'failed', id: `${a.id}-failed-${cur.attempt}`, attempt: prev.attempt });
+    else if (cur.phase === 'funded' && prev.phase !== 'funded') st.list.push({ ...base, kind: 'funded', id: `${a.id}-funded-${cur.attempt}` });
+    else if (cur.phase !== prev.phase) st.list.push({ ...base, kind: 'passed', id: `${a.id}-passed-${cur.attempt}-${cur.phase}`, phase: cur.phase });
+    if (cur.payouts > prev.payouts) {
+      const last = a.payouts?.list?.[a.payouts.list.length - 1];
+      st.list.push({ ...base, kind: 'payout', id: `${a.id}-payout-${cur.payouts}`, amount: Math.round(last?.trader ?? last?.amount ?? 0) });
+    }
+  }
+  st.list = st.list.slice(-30);
+  store.saveJson('live-events.json', st);
+  return st.list;
+}
+
+let lastArchive = 0;
+const resetThrottle = () => { lastPush = 0; lastArchive = 0; };
+
+module.exports = { feedOffsets, toChartScale, buildLive, buildArchive, trackEvents, pushLive, keyOf, resetThrottle, SYMBOL };
