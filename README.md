@@ -128,6 +128,8 @@ npm start
 On startup the console shows the version, the Telegram connection and the first pass over the markets.
 `npm run binance-check` tells you whether Binance's public gold / silver data is reachable from your machine.
 
+On a **VPS** (systemd, backups, updates): see [deploy/README.md](deploy/README.md).
+
 On **Bot-Hosting**: a **Node.js** server, start file `bot.js`, create `.env` under *Files*, then *Restart*.
 
 **Backup mode: GitHub Actions** — `.github/workflows/scanner.yml` runs one pass every 10 min on GitHub's servers, without
