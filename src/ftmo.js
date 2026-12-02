@@ -58,7 +58,7 @@ const rMultiple = (t) => t.pnlPct / Math.max(1e-9, stopPct(t));
  * Retourne l'issue (target / daily / maxloss / open), le solde et le nombre de jours de trading.
  */
 function runPhase(trades, { capital = 100_000, target = 10, riskPct = 1, leverage = 30, dailyPct = 5, maxPct = 10, minDays = 4, from = 0, dayStopPct = 0, maxOpen = Infinity, riskMul = 1, sizer = null, trailingMax = false, bestDayPct = 0, levCap = null,
-  maxLossUsd = null, eodTrailing = false, lockAt = null, contracts = false, maxContracts = Infinity, minOneRisk = 0, dayOf = ftmoDay, until = Infinity, payout = null, effTarget = true, start = null, dayProfitCapUsd = Infinity, maxLossesPerDay = Infinity, abandonBelow = null, scaling = null, lockOnPayout = false, dayCapFn = null, dayLockUsd = Infinity, maxSameDir = Infinity, sameDirKey = null } = {}) {
+  maxLossUsd = null, eodTrailing = false, lockAt = null, contracts = false, maxContracts = Infinity, minOneRisk = 0, dayOf = ftmoDay, until = Infinity, payout = null, effTarget = true, start = null, dayProfitCapUsd = Infinity, maxLossesPerDay = Infinity, abandonBelow = null, scaling = null, lockOnPayout = false, dayCapFn = null, dayLockUsd = Infinity, maxSameDir = Infinity, sameDirKey = null, maxOpenRiskUsd = Infinity } = {}) {
   const maxLoss = maxLossUsd ?? (capital * maxPct) / 100;
   let taken = 0, peakB = capital, maxDd = 0; // plus forte baisse depuis un plus haut ($), pour la recherche
   const events = [];
@@ -137,9 +137,20 @@ function runPhase(trades, { capital = 100_000, target = 10, riskPct = 1, leverag
         }
         if (!(n >= 1)) continue;
         notional = n * e.tr.contractUsd;
-        lots += n;
       }
-      open.set(e.tr, { notional, n });
+      // Risque total ouvert plafonné (maxOpenRiskUsd) : la nouvelle position est réduite pour tenir dans ce qui reste, ou
+      // pas prise s'il ne reste rien (deux trades corrélés ne peuvent plus emporter à eux seuls toute la perte max)
+      if (maxOpenRiskUsd < Infinity) {
+        let used = 0; for (const v of open.values()) used += v.risk || 0;
+        const left = maxOpenRiskUsd - used;
+        if (left <= 0) continue;
+        if ((notional * sp) / 100 > left) {
+          if (contracts) { n = Math.floor((left * 100) / sp / e.tr.contractUsd); if (!(n >= 1)) continue; notional = n * e.tr.contractUsd; }
+          else notional = (left * 100) / sp;
+        }
+      }
+      if (contracts) lots += n;
+      open.set(e.tr, { notional, n, risk: (notional * sp) / 100 });
       taken++; // trades réellement pris (pour compter les trades par jour)
       days.add(d);
       continue;
