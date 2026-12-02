@@ -115,6 +115,7 @@ bot.command(['start', 'aide', 'help'], (ctx) =>
       '/chart [nasdaq|gold] — 🕯 candlestick chart (Nasdaq by default)',
       '/ftmo [nasdaq|gold] — 🏦 simulated FTMO accounts',
       '/lucid — 🟣 simulated Lucid account (LucidFlex: +6%, no daily loss limit, micro futures)',
+      '/today — 📊 today\'s stats of every simulated account in one image (also /stats)',
       '/pnl [ftmo|lucid] [days] — 📅 daily PnL of the simulated accounts (realized, unrealized, trades, daily limit, previous days)',
       '/interface — 🖥 live interface on the website (charts, SL / TP, FTMO and Lucid accounts)',
       '/version — bot version in service (check it after a restart)',
@@ -246,6 +247,22 @@ bot.command(['comptes', 'accounts', 'tiroir'], async (ctx) => {
 bot.command(['financer', 'fund'], (ctx) => ctx.reply(require('./src/ftmoAccount').financerReport(cfg, store, ctx.match), HTML));
 // Portefeuille perso simulé (50 % monde, 10 % or, 40 % stratégies du bot)
 bot.command(['portefeuille', 'myportfolio'], (ctx) => ctx.reply(require('./src/personalPortfolio').report(cfg, store), HTML));
+// Statistiques du jour en image : /today (/stats, /aujourdhui)
+bot.command(['today', 'stats', 'aujourdhui'], async (ctx) => {
+  try {
+    const { todayReport } = require('./src/todayReport');
+    const { fitCaption } = require('./src/interactive');
+    const r = todayReport(cfg, store);
+    const extra = ctx.message?.message_thread_id ? { message_thread_id: ctx.message.message_thread_id } : {};
+    const caption = fitCaption(r.caption.split('\n'));
+    const keyboard = { inline_keyboard: [[{ text: '🗂 All accounts', callback_data: 'm:a:g' }], ...(cfg.siteUrl ? [[{ text: '🖥 Live interface', url: `${cfg.siteUrl}/#bot` }]] : [])] };
+    if (r.png) await ctx.api.sendPhoto(ctx.chat.id, new InputFile(r.png, 'today.png'), { caption, parse_mode: 'HTML', reply_markup: keyboard, ...extra });
+    else await ctx.reply(caption, HTML);
+  } catch (err) {
+    await ctx.reply(`❌ ${esc(err.message)}`);
+  }
+});
+
 // PnL du jour des comptes simulés : /pnl [ftmo|lucid] [jours]
 bot.command(['pnl', 'jour', 'daily'], (ctx) => ctx.reply(require('./src/ftmoAccount').dailyReport(cfg, store, ctx.match), HTML));
 // Remise à zéro des comptes simulés en gardant les stats (admin) : /reset, /reset ftmo, /reset lucid (+ « ok » pour confirmer)
@@ -428,6 +445,7 @@ console.log(`Démarrage du bot (version ${version()}, commit ${require('./src/ve
     { command: 'accounts', description: '🗂 All simulated accounts at a glance (FTMO, Lucid, other prop firms)' },
     { command: 'ftmo', description: '🏦 Simulated FTMO accounts: /ftmo (Nasdaq) · /ftmo gold' },
     { command: 'lucid', description: '🟣 Lucid accounts: /lucid (intraday) · /lucid daily · /lucid combined · /lucid funded' },
+    { command: 'today', description: '📊 Today\'s stats of every account in one image' },
     { command: 'pnl', description: '📅 Daily PnL: /pnl · /pnl lucid · /pnl 30 (days)' },
     { command: 'myportfolio', description: '💼 Simulated personal portfolio (world, gold, bot strategies)' },
     { command: 'timemachine', description: '🔮 Odds of passing the current challenge (1,000 simulated years)' },

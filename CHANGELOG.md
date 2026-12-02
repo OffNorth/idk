@@ -15,6 +15,12 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.67 — 02/12/2026
+- New Telegram command /today (also /stats, /aujourdhui): today's stats of every simulated account in one image
+  (bars: gain or loss of the day, realized + unrealized, ● = position open) with a short summary (total, trades,
+  winners, each account's result and target progress) and buttons to all accounts and the live interface.
+  /pnl keeps the trade-by-trade detail.
+
 ## v5.66 — 02/12/2026
 - Website state: the archive of previous challenges' trades is no longer in the main state (pushed every 15 s); it is
   sent every 10 minutes to its own slot (`archive`) and the website loads it only when the history needs it. The main
