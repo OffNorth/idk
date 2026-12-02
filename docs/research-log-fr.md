@@ -1371,3 +1371,17 @@ src/format.js      Messages Telegram
 src/store.js       Fichiers JSON du dossier data/
 src/config.js      Lecture du .env
 ```
+
+
+### 🛑 Prop firms : limite du risque total ouvert (`ONLY=45 npm run lucid-ideas3`, 02/12/2026)
+
+Après la journée du 02/12 (Nasdaq et argent achetés à 5 min d'écart, stoppés ensemble : Topstep perdu, MFFU à 83 % de sa
+perte max), test d'un plafond du risque cumulé des positions ouvertes (`maxOpenRiskUsd` dans `runPhase` : la nouvelle
+position est réduite pour tenir, ou pas prise). Nov. 24–26, rachat après chaque échec, 1er compte financé :
+- **Sans plafond (réglage actuel)** : 96–99 % financés ≤ 30 j, médiane 6–8 j, 2,0–2,7 évaluations achetées par compte.
+- **Plafond 1 250–1 500 $** : 88–94 % ≤ 30 j, médiane 11–13 j, 0,1–0,3 évaluation de moins (Bulenox 1,96 → 1,73).
+- **Plafond 1 000 $** : 81–87 %, 14–15 j ; **750 $** : 70–74 %, 20–21 j ; **500 $** : ≈ 40 %, 35–44 j.
+- Risque × 4 ou × 3 au lieu de × 5 : même tendance (moins d'échecs, plus lent).
+Conclusion : le plafond évite quelques échecs mais double le temps pour être financé. Objectif « vite » : non retenu,
+réglage actuel gardé. Limite du banc d'essai : le pire moment est vérifié trade par trade, pas pour deux positions
+ouvertes ensemble ; les échecs sont donc un peu sous-estimés sans plafond.
