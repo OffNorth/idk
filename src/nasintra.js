@@ -118,6 +118,36 @@ const NASINTRA = [
       return out;
     },
   },
+  {
+    ...BASE,
+    id: 'n_gapgo',
+    name: 'Action : écart d’ouverture qui se confirme (gap-and-go)',
+    desc: 'Si l’action ouvre avec un écart d’au moins 0,5 × l’amplitude journalière moyenne (20 jours) et que les 15 premières minutes vont dans le même sens, on suit ce sens ; stop à l’autre bout de ce range, gain pris à 2 × le risque, sortie à 15 h 55 sinon. À l’essai en paper trading sur Tesla et le gaz naturel (UNG), sans compte lié.',
+    evaluate(x, i) {
+      const out = none(x, i);
+      if (flatAt(x, i)) return out;
+      const R = x.or15;
+      if (!x.gapAvg) {
+        // amplitude journalière moyenne (en % de la clôture de la veille) sur les 20 jours précédents, sans regarder l'avenir
+        const n = x.closes.length; const avg = new Array(n).fill(null); const hist = [];
+        let dd = null; let dh = 0; let dl = 0; let pc = null;
+        for (let j = 0; j < n; j++) {
+          if (x.day[j] !== dd) { if (dd !== null && pc && dh > -Infinity) hist.push((dh - dl) / pc * 100); dd = x.day[j]; dh = -Infinity; dl = Infinity; pc = x.pClose[j]; }
+          if (x.inSess(j)) { dh = Math.max(dh, x.candles[j].h); dl = Math.min(dl, x.candles[j].l); }
+          const h20 = hist.slice(-20); avg[j] = h20.length >= 5 ? h20.reduce((a, b) => a + b, 0) / h20.length : null;
+        }
+        x.gapAvg = avg;
+      }
+      const go = firstOfDay(x, 'gapgo', (j) => R.hi[j] !== null && x.sOpen[j] && x.pClose[j] && x.gapAvg[j] !== null && x.min[j] < 12 * 60);
+      if (!go[i]) return out;
+      const gap = (x.sOpen[i] / x.pClose[i] - 1) * 100;
+      const c15 = x.closes[i - 1];
+      if (Math.abs(gap) < 0.5 * x.gapAvg[i] || (c15 - x.sOpen[i]) * gap <= 0) return out;
+      const long = gap > 0; const sl = long ? x.closes[i] - R.lo[i] : R.hi[i] - x.closes[i];
+      if (!(sl > 0)) return out;
+      return { ...out, entry: long ? 'long' : 'short', sl, tp: 2 * sl };
+    },
+  },
 ];
 
 module.exports = { NASINTRA };

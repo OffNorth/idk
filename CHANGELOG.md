@@ -15,6 +15,15 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.71 — 03/12/2026
+- New paper-only strategy **n_gapgo** (gap-and-go) on two new markets, **Tesla (TSLA)** and **natural gas (UNG)**: open gap of at
+  least 0.5 × the 20-day average daily range, first 15 minutes in the same direction, stop at the other end of that range,
+  target 2 R, exit 15:55 NY. Not in any simulated account (`TRIAL_STRATEGIES=tsla:n_gapgo,ung:n_gapgo`); trades show in the
+  site's paper tab. Backtest on 5-min Polygon data (Nov 2024 → Nov 2026, fees included): TSLA +0.21 / +0.20 R per trade
+  (28 / 32 trades), UNG +0.14 / +0.01 R (53 / 68 trades) for year 1 / year 2 — UNG is borderline.
+- Funded-account Monte Carlo (research section 49, `docs/montecarlo-funded-2026-12-03.txt`): in 1,000 synthetic years the
+  funded account is lost within the year in 70–100 % of cases depending on the firm.
+
 ## v5.70 — 03/12/2026
 - The live state carries the status of the archive push (`diag.archive`: last success, last error), so the cause can be
   read from the website without access to the server console; an error while building the archive is caught and

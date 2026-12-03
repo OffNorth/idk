@@ -148,7 +148,7 @@ function buildLive(cfg, store, version = '', { withArchive = false } = {}) {
   // Trades paper des stratégies suivies (tous marchés, depuis le démarrage), 500 les plus récents
   // (comptes FTMO et Lucid : l'analyse du dimanche lit aussi les stratégies propres à Lucid)
   const followed = new Set([...(cfg.ftmoStrategies || []), ...(cfg.ftmoNasStrategies || []), ...(cfg.lucidIntradayStrategies || []),
-    ...(cfg.lucidDailyStrategies || []), ...(cfg.lucidFundedStrategies || []), ...(cfg.lucidEvalGold || [])]);
+    ...(cfg.lucidDailyStrategies || []), ...(cfg.lucidFundedStrategies || []), ...(cfg.lucidEvalGold || []), ...(cfg.trialStrategies || [])]);
   const paper = [];
   for (const m of markets) {
     const st = store.loadJson(m.file, null);

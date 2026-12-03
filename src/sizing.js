@@ -69,7 +69,7 @@ Object.assign(RULES, {
 });
 
 // Groupes de marchés corrélés : indices US et actions, métaux, devises, obligations
-const GROUP = { nas100: 'idx', spx: 'idx', dow: 'idx', russell: 'idx', googl: 'idx', pltr: 'idx', lly: 'idx', ba: 'idx', gold: 'metal', silver: 'metal', eurusd: 'fx', tlt: 'bond' };
+const GROUP = { nas100: 'idx', spx: 'idx', dow: 'idx', russell: 'idx', googl: 'idx', pltr: 'idx', lly: 'idx', ba: 'idx', tsla: 'idx', ung: 'energy', gold: 'metal', silver: 'metal', eurusd: 'fx', tlt: 'bond' };
 const groupOf = (m) => GROUP[m] || m;
 /**
  * Taille selon la corrélation (npm run optimize, 26/11/2026) : × 0,5 si une position du même groupe est déjà ouverte,

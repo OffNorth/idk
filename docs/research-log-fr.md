@@ -1454,3 +1454,15 @@ nov. 24–26, réglages actuels de chaque firme, rachat après chaque échec :
   **Topstep financé ≤ 30 j 96 → 66 % (2,65 → 5,07 évaluations), MFFU 96 → 71 % (2,29 → 4,40)**. +1,5 R ou 6 bougies : pareil.
 - Point mort à +1 R avec objectif gardé : identique à l'actuel. Le stop suiveur déjà actif sur FTMO (dès +2 R, 1 R du meilleur
   cours) reste le seul à avoir aidé, parce qu'il garde les objectifs.
+
+
+### 💼 Monte Carlo du compte financé (`PATHS=1000 ONLY=49 npm run lucid-ideas3`, 03/12/2026) : le financé est le point faible
+
+1 000 années synthétiques (blocs de 20 jours tirés dans 2010–2026), 11 stratégies journalières, risque × 3 puis × 1 après le 1er retrait,
+règles de retrait propres à chaque firme. Compte perdu dans l'année : Bulenox 70 %, Topstep 88 %, Apex 76 %, **Tradeify 100 %**, MFFU 78 %.
+1er retrait ≤ 60 j : 8 % (Bulenox) à 34 % (Topstep, MFFU) ; gagné dans l'année (part du trader) : médiane 0 $ partout, moyenne 0,6–3,2 k$.
+Net la 1re année après coût des évaluations : médiane légèrement négative. Détail : `docs/montecarlo-funded-2026-12-03.txt`.
+
+### 📈 Tesla et gaz naturel en paper : gap-and-go (`n_gapgo`, bot v5.71)
+
+TSLA +0,21 / +0,20 R par trade (28 / 32 trades, an 1 / an 2), UNG +0,14 / +0,01 R (53 / 68). Suivi en paper seulement, aucun compte.

@@ -1,0 +1,44 @@
+  (pas de données pour spx:s_crabel7_30)
+  (pas de données pour silver:n_wvb05_t075)
+  (pas de données pour silver:n_crabel7_15_t075)
+  (pas de données pour dow:n_mom10_t1be)
+  (pas de données pour spx:n_mom10_t1be)
+Référence · FTMO   7 % | 16 % | 27 %
+            Lucid  32 % | 31 % | 69 % || ≤14 j 11 % · ≤30 j 37 % · échec ≤14 j 29 %  (réussite < 1 an 2009–19 | 2020–26 | nov. 24–26)
+
+Référence (réglages actuels)
+   intraday  nov. 24–26  67 % · ≤14 j  11 % · ≤30 j  38 % · échec ≤14 j  30 %
+   daily      33 % | 59 % |100 % · ≤14 j   0 % · ≤30 j   0 % · échec ≤14 j   0 %
+   combined   32 % | 31 % | 69 % · ≤14 j  11 % · ≤30 j  37 % · échec ≤14 j  29 %
+   financé (journalières, × 2)                  nov. 24–26 : retraits 12 mois 5 516 $ (3.1 retraits) · 1er ≤ 60 j  55 % · perdus  39 %  |  2020–24 : retraits 12 mois 2 617 $ (1.5 retraits) · 1er ≤ 60 j  42 % · perdus  81 %
+
+=== 49. Monte Carlo du compte financé (retraits et risque de perdre le compte), par prop firm ===
+   3203 trades journaliers du compte financé (11 stratégies), risque financé × 3 puis × 1 après le 1er retrait ; 1000 années synthétiques (blocs de 20 jours tirés dans 2010–2026)
+
+-- Bulenox (perte max 2 500 $, retrait tous les 10 jours gagnants ≥ 1 $, 50 % du gain, plafond 2 000 $, part du trader 90 %)
+   1er retrait ≤ 60 j   8 % · ≤ 1 an  35 % · compte perdu dans l'année  70 % · retraits : médiane 0 (max 5)
+   gagné dans l'année (part du trader) : médiane 0 $ · 10 % les pires 0 $ · 90 % ≤ 5 400 $ · moyenne 1 631 $
+   coût moyen pour obtenir le compte 37 $ → net la 1re année : médiane -37 $ · 10 % les pires -37 $ · perdant dans  65 % des cas
+
+-- Topstep (perte max 2 000 $, retrait tous les 5 jours gagnants ≥ 150 $, 50 % du gain, plafond 5 000 $, part du trader 90 %)
+   1er retrait ≤ 60 j  34 % · ≤ 1 an  42 % · compte perdu dans l'année  88 % · retraits : médiane 0 (max 9)
+   gagné dans l'année (part du trader) : médiane 0 $ · 10 % les pires 0 $ · 90 % ≤ 10 952 $ · moyenne 3 192 $
+   coût moyen pour obtenir le compte 51 $ → net la 1re année : médiane -51 $ · 10 % les pires -51 $ · perdant dans  58 % des cas
+
+-- Apex (perte max 2 000 $, retrait tous les 5 jours gagnants ≥ 250 $, 50 % du gain, plafond 2 000 $, part du trader 100 %)
+   1er retrait ≤ 60 j  30 % · ≤ 1 an  40 % · compte perdu dans l'année  76 % · retraits : médiane 0 (max 6)
+   gagné dans l'année (part du trader) : médiane 0 $ · 10 % les pires 0 $ · 90 % ≤ 8 000 $ · moyenne 2 300 $
+   coût moyen pour obtenir le compte 138 $ → net la 1re année : médiane -138 $ · 10 % les pires -138 $ · perdant dans  61 % des cas
+
+-- Tradeify (perte max 2 000 $, retrait tous les 5 jours gagnants ≥ 150 $, 50 % du gain, plafond 2 000 $, part du trader 90 %)
+   1er retrait ≤ 60 j  29 % · ≤ 1 an  33 % · compte perdu dans l'année 100 % · retraits : médiane 0 (max 3)
+   gagné dans l'année (part du trader) : médiane 0 $ · 10 % les pires 0 $ · 90 % ≤ 1 800 $ · moyenne 590 $
+   coût moyen pour obtenir le compte 238 $ → net la 1re année : médiane -238 $ · 10 % les pires -238 $ · perdant dans  67 % des cas
+
+-- MFFU (perte max 2 000 $, retrait tous les 5 jours gagnants ≥ 150 $, 50 % du gain, plafond 2 000 $, part du trader 90 %)
+   1er retrait ≤ 60 j  34 % · ≤ 1 an  42 % · compte perdu dans l'année  78 % · retraits : médiane 0 (max 9)
+   gagné dans l'année (part du trader) : médiane 0 $ · 10 % les pires 0 $ · 90 % ≤ 8 640 $ · moyenne 2 360 $
+   coût moyen pour obtenir le compte 210 $ → net la 1re année : médiane -210 $ · 10 % les pires -210 $ · perdant dans  59 % des cas
+
+
+✅ = rien ne baisse et au moins un chiffre monte (évaluations : réussite, ≤ 14 j, ≤ 30 j, échecs ≤ 14 j ; financé : retraits, comptes perdus)

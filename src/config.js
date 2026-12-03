@@ -427,7 +427,7 @@ module.exports = {
   // (n_noise et g_orb30, d'abord à l'essai, sont passées sur le compte FTMO avec les autres stratégies intraday)
   // (g_asiabrk et g_nypdl, d'abord à l'essai, sont passées sur le compte FTMO le 24/11/2026 ; n_pdlbrk retirée le 25/11 :
   // négative sur la séance seule de New York, comme en direct)
-  cfg.trialStrategies = list('TRIAL_STRATEGIES', '');
+  cfg.trialStrategies = list('TRIAL_STRATEGIES', 'tsla:n_gapgo,ung:n_gapgo');
   if (cfg.ftmoOnly) {
     const all = [...(cfg.ftmoEnabled ? cfg.ftmoStrategies : []), ...(cfg.ftmoEnabled && (cfg.ftmoNasEnabled || cfg.ftmoCombined) ? cfg.ftmoNasStrategies : []),
       ...(cfg.ftmoEnabled && cfg.lucidEnabled ? [...cfg.lucidIntradayStrategies, ...cfg.lucidDailyStrategies, ...cfg.lucidFundedStrategies] : []), ...(cfg.cryptoEnabled ? cfg.ftmoCryptoStrategies : []), ...(cfg.nasxEnabled ? cfg.ftmoNasxStrategies : []), ...(cfg.top6 ? cfg.top6Strategies : [])]; // stratégies propres au compte Lucid
