@@ -1426,3 +1426,18 @@ il n'y a que 8 jours de Fed par an : presque aucune ne le voit), **Lucid inchang
 le stop et le risque), **FTMO un peu mieux mais sans lien avec la taille** (7 / 16 / 27 % → 8 / 18 / 33 % pour tous les réglages,
 risque × 1 ou × 2 : l'effet vient surtout des jours de trading en plus, pas du gain du trade). Pas assez pour l'ajouter.
 Résultat complet : `docs/fedday-accounts-2026-12-02.txt`.
+
+
+### 🎲 Monte Carlo des comptes prop firms (`PATHS=1000 ONLY=47 npm run lucid-ideas3`, 03/12/2026)
+
+1 000 historiques de 200 jours ouvrés par compte, fabriqués en recollant des blocs de 5 jours tirés au hasard dans nov. 24 →
+nov. 26 (jours entiers : les trades d'un même jour restent ensemble), réglage actuel, rachat après chaque échec. Résultat
+complet : `docs/montecarlo-propfirms-2026-12-03.txt`.
+- **1re évaluation réussie : seulement 36–51 %** (Bulenox 51 %, Apex et Tradeify 42 %, MFFU 40 %, Topstep 36 %) ; le reste échoue.
+- **Mais financé quand même en ≤ 30 j dans 96–99 % des cas** (médiane 5–10 jours) grâce au rachat : 1 à 2 évaluations
+  achetées en médiane, **90 % des cas ≤ 4–5, jusqu'à 9–14 dans les pires tirages**.
+- **Coût médian pour être financé : Bulenox 19 $, Topstep 98 $, Apex 120 $, MFFU 184 $, Tradeify 198 $** ; 90 % des cas : 76 à 495 $.
+- **Bulenox « top 6 » nettement moins bon** : 27 % de 1re réussite, financé ≤ 30 j 46 % (≤ 60 j 74 %), 5 % jamais financé en 120 j,
+  médiane 31 jours, 3 évaluations (57 $, 90 % des cas ≤ 133 $) : moins de trades et surtout de l'or, donc plus lent.
+Limite : le rééchantillonnage ne crée pas de régimes de marché absents des 2 ans de données ; si ces 2 ans étaient favorables,
+les résultats le sont aussi. Il ne couvre que l'évaluation, pas les retraits une fois financé.

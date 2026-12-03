@@ -1,0 +1,37 @@
+  (pas de données pour spx:s_crabel7_30)
+  (pas de données pour silver:n_wvb05_t075)
+  (pas de données pour silver:n_crabel7_15_t075)
+  (pas de données pour dow:n_mom10_t1be)
+  (pas de données pour spx:n_mom10_t1be)
+Référence · FTMO   7 % | 16 % | 27 %
+            Lucid  32 % | 31 % | 69 % || ≤14 j 11 % · ≤30 j 37 % · échec ≤14 j 29 %  (réussite < 1 an 2009–19 | 2020–26 | nov. 24–26)
+
+Référence (réglages actuels)
+   intraday  nov. 24–26  67 % · ≤14 j  11 % · ≤30 j  38 % · échec ≤14 j  30 %
+   daily      33 % | 59 % |100 % · ≤14 j   0 % · ≤30 j   0 % · échec ≤14 j   0 %
+   combined   32 % | 31 % | 69 % · ≤14 j  11 % · ≤30 j  37 % · échec ≤14 j  29 %
+   financé (journalières, × 2)                  nov. 24–26 : retraits 12 mois 5 516 $ (3.1 retraits) · 1er ≤ 60 j  55 % · perdus  39 %  |  2020–24 : retraits 12 mois 2 617 $ (1.5 retraits) · 1er ≤ 60 j  42 % · perdus  81 %
+
+=== 47. Monte Carlo des comptes prop firms ===
+   1000 historiques de 200 jours ouvrés (blocs de 5 jours tirés au hasard dans nov. 24 → nov. 26, jours entiers : les trades d'un même jour restent ensemble), réglage actuel de chaque compte, rachat après chaque échec
+
+-- Bulenox
+   stratégies actuelles   1re éval. réussie  51 % · ratée  49 % | financé ≤ 30 j  98 % · ≤ 60 j 100 % · jamais (120 j)   0 %
+                          jours pour être financé : médiane 8 · 10 % les plus rapides 2 · 10 % les plus lents 19 | évaluations achetées : médiane 1 · 90 % ≤ 4 · max 9 | coût médian 19 $ · 90 % ≤ 76 $
+   Bulenox top 6          1re éval. réussie  27 % · ratée  73 % | financé ≤ 30 j  46 % · ≤ 60 j  74 % · jamais (120 j)   5 %
+                          jours pour être financé : médiane 31 · 10 % les plus rapides 5 · 10 % les plus lents 88 | évaluations achetées : médiane 3 · 90 % ≤ 7 · max 12 | coût médian 57 $ · 90 % ≤ 133 $
+-- Topstep
+   stratégies actuelles   1re éval. réussie  36 % · ratée  64 % | financé ≤ 30 j  96 % · ≤ 60 j 100 % · jamais (120 j)   0 %
+                          jours pour être financé : médiane 9 · 10 % les plus rapides 3 · 10 % les plus lents 24 | évaluations achetées : médiane 2 · 90 % ≤ 5 · max 14 | coût médian 98 $ · 90 % ≤ 245 $
+-- Apex
+   stratégies actuelles   1re éval. réussie  42 % · ratée  58 % | financé ≤ 30 j  99 % · ≤ 60 j 100 % · jamais (120 j)   0 %
+                          jours pour être financé : médiane 5 · 10 % les plus rapides 2 · 10 % les plus lents 18 | évaluations achetées : médiane 2 · 90 % ≤ 5 · max 13 | coût médian 120 $ · 90 % ≤ 300 $
+-- Tradeify
+   stratégies actuelles   1re éval. réussie  42 % · ratée  59 % | financé ≤ 30 j  99 % · ≤ 60 j 100 % · jamais (120 j)   0 %
+                          jours pour être financé : médiane 5 · 10 % les plus rapides 2 · 10 % les plus lents 18 | évaluations achetées : médiane 2 · 90 % ≤ 5 · max 11 | coût médian 198 $ · 90 % ≤ 495 $
+-- MFFU
+   stratégies actuelles   1re éval. réussie  40 % · ratée  60 % | financé ≤ 30 j  96 % · ≤ 60 j 100 % · jamais (120 j)   0 %
+                          jours pour être financé : médiane 10 · 10 % les plus rapides 3 · 10 % les plus lents 24 | évaluations achetées : médiane 2 · 90 % ≤ 5 · max 11 | coût médian 184 $ · 90 % ≤ 460 $
+
+
+✅ = rien ne baisse et au moins un chiffre monte (évaluations : réussite, ≤ 14 j, ≤ 30 j, échecs ≤ 14 j ; financé : retraits, comptes perdus)
