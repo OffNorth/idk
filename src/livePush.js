@@ -222,6 +222,8 @@ async function pushLive(cfg, store, { now = Date.now(), version = '', fetchImpl 
   try {
     const live = buildLive(cfg, store, version);
     live.events = trackEvents(store, live.accounts, now);
+    // diagnostic de l'envoi de l'archive (lisible sur le site, sans accès à la console du serveur)
+    live.diag.archive = { ok: lastArchive > 0 && !lastArchiveError, at: lastArchive || null, error: lastArchiveError || null };
     const body = JSON.stringify(live);
     const res = await fetchImpl(`${cfg.livePushUrl || URL_DEFAULT}?action=put&slot=main`, {
       method: 'POST', headers: { 'content-type': 'application/json', 'x-bot-key': keyOf(store) }, body, signal: AbortSignal.timeout(8000),
@@ -229,7 +231,9 @@ async function pushLive(cfg, store, { now = Date.now(), version = '', fetchImpl 
     if (!res.ok) throw new Error(`HTTP ${res.status} ${(await res.text().catch(() => '')).slice(0, 120)}`);
     // Archive : toutes les 10 minutes (emplacement à part, lu par le site seulement pour l'historique)
     if (now - lastArchive > 600_000) {
-      const archBody = JSON.stringify(buildArchive(cfg, store, version));
+      let archBody;
+      try { archBody = JSON.stringify(buildArchive(cfg, store, version)); } catch (err) { archBody = null; lastArchiveError = `construction : ${String(err.message || err).slice(0, 160)}`; lastArchive = now - 480_000; }
+      if (archBody) {
       const ra = await fetchImpl(`${cfg.livePushUrl || URL_DEFAULT}?action=put&slot=archive`, {
         method: 'POST', headers: { 'content-type': 'application/json', 'x-bot-key': keyOf(store) }, body: archBody, signal: AbortSignal.timeout(30000),
       }).catch((err) => ({ ok: false, status: 0, text: async () => String(err.message || err) }));
@@ -239,6 +243,7 @@ async function pushLive(cfg, store, { now = Date.now(), version = '', fetchImpl 
         const msg = `HTTP ${ra.status} ${(await ra.text().catch(() => '')).slice(0, 120)} (${Math.round(archBody.length / 1024)} Ko)`;
         if (msg !== lastArchiveError) console.warn(`[interface] envoi de l'archive impossible : ${msg}`);
         lastArchiveError = msg; lastArchive = now - 480_000;
+      }
       }
     }
     if (lastError) console.log('[interface] envoi rétabli');
