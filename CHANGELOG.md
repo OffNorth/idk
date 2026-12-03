@@ -15,6 +15,12 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.72 — 03/12/2026
+- **Tesla gap-and-go (`tsla:n_gapgo`) added to the FTMO Top 6 account** (`TOP6_FTMO_EXTRA`, user request). FTMO only: no
+  Tesla futures at Lucid / Bulenox, so `lucid6` and `bulenox6` are unchanged. Backtest Nov 2024 → Nov 2026: success within a
+  year 40 → 55 %, median 91 → 84 days (60 extra trades, small sample). Same risk as the account's other intraday strategies
+  (0.375 %), stock leverage capped at 1:5.
+
 ## v5.71 — 03/12/2026
 - New paper-only strategy **n_gapgo** (gap-and-go) on two new markets, **Tesla (TSLA)** and **natural gas (UNG)**: open gap of at
   least 0.5 × the 20-day average daily range, first 15 minutes in the same direction, stop at the other end of that range,

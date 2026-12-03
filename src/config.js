@@ -231,6 +231,7 @@ module.exports = {
   bulenoxTop6: num('BULENOX_TOP6', 1) === 1, // compte Bulenox « top 6 » (règles Bulenox, 6 meilleures stratégies)
   // Autres prop firms futures 50K simulées (01/12/2026) : PROP_FIRMS=bulenox,topstep,apex,tradeify,mffu (vide pour couper)
   propFirms: list('PROP_FIRMS', 'bulenox,topstep,apex,tradeify,mffu'),
+  top6FtmoExtra: list('TOP6_FTMO_EXTRA', 'tsla:n_gapgo'), // en plus pour le compte FTMO Top 6 seulement
   top6Strategies: list('TOP6_STRATEGIES', 'nas100:n_noise,gold:g_mom8,gold:g_orb30,nas100:n_or60_t05,nas100:n_orb15,nas100:n_crabel4_t05'),
   lucidAggressive: num('LUCID_AGGRESSIVE', 0) === 1, // arrêtée le 01/12/2026 (sautée le 30/11)
   lucidAggressiveEvalMul: num('LUCID_AGGRESSIVE_EVAL_MUL', 5),

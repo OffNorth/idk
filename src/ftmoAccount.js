@@ -148,8 +148,10 @@ function accountOf(cfg, id = 'gold') {
     const intra = (st) => !!(st && st.tf && st.tf !== '1d');
     if (id === 'ftmo6') {
       const G = accountOf({ ...cfg, ftmoSpeedMul: 1 }, 'gold');
-      return { ...G, id: 'ftmo6', label: 'Top 6', emoji: '🏆', file: 'ftmo6.json', tag: 'top6', maxSameDir: 0, enabled: G.enabled && !!cfg.top6, strategies: top,
-        riskOf: (m, st, phase) => (top.includes(`${m}:${st?.id}`) ? G.riskOf(m, st, phase) : 0) };
+      // + Tesla gap-and-go (03/12/2026, demande de l'utilisateur) : FTMO seulement (pas de futures Tesla chez Lucid / Bulenox)
+      const topF = [...top, ...(cfg.top6FtmoExtra || [])];
+      return { ...G, id: 'ftmo6', label: 'Top 6', emoji: '🏆', file: 'ftmo6.json', tag: 'top6', maxSameDir: 0, enabled: G.enabled && !!cfg.top6, strategies: topF,
+        riskOf: (m, st, phase) => (topF.includes(`${m}:${st?.id}`) ? G.riskOf(m, st, phase) : 0) };
     }
     const L = accountOf({ ...cfg, lucidSplit: false }, 'lucid');
     const evalMul = cfg.lucidEvalIntradayMul ?? 3;
