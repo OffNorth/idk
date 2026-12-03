@@ -223,7 +223,9 @@ test('01/12/2026 : évaluations intraday, ×5 et combinée arrêtées ; comptes 
   for (const id of ['lucid', 'lucid3', 'lucid4', 'lucid2']) assert.ok(!ids.includes(id), `${id} arrêtée`);
   for (const id of ['gold', 'ftmo6', 'lucid5', 'lucid6', 'lucidf']) assert.ok(ids.includes(id), `${id} active`);
   const f6 = accountOf(cfg, 'ftmo6'), l6 = accountOf(cfg, 'lucid6');
-  assert.deepStrictEqual(f6.strategies, cfg.top6Strategies);
+  assert.deepStrictEqual(f6.strategies, [...cfg.top6Strategies, 'tsla:n_gapgo'], 'Top 6 FTMO + Tesla');
+  assert.deepStrictEqual(l6.strategies, cfg.top6Strategies, 'Lucid : pas de Tesla');
+  assert.ok(f6.riskOf('tsla', selectStrategies(['n_gapgo'])[0], 1) > 0, 'Tesla tradé sur le Top 6 FTMO');
   const st = (s) => selectStrategies([s])[0];
   assert.strictEqual(f6.riskOf('nas100', st('n_noise'), 1), accountOf(cfg, 'gold').riskOf('nas100', st('n_noise'), 1), 'même risque que le compte FTMO');
   assert.strictEqual(f6.riskOf('nas100', st('n_mom10'), 1), 0, 'hors du top 6');
