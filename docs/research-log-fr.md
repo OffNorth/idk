@@ -1441,3 +1441,16 @@ complet : `docs/montecarlo-propfirms-2026-12-03.txt`.
   médiane 31 jours, 3 évaluations (57 $, 90 % des cas ≤ 133 $) : moins de trades et surtout de l'or, donc plus lent.
 Limite : le rééchantillonnage ne crée pas de régimes de marché absents des 2 ans de données ; si ces 2 ans étaient favorables,
 les résultats le sont aussi. Il ne couvre que l'évaluation, pas les retraits une fois financé.
+
+
+### 🐺 Stop suiveur « Infinite RR » de la fiche MT5 (`ONLY=48 npm run lucid-ideas3`, 03/12/2026) : rien d'ajouté
+
+Fiche `mt5-trading` (Babata V6.6) : point mort à +2 R, puis stop derrière les plus bas / hauts des dernières bougies, sans objectif.
+Rejoué sur les 13 stratégies Nasdaq / argent / indices des prop firms (liste d'origine reconstituée à l'identique : 6 278 trades),
+nov. 24–26, réglages actuels de chaque firme, rachat après chaque échec :
+- **Trade par trade** : gagnants 60 % → 50 %, gain moyen +0,07 → +0,05 R, total +201 → +156 R ; meilleur trade +1,0 → +5,6 R (le
+  « 1:10 » de la fiche n'existe pas ici, +5,6 R au plus) mais pas assez pour compenser les gains coupés plus tôt.
+- **Comptes** : Bulenox 1,96 → 2,44 évaluations achetées, Apex 2,30 → 2,71, Tradeify 2,40 → 2,74 (même vitesse, plus d'échecs) ;
+  **Topstep financé ≤ 30 j 96 → 66 % (2,65 → 5,07 évaluations), MFFU 96 → 71 % (2,29 → 4,40)**. +1,5 R ou 6 bougies : pareil.
+- Point mort à +1 R avec objectif gardé : identique à l'actuel. Le stop suiveur déjà actif sur FTMO (dès +2 R, 1 R du meilleur
+  cours) reste le seul à avoir aidé, parce qu'il garde les objectifs.
