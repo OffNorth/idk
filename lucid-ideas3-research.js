@@ -1401,6 +1401,8 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
     const fIntra = accountOf(cfg, 'ftmo6').riskOf('nas100', strat('nas100:n_noise')[1], 1); // risque réel du compte en évaluation (0,375 %)
     const FTMO_TOP = [...goldTop(fIntra), ...['nas100:n_noise', 'nas100:n_orb15', 'nas100:n_or60_t05', 'nas100:n_crabel4_t05'].flatMap((sid) => nyTrades(sid, fIntra, 82, 2.5))]
       .filter(inTrend).sort((a2, b) => a2.entryT - b.entryT);
+    // ADD_TSLA=1 (03/12/2026) : + gap-and-go Tesla (levier action FTMO 1:5), même risque que les autres intraday du compte
+    if (process.env.ADD_TSLA) { const tsla = nyRun(await pg('TSLA'), strat('nas100:n_gapgo')[1], 'tsla:n_gapgo', 'tsla', 1, 0, 0.005).map((t) => ({ ...t, riskPct: fIntra })); LEV.tsla = 5; FTMO_TOP.push(...tsla); FTMO_TOP.sort((a2, b) => a2.entryT - b.entryT); console.log('   + Tesla gap-and-go : ' + tsla.length + ' trades, risque ' + fIntra + ' %'); }
     // Lucid
     const IV = [...INTRA, ...VPx.map((t) => ({ ...t, sid: 'nas100:x_vp1x', market: 'nas100', intraday: true, contractUsd: t.entry * 82, contractFee: 2.5, riskPct: EVR }))].sort((x, y) => x.entryT - y.entryT);
     const SAFE = scale(IV, (cfg.lucidSafeEvalMul ?? 1.5) / EV_MUL);

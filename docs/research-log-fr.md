@@ -1466,3 +1466,9 @@ Net la 1re année après coût des évaluations : médiane légèrement négativ
 ### 📈 Tesla et gaz naturel en paper : gap-and-go (`n_gapgo`, bot v5.71)
 
 TSLA +0,21 / +0,20 R par trade (28 / 32 trades, an 1 / an 2), UNG +0,14 / +0,01 R (53 / 68). Suivi en paper seulement, aucun compte.
+
+### 🏆 Tesla (gap-and-go) ajouté au Top 6 FTMO (`ADD_TSLA=1 ONLY=37 npm run lucid-ideas3`, 03/12/2026)
+
++60 trades en 2 ans (levier action 1:5, risque 0,375 %). FTMO top 6, nov. 24–26 : réussite < 1 an 40 → 55 %, délai médian 91 → 84 j ;
+financé ≤ 60 j 1 → 3 % (toujours très lent : le compte principal fait 62 %). 2009–26 inchangé (pas de données Tesla avant 2024).
+Seulement FTMO : pas de futures Tesla chez Lucid / Bulenox. Petit échantillon (60 trades, 1 seule période).
