@@ -91,7 +91,7 @@ const SYSTEM = 'You are a disciplined crypto day trader in a PAPER-TRADING test 
 /** Appel du modèle NVIDIA (compatible OpenAI). Retourne le texte de la réponse. */
 async function askModel(cfg, ctx, fetcher = fetch) {
   const res = await fetcher(URL, {
-    method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json', authorization: `Bearer ${cfg.nvidiaKey}` }, signal: AbortSignal.timeout(45_000),
+    method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json', authorization: `Bearer ${cfg.nvidiaKey}` }, signal: AbortSignal.timeout(cfg.llmTimeoutSec ? cfg.llmTimeoutSec * 1000 : 90_000),
     body: JSON.stringify({ model: cfg.llmModel, temperature: 0.2, max_tokens: 300, messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: JSON.stringify(ctx) }] }),
   });
   if (!res.ok) { const body = await res.text().catch(() => ''); throw Object.assign(new Error(`NVIDIA API ${res.status}${res.status === 401 || res.status === 403 ? ' (invalid or unauthorized key)' : ''} ${body.slice(0, 120)}`.trim()), { status: res.status }); }
@@ -177,7 +177,10 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       const pos = st.positions[coin], ctx = context(coin, c15, c1h, pos, st);
       if (ended && !pos) continue;
       calls++;
-      const d = parseDecision(await ask(ctx), !!pos);
+      const t0 = Date.now();
+      let txt; try { txt = await ask(ctx); } catch (e) { if (/timeout|aborted/i.test(String(e.message))) txt = await ask(ctx); else throw e; } // une seule nouvelle tentative après un délai dépassé
+      st.lastMs = Date.now() - t0;
+      const d = parseDecision(txt, !!pos);
       st.decisions = [...st.decisions, { t: now, coin, ok: !!d, action: d?.action || 'invalid', conf: d?.confidence ?? 0, reason: d?.reason || '' }].slice(-90);
       if (!d) continue;
       if (pos && d.action === 'close') { const tr = closePos(st, coin, ctx.price, now, 'closed by the model'); msgs.push(msgClose(tr, st.balance)); }
@@ -209,6 +212,7 @@ function report(cfg0, store) {
   if (last.length) lines.push('Last decisions: ' + last.map((d) => `${d.coin} ${d.action}${d.ok ? ` ${Math.round(d.conf * 100)}%` : ''}`).join(' · '));
   const bad = st.decisions.filter((d) => !d.ok).length;
   if (bad) lines.push(`<i>${bad} unusable answer(s) out of ${st.decisions.length}.</i>`);
+  if (st.lastMs) lines.push(`<i>Model answer time: ${(st.lastMs / 1000).toFixed(1)} s${st.lastMs > 40_000 ? ' — slow: try /llmkey model google/gemma-3-12b-it' : ''}</i>`);
   if (st.lastError) lines.push(`⚠️ ${esc(st.lastError)}`);
   lines.push('<i>Paper test, fake money. No real order.</i>');
   return lines.join('\n');

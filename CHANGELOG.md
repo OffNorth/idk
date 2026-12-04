@@ -15,6 +15,10 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.83 — 04/12/2026
+- LLM trader: the model call timeout goes from 45 s to 90 s (LLM_TIMEOUT_SEC) with one retry after a timeout, and `/llm` shows the last
+  answer time, suggesting a faster model (`/llmkey model google/gemma-3-12b-it`) when it is slow.
+
 ## v5.82 — 04/12/2026
 - The LLM trader test now appears on the website as its own account (Bot tab, site v105): balance, open positions, trades, curve and
   the compared curves, as soon as it has run once (account id `llm`, published by src/livePush.js).
