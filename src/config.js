@@ -278,6 +278,16 @@ module.exports = {
   // Solana : compte paper à part de 100 € (cassure du range d'ouverture, stop serré / objectif lointain, npm run rr) ;
   // aucun compte FTMO / Lucid ne le suit. SOL=0 pour couper
   solEnabled: num('SOL', 1) === 1,
+  // Trader LLM (test paper BTC / ETH / SOL, modèle NVIDIA) : désactivé par défaut ; la clé reste dans le .env du serveur (src/llmTrader.js)
+  llmTrader: num('LLM_TRADER', 0) === 1,
+  nvidiaKey: (process.env.NVIDIA_API_KEY || '').trim(),
+  llmModel: (process.env.LLM_MODEL || 'meta/llama-3.3-70b-instruct').trim(),
+  llmCoins: list('LLM_COINS', 'BTC,ETH,SOL').map((x) => x.toUpperCase()),
+  llmEveryMin: Math.max(5, num('LLM_EVERY_MIN', 15)),
+  llmRiskPct: num('LLM_RISK_PCT', 1),
+  llmCapital: num('LLM_CAPITAL', 10000),
+  llmMinConf: num('LLM_MIN_CONF', 0.55),
+  llmUntil: (process.env.LLM_UNTIL || '').trim(),
   // Sauvegarde quotidienne des données (comptes, trades, IA, jeu) sur le serveur du site, privée (clé dérivée du token du
   // bot) ; restauration automatique au démarrage si le dossier de données est vide (BACKUP_RESTORE)
   backup: num('BACKUP', 1) === 1 && !process.env.NODE_TEST_CONTEXT,

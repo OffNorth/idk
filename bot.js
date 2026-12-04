@@ -64,6 +64,7 @@ function tick() {
       .then(async (out) => {
         console.log(`[${new Date().toISOString()}] événements : ${Object.entries(out.byMarket).map(([m, n]) => `${m} ${n}`).join(' · ') || 'aucun marché actif'}`);
         if (!paused) await game.tick();
+        if (cfg.llmTrader) await require('./src/llmTrader').runLlmTrader({ cfg, store, channel, publish: !paused }).catch((err) => console.error('[llm] échec :', err.message));
         return out;
       })
       .catch((err) => {
@@ -247,6 +248,8 @@ bot.command(['comptes', 'accounts', 'tiroir'], async (ctx) => {
 bot.command(['financer', 'fund'], (ctx) => ctx.reply(require('./src/ftmoAccount').financerReport(cfg, store, ctx.match), HTML));
 // Portefeuille perso simulé (50 % monde, 10 % or, 40 % stratégies du bot)
 bot.command(['portefeuille', 'myportfolio'], (ctx) => ctx.reply(require('./src/personalPortfolio').report(cfg, store), HTML));
+// Test paper du trader LLM (NVIDIA) : /llm
+bot.command('llm', (ctx) => ctx.reply(require('./src/llmTrader').report(cfg, store), HTML));
 // Statistiques du jour en image : /today (/stats, /aujourdhui)
 bot.command(['today', 'stats', 'aujourdhui'], async (ctx) => {
   try {
@@ -453,6 +456,7 @@ console.log(`Démarrage du bot (version ${version()}, commit ${require('./src/ve
     { command: 'reset', description: '♻️ Reset the simulated accounts, stats kept (admin)' },
     { command: 'interface', description: '🖥 Live interface (charts, FTMO / Lucid accounts)' },
     { command: 'video', description: '🎬 PnL video of a trade (background of your choice)' },
+    { command: 'llm', description: '🧠 LLM trader test (BTC/ETH/SOL, NVIDIA)' },
     { command: 'version', description: '🔖 Bot version in service' },
     { command: 'game', description: '🎯 Daily prediction' },
     { command: 'leaderboard', description: '🏆 Player leaderboard' },

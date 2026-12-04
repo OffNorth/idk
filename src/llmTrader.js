@@ -1,0 +1,188 @@
+/**
+ * Trader LLM (test paper, argent fictif) : un modèle hébergé par NVIDIA (API NIM, compatible OpenAI) regarde BTC, ETH et
+ * SOL toutes les LLM_EVERY_MIN minutes et répond en JSON : acheter, vendre, rien faire ou fermer, avec son stop (en ATR)
+ * et son objectif (en R). Le bot applique la décision sur un compte simulé à part (frais Hyperliquid, risque fixe par trade,
+ * stop et objectif contrôlés avec les bougies 5 min). Aucun ordre réel : aucune clé de courtier, aucun argent.
+ *
+ *   NVIDIA_API_KEY   clé de build.nvidia.com (nvapi-…), UNIQUEMENT dans le .env du serveur : jamais dans le chat
+ *   LLM_TRADER=1     active le test (0 par défaut)
+ *   LLM_MODEL        modèle (défaut meta/llama-3.3-70b-instruct)
+ *   LLM_COINS        BTC,ETH,SOL    LLM_EVERY_MIN 15    LLM_RISK_PCT 1    LLM_CAPITAL 10000    LLM_MIN_CONF 0.55
+ *   LLM_UNTIL        date ISO de fin du test (ex. 2026-12-07T22:00:00Z) : plus de nouvelle position après
+ * Données de marché : API publique Hyperliquid (sans clé). La clé n'est envoyée qu'à integrate.api.nvidia.com.
+ */
+const hl = require('./hyperliquid');
+
+const URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
+const FILE = 'llm.json';
+const FEE = 0.00045; // taker Hyperliquid, à l'entrée et à la sortie
+const SLIP = 0.0002;
+const MAX_LEV = 3;
+const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const usd = (v) => `${v < -0.005 ? '−' : v > 0.005 ? '+' : ''}$${Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: v > 100 || v < -100 ? 0 : 2 })}`;
+const fmtPx = (p) => (p >= 1000 ? p.toFixed(0) : p >= 100 ? p.toFixed(1) : p.toFixed(2));
+
+const emaOf = (a, n) => { const k = 2 / (n + 1); let e = a[0]; for (const x of a) e = x * k + e * (1 - k); return e; };
+function rsiOf(c, n = 14) {
+  if (c.length <= n) return 50;
+  let g = 0, l = 0;
+  for (let i = 1; i <= n; i++) { const d = c[i] - c[i - 1]; if (d > 0) g += d; else l -= d; }
+  g /= n; l /= n;
+  for (let i = n + 1; i < c.length; i++) { const d = c[i] - c[i - 1]; g = (g * (n - 1) + Math.max(0, d)) / n; l = (l * (n - 1) + Math.max(0, -d)) / n; }
+  return l === 0 ? 100 : 100 - 100 / (1 + g / l);
+}
+function atrOf(b, n = 14) {
+  if (b.length < 2) return 0;
+  const tr = b.slice(1).map((x, i) => Math.max(x.h - x.l, Math.abs(x.h - b[i].c), Math.abs(x.l - b[i].c)));
+  return emaOf(tr.slice(-n * 3), n);
+}
+
+const loadState = (cfg, store) => store.loadJson(FILE, null) || { capital: cfg.llmCapital, balance: cfg.llmCapital, startedAt: 0, positions: {}, closed: [], decisions: [], lastTick: 0, lastError: null };
+
+/** Résumé chiffré d'un marché pour le modèle (pas de donnée personnelle). */
+function context(coin, c15, c1h, pos, st) {
+  const closes = c15.map((x) => x.c), h1 = c1h.map((x) => x.c);
+  const last = closes[closes.length - 1], atr = atrOf(c15);
+  const hi24 = Math.max(...c15.slice(-96).map((x) => x.h)), lo24 = Math.min(...c15.slice(-96).map((x) => x.l));
+  const chg = (n) => (closes.length > n ? ((last / closes[closes.length - 1 - n] - 1) * 100).toFixed(2) : null);
+  const recent = (st.closed || []).filter((t) => t.coin === coin).slice(-3).map((t) => `${t.side} ${t.r >= 0 ? '+' : ''}${t.r.toFixed(2)}R`);
+  return {
+    coin, price: +last.toPrecision(7), atr15m: +atr.toPrecision(5), rsi15m: +rsiOf(closes).toFixed(1), rsi1h: +rsiOf(h1).toFixed(1),
+    ema20_15m: +emaOf(closes.slice(-60), 20).toPrecision(7), ema50_15m: +emaOf(closes.slice(-120), 50).toPrecision(7), ema20_1h: +emaOf(h1.slice(-60), 20).toPrecision(7), ema50_1h: +emaOf(h1.slice(-100), 50).toPrecision(7),
+    change_1h_pct: chg(4), change_4h_pct: chg(16), change_24h_pct: chg(96), high24h: +hi24.toPrecision(7), low24h: +lo24.toPrecision(7),
+    last_24_candles_15m_ohlc: c15.slice(-24).map((x) => [x.o, x.h, x.l, x.c].map((v) => +v.toPrecision(6)).join('/')),
+    open_position: pos ? { side: pos.side, entry: pos.entry, stop: pos.sl, target: pos.tp, since_min: Math.round((Date.now() / 1000 - pos.entryT) / 60) } : null,
+    your_last_trades_on_this_coin: recent,
+  };
+}
+
+const SYSTEM = 'You are a disciplined crypto day trader in a PAPER-TRADING test (fake money). You get a JSON snapshot of one perpetual contract. '
+  + 'Decide ONE action: "long", "short", "flat" (stay out) or "close" (only if a position is open). Most of the time the right answer is "flat": trade only clear setups with a stop that makes sense. '
+  + 'Reply with ONLY a JSON object, no text around it: {"action":"long|short|flat|close","confidence":0..1,"sl_atr":0.8..3,"tp_r":1..3,"reason":"max 140 characters"}. '
+  + 'sl_atr = stop distance in multiples of atr15m; tp_r = target in multiples of the stop distance.';
+
+/** Appel du modèle NVIDIA (compatible OpenAI). Retourne le texte de la réponse. */
+async function askModel(cfg, ctx, fetcher = fetch) {
+  const res = await fetcher(URL, {
+    method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json', authorization: `Bearer ${cfg.nvidiaKey}` }, signal: AbortSignal.timeout(45_000),
+    body: JSON.stringify({ model: cfg.llmModel, temperature: 0.2, max_tokens: 300, messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: JSON.stringify(ctx) }] }),
+  });
+  if (!res.ok) { const body = await res.text().catch(() => ''); throw Object.assign(new Error(`NVIDIA API ${res.status}${res.status === 401 || res.status === 403 ? ' (invalid or unauthorized key)' : ''} ${body.slice(0, 120)}`.trim()), { status: res.status }); }
+  const j = await res.json();
+  return j?.choices?.[0]?.message?.content || '';
+}
+
+/** Extrait et valide la décision ; null si inutilisable. */
+function parseDecision(text, hasPos) {
+  const m = String(text).match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  let d; try { d = JSON.parse(m[0]); } catch { return null; }
+  const action = String(d.action || '').toLowerCase();
+  if (!['long', 'short', 'flat', 'close'].includes(action)) return null;
+  const clamp = (v, lo, hi, def) => (Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Number(v))) : def);
+  return { action: action === 'close' && !hasPos ? 'flat' : action, confidence: clamp(d.confidence, 0, 1, 0), sl_atr: clamp(d.sl_atr, 0.8, 3, 1.5), tp_r: clamp(d.tp_r, 1, 3, 1.5), reason: String(d.reason || '').slice(0, 140) };
+}
+
+/** Ferme la position au prix donné ; retourne le trade fermé. */
+function closePos(st, coin, px, t, why) {
+  const p = st.positions[coin]; delete st.positions[coin];
+  const exit = p.side === 'long' ? px * (1 - SLIP) : px * (1 + SLIP);
+  const gross = (p.side === 'long' ? exit - p.entry : p.entry - exit) * p.qty;
+  const fees = p.fees + exit * p.qty * FEE;
+  const pnl = gross - fees;
+  st.balance += pnl;
+  const tr = { coin, side: p.side, entry: p.entry, exit, qty: p.qty, entryT: p.entryT, exitT: t, pnl, r: pnl / p.risk, why, reason: p.reason };
+  st.closed = [...st.closed, tr].slice(-300);
+  return tr;
+}
+
+/** Stop / objectif touchés dans les bougies 5 min depuis le dernier contrôle (stop d'abord si les deux dans la même bougie). */
+function checkStops(st, coin, c5, t) {
+  const p = st.positions[coin]; if (!p) return null;
+  for (const b of c5.filter((x) => x.t >= (p.checkT || p.entryT))) {
+    const hitSl = p.side === 'long' ? b.l <= p.sl : b.h >= p.sl, hitTp = p.side === 'long' ? b.h >= p.tp : b.l <= p.tp;
+    if (hitSl) return closePos(st, coin, p.sl, b.t, 'stop');
+    if (hitTp) return closePos(st, coin, p.tp, b.t, 'target');
+  }
+  p.checkT = t;
+  return null;
+}
+
+function openPos(cfg, st, coin, d, ctx, t) {
+  const atr = ctx.atr15m, entry = d.action === 'long' ? ctx.price * (1 + SLIP) : ctx.price * (1 - SLIP);
+  const dist = d.sl_atr * atr; if (!(dist > 0)) return null;
+  const risk = st.balance * (cfg.llmRiskPct / 100);
+  let qty = risk / dist; if ((qty * entry) > st.balance * MAX_LEV) qty = (st.balance * MAX_LEV) / entry;
+  const realRisk = qty * dist;
+  const pos = { side: d.action, entry, sl: d.action === 'long' ? entry - dist : entry + dist, tp: d.action === 'long' ? entry + dist * d.tp_r : entry - dist * d.tp_r, qty, risk: realRisk, entryT: t, checkT: t, fees: entry * qty * FEE, conf: d.confidence, reason: d.reason };
+  st.positions[coin] = pos;
+  return pos;
+}
+
+const msgOpen = (coin, p) => `🧠 <b>LLM ${coin}</b> ${p.side === 'long' ? '🟢 LONG' : '🔴 SHORT'} @ ${fmtPx(p.entry)} · stop ${fmtPx(p.sl)} · target ${fmtPx(p.tp)} · risk ${usd(p.risk)} · confidence ${Math.round(p.conf * 100)}%\n<i>${esc(p.reason)}</i>`;
+const msgClose = (t, bal) => `🧠 <b>LLM ${t.coin}</b> closed ${t.side} (${esc(t.why)}): <b>${usd(t.pnl)}</b> (${t.r >= 0 ? '+' : ''}${t.r.toFixed(2)} R) · balance ${usd(bal).replace('+', '')}`;
+
+/**
+ * Un passage : à appeler à chaque tick du bot ; ne fait quelque chose que toutes les LLM_EVERY_MIN minutes.
+ * `deps` (tests) : { candles, ask, now }.
+ */
+async function runLlmTrader({ cfg, store, channel, publish = true }, deps = {}) {
+  if (!cfg.llmTrader) return { skipped: 'off' };
+  if (!cfg.nvidiaKey) return { skipped: 'no NVIDIA_API_KEY' };
+  const now = deps.now ?? Math.floor(Date.now() / 1000);
+  const st = loadState(cfg, store);
+  if (!st.startedAt) st.startedAt = now;
+  if (now - st.lastTick < cfg.llmEveryMin * 60 - 20) return { skipped: 'not due' };
+  st.lastTick = now;
+  const candles = deps.candles || hl.candles;
+  const ask = deps.ask || ((ctx) => askModel(cfg, ctx));
+  const ended = cfg.llmUntil && now > Math.floor(Date.parse(cfg.llmUntil) / 1000);
+  const msgs = []; let calls = 0;
+  for (const coin of cfg.llmCoins) {
+    try {
+      const done = (b, sec) => b.filter((x) => x.t + sec <= now); // bougies terminées seulement
+      const c5 = st.positions[coin] ? done(await candles(coin, 300, { from: Math.min(st.positions[coin].checkT, now - 3600) - 300, to: now }), 300) : [];
+      const closed = checkStops(st, coin, c5, now);
+      if (closed) msgs.push(msgClose(closed, st.balance));
+      const c15 = done(await candles(coin, 900, { from: now - 130 * 900, to: now }), 900), c1h = done(await candles(coin, 3600, { from: now - 110 * 3600, to: now }), 3600);
+      if (c15.length < 60 || c1h.length < 55) continue;
+      const pos = st.positions[coin], ctx = context(coin, c15, c1h, pos, st);
+      if (ended && !pos) continue;
+      calls++;
+      const d = parseDecision(await ask(ctx), !!pos);
+      st.decisions = [...st.decisions, { t: now, coin, ok: !!d, action: d?.action || 'invalid', conf: d?.confidence ?? 0, reason: d?.reason || '' }].slice(-90);
+      if (!d) continue;
+      if (pos && d.action === 'close') { const tr = closePos(st, coin, ctx.price, now, 'closed by the model'); msgs.push(msgClose(tr, st.balance)); }
+      else if (!pos && !ended && (d.action === 'long' || d.action === 'short') && d.confidence >= cfg.llmMinConf && st.balance > 0) { const p = openPos(cfg, st, coin, d, ctx, now); if (p) msgs.push(msgOpen(coin, p)); }
+      st.lastError = null;
+    } catch (err) {
+      const text = String(err.message).replace(cfg.nvidiaKey, '***').slice(0, 200);
+      console.warn(`[llm] ${coin} : ${text}`);
+      if (st.lastError !== text) { st.lastError = text; msgs.push(`⚠️ <b>LLM trader</b>: ${esc(text)}`); }
+      if (err.status === 401 || err.status === 403) break; // clé refusée : inutile de réessayer les autres
+    }
+  }
+  store.saveJson(FILE, st);
+  if (publish && channel) for (const m of msgs) await channel.sendText(m).catch(() => {});
+  return { calls, messages: msgs.length };
+}
+
+/** /llm : état du test. */
+function report(cfg, store) {
+  if (!cfg.llmTrader) return '🧠 <b>LLM trader</b> is off. Put <code>NVIDIA_API_KEY</code> in the server .env and set <code>LLM_TRADER=1</code>, then restart.';
+  if (!cfg.nvidiaKey) return '🧠 <b>LLM trader</b> is on but <code>NVIDIA_API_KEY</code> is missing in the server .env.';
+  const st = loadState(cfg, store);
+  const tr = st.closed, wins = tr.filter((t) => t.pnl > 0).length, tot = tr.reduce((s, t) => s + t.pnl, 0), r = tr.reduce((s, t) => s + t.r, 0);
+  const lines = [`🧠 <b>LLM trader</b> · ${esc(cfg.llmModel)} · ${cfg.llmCoins.join(', ')} · every ${cfg.llmEveryMin} min · risk ${cfg.llmRiskPct}% per trade${cfg.llmUntil ? ` · until ${esc(cfg.llmUntil.slice(0, 16))}` : ''}`,
+    `Balance <b>${usd(st.balance).replace('+', '')}</b> (start ${usd(st.capital).replace('+', '')}) · ${usd(st.balance - st.capital)} · ${tr.length} trade(s), ${wins} winner(s) · ${usd(tot)} · ${r >= 0 ? '+' : ''}${r.toFixed(2)} R`];
+  for (const [coin, p] of Object.entries(st.positions)) lines.push(`${p.side === 'long' ? '🟢' : '🔴'} ${coin} ${p.side} @ ${fmtPx(p.entry)} · stop ${fmtPx(p.sl)} · target ${fmtPx(p.tp)}`);
+  const last = st.decisions.slice(-cfg.llmCoins.length);
+  if (last.length) lines.push('Last decisions: ' + last.map((d) => `${d.coin} ${d.action}${d.ok ? ` ${Math.round(d.conf * 100)}%` : ''}`).join(' · '));
+  const bad = st.decisions.filter((d) => !d.ok).length;
+  if (bad) lines.push(`<i>${bad} unusable answer(s) out of ${st.decisions.length}.</i>`);
+  if (st.lastError) lines.push(`⚠️ ${esc(st.lastError)}`);
+  lines.push('<i>Paper test, fake money. No real order.</i>');
+  return lines.join('\n');
+}
+
+module.exports = { runLlmTrader, report, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };

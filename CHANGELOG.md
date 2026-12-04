@@ -15,6 +15,14 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.79 — 04/12/2026
+- LLM trader test (src/llmTrader.js, paper, fake money): a model hosted by NVIDIA (NIM API, OpenAI-compatible) looks at BTC, ETH
+  and SOL every 15 minutes (Hyperliquid public candles, no key) and answers long / short / flat / close with its stop (in ATR) and
+  target (in R). The bot applies it on a separate $10,000 simulated account (1% risk per trade, 0.045% fee each side, max 3x,
+  stop and target checked with 5-minute candles). Off by default. Set `NVIDIA_API_KEY` in the server .env (never in the Telegram
+  chat), `LLM_TRADER=1`, optional `LLM_MODEL`, `LLM_COINS`, `LLM_EVERY_MIN`, `LLM_RISK_PCT`, `LLM_UNTIL`; `/llm` shows the state.
+  Trades and errors are posted in the group; a refused key is reported once and never printed.
+
 ## v5.78 — 04/12/2026
 - Sunday report: new "week in numbers" block (src/weekly.js) added to the weekly review: total result and best/worst account,
   simulated payouts of the week, drifting strategies (>= 5 trades this week with average R <= -0.3: alert only, nothing is
