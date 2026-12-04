@@ -141,3 +141,13 @@ test('capital du compte LLM : un changement de configuration réajuste le solde 
   assert.deepStrictEqual([st.capital, st.balance], [50000, 50080]);
   assert.strictEqual(require('../src/config').llmCapital, 50000);
 });
+
+test('trader LLM : réponse tardive → le trade est quand même ouvert, au prix du moment de la réponse', async () => {
+  const { store, cfg } = base();
+  const moved = async (coin, sec) => (sec === 60 ? [{ t: NOW - 60, o: 120, h: 121, l: 119, c: 120, v: 1 }] : candles(coin, sec));
+  await L.runLlmTrader({ cfg, store }, { now: NOW, candles: moved, ask: async () => '{"strategy":{"name":"Late","family":"trend"},"action":"long","confidence":0.9,"sl_atr":1.5,"tp_r":2,"reasoning":"x"}' });
+  const p = L.loadState(cfg, store).positions.BTC;
+  assert.ok(p, 'trade forcé');
+  assert.ok(Math.abs(p.entry - 120 * 1.0002) < 0.01, `entrée au prix de la réponse (${p.entry})`);
+  assert.ok(p.sl < p.entry && p.tp > p.entry);
+});

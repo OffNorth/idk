@@ -16,6 +16,10 @@ number per commit since that step.
 | v5.0 → v5.84 | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 | v6.0 → | 04/12/2026 | prop-firm accounts tuned by Monte Carlo, live-vs-backtest tools, LLM strategist trading BTC / ETH / SOL (paper) |
 
+## v6.1 — 04/12/2026
+- LLM trader: a late answer from a slow model is never cancelled. The decision is executed anyway, at the price of the moment of the answer
+  (latest 1-minute candle), with the stop and target recomputed from it, instead of the price of the question.
+
 ## v6.0 — 04/12/2026
 - Big step: the bot now runs prop-firm accounts tuned by Monte Carlo (five firms, funded risk x0.33), compares live with backtests (website
   table, weekly report) and has an LLM strategist (NVIDIA API) that designs and reviews its own strategies on BTC / ETH / SOL, paper only.

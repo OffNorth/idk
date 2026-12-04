@@ -212,8 +212,12 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       const d = parseDecision(txt, !!pos);
       st.decisions = [...st.decisions, { t: now, coin, ok: !!d, action: d?.action || 'invalid', conf: d?.confidence ?? 0, reason: d?.reason || '', strat: d?.strat?.name || '', regime: d?.regime || '' }].slice(-90);
       if (!d) continue;
-      if (pos && d.action === 'close') { const tr = closePos(st, coin, ctx.price, now, 'closed by the model'); msgs.push(msgClose(tr, st.balance)); }
-      else if (!pos && !ended && (d.action === 'long' || d.action === 'short') && d.confidence >= cfg.llmMinConf && st.balance > 0) { const p = openPos(cfg, st, coin, d, ctx, now); if (p) msgs.push(msgOpen(coin, p)); }
+      // Réponse tardive (modèle lent) : la décision est exécutée quand même, au prix du moment de la réponse (dernière bougie 1 min), pas à celui de la question
+      let px = ctx.price; const tNow = deps.now ?? Math.floor(Date.now() / 1000);
+      if (Date.now() - t0 > 5000 || deps.now) { try { const c1 = await candles(coin, 60, { from: tNow - 600, to: tNow }); const lp = c1.length ? c1[c1.length - 1].c : null; if (lp > 0) px = lp; } catch { /* on garde le prix de la question */ } }
+      ctx.price = px;
+      if (pos && d.action === 'close') { const tr = closePos(st, coin, px, tNow, 'closed by the model'); msgs.push(msgClose(tr, st.balance)); }
+      else if (!pos && !ended && (d.action === 'long' || d.action === 'short') && d.confidence >= cfg.llmMinConf && st.balance > 0) { const p = openPos(cfg, st, coin, d, ctx, tNow); if (p) msgs.push(msgOpen(coin, p)); }
       st.lastError = null;
     } catch (err) {
       const text = String(err.message).replace(cfg.nvidiaKey, '***').slice(0, 200);
