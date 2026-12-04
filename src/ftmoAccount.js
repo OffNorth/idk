@@ -162,7 +162,8 @@ function accountOf(cfg, id = 'gold') {
       riskOf: (m, st, phase) => (!top.includes(`${m}:${st?.id}`) ? 0
         : !intra(st) ? L.riskOf(m, st, phase)
           : m === 'gold' ? (phase === 'funded' ? cfg.lucidEvalGoldRisk ?? 0.2 : cfg.lucidEvalGoldRisk ?? 0.2)
-            : (cfg.lucidIntradayRisk ?? 0.45) * (phase === 'funded' ? 1 : evalMul)) };
+            : phase === 'funded' ? cfg.lucidIntradayRisk ?? 0.45
+              : cfg.top6EvalRisk ?? (cfg.lucidIntradayRisk ?? 0.45) * evalMul) }; // évaluation : 1,5 % (04/12/2026, ONLY=47 TOPK : financé ≤ 30 j 46 → 52 %, médiane 31 → 26 j)
   }
   if (id === 'lucid4') {
     // 2e évaluation intraday, plus agressive (LUCID_AGGRESSIVE) : mêmes stratégies et mêmes règles que l'évaluation

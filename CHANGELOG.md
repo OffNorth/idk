@@ -15,6 +15,11 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.75 — 04/12/2026
+- **Lucid top 6 and Bulenox top 6: Nasdaq risk in evaluation 1.35 % → 1.5 % per trade** (`TOP6_EVAL_RISK_PCT`). Gold stays at 0.2 %,
+  funded phase unchanged (0.45 %), FTMO Top 6 unchanged. Monte Carlo on Bulenox top 6 (`TOPK`, 1,000 years): funded within 30 days
+  46 → 52 %, within 60 days 74 → 79 %, median 31 → 26 days, same cost. Lucid top 6 not simulated separately (similar rules).
+
 ## v5.74 — 04/12/2026
 - **Funded-account risk cut to a third on Bulenox, Topstep and Apex** (`fundedMul` 0.33 in `FIRM_RULES`; Tradeify, MFFU and
   Lucid funded unchanged, not tested yet). Monte Carlo (`FM=0.33 ONLY=49`, 300 synthetic years each): median withdrawal in the
