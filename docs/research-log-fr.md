@@ -1494,3 +1494,9 @@ Compte perdu dans l'année / retrait médian dans l'année / net 1re année (mé
 - Topstep : × 1 89 % · 0 $ · −51 $ (55 %) ; × 0,5 75 % · 447 $ · +396 $ (49 %) ; **× 0,33 62 % · 830 $ · +779 $ (36 %)**.
 - Apex : × 1 75 % · 0 $ · −138 $ (58 %) ; × 0,5 70 % · 0 $ · −138 $ (54 %) ; **× 0,33 59 % · 783 $ · +646 $ (43 %)**.
 Moyenne gagnée : baisse (Topstep 3 656 → 1 247 $) ; les gros gains rares disparaissent, la médiane devient positive. Le compte est toujours perdu dans ~60 % des années.
+
+### 🏆 Risque Nasdaq du Bulenox top 6 : 1,35 % → 1,5 / 1,8 / 2,0 % (`TOPK=1,1.111,1.333,1.5 PATHS=1000 FIRM=Bulenox ONLY=47 npm run lucid-ideas3`, 04/12/2026) : pas appliqué
+
+Financé ≤ 30 j / ≤ 60 j / médiane (Monte Carlo 1 000 années) : 1,35 % 46 / 74 % / 31 j ; 1,5 % 52 / 79 % / 26 j ; 1,8 % 61 / 86 % / 23 j ; 2,0 % 68 / 91 % / 17 j.
+Départs historiques nov. 24–26 : 45 → 51 → 56 → 65 % ≤ 30 j, médiane 35 → 29 → 26 → 20 j. 1re évaluation réussie ≈ 27–28 % partout, évaluations achetées
+médiane 3, coût médian 57 $ inchangés. Or inchangé (0,2 %). Lucid top 6 non testé (règles proches).
