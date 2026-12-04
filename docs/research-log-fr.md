@@ -1509,3 +1509,11 @@ Même schéma que Bulenox / Topstep / Apex.
 ### 🔎 Pause après 2 pertes sur le compte FTMO principal : déjà en place
 `FTMO_MAX_LOSSES_DAY=1` : la journée s'arrête après 1 perte pendant l'évaluation. Le 04/12 les deux pertes (g_asiabrk 08 h 05, g_gap 08 h 30) étaient déjà ouvertes avant la
 première sortie : la règle bloque les nouvelles entrées, pas les positions ouvertes. Le vrai levier est la limite de positions simultanées dans le même sens.
+
+## 04/12/2026 — 5 idées d'amélioration testées (rien appliqué)
+`npm run lucid-ideas3` (ONLY=47 évaluations, ONLY=49 financé, FM=0.33, 1 000 trajectoires) ; réglages de départ : Bulenox/Topstep/Apex/Tradeify/MFFU.
+- Retirer les stratégies d'évaluation à ≈ 0 R (DROPI=n_or60_t05,n_mom10) : financé ≤ 30 j 98/94/98/98/92 % contre 98/96/99/99/96 %, Bulenox coût médian 19 → 38 $ : non.
+- Portefeuille « meilleures stratégies seulement » (KEEPI) : 93/89/92/93/85 %, médiane 10–15 j : pire partout.
+- Compte financé : plafond de gain du jour 400 $ (DAYCAP) sans effet ; 1 perte max par jour (LOSSD=1) ≈ neutre ; risque × 0,5 après le 1er retrait (AM=0.5) : comptes perdus 60 → 49 % (Bulenox) mais gain moyen − 26 %.
+- Risque dégressif près de la perte max (CUSH=0.5) : comptes perdus 60/65/62/80/66 % → 47/51/55/59/51 %, gain médian −7 à −13 %, moyen −6 à −10 %. Compromis, non appliqué (à décider).
+- Deux comptes financés séparés (spx,russell | nas100,silver,dow,gold) contre deux identiques : les 2 perdus 60 → 27 % (Bulenox), 65 → 34 % (Topstep), gain médian +14 %, mais gain moyen −25 %.
