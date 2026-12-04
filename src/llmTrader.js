@@ -66,6 +66,13 @@ async function setKey(cfg, store, arg, fetcher = fetch) {
 
 const loadState = (cfg, store) => store.loadJson(FILE, null) || { capital: cfg.llmCapital, balance: cfg.llmCapital, startedAt: 0, positions: {}, closed: [], decisions: [], lastTick: 0, lastError: null };
 
+/** Résultats par stratégie nommée par le modèle (R moyen, nombre de trades), les plus tradées d'abord. */
+function stratStats(st) {
+  const by = new Map();
+  for (const t of st.closed || []) { const k = t.strat?.slug || 'unnamed'; const x = by.get(k) || { name: t.strat?.name || 'unnamed', family: t.strat?.family || 'other', n: 0, r: 0, pnl: 0 }; x.n++; x.r += t.r; x.pnl += t.pnl; by.set(k, x); }
+  return [...by.values()].map((x) => ({ ...x, avgR: x.r / x.n })).sort((a, b) => b.n - a.n);
+}
+
 /** Résumé chiffré d'un marché pour le modèle (pas de donnée personnelle). */
 function context(coin, c15, c1h, pos, st) {
   const closes = c15.map((x) => x.c), h1 = c1h.map((x) => x.c);
@@ -80,19 +87,31 @@ function context(coin, c15, c1h, pos, st) {
     last_24_candles_15m_ohlc: c15.slice(-24).map((x) => [x.o, x.h, x.l, x.c].map((v) => +v.toPrecision(6)).join('/')),
     open_position: pos ? { side: pos.side, entry: pos.entry, stop: pos.sl, target: pos.tp, since_min: Math.round((Date.now() / 1000 - pos.entryT) / 60) } : null,
     your_last_trades_on_this_coin: recent,
+    your_notes_from_past_reviews: (st.notes || []).slice(-1)[0]?.lessons || null,
+    your_results_by_strategy: stratStats(st).slice(0, 6).map((x) => `${x.name} (${x.family}): ${x.n} trades, avg ${x.avgR >= 0 ? '+' : ''}${x.avgR.toFixed(2)} R`),
   };
 }
 
-const SYSTEM = 'You are a disciplined crypto day trader in a PAPER-TRADING test (fake money). You get a JSON snapshot of one perpetual contract. '
-  + 'Decide ONE action: "long", "short", "flat" (stay out) or "close" (only if a position is open). Most of the time the right answer is "flat": trade only clear setups with a stop that makes sense. '
-  + 'Reply with ONLY a JSON object, no text around it: {"action":"long|short|flat|close","confidence":0..1,"sl_atr":0.8..3,"tp_r":1..3,"reason":"max 140 characters"}. '
+const FAMILIES = ['trend', 'breakout', 'pullback', 'mean_reversion', 'range_fade', 'momentum', 'volatility', 'other'];
+// Le modèle n'est pas un filtre qui valide des signaux : il réfléchit lui-même aux stratégies (régime de marché, famille adaptée,
+// règle précise, stop et objectif), les nomme, puis décide. Ses résultats par stratégie lui sont renvoyés (notes de revue).
+const SYSTEM = 'You are a crypto trader who DESIGNS his own strategies, in a PAPER-TRADING test (fake money). You do not validate or reject signals made by someone else. '
+  + 'You get a JSON snapshot of one perpetual contract (indicators, last 24 candles, your open position, your recent trades and your own notes from past reviews). '
+  + 'Think like a strategist: (1) read the market regime (trend, range, breakout, volatility squeeze, exhaustion), (2) list which strategy families could fit (trend, breakout, pullback, mean_reversion, range_fade, momentum, volatility) and which would be a mistake here, '
+  + '(3) pick or invent ONE concrete named setup with a precise rule, (4) set its stop and target. Use your notes: repeat what worked, drop what failed. '
+  + 'Decide ONE action: "long", "short", "flat" (stay out) or "close" (only if a position is open). If "flat", say which strategies you considered and why none is good now. Trade only setups you can explain; a stop must make sense. '
+  + 'Reply with ONLY a JSON object, no text around it: {"regime":"max 60 chars","strategy":{"name":"short setup name","family":"trend|breakout|pullback|mean_reversion|range_fade|momentum|volatility|other","idea":"the rule in one sentence"},'
+  + '"action":"long|short|flat|close","confidence":0..1,"sl_atr":0.8..3,"tp_r":1..3,"reasoning":"max 300 characters"}. '
   + 'sl_atr = stop distance in multiples of atr15m; tp_r = target in multiples of the stop distance.';
+const REVIEW_SYSTEM = 'You are the same crypto strategist, reviewing your own PAPER trades (fake money). You get your results by strategy name and family and your last trades. '
+  + 'Think about WHY setups worked or failed (regime, stop distance, direction, timing), what to repeat, what to stop, and what new setup to try. '
+  + 'Reply with ONLY a JSON object: {"lessons":"max 500 characters, concrete rules for your next decisions","favor":["family",...],"avoid":["family",...]}.';
 
 /** Appel du modèle NVIDIA (compatible OpenAI). Retourne le texte de la réponse. */
-async function askModel(cfg, ctx, fetcher = fetch) {
+async function askModel(cfg, ctx, fetcher = fetch, { system = SYSTEM, maxTokens = 900 } = {}) {
   const res = await fetcher(URL, {
     method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json', authorization: `Bearer ${cfg.nvidiaKey}` }, signal: AbortSignal.timeout(cfg.llmTimeoutSec ? cfg.llmTimeoutSec * 1000 : 90_000),
-    body: JSON.stringify({ model: cfg.llmModel, temperature: 0.2, max_tokens: 300, messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: JSON.stringify(ctx) }] }),
+    body: JSON.stringify({ model: cfg.llmModel, temperature: 0.4, max_tokens: maxTokens, messages: [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(ctx) }] }),
   });
   if (!res.ok) { const body = await res.text().catch(() => ''); throw Object.assign(new Error(`NVIDIA API ${res.status}${res.status === 401 || res.status === 403 ? ' (invalid or unauthorized key)' : ''} ${body.slice(0, 120)}`.trim()), { status: res.status }); }
   const j = await res.json();
@@ -107,7 +126,12 @@ function parseDecision(text, hasPos) {
   const action = String(d.action || '').toLowerCase();
   if (!['long', 'short', 'flat', 'close'].includes(action)) return null;
   const clamp = (v, lo, hi, def) => (Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Number(v))) : def);
-  return { action: action === 'close' && !hasPos ? 'flat' : action, confidence: clamp(d.confidence, 0, 1, 0), sl_atr: clamp(d.sl_atr, 0.8, 3, 1.5), tp_r: clamp(d.tp_r, 1, 3, 1.5), reason: String(d.reason || '').slice(0, 140) };
+  const sg = d.strategy && typeof d.strategy === 'object' ? d.strategy : {};
+  const name = String(sg.name || d.strategy_name || '').replace(/[<>]/g, '').trim().slice(0, 40);
+  const family = FAMILIES.includes(String(sg.family).toLowerCase()) ? String(sg.family).toLowerCase() : 'other';
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 24);
+  return { action: action === 'close' && !hasPos ? 'flat' : action, confidence: clamp(d.confidence, 0, 1, 0), sl_atr: clamp(d.sl_atr, 0.8, 3, 1.5), tp_r: clamp(d.tp_r, 1, 3, 1.5),
+    reason: String(d.reasoning || d.reason || '').slice(0, 320), regime: String(d.regime || '').slice(0, 80), strat: { name: name || 'unnamed setup', slug: slug || 'unnamed', family, idea: String(sg.idea || '').slice(0, 200) } };
 }
 
 /** Ferme la position au prix donné ; retourne le trade fermé. */
@@ -118,7 +142,7 @@ function closePos(st, coin, px, t, why) {
   const fees = p.fees + exit * p.qty * FEE;
   const pnl = gross - fees;
   st.balance += pnl;
-  const tr = { coin, side: p.side, entry: p.entry, exit, qty: p.qty, entryT: p.entryT, exitT: t, pnl, r: pnl / p.risk, why, reason: p.reason };
+  const tr = { coin, side: p.side, entry: p.entry, exit, qty: p.qty, entryT: p.entryT, exitT: t, pnl, r: pnl / p.risk, why, reason: p.reason, strat: p.strat };
   st.closed = [...st.closed, tr].slice(-300);
   return tr;
 }
@@ -141,13 +165,13 @@ function openPos(cfg, st, coin, d, ctx, t) {
   const risk = st.balance * (cfg.llmRiskPct / 100);
   let qty = risk / dist; if ((qty * entry) > st.balance * MAX_LEV) qty = (st.balance * MAX_LEV) / entry;
   const realRisk = qty * dist;
-  const pos = { side: d.action, entry, sl: d.action === 'long' ? entry - dist : entry + dist, tp: d.action === 'long' ? entry + dist * d.tp_r : entry - dist * d.tp_r, qty, risk: realRisk, entryT: t, checkT: t, fees: entry * qty * FEE, conf: d.confidence, reason: d.reason };
+  const pos = { side: d.action, entry, sl: d.action === 'long' ? entry - dist : entry + dist, tp: d.action === 'long' ? entry + dist * d.tp_r : entry - dist * d.tp_r, qty, risk: realRisk, entryT: t, checkT: t, fees: entry * qty * FEE, conf: d.confidence, reason: d.reason, strat: d.strat };
   st.positions[coin] = pos;
   return pos;
 }
 
-const msgOpen = (coin, p) => `🧠 <b>LLM ${coin}</b> ${p.side === 'long' ? '🟢 LONG' : '🔴 SHORT'} @ ${fmtPx(p.entry)} · stop ${fmtPx(p.sl)} · target ${fmtPx(p.tp)} · risk ${usd(p.risk)} · confidence ${Math.round(p.conf * 100)}%\n<i>${esc(p.reason)}</i>`;
-const msgClose = (t, bal) => `🧠 <b>LLM ${t.coin}</b> closed ${t.side} (${esc(t.why)}): <b>${usd(t.pnl)}</b> (${t.r >= 0 ? '+' : ''}${t.r.toFixed(2)} R) · balance ${usd(bal).replace('+', '')}`;
+const msgOpen = (coin, p) => `🧠 <b>LLM ${coin}</b> ${p.side === 'long' ? '🟢 LONG' : '🔴 SHORT'} @ ${fmtPx(p.entry)} · stop ${fmtPx(p.sl)} · target ${fmtPx(p.tp)} · risk ${usd(p.risk)} · confidence ${Math.round(p.conf * 100)}%\n💡 <b>${esc(p.strat?.name || 'setup')}</b> (${esc((p.strat?.family || 'other').replace('_', ' '))})${p.strat?.idea ? `: ${esc(p.strat.idea)}` : ''}\n<i>${esc(p.reason)}</i>`;
+const msgClose = (t, bal) => `🧠 <b>LLM ${t.coin}</b> closed ${t.side}${t.strat?.name ? ` “${esc(t.strat.name)}”` : ''} (${esc(t.why)}): <b>${usd(t.pnl)}</b> (${t.r >= 0 ? '+' : ''}${t.r.toFixed(2)} R) · balance ${usd(bal).replace('+', '')}`;
 
 /**
  * Un passage : à appeler à chaque tick du bot ; ne fait quelque chose que toutes les LLM_EVERY_MIN minutes.
@@ -181,7 +205,7 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       let txt; try { txt = await ask(ctx); } catch (e) { if (/timeout|aborted/i.test(String(e.message))) txt = await ask(ctx); else throw e; } // une seule nouvelle tentative après un délai dépassé
       st.lastMs = Date.now() - t0;
       const d = parseDecision(txt, !!pos);
-      st.decisions = [...st.decisions, { t: now, coin, ok: !!d, action: d?.action || 'invalid', conf: d?.confidence ?? 0, reason: d?.reason || '' }].slice(-90);
+      st.decisions = [...st.decisions, { t: now, coin, ok: !!d, action: d?.action || 'invalid', conf: d?.confidence ?? 0, reason: d?.reason || '', strat: d?.strat?.name || '', regime: d?.regime || '' }].slice(-90);
       if (!d) continue;
       if (pos && d.action === 'close') { const tr = closePos(st, coin, ctx.price, now, 'closed by the model'); msgs.push(msgClose(tr, st.balance)); }
       else if (!pos && !ended && (d.action === 'long' || d.action === 'short') && d.confidence >= cfg.llmMinConf && st.balance > 0) { const p = openPos(cfg, st, coin, d, ctx, now); if (p) msgs.push(msgOpen(coin, p)); }
@@ -193,6 +217,21 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       if (err.status === 401 || err.status === 403) break; // clé refusée : inutile de réessayer les autres
     }
   }
+  // Revue : toutes les LLM_REVIEW_HOURS heures (3 nouveaux trades fermés au moins), le modèle analyse ses propres stratégies et écrit ses notes
+  try {
+    const fresh = st.closed.filter((t) => t.exitT > (st.lastReview || st.startedAt));
+    if (!msgs.some((m) => /not valid key/.test(m)) && now - (st.lastReview || st.startedAt) >= cfg.llmReviewHours * 3600 && fresh.length >= 3) {
+      const payload = { results_by_strategy: stratStats(st).map((x) => ({ name: x.name, family: x.family, trades: x.n, avg_R: +x.avgR.toFixed(2), pnl_usd: Math.round(x.pnl) })),
+        last_trades: st.closed.slice(-15).map((t) => ({ coin: t.coin, side: t.side, strategy: t.strat?.name, family: t.strat?.family, R: +t.r.toFixed(2), exit: t.why, minutes: Math.round((t.exitT - t.entryT) / 60) })), previous_notes: (st.notes || []).slice(-1)[0]?.lessons || null };
+      const txt = deps.review ? await deps.review(payload) : await askModel(cfg, payload, fetch, { system: REVIEW_SYSTEM, maxTokens: 700 });
+      const m = String(txt).match(/\{[\s\S]*\}/); const j = m ? JSON.parse(m[0]) : null;
+      if (j && j.lessons) {
+        const note = { t: now, lessons: String(j.lessons).slice(0, 500), favor: [].concat(j.favor || []).slice(0, 4).map(String), avoid: [].concat(j.avoid || []).slice(0, 4).map(String) };
+        st.notes = [...(st.notes || []), note].slice(-8); st.lastReview = now;
+        msgs.push(`🧠 <b>LLM review</b> (${fresh.length} new trades): ${esc(note.lessons)}${note.favor.length ? `\n✅ favor: ${esc(note.favor.join(', '))}` : ''}${note.avoid.length ? `\n🚫 avoid: ${esc(note.avoid.join(', '))}` : ''}`);
+      } else st.lastReview = now;
+    }
+  } catch (err) { console.warn(`[llm] revue : ${String(err.message).slice(0, 120)}`); }
   store.saveJson(FILE, st);
   if (publish && channel) for (const m of msgs) await channel.sendText(m).catch(() => {});
   return { calls, messages: msgs.length };
@@ -208,6 +247,10 @@ function report(cfg0, store) {
   const lines = [`🧠 <b>LLM trader</b> · ${esc(cfg.llmModel)} · ${cfg.llmCoins.join(', ')} · every ${cfg.llmEveryMin} min · risk ${cfg.llmRiskPct}% per trade${cfg.llmUntil ? ` · until ${esc(cfg.llmUntil.slice(0, 16))}` : ''}`,
     `Balance <b>${usd(st.balance).replace('+', '')}</b> (start ${usd(st.capital).replace('+', '')}) · ${usd(st.balance - st.capital)} · ${tr.length} trade(s), ${wins} winner(s) · ${usd(tot)} · ${r >= 0 ? '+' : ''}${r.toFixed(2)} R`];
   for (const [coin, p] of Object.entries(st.positions)) lines.push(`${p.side === 'long' ? '🟢' : '🔴'} ${coin} ${p.side} @ ${fmtPx(p.entry)} · stop ${fmtPx(p.sl)} · target ${fmtPx(p.tp)}`);
+  const top = stratStats(st).slice(0, 4);
+  if (top.length) lines.push('Its strategies: ' + top.map((x) => `${esc(x.name)} ${x.n}× ${x.avgR >= 0 ? '+' : ''}${x.avgR.toFixed(2)} R`).join(' · '));
+  const note = (st.notes || []).slice(-1)[0];
+  if (note) lines.push(`<i>Last review: ${esc(note.lessons.slice(0, 220))}</i>`);
   const last = st.decisions.slice(-cfg.llmCoins.length);
   if (last.length) lines.push('Last decisions: ' + last.map((d) => `${d.coin} ${d.action}${d.ok ? ` ${Math.round(d.conf * 100)}%` : ''}`).join(' · '));
   const bad = st.decisions.filter((d) => !d.ok).length;
@@ -218,4 +261,4 @@ function report(cfg0, store) {
   return lines.join('\n');
 }
 
-module.exports = { runLlmTrader, report, setKey, settings, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };
+module.exports = { runLlmTrader, report, setKey, settings, stratStats, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };

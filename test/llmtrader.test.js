@@ -19,7 +19,7 @@ test('trader LLM : désactivé ou sans clé → rien', async () => {
 
 test('trader LLM : ouvre, ne repasse pas avant l\'échéance, clôture sur le stop', async () => {
   const { store, cfg } = base(); const { out, channel } = sent();
-  let reply = '```json\n{"action":"long","confidence":0.8,"sl_atr":1.5,"tp_r":2,"reason":"trend up"}\n```';
+  let reply = '```json\n{"regime":"uptrend","strategy":{"name":"EMA pullback","family":"pullback","idea":"buy the dip to the 20 EMA in an uptrend"},"action":"long","confidence":0.8,"sl_atr":1.5,"tp_r":2,"reasoning":"trend up, dip to ema20"}\n```';
   const deps = { now: NOW, candles, ask: async () => reply };
   const r = await L.runLlmTrader({ cfg, store, channel }, deps);
   assert.strictEqual(r.calls, 1);
@@ -36,7 +36,7 @@ test('trader LLM : ouvre, ne repasse pas avant l\'échéance, clôture sur le st
   assert.strictEqual(st.positions.BTC, undefined);
   assert.strictEqual(st.closed.length, 1); assert.strictEqual(st.closed[0].why, 'stop');
   assert.ok(st.closed[0].r < -0.9 && st.closed[0].r > -1.3);
-  assert.ok(st.balance < 10000 && out.some((m) => /closed long \(stop\)/.test(m)));
+  assert.ok(st.balance < 10000 && out.some((m) => /closed long .*\(stop\)/.test(m)));
   assert.match(L.report(cfg, store), /1 trade\(s\)/);
 });
 
@@ -112,4 +112,24 @@ test('site : le compte LLM est publié comme un compte simulé (positions, trade
   const a = buildLive({ ...require('../src/config'), dataDir: cfg.dataDir }, store).accounts.find((x) => x.id === 'llm');
   assert.deepStrictEqual([a.firm, a.capital, a.balance, a.open.length, a.closed.length, a.open[0].market, a.closed[0].market, a.closed[0].reason], ['LLM', 10000, 10080, 1, 1, 'btc', 'sol', 'target']);
   assert.ok(Number.isFinite(a.equity) && a.maxFloor === 0 && a.refused === null && Array.isArray(a.archive));
+});
+
+test('trader LLM : le modèle conçoit et nomme ses stratégies, les résultats lui sont renvoyés, revue → notes', async () => {
+  const { store, cfg } = base(); const { out, channel } = sent(); const c = { ...cfg, llmReviewHours: 1 };
+  const plan = (n) => JSON.stringify({ regime: 'range', strategy: { name: n, family: 'range_fade', idea: 'fade the range edges' }, action: 'long', confidence: 0.9, sl_atr: 1, tp_r: 1, reasoning: 'edge of range' });
+  let seenCtx; let t = NOW;
+  const crash = (p) => async (coin, sec) => (sec === 300 ? [...mk(300, 5), { t: t - 300, o: 100, h: 100, l: p.sl - 5, c: p.sl - 4, v: 1 }] : candles(coin, sec));
+  // 4 cycles : ouverture, stop, ouverture, stop... (3 trades fermés minimum pour déclencher la revue)
+  for (let k = 0; k < 7; k++) {
+    t = NOW + k * 1000 * 3600 / 6; const st0 = L.loadState(c, store); const p = st0.positions.BTC;
+    await L.runLlmTrader({ cfg: c, store, channel }, { now: t, candles: p ? crash(p) : candles, ask: async (ctx) => { seenCtx = ctx; return p ? '{"action":"flat"}' : plan('Range fade'); },
+      review: async (payload) => { assert.ok(payload.results_by_strategy[0].name === 'Range fade'); return '{"lessons":"fade only after 2 touches","favor":["range_fade"],"avoid":["breakout"]}'; } });
+  }
+  const st = L.loadState(c, store);
+  assert.ok(st.closed.length >= 3 && st.closed.every((x) => x.strat.name === 'Range fade' && x.strat.family === 'range_fade'));
+  assert.strictEqual(L.stratStats(st)[0].name, 'Range fade');
+  assert.ok(st.notes.length === 1 && /fade only/.test(st.notes[0].lessons));
+  assert.ok(out.some((m) => /LLM review/.test(m)) && out.some((m) => /Range fade/.test(m)));
+  assert.match(L.report(c, store), /Its strategies: Range fade/);
+  assert.ok(seenCtx.your_notes_from_past_reviews === null || /fade only/.test(seenCtx.your_notes_from_past_reviews));
 });

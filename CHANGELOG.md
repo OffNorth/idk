@@ -15,6 +15,14 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.84 — 04/12/2026
+- LLM trader: the model now designs its own strategies instead of validating signals. For each coin it reads the market regime, weighs
+  strategy families (trend, breakout, pullback, mean reversion, range fade, momentum, volatility), picks or invents ONE named setup
+  with its rule, then sets stop and target; "flat" must say which strategies it considered. Group messages show the setup name and idea;
+  results are tracked per strategy name (the website lists each setup as a strategy). Every 6 hours (LLM_REVIEW_HOURS, at least 3 new
+  closed trades) it reviews its own results, writes lessons (what to repeat, favor / avoid families) and gets them back in every later
+  decision; `/llm` shows its strategies and the last review.
+
 ## v5.83 — 04/12/2026
 - LLM trader: the model call timeout goes from 45 s to 90 s (LLM_TIMEOUT_SEC) with one retry after a timeout, and `/llm` shows the last
   answer time, suggesting a faster model (`/llmkey model google/gemma-3-12b-it`) when it is slow.

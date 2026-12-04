@@ -149,9 +149,9 @@ function llmAccountView(cfg, store, prices) {
   const open = Object.entries(st.positions || {}).map(([coin, p]) => {
     const px = prices[mid(coin)] || p.entry;
     const pnl = (p.side === 'long' ? px - p.entry : p.entry - px) * p.qty;
-    return { market: mid(coin), sid: 'llm', name: 'LLM trader', side: p.side, entry: r6(p.entry), sl: r6(p.sl), sl0: r6(p.sl), tp: r6(p.tp), entryT: p.entryT, signal: null, notional: Math.round(p.qty * p.entry), n: null, contract: null, risk: Math.round(p.risk), pnl: r6(pnl), ai: p.conf ? Math.round(p.conf * 100) : null };
+    return { market: mid(coin), sid: p.strat?.slug || 'llm', name: p.strat?.name || 'LLM trader', side: p.side, entry: r6(p.entry), sl: r6(p.sl), sl0: r6(p.sl), tp: r6(p.tp), entryT: p.entryT, signal: null, notional: Math.round(p.qty * p.entry), n: null, contract: null, risk: Math.round(p.risk), pnl: r6(pnl), ai: p.conf ? Math.round(p.conf * 100) : null };
   });
-  const closed = (st.closed || []).slice(-150).map((t) => ({ market: mid(t.coin), sid: 'llm', name: 'LLM trader', side: t.side, entry: r6(t.entry), exit: r6(t.exit), sl: null, sl0: null, tp: null, entryT: t.entryT, exitT: t.exitT, pnl: Math.round(t.pnl), risk: t.risk ? Math.round(t.risk) : null, reason: t.why, n: null }));
+  const closed = (st.closed || []).slice(-150).map((t) => ({ market: mid(t.coin), sid: t.strat?.slug || 'llm', name: t.strat?.name || 'LLM trader', side: t.side, entry: r6(t.entry), exit: r6(t.exit), sl: null, sl0: null, tp: null, entryT: t.entryT, exitT: t.exitT, pnl: Math.round(t.pnl), risk: t.risk ? Math.round(t.risk) : null, reason: t.why, n: null }));
   const unreal = open.reduce((x, p) => x + p.pnl, 0);
   const realized = st.balance - st.capital;
   return {

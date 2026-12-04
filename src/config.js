@@ -289,6 +289,7 @@ module.exports = {
   llmMinConf: num('LLM_MIN_CONF', 0.55),
   llmUntil: (process.env.LLM_UNTIL || '').trim(),
   llmTimeoutSec: num('LLM_TIMEOUT_SEC', 90),
+  llmReviewHours: num('LLM_REVIEW_HOURS', 6),
   // Sauvegarde quotidienne des données (comptes, trades, IA, jeu) sur le serveur du site, privée (clé dérivée du token du
   // bot) ; restauration automatique au démarrage si le dossier de données est vide (BACKUP_RESTORE)
   backup: num('BACKUP', 1) === 1 && !process.env.NODE_TEST_CONTEXT,
