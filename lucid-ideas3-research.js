@@ -2319,7 +2319,10 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
     for (const fn of ONLYF) {
       const F = FIRMS[fn]; const [k0, ml] = CUR[fn]; const o = { ...optsOf(F), maxLossesPerDay: ml };
       console.log(`-- ${fn}`);
-      mc('stratégies actuelles', scale(IV, k0 / 3), o, F);
+      // DROPI / KEEPI (04/12/2026) : stratégies d'évaluation retirées / seules gardées (sous-chaînes de sid)
+      const IVF = IV.filter((t) => !(process.env.DROPI && process.env.DROPI.split(',').some((k) => t.sid.includes(k))) && (!process.env.KEEPI || process.env.KEEPI.split(',').some((k) => t.sid.includes(k))));
+      if (process.env.DROPI || process.env.KEEPI) console.log(`   (évaluation avec ${[...new Set(IVF.map((t) => t.sid))].join(', ')})`);
+      mc('stratégies actuelles', scale(IVF, k0 / 3), o, F);
       if (fn === 'Bulenox') mc('Bulenox top 6', scale(LTOP, 1), { ...o, maxLossesPerDay: 2 }, F);
       // TOPK=1,1.111,1.333 (04/12/2026) : risque Nasdaq du top 6 (1,35 % = × 1) ; l'or reste à 0,2 %
       if (fn === 'Bulenox' && process.env.TOPK) for (const k of process.env.TOPK.split(',').map(Number)) {
@@ -2536,7 +2539,7 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
     const FR = { ...FR0, lucid: { maxUsd: 2000, lockAt: 100, maxContracts: 40, split: 90, payout: { rule: 'lucid', cycleDays: 5, minDay: 150, share: 0.5, cap: 2000, min: 500, max: 5 } } };
     const FKEY = { Lucid: 'lucid', Bulenox: 'bulenox', Topstep: 'topstep', Apex: 'apex', Tradeify: 'tradeify', MFFU: 'mffu' };
     const afterMul = require('./src/ftmoAccount').lucidAfterPayoutMul(cfg);
-    const FUNDED_LIST = L.filter((t) => !t.intraday && (!process.env.KEEP || process.env.KEEP.split(',').some((k) => t.sid.includes(k)))).map((t) => ({ ...t, riskPct: accts.lucid.A.riskOf(...strat(t.sid), 'funded') })).filter((t) => t.riskPct > 0).sort((x, y) => x.entryT - y.entryT);
+    const FUNDED_LIST = L.filter((t) => !t.intraday && (!process.env.KEEP || process.env.KEEP.split(',').some((k) => t.sid.includes(k))) && !(process.env.DROP && process.env.DROP.split(',').some((k) => t.sid.includes(k)))).map((t) => ({ ...t, riskPct: accts.lucid.A.riskOf(...strat(t.sid), 'funded') })).filter((t) => t.riskPct > 0).sort((x, y) => x.entryT - y.entryT);
     const payFn = (R) => { let good = 0, nPay = 0, cycleStart = -Infinity;
       return ({ day, balance, capital, dayPnl }) => {
         if ((dayPnl.get(day) || 0) >= R.minDay) good++;
@@ -2546,7 +2549,9 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
         good = 0; nPay++; cycleStart = balance - amt; return amt; }; };
     // FM / AM (04/12/2026) : facteurs sur le risque financé avant / après le 1er retrait ; KEEP : stratégies gardées (sous-chaînes)
     const FM = Number(process.env.FM || 1), AM = Number(process.env.AM || 1), KEEP = process.env.KEEP ? process.env.KEEP.split(',') : null;
-    const sizerF = (t, st) => (RULES[cfg.ftmoSizing] || RULES.fixe)(t, st) * (st.paid > 0 ? afterMul * AM : FM) * (st.paid > 0 ? FM : 1);
+    // CUSH (ex. 0.5) : risque réduit proportionnellement quand la marge avant la perte max passe sous CUSH (plancher 0,25) ; DAYCAP : plus de trade après +X $ dans la journée ; LOSSD : max pertes par jour ; DROP : stratégies retirées
+    const CUSH = Number(process.env.CUSH || 0), DAYCAP = Number(process.env.DAYCAP || Infinity), LOSSD = Number(process.env.LOSSD || Infinity);
+    const sizerF = (t, st) => (RULES[cfg.ftmoSizing] || RULES.fixe)(t, st) * (st.paid > 0 ? afterMul * AM : FM) * (st.paid > 0 ? FM : 1) * (CUSH ? Math.min(1, Math.max(0.25, st.room / CUSH)) : 1);
     const mulberry = (a2) => () => { a2 |= 0; a2 = (a2 + 0x6D2B79F5) | 0; let t2 = Math.imul(a2 ^ (a2 >>> 15), 1 | a2); t2 = (t2 + Math.imul(t2 ^ (t2 >>> 7), 61 | t2)) ^ t2; return ((t2 ^ (t2 >>> 14)) >>> 0) / 4294967296; };
     const N_PATHS = Number(process.env.PATHS || 1000), BLOCK = 20, PATH_DAYS = 270; // ≈ 13 mois ouvrés
     const MC0 = Date.UTC(2030, 0, 7) / 1000;
@@ -2570,7 +2575,7 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
       const paidAll = [], nPays = [], lost = []; let any60 = 0, any12 = 0, ruin = 0;
       for (let i = 0; i < N_PATHS; i++) {
         const l = synthF(rnd);
-        const r = runPhase(l, { ...RLF, maxLossUsd: R.maxUsd, lockAt: R.lockAt, maxContracts: R.maxContracts, sizer: sizerF, from: MC0, until: MC0 + 365 * DAY, payout: payFn(R.payout) });
+        const r = runPhase(l, { ...RLF, maxLossUsd: R.maxUsd, lockAt: R.lockAt, maxContracts: R.maxContracts, sizer: sizerF, dayProfitCapUsd: DAYCAP, maxLossesPerDay: LOSSD, from: MC0, until: MC0 + 365 * DAY, payout: payFn(R.payout) });
         const tot = r.paid.reduce((a2, p) => a2 + p.amount, 0) * (R.split / 100);
         paidAll.push(tot); nPays.push(r.paid.length);
         if (r.paid.length && r.paid[0].t - MC0 <= 60 * DAY) any60++; if (r.paid.length) any12++; if (r.outcome === 'maxloss') ruin++;
@@ -2581,6 +2586,22 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
       console.log(`   1er retrait ≤ 60 j ${pc(any60 / N_PATHS)} · ≤ 1 an ${pc(any12 / N_PATHS)} · compte perdu dans l'année ${pc(ruin / N_PATHS)} · retraits : médiane ${median(nPays)} (max ${Math.max(...nPays)})`);
       console.log(`   gagné dans l'année (part du trader) : médiane ${usd(median(paidAll))} · 10 % les pires ${usd(pct(paidAll, 0.1))} · 90 % ≤ ${usd(pct(paidAll, 0.9))} · moyenne ${usd(paidAll.reduce((a2, p) => a2 + p, 0) / paidAll.length)}`);
       console.log(`   coût moyen pour obtenir le compte ${usd(cost)} → net la 1re année : médiane ${usd(median(net))} · 10 % les pires ${usd(pct(net, 0.1))} · perdant dans ${pc(net.filter((x) => x < 0).length / net.length)} des cas\n`);
+    }
+    // SPLIT="a,b|c,d" (04/12/2026) : deux comptes sur le même historique, l'un avec les stratégies a,b, l'autre c,d (sous-chaînes de sid), contre deux comptes identiques
+    if (process.env.SPLIT) for (const fn of ONLYF) {
+      const R = FR[FKEY[fn]]; const [sa, sb] = process.env.SPLIT.split('|').map((x) => x.split(','));
+      const pick = (l, ks) => l.filter((t) => ks.some((k) => t.sid.includes(k)));
+      const cfgRun = (l) => runPhase(l, { ...RLF, maxLossUsd: R.maxUsd, lockAt: R.lockAt, maxContracts: R.maxContracts, sizer: sizerF, dayProfitCapUsd: DAYCAP, maxLossesPerDay: LOSSD, from: MC0, until: MC0 + 365 * DAY, payout: payFn(R.payout) });
+      const tot = (r) => r.paid.reduce((a2, p) => a2 + p.amount, 0) * (R.split / 100);
+      for (const mode of ['deux comptes identiques', 'deux comptes séparés']) {
+        const rnd = mulberry(777); const pay = []; let both = 0, one = 0;
+        for (let i = 0; i < N_PATHS; i++) {
+          const l = synthF(rnd); const A = cfgRun(mode.includes('identiques') ? l : pick(l, sa)); const B = mode.includes('identiques') ? A : cfgRun(pick(l, sb));
+          const lostA = A.outcome === 'maxloss', lostB = B.outcome === 'maxloss';
+          pay.push(tot(A) + tot(B)); if (lostA && lostB) both++; else if (lostA || lostB) one++;
+        }
+        console.log(`   ${fn} ${mode.padEnd(24)} gains cumulés : médiane ${usd(median(pay))} · moyenne ${usd(pay.reduce((a2, p) => a2 + p, 0) / pay.length)} · 10 % les pires ${usd(pct(pay, 0.1))} · les 2 comptes perdus ${pc(both / N_PATHS)} · un seul perdu ${pc(one / N_PATHS)}`);
+      }
     }
   }
   /* ---------- 25. FTMO avec les réglages ACTUELS (filtre de tendance, verrou +5 %, crypto) : VP1 hors séance + vitesse ---------- */
