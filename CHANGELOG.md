@@ -15,6 +15,12 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.73 — 04/12/2026
+- Prop-firm evaluations now risk about **1.5 % of the account per trade** instead of about 2 % (`evalMul` 5 → 3.75 for Bulenox,
+  Topstep, Apex, Tradeify; MFFU 4 → 3.75). Backtest Nov 2024 → Nov 2026 (`ONLY=45`, buy a new evaluation after each failure):
+  funded within 30 days 96–99 % → 95–96 %, median 6–8 → 8–10 days, fewer evaluations bought (e.g. Tradeify 2.40 → 1.99).
+  A stopped trade now costs about $750 instead of about $1,000 on a 50K account. Bulenox top 6 and funded accounts unchanged.
+
 ## v5.72 — 03/12/2026
 - **Tesla gap-and-go (`tsla:n_gapgo`) added to the FTMO Top 6 account** (`TOP6_FTMO_EXTRA`, user request). FTMO only: no
   Tesla futures at Lucid / Bulenox, so `lucid6` and `bulenox6` are unchanged. Backtest Nov 2024 → Nov 2026: success within a
