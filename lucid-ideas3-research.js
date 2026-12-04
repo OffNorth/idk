@@ -2056,8 +2056,8 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
     for (const fn of ONLYF) {
       const F = FIRMS[fn]; const [k0, ml] = CUR[fn];
       console.log(`\n-- ${fn} (perte max ${usd(F.maxLossUsd)}${F.dayStopUsd ? `, perte du jour ${usd(F.dayStopUsd)}` : ', pas de perte du jour'})`);
-      for (const k of [k0, 4, 3].filter((x, i, a) => a.indexOf(x) === i)) {
-        for (const cap of [Infinity, 1500, 1250, 1000, 750, 500]) {
+      for (const k of (process.env.KS ? process.env.KS.split(',').map(Number) : [k0, 4, 3]).filter((x, i, a) => a.indexOf(x) === i)) {
+        for (const cap of (process.env.NOCAP ? [Infinity] : [Infinity, 1500, 1250, 1000, 750, 500])) {
           const o = { ...optsOf(F), maxLossesPerDay: ml, ...(cap < Infinity ? { maxOpenRiskUsd: cap } : {}) };
           const m = measure2(scale(IV, k / 3), o, F);
           console.log(`   × ${k}${k === k0 ? ' (actuel)' : '         '} risque ouvert max ${cap === Infinity ? 'aucun ' : usd(cap).padStart(6)}  ${fmt2(m)}`);

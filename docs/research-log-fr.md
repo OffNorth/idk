@@ -1479,3 +1479,9 @@ Or au comptant 2009–26, trois tranches, R par trade : stop = range entier (act
 3 ATR −0,005 / +0,117 / −0,044 ; 2 ATR −0,068 / +0,089 / −0,100 ; 1,5 ATR et 1 ATR négatifs sur 2 tranches. Les gagnants chutent de 40 % à 6–25 %.
 Le risque par trade étant fixé en % du compte, un stop plus serré ne réduit pas la perte d'un trade perdu (−924 $ le 04/12 = le risque alloué),
 il en fait seulement perdre plus souvent. Rien changé.
+
+### 📉 Risque par trade des prop firms : 2 % → 1,5 % (`KS=5,4.375,3.75,3.125 NOCAP=1 ONLY=45 npm run lucid-ideas3`, 04/12/2026)
+
+× 5 ≈ 2 % du compte par trade, × 3,75 ≈ 1,5 %. Financé ≤ 30 j / médiane / évaluations achetées : Bulenox 99 % · 6 j · 1,96 → 95 % · 8 j · 1,81 ;
+Topstep 96 % · 8 j · 2,65 → 95 % · 10 j · 2,19 ; Apex 99 % · 6 j · 2,30 → 96 % · 8 j · 1,99 ; Tradeify 99 % · 6 j · 2,40 → 96 % · 8 j · 1,99 ;
+MFFU (réglage actuel × 4) 96 % · 8 j · 2,65 (× 5) → 95 % · 10 j · 2,19. Pas appliqué (en attente de la décision de l'utilisateur).
