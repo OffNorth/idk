@@ -165,6 +165,7 @@ The most useful ones:
 | `PROP_FIRMS` | bulenox,topstep,apex,tradeify,mffu | other simulated futures prop firms (50K evaluations, their own rules); empty to turn off |
 | `TOP6` / `TOP6_STRATEGIES` | 1 / 6 strategies | FTMO and Lucid "Top 6" accounts: only the 6 strategies that made the most in paper (19/11 → 30/11) |
 | `TOP6_FTMO_EXTRA` | tsla:n_gapgo | Extra strategies for the FTMO Top 6 account only (Tesla gap-and-go; no Tesla futures at Lucid / Bulenox) |
+| `DAILY_SUMMARY` | 1 | Evening summary of all simulated accounts (image + text, like `/today`) once per weekday at `DIGEST_HOUR_UTC` (21 UTC) |
 | `LUCID_INTRADAY_EVAL` / `LUCID_AGGRESSIVE` / `LUCID_COMBINED` | 0 / 0 / 0 | Lucid intraday, intraday ×5 and combined evaluations (stopped on 01/12/2026) |
 | `SOL` | 1 | separate €100 Solana paper account (opening-range breakout, tight stop / far target), followed by no prop account |
 | `LUCID_SAFE` / `LUCID_SAFE_EVAL_MUL` / `LUCID_SAFE_MAX_LOSSES_DAY` | 1 / 1.5 / 1 | Lucid "safe" intraday evaluation: lower risk, day over after 1 loss (best chance with one evaluation) |

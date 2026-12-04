@@ -163,6 +163,24 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
     }
   }
 
+  // Résumé du soir des comptes simulés (comme /today) : une fois par jour ouvré, après la clôture de New York (DAILY_SUMMARY=0 pour couper)
+  if (publish && cfg.dailySummary && cfg.ftmoEnabled && cfg.channelId) {
+    const now = new Date();
+    const today = now.toISOString().slice(0, 10);
+    const wd = now.getUTCDay();
+    if (wd >= 1 && wd <= 5 && now.getUTCHours() >= cfg.digestHourUtc && store.getMeta('lastTodaySummary') !== today) {
+      store.setMeta('lastTodaySummary', today); // d'abord : pas de doublon si l'envoi échoue en cours de route
+      try {
+        const r = require('./todayReport').todayReport(cfg, store, now);
+        const caption = require('./interactive').fitCaption(r.caption.split('\n'));
+        if (r.png) await channel.sendPhoto(r.png, caption);
+        else await channel.sendText(caption);
+      } catch (err) {
+        console.error(`[résumé du soir] ${explainTelegramError(err)}`);
+      }
+    }
+  }
+
   if (publish && !cfg.publishFtmoOnly && channel.summaryDue()) {
     for (const market of markets) await safeSend(channel, portfolio(cfg, store, market.id), ui ? { reply_markup: ui.summaryKeyboard(market.id) } : {});
     channel.markSummary();

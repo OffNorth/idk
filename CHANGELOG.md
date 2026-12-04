@@ -15,6 +15,10 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.76 — 04/12/2026
+- **Evening summary on Telegram**: once per weekday after the New York close (`DIGEST_HOUR_UTC`, 21 UTC), the bot posts the same
+  image and text as `/today` (result of every simulated account, realized + unrealized). `DAILY_SUMMARY=0` turns it off.
+
 ## v5.75 — 04/12/2026
 - **Lucid top 6 and Bulenox top 6: Nasdaq risk in evaluation 1.35 % → 1.5 % per trade** (`TOP6_EVAL_RISK_PCT`). Gold stays at 0.2 %,
   funded phase unchanged (0.45 %), FTMO Top 6 unchanged. Monte Carlo on Bulenox top 6 (`TOPK`, 1,000 years): funded within 30 days

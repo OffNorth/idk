@@ -158,6 +158,7 @@ module.exports = {
   digestHourUtc: Math.min(23, Math.max(0, num('DIGEST_HOUR_UTC', 21))),
   // 1 = toutes les stratégies dans le résumé (aussi les journalières), 0 = seulement le scalp
   digestAll: num('DIGEST_ALL', 1) === 1,
+  dailySummary: num('DAILY_SUMMARY', 1) === 1, // résumé du soir (image + texte, comme /today) à DIGEST_HOUR_UTC, jours ouvrés
 
   // Compte FTMO simulé : suit les trades des stratégies listées (marché:id) avec une taille au risque
   ftmoEnabled: num('FTMO', 1) === 1,

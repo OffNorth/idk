@@ -1500,3 +1500,12 @@ Moyenne gagnée : baisse (Topstep 3 656 → 1 247 $) ; les gros gains rares disp
 Financé ≤ 30 j / ≤ 60 j / médiane (Monte Carlo 1 000 années) : 1,35 % 46 / 74 % / 31 j ; 1,5 % 52 / 79 % / 26 j ; 1,8 % 61 / 86 % / 23 j ; 2,0 % 68 / 91 % / 17 j.
 Départs historiques nov. 24–26 : 45 → 51 → 56 → 65 % ≤ 30 j, médiane 35 → 29 → 26 → 20 j. 1re évaluation réussie ≈ 27–28 % partout, évaluations achetées
 médiane 3, coût médian 57 $ inchangés. Or inchangé (0,2 %). Lucid top 6 non testé (règles proches).
+
+### 🛡️ Risque du compte financé × 1 / 0,5 / 0,33 pour Tradeify et MFFU (`FM=… PATHS=300 FIRM=Tradeify,MFFU ONLY=49`, 04/12/2026) : pas appliqué
+Compte perdu dans l'année / retrait médian / net 1re année (médiane, part perdante) : Tradeify × 1 100 % · 0 $ · −238 $ (63 %) ; × 0,5 98 % · 0 $ · −238 $ (53 %) ;
+**× 0,33 83 % · 936 $ · +698 $ (39 %)**. MFFU × 1 77 % · 0 $ · −210 $ (56 %) ; × 0,5 76 % · 0 $ · −210 $ (50 %) ; **× 0,33 64 % · 770 $ · +560 $ (39 %)**.
+Même schéma que Bulenox / Topstep / Apex.
+
+### 🔎 Pause après 2 pertes sur le compte FTMO principal : déjà en place
+`FTMO_MAX_LOSSES_DAY=1` : la journée s'arrête après 1 perte pendant l'évaluation. Le 04/12 les deux pertes (g_asiabrk 08 h 05, g_gap 08 h 30) étaient déjà ouvertes avant la
+première sortie : la règle bloque les nouvelles entrées, pas les positions ouvertes. Le vrai levier est la limite de positions simultanées dans le même sens.
