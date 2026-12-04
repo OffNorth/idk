@@ -1485,3 +1485,12 @@ il en fait seulement perdre plus souvent. Rien changé.
 × 5 ≈ 2 % du compte par trade, × 3,75 ≈ 1,5 %. Financé ≤ 30 j / médiane / évaluations achetées : Bulenox 99 % · 6 j · 1,96 → 95 % · 8 j · 1,81 ;
 Topstep 96 % · 8 j · 2,65 → 95 % · 10 j · 2,19 ; Apex 99 % · 6 j · 2,30 → 96 % · 8 j · 1,99 ; Tradeify 99 % · 6 j · 2,40 → 96 % · 8 j · 1,99 ;
 MFFU (réglage actuel × 4) 96 % · 8 j · 2,65 (× 5) → 95 % · 10 j · 2,19. Pas appliqué (en attente de la décision de l'utilisateur).
+
+### 🛡️ Risque du compte financé × 1 / 0,67 / 0,5 / 0,33 (`FM=… PATHS=300 FIRM=Bulenox,Topstep,Apex ONLY=49 npm run lucid-ideas3`, 04/12/2026) : idée 1, pas encore appliquée
+
+300 années synthétiques par ligne (± 3 points). Réglage actuel = × 1 (risque × 3 puis × 1 après le 1er retrait).
+Compte perdu dans l'année / retrait médian dans l'année / net 1re année (médiane, part perdante) :
+- Bulenox : × 1 65 % · 0 $ · −37 $ (61 %) ; × 0,5 71 % · 0 $ · −37 $ (56 %) ; **× 0,33 58 % · 932 $ · +895 $ (37 %)**.
+- Topstep : × 1 89 % · 0 $ · −51 $ (55 %) ; × 0,5 75 % · 447 $ · +396 $ (49 %) ; **× 0,33 62 % · 830 $ · +779 $ (36 %)**.
+- Apex : × 1 75 % · 0 $ · −138 $ (58 %) ; × 0,5 70 % · 0 $ · −138 $ (54 %) ; **× 0,33 59 % · 783 $ · +646 $ (43 %)**.
+Moyenne gagnée : baisse (Topstep 3 656 → 1 247 $) ; les gros gains rares disparaissent, la médiane devient positive. Le compte est toujours perdu dans ~60 % des années.
