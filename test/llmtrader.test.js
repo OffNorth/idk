@@ -14,7 +14,7 @@ test('trader LLM : désactivé ou sans clé → rien', async () => {
   const { store, cfg } = base();
   assert.deepStrictEqual(await L.runLlmTrader({ cfg: { ...cfg, llmTrader: false }, store }, { now: NOW }), { skipped: 'off' });
   assert.match((await L.runLlmTrader({ cfg: { ...cfg, nvidiaKey: '' }, store }, { now: NOW })).skipped, /NVIDIA_API_KEY/);
-  assert.match(L.report({ ...cfg, nvidiaKey: '' }, store), /missing/);
+  assert.match(L.report({ ...cfg, nvidiaKey: "" }, store), /no NVIDIA key/);
 });
 
 test('trader LLM : ouvre, ne repasse pas avant l\'échéance, clôture sur le stop', async () => {
@@ -72,4 +72,22 @@ test('trader LLM : décision et appel NVIDIA (corps, clé en en-tête)', async (
   assert.match(seen.url, /integrate\.api\.nvidia\.com/); assert.strictEqual(seen.init.headers.authorization, 'Bearer nvapi-SECRET');
   const d = L.parseDecision(txt, false); assert.deepStrictEqual([d.action, d.sl_atr, d.tp_r], ['short', 3, 1]);
   assert.strictEqual(L.parseDecision('{"action":"close"}', false).action, 'flat');
+});
+
+test('/llmkey : essai réel avant d\'enregistrer, format refusé, off/on/delete, hors sauvegarde', async () => {
+  const { store, cfg } = base(); const c0 = { ...cfg, llmTrader: false, nvidiaKey: '' };
+  const ok = async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: '{"action":"flat"}' } }] }) });
+  const refuse = async () => ({ ok: false, status: 401, text: async () => 'no' });
+  assert.match(await L.setKey(c0, store, 'pas-une-cle', ok), /does not look/);
+  const KEY = 'nvapi-' + 'a'.repeat(30);
+  assert.match(await L.setKey(c0, store, KEY, refuse), /refused/);
+  assert.strictEqual(L.settings(c0, store).nvidiaKey, '');
+  assert.match(await L.setKey(c0, store, KEY, ok), /saved and tested/);
+  assert.deepStrictEqual([L.settings(c0, store).nvidiaKey, L.settings(c0, store).llmTrader], [KEY, true]);
+  assert.ok(!(await L.setKey(c0, store, '', ok)).includes(KEY) && !L.report(c0, store).includes(KEY));
+  await L.setKey(c0, store, 'off', ok); assert.strictEqual(L.settings(c0, store).llmTrader, false);
+  assert.match(L.report(c0, store), /is off/);
+  await L.setKey(c0, store, 'on', ok); assert.strictEqual(L.settings(c0, store).llmTrader, true);
+  await L.setKey(c0, store, 'delete', ok); assert.strictEqual(L.settings(c0, store).nvidiaKey, '');
+  assert.match(fs.readFileSync(require('path').join(__dirname, '../src/backup.js'), 'utf8'), /'llm-key.json'/);
 });

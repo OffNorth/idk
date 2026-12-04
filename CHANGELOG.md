@@ -19,8 +19,8 @@ number per commit since that step.
 - LLM trader test (src/llmTrader.js, paper, fake money): a model hosted by NVIDIA (NIM API, OpenAI-compatible) looks at BTC, ETH
   and SOL every 15 minutes (Hyperliquid public candles, no key) and answers long / short / flat / close with its stop (in ATR) and
   target (in R). The bot applies it on a separate $10,000 simulated account (1% risk per trade, 0.045% fee each side, max 3x,
-  stop and target checked with 5-minute candles). Off by default. Set `NVIDIA_API_KEY` in the server .env (never in the Telegram
-  chat), `LLM_TRADER=1`, optional `LLM_MODEL`, `LLM_COINS`, `LLM_EVERY_MIN`, `LLM_RISK_PCT`, `LLM_UNTIL`; `/llm` shows the state.
+  stop and target checked with 5-minute candles). Off by default. Send `/llmkey nvapi-…` in Telegram (admin only; the message is deleted, the key is tested
+  with a real call, kept in llm-key.json on the server and excluded from the backup; `/llmkey off|on|delete`) or set `NVIDIA_API_KEY` + `LLM_TRADER=1` in the .env, optional `LLM_MODEL`, `LLM_COINS`, `LLM_EVERY_MIN`, `LLM_RISK_PCT`, `LLM_UNTIL`; `/llm` shows the state.
   Trades and errors are posted in the group; a refused key is reported once and never printed.
 
 ## v5.78 — 04/12/2026

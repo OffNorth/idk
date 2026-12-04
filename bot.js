@@ -64,7 +64,7 @@ function tick() {
       .then(async (out) => {
         console.log(`[${new Date().toISOString()}] événements : ${Object.entries(out.byMarket).map(([m, n]) => `${m} ${n}`).join(' · ') || 'aucun marché actif'}`);
         if (!paused) await game.tick();
-        if (cfg.llmTrader) await require('./src/llmTrader').runLlmTrader({ cfg, store, channel, publish: !paused }).catch((err) => console.error('[llm] échec :', err.message));
+        await require('./src/llmTrader').runLlmTrader({ cfg, store, channel, publish: !paused }).catch((err) => console.error('[llm] échec :', err.message));
         return out;
       })
       .catch((err) => {
@@ -82,7 +82,7 @@ function tick() {
 /* Accès                                                               */
 /* ------------------------------------------------------------------ */
 
-const ADMIN = new Set(['backup', 'bilan', 'testcanal', 'settings', 'pause', 'resume', 'backtest', 'pronostic', 'verif', 'adapt', 'video', 'fonds', 'signature', 'financer', 'fund', 'reset']);
+const ADMIN = new Set(['llmkey', 'backup', 'bilan', 'testcanal', 'settings', 'pause', 'resume', 'backtest', 'pronostic', 'verif', 'adapt', 'video', 'fonds', 'signature', 'financer', 'fund', 'reset']);
 const isAdmin = (ctx) => !cfg.allowedUserIds.size || (ctx.from && cfg.allowedUserIds.has(String(ctx.from.id)));
 
 // Les boutons et les commandes de consultation sont ouverts à tout le groupe ; les réglages sont réservés.
@@ -250,6 +250,15 @@ bot.command(['financer', 'fund'], (ctx) => ctx.reply(require('./src/ftmoAccount'
 bot.command(['portefeuille', 'myportfolio'], (ctx) => ctx.reply(require('./src/personalPortfolio').report(cfg, store), HTML));
 // Test paper du trader LLM (NVIDIA) : /llm
 bot.command('llm', (ctx) => ctx.reply(require('./src/llmTrader').report(cfg, store), HTML));
+// /llmkey nvapi-… : enregistre la clé NVIDIA (message effacé aussitôt), /llmkey off|on|delete
+bot.command('llmkey', async (ctx) => {
+  const arg = (ctx.message?.text || '').replace(/^\/llmkey(@\w+)?\s*/i, '');
+  let deleted = !arg;
+  if (arg) { try { await ctx.deleteMessage(); deleted = true; } catch { /* pas le droit de supprimer dans ce groupe */ } }
+  const out = await require('./src/llmTrader').setKey(cfg, store, arg);
+  const extra = ctx.message?.message_thread_id ? { message_thread_id: ctx.message.message_thread_id } : {};
+  await ctx.api.sendMessage(ctx.chat.id, out + (deleted ? '' : '\n⚠️ I could not delete your message: delete it yourself.'), { parse_mode: 'HTML', ...extra });
+});
 // Statistiques du jour en image : /today (/stats, /aujourdhui)
 bot.command(['today', 'stats', 'aujourdhui'], async (ctx) => {
   try {
@@ -457,6 +466,7 @@ console.log(`Démarrage du bot (version ${version()}, commit ${require('./src/ve
     { command: 'interface', description: '🖥 Live interface (charts, FTMO / Lucid accounts)' },
     { command: 'video', description: '🎬 PnL video of a trade (background of your choice)' },
     { command: 'llm', description: '🧠 LLM trader test (BTC/ETH/SOL, NVIDIA)' },
+    { command: 'llmkey', description: '🔑 Set the NVIDIA API key: /llmkey nvapi-…' },
     { command: 'version', description: '🔖 Bot version in service' },
     { command: 'game', description: '🎯 Daily prediction' },
     { command: 'leaderboard', description: '🏆 Player leaderboard' },

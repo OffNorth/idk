@@ -12,7 +12,7 @@ const path = require('path');
 const zlib = require('zlib');
 
 const URL_DEFAULT = 'https://glvxxxoxcxsxdnbofgqf.supabase.co/functions/v1/bot';
-const EXCLUDE = new Set(['bot-push-key.json', 'time-machine.json']); // clé du site (secret) ; cache recalculé
+const EXCLUDE = new Set(['bot-push-key.json', 'time-machine.json', 'llm-key.json']); // clés (secrets) ; cache recalculé
 const MAX_FILE = 3_000_000;
 const DAY_MS = 24 * 3600_000;
 const urlOf = (cfg) => cfg.backupUrl || cfg.livePushUrl || URL_DEFAULT;

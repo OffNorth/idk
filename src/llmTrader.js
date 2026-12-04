@@ -4,7 +4,8 @@
  * et son objectif (en R). Le bot applique la décision sur un compte simulé à part (frais Hyperliquid, risque fixe par trade,
  * stop et objectif contrôlés avec les bougies 5 min). Aucun ordre réel : aucune clé de courtier, aucun argent.
  *
- *   NVIDIA_API_KEY   clé de build.nvidia.com (nvapi-…), UNIQUEMENT dans le .env du serveur : jamais dans le chat
+ *   Clé de build.nvidia.com (nvapi-…) : commande Telegram /llmkey nvapi-… (le message est effacé, la clé est testée puis gardée dans
+ *   llm-key.json sur le serveur, hors sauvegarde) ou NVIDIA_API_KEY dans le .env (prioritaire)
  *   LLM_TRADER=1     active le test (0 par défaut)
  *   LLM_MODEL        modèle (défaut meta/llama-3.3-70b-instruct)
  *   LLM_COINS        BTC,ETH,SOL    LLM_EVERY_MIN 15    LLM_RISK_PCT 1    LLM_CAPITAL 10000    LLM_MIN_CONF 0.55
@@ -35,6 +36,27 @@ function atrOf(b, n = 14) {
   if (b.length < 2) return 0;
   const tr = b.slice(1).map((x, i) => Math.max(x.h - x.l, Math.abs(x.h - b[i].c), Math.abs(x.l - b[i].c)));
   return emaOf(tr.slice(-n * 3), n);
+}
+
+const KEYFILE = 'llm-key.json'; // clé saisie dans Telegram (/llmkey) : dossier data du serveur, exclue de la sauvegarde
+/** Clé et interrupteur effectifs : le .env prime, sinon la clé enregistrée avec /llmkey. */
+function settings(cfg, store) {
+  const f = store.loadJson(KEYFILE, {}) || {};
+  return { ...cfg, nvidiaKey: cfg.nvidiaKey || f.key || '', llmTrader: cfg.llmTrader || f.on === true };
+}
+/** /llmkey : enregistre (après un essai réel auprès de NVIDIA), coupe ou efface la clé. Retourne le texte de réponse. */
+async function setKey(cfg, store, arg, fetcher = fetch) {
+  const a = String(arg || '').trim();
+  const f = store.loadJson(KEYFILE, {}) || {};
+  if (/^(off|stop)$/i.test(a)) { store.saveJson(KEYFILE, { ...f, on: false }); return '🧠 LLM trader <b>stopped</b> (open positions stay until their stop or target). /llmkey on to resume.'; }
+  if (/^on$/i.test(a)) { if (!settings(cfg, store).nvidiaKey) return '🧠 No key saved yet: send <code>/llmkey nvapi-…</code>'; store.saveJson(KEYFILE, { ...f, on: true }); return '🧠 LLM trader <b>on</b>. /llm for the state.'; }
+  if (/^(delete|remove|clear)$/i.test(a)) { store.saveJson(KEYFILE, { on: false }); return '🧠 Key deleted, LLM trader off.'; }
+  if (!a) return `🧠 Key: ${settings(cfg, store).nvidiaKey ? 'saved ✅' : 'none'} · trader ${settings(cfg, store).llmTrader ? 'on' : 'off'}\nSend <code>/llmkey nvapi-…</code> to save it (your message is deleted right away), <code>/llmkey off</code>, <code>/llmkey on</code> or <code>/llmkey delete</code>.`;
+  if (!/^nvapi-[\w-]{20,}$/.test(a)) return '❌ That does not look like an NVIDIA key (it starts with <code>nvapi-</code>). Nothing saved.';
+  try { await askModel({ ...cfg, nvidiaKey: a }, { ping: 'Reply with {"action":"flat","confidence":0}' }, fetcher); }
+  catch (err) { return `❌ NVIDIA refused the key: ${esc(String(err.message).replace(a, '***').slice(0, 160))}\nNothing saved.`; }
+  store.saveJson(KEYFILE, { key: a, on: true });
+  return `✅ Key saved and tested. LLM trader <b>on</b> (${cfg.llmCoins.join(', ')}, every ${cfg.llmEveryMin} min, paper). /llm for the state, /llmkey off to stop.`;
 }
 
 const loadState = (cfg, store) => store.loadJson(FILE, null) || { capital: cfg.llmCapital, balance: cfg.llmCapital, startedAt: 0, positions: {}, closed: [], decisions: [], lastTick: 0, lastError: null };
@@ -126,7 +148,8 @@ const msgClose = (t, bal) => `🧠 <b>LLM ${t.coin}</b> closed ${t.side} (${esc(
  * Un passage : à appeler à chaque tick du bot ; ne fait quelque chose que toutes les LLM_EVERY_MIN minutes.
  * `deps` (tests) : { candles, ask, now }.
  */
-async function runLlmTrader({ cfg, store, channel, publish = true }, deps = {}) {
+async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps = {}) {
+  const cfg = settings(cfg0, store);
   if (!cfg.llmTrader) return { skipped: 'off' };
   if (!cfg.nvidiaKey) return { skipped: 'no NVIDIA_API_KEY' };
   const now = deps.now ?? Math.floor(Date.now() / 1000);
@@ -168,9 +191,10 @@ async function runLlmTrader({ cfg, store, channel, publish = true }, deps = {}) 
 }
 
 /** /llm : état du test. */
-function report(cfg, store) {
-  if (!cfg.llmTrader) return '🧠 <b>LLM trader</b> is off. Put <code>NVIDIA_API_KEY</code> in the server .env and set <code>LLM_TRADER=1</code>, then restart.';
-  if (!cfg.nvidiaKey) return '🧠 <b>LLM trader</b> is on but <code>NVIDIA_API_KEY</code> is missing in the server .env.';
+function report(cfg0, store) {
+  const cfg = settings(cfg0, store);
+  if (!cfg.nvidiaKey) return '🧠 <b>LLM trader</b>: no NVIDIA key yet. Send <code>/llmkey nvapi-…</code> here (your message is deleted right away) or set <code>NVIDIA_API_KEY</code> in the server .env.';
+  if (!cfg.llmTrader) return '🧠 <b>LLM trader</b> is off. <code>/llmkey on</code> to start it.';
   const st = loadState(cfg, store);
   const tr = st.closed, wins = tr.filter((t) => t.pnl > 0).length, tot = tr.reduce((s, t) => s + t.pnl, 0), r = tr.reduce((s, t) => s + t.r, 0);
   const lines = [`🧠 <b>LLM trader</b> · ${esc(cfg.llmModel)} · ${cfg.llmCoins.join(', ')} · every ${cfg.llmEveryMin} min · risk ${cfg.llmRiskPct}% per trade${cfg.llmUntil ? ` · until ${esc(cfg.llmUntil.slice(0, 16))}` : ''}`,
@@ -185,4 +209,4 @@ function report(cfg, store) {
   return lines.join('\n');
 }
 
-module.exports = { runLlmTrader, report, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };
+module.exports = { runLlmTrader, report, setKey, settings, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };
