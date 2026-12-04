@@ -15,6 +15,12 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.74 — 04/12/2026
+- **Funded-account risk cut to a third on Bulenox, Topstep and Apex** (`fundedMul` 0.33 in `FIRM_RULES`; Tradeify, MFFU and
+  Lucid funded unchanged, not tested yet). Monte Carlo (`FM=0.33 ONLY=49`, 300 synthetic years each): median withdrawal in the
+  year 0 → $780–930, losing years 55–61 % → 36–43 %, account still lost in about 60 % of years. Average gains are lower (e.g.
+  Topstep $3,656 → $1,247) and the first withdrawal within 60 days is rarer. Only applies to accounts that reach the funded phase.
+
 ## v5.73 — 04/12/2026
 - Prop-firm evaluations now risk about **1.5 % of the account per trade** instead of about 2 % (`evalMul` 5 → 3.75 for Bulenox,
   Topstep, Apex, Tradeify; MFFU 4 → 3.75). Backtest Nov 2024 → Nov 2026 (`ONLY=45`, buy a new evaluation after each failure):
