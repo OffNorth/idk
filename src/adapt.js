@@ -218,6 +218,7 @@ function weeklyReview(cfg, store, now = Date.now()) {
   const st = loadState(store);
   const t = Math.floor(now / 1000);
   const lines = ['🧠 <b>Automatic weekly review</b>'];
+  try { const wk = require('./weekly').weeklySummary(cfg, store, now); if (wk) lines.push(wk, ''); } catch (err) { console.error('[weekly] bilan impossible :', err.message); }
   // IA
   const samples = labelSamples(store);
   const origin = originModel();

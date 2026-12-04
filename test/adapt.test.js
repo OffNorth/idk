@@ -132,3 +132,16 @@ test('IA : bilan en direct (acceptés / refusés, par probabilité) et apprentis
   assert.strictEqual(s.bands.find((b) => b.p === '55–100%').winPct, 100);
   assert.strictEqual(require('../src/config').aiLearnAll, true);
 });
+
+test('bilan de la semaine : chiffres, stratégies qui dérivent, comptes proches de la perte max (alerte seulement)', () => {
+  const { weeklySummary, weekStats } = require('../src/weekly');
+  const os = require('os'), fs = require('fs'), path = require('path');
+  const { Store } = require('../src/store');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wk-'));
+  const cfg = { ...require('../src/config'), dataDir: dir, ftmoEnabled: true };
+  const store = new Store(dir);
+  const w = weekStats(cfg, store, Date.UTC(2026, 11, 6, 12));
+  assert.ok(Array.isArray(w.accounts) && Array.isArray(w.drifting) && Array.isArray(w.atRisk));
+  assert.strictEqual(w.trades, 0);
+  assert.match(weeklySummary(cfg, store, Date.UTC(2026, 11, 6, 12)), /The week in numbers[\s\S]*No simulated payout/);
+});

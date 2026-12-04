@@ -15,6 +15,18 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.78 — 04/12/2026
+- Sunday report: new "week in numbers" block (src/weekly.js) added to the weekly review: total result and best/worst account,
+  simulated payouts of the week, drifting strategies (>= 5 trades this week with average R <= -0.3: alert only, nothing is
+  paused automatically) and accounts that already used more than 65% of their max loss.
+- Six improvement ideas tested (npm run lucid-ideas3): (1) same-direction cap kept at 2 (cap 1 passes slightly more often but
+  is much slower, see v5.61); (2) Top 6 not re-ranked: live paper data is only 1-6 trades per strategy, far too little
+  (re-check on 31/12 with the scheduled reminder); (3) Lucid funded risk x0.33 not applied: ONLY=49 FIRM=Lucid FM=1/0.5/0.33
+  gives mean yearly payout $2243 / $1369 / $1095 (median $0 / $0 / $658, account lost in 78% / 78% / 66% of years):
+  safer but halves the average; (4) automatic pause of decaying strategies not adopted (no sound way to tell decay from
+  noise on a few weeks): alert in the weekly report instead; (5) site v104: live vs backtest gap in dollars per account.
+- Research harness: section 49 accepts FIRM=Lucid.
+
 ## v5.77 — 04/12/2026
 - **Funded-account risk cut to a third on Tradeify and MFFU too** (`fundedMul` 0.33; now all five prop firms). Monte Carlo
   (300 years): median withdrawal in the year 0 → $936 (Tradeify) / $770 (MFFU), losing years 63 → 39 % / 56 → 39 %. Tradeify's

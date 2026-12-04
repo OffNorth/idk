@@ -2532,8 +2532,9 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
       '+ journalières (comme la combinée)': (k) => [...scale(IV, k / 3), ...DAILY].sort((a2, b) => a2.entryT - b.entryT),
     };
     // ---------- Compte financé : Monte Carlo d'une année par firme (journalières seulement, règles de retrait de FIRM_RULES) ----------
-    const { FIRM_RULES: FR } = require('./src/ftmoAccount');
-    const FKEY = { Bulenox: 'bulenox', Topstep: 'topstep', Apex: 'apex', Tradeify: 'tradeify', MFFU: 'mffu' };
+    const { FIRM_RULES: FR0 } = require('./src/ftmoAccount');
+    const FR = { ...FR0, lucid: { maxUsd: 2000, lockAt: 100, maxContracts: 40, split: 90, payout: { rule: 'lucid', cycleDays: 5, minDay: 150, share: 0.5, cap: 2000, min: 500, max: 5 } } };
+    const FKEY = { Lucid: 'lucid', Bulenox: 'bulenox', Topstep: 'topstep', Apex: 'apex', Tradeify: 'tradeify', MFFU: 'mffu' };
     const afterMul = require('./src/ftmoAccount').lucidAfterPayoutMul(cfg);
     const FUNDED_LIST = L.filter((t) => !t.intraday && (!process.env.KEEP || process.env.KEEP.split(',').some((k) => t.sid.includes(k)))).map((t) => ({ ...t, riskPct: accts.lucid.A.riskOf(...strat(t.sid), 'funded') })).filter((t) => t.riskPct > 0).sort((x, y) => x.entryT - y.entryT);
     const payFn = (R) => { let good = 0, nPay = 0, cycleStart = -Infinity;
@@ -2565,7 +2566,7 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
     const evalCost = (fn) => { const F = FIRMS[fn]; const [k0, ml] = CUR[fn]; const o = { ...optsOf(F), maxLossesPerDay: ml }; const l0 = scale(IV, k0 / 3); let c = 0, n = 0;
       for (const s0 of S0) { n++; const r = chainW(l0, o, F, s0); c += F.monthly ? Math.ceil((Number.isFinite(r.d) ? r.d : 120) / 30) * F.price : r.bought * F.price; } return c / n; };
     for (const fn of ONLYF) {
-      const R = FR[FKEY[fn]], F = FIRMS[fn]; const rnd = mulberry(777);
+      const R = FR[FKEY[fn]]; const rnd = mulberry(777);
       const paidAll = [], nPays = [], lost = []; let any60 = 0, any12 = 0, ruin = 0;
       for (let i = 0; i < N_PATHS; i++) {
         const l = synthF(rnd);
@@ -2574,7 +2575,7 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
         paidAll.push(tot); nPays.push(r.paid.length);
         if (r.paid.length && r.paid[0].t - MC0 <= 60 * DAY) any60++; if (r.paid.length) any12++; if (r.outcome === 'maxloss') ruin++;
       }
-      const cost = evalCost(fn);
+      const cost = fn === 'Lucid' ? 0 : evalCost(fn);
       const net = paidAll.map((p) => p - cost);
       console.log(`-- ${fn} (perte max ${usd(R.maxUsd)}, retrait tous les ${R.payout.cycleDays} jours gagnants ≥ ${usd(R.payout.minDay)}, ${Math.round(R.payout.share * 100)} % du gain, plafond ${usd(R.payout.cap)}, part du trader ${R.split} %)`);
       console.log(`   1er retrait ≤ 60 j ${pc(any60 / N_PATHS)} · ≤ 1 an ${pc(any12 / N_PATHS)} · compte perdu dans l'année ${pc(ruin / N_PATHS)} · retraits : médiane ${median(nPays)} (max ${Math.max(...nPays)})`);

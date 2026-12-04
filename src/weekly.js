@@ -1,0 +1,65 @@
+/**
+ * Bilan de la semaine (ajouté au rapport du dimanche) : chiffres de la semaine sur tous les comptes simulés actifs,
+ * stratégies qui dérivent (alerte seulement : rien n'est suspendu automatiquement), comptes proches de la perte max,
+ * retraits simulés. Données : trades fermés (200 derniers par compte), retraits du compte financé.
+ */
+const { createFtmo, ftmoAccounts } = require('./ftmoAccount');
+const { allMarkets } = require('./markets');
+
+const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const usd = (v) => `${v < -0.5 ? '−' : v > 0.5 ? '+' : ''}$${Math.abs(Math.round(v)).toLocaleString('en-US')}`;
+const nameOf = (a) => (a.id === 'gold' || a.id === 'nas100' ? 'FTMO main' : a.futures ? a.label.replace(/^LucidFlex 50K /, 'Lucid ') : `${a.firm || 'FTMO'} ${a.label}`);
+const DRIFT_MIN_TRADES = 5, DRIFT_MAX_R = -0.3, RISKY_CUSHION = 0.35;
+
+/** Chiffres de la semaine (7 jours avant `now`, en millisecondes). */
+function weekStats(cfg, store, now = Date.now()) {
+  const t1 = Math.floor(now / 1000), t0 = t1 - 7 * 86400;
+  const prices = {};
+  for (const m of allMarkets(cfg)) { const px = store.loadJson(m.file, {})?.lastPrice; if (px) prices[m.id] = px; }
+  const accounts = [], strat = {};
+  let payouts = 0, payoutN = 0;
+  for (const a of ftmoAccounts(cfg)) {
+    const book = createFtmo({ cfg, store, account: a.id });
+    if (book.asleep()) continue;
+    const st = book.status(prices), s = st.s;
+    const week = (s.closed || []).filter((c) => c.exitT >= t0 && c.exitT <= t1);
+    const pnl = week.reduce((x, c) => x + (c.pnl || 0), 0);
+    const pay = (s.funded?.payouts || []).filter((p) => p.t >= t0 && p.t <= t1);
+    const paid = pay.reduce((x, p) => x + (p.trader ?? p.amount ?? 0), 0);
+    payouts += paid; payoutN += pay.length;
+    const used = st.maxUsed ?? null; // part de la perte max déjà utilisée (0–1)
+    accounts.push({ a, pnl, trades: week.length, wins: week.filter((c) => c.pnl > 0).length, paid, used, phase: s.phase, attempt: s.attempt });
+    for (const c of week) { // R par compte : un même signal sur deux comptes compte deux fois (risque différent)
+      if (!c.risk) continue;
+      const key = `${c.market}:${c.sid}`; const x = strat[key] = strat[key] || { n: 0, r: 0 };
+      x.n++; x.r += c.pnl / c.risk;
+    }
+  }
+  const drifting = Object.entries(strat).map(([key, x]) => ({ key, n: x.n, avgR: x.r / x.n })).filter((x) => x.n >= DRIFT_MIN_TRADES && x.avgR <= DRIFT_MAX_R).sort((p, q) => p.avgR - q.avgR);
+  const atRisk = accounts.filter((x) => x.used != null && x.used > 1 - RISKY_CUSHION).sort((p, q) => q.used - p.used);
+  return { accounts, drifting, atRisk, payouts, payoutN, pnl: accounts.reduce((x, r) => x + r.pnl, 0), trades: accounts.reduce((x, r) => x + r.trades, 0), wins: accounts.reduce((x, r) => x + r.wins, 0) };
+}
+
+/** Texte du bilan hebdomadaire (HTML Telegram). */
+function weeklySummary(cfg, store, now = Date.now()) {
+  const w = weekStats(cfg, store, now);
+  if (!w.accounts.length) return '';
+  const lines = ['📅 <b>The week in numbers</b>', `${w.pnl > 0.5 ? '🟢' : w.pnl < -0.5 ? '🔴' : '⚪'} <b>${usd(w.pnl)}</b> on all simulated accounts · ${w.trades} trade(s), ${w.wins} winner(s)`];
+  const sorted = [...w.accounts].filter((r) => r.trades).sort((p, q) => q.pnl - p.pnl);
+  if (sorted.length) {
+    const b = sorted[0], z = sorted[sorted.length - 1];
+    lines.push(`Best: ${esc(nameOf(b.a))} ${usd(b.pnl)}${sorted.length > 1 ? ` · worst: ${esc(nameOf(z.a))} ${usd(z.pnl)}` : ''}`);
+  }
+  lines.push(w.payoutN ? `💸 Simulated payouts this week: <b>${usd(w.payouts)}</b> (${w.payoutN})` : '💸 No simulated payout this week');
+  if (w.drifting.length) {
+    lines.push('', `⚠️ <b>Drifting strategies</b> (≥ ${DRIFT_MIN_TRADES} trades this week, average R ≤ ${DRIFT_MAX_R}; alert only, nothing is paused):`);
+    for (const d of w.drifting.slice(0, 5)) lines.push(`• <code>${esc(d.key)}</code> ${d.n} trades, average ${d.avgR.toFixed(2)} R`);
+  }
+  if (w.atRisk.length) {
+    lines.push('', '🛟 <b>Accounts close to the max loss</b> (more than 65% of the allowed loss already used):');
+    for (const r of w.atRisk.slice(0, 5)) lines.push(`• ${esc(nameOf(r.a))}: ${Math.round(100 * r.used)}% of the max loss used`);
+  }
+  return lines.join('\n');
+}
+
+module.exports = { weekStats, weeklySummary };

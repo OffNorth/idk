@@ -1,6 +1,6 @@
 {
   "name": "gold-paper-bot",
-  "version": "5.77.0",
+  "version": "5.78.0",
   "description": "Telegram paper trading bot: gold, Nasdaq 100 and more, with simulated FTMO and Lucid prop-firm accounts",
   "main": "bot.js",
   "scripts": {
