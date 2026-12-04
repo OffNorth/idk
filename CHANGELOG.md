@@ -15,6 +15,11 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.81 — 04/12/2026
+- LLM trader: default model changed to mistralai/mistral-large-4-1t-a52b (meta/llama-3.3-70b-instruct is retired at NVIDIA, HTTP 410).
+  A retired model no longer blocks the key: the key is kept, the trader stays off and the bot asks for a model with
+  `/llmkey model <name>` then `/llmkey on`.
+
 ## v5.79 — 04/12/2026
 - LLM trader test (src/llmTrader.js, paper, fake money): a model hosted by NVIDIA (NIM API, OpenAI-compatible) looks at BTC, ETH
   and SOL every 15 minutes (Hyperliquid public candles, no key) and answers long / short / flat / close with its stop (in ATR) and

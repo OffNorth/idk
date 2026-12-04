@@ -281,7 +281,7 @@ module.exports = {
   // Trader LLM (test paper BTC / ETH / SOL, modèle NVIDIA) : désactivé par défaut ; la clé reste dans le .env du serveur (src/llmTrader.js)
   llmTrader: num('LLM_TRADER', 0) === 1,
   nvidiaKey: (process.env.NVIDIA_API_KEY || '').trim(),
-  llmModel: (process.env.LLM_MODEL || 'meta/llama-3.3-70b-instruct').trim(),
+  llmModel: (process.env.LLM_MODEL || 'mistralai/mistral-large-4-1t-a52b').trim(),
   llmCoins: list('LLM_COINS', 'BTC,ETH,SOL').map((x) => x.toUpperCase()),
   llmEveryMin: Math.max(5, num('LLM_EVERY_MIN', 15)),
   llmRiskPct: num('LLM_RISK_PCT', 1),

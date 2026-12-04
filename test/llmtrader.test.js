@@ -65,6 +65,17 @@ test('trader LLM : LLM_UNTIL → plus de nouvelle position', async () => {
   assert.deepStrictEqual(L.loadState(cfg, store).positions, {});
 });
 
+test('/llmkey : modèle retiré (410) → clé gardée, trader coupé, /llmkey model puis on', async () => {
+  const { store, cfg } = base(); const c0 = { ...cfg, llmTrader: false, nvidiaKey: '' };
+  const gone = async () => ({ ok: false, status: 410, text: async () => 'Gone' });
+  const KEY = 'nvapi-' + 'b'.repeat(30);
+  assert.match(await L.setKey(c0, store, KEY, gone), /no longer available/);
+  assert.deepStrictEqual([L.settings(c0, store).nvidiaKey, L.settings(c0, store).llmTrader], [KEY, false]);
+  assert.match(await L.setKey(c0, store, 'model nvidia/x-y', gone), /nvidia\/x-y/);
+  assert.strictEqual(L.settings(c0, store).llmModel, 'nvidia/x-y');
+  await L.setKey(c0, store, 'on', gone); assert.strictEqual(L.settings(c0, store).llmTrader, true);
+});
+
 test('trader LLM : décision et appel NVIDIA (corps, clé en en-tête)', async () => {
   const { cfg } = base(); let seen;
   const fetcher = async (url, init) => { seen = { url, init }; return { ok: true, json: async () => ({ choices: [{ message: { content: '{"action":"short","confidence":0.7,"sl_atr":9,"tp_r":0}' } }] }) }; };

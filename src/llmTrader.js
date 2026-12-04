@@ -7,7 +7,7 @@
  *   Clé de build.nvidia.com (nvapi-…) : commande Telegram /llmkey nvapi-… (le message est effacé, la clé est testée puis gardée dans
  *   llm-key.json sur le serveur, hors sauvegarde) ou NVIDIA_API_KEY dans le .env (prioritaire)
  *   LLM_TRADER=1     active le test (0 par défaut)
- *   LLM_MODEL        modèle (défaut meta/llama-3.3-70b-instruct)
+ *   LLM_MODEL        modèle (défaut mistralai/mistral-large-4-1t-a52b)
  *   LLM_COINS        BTC,ETH,SOL    LLM_EVERY_MIN 15    LLM_RISK_PCT 1    LLM_CAPITAL 10000    LLM_MIN_CONF 0.55
  *   LLM_UNTIL        date ISO de fin du test (ex. 2026-12-07T22:00:00Z) : plus de nouvelle position après
  * Données de marché : API publique Hyperliquid (sans clé). La clé n'est envoyée qu'à integrate.api.nvidia.com.
@@ -42,7 +42,7 @@ const KEYFILE = 'llm-key.json'; // clé saisie dans Telegram (/llmkey) : dossier
 /** Clé et interrupteur effectifs : le .env prime, sinon la clé enregistrée avec /llmkey. */
 function settings(cfg, store) {
   const f = store.loadJson(KEYFILE, {}) || {};
-  return { ...cfg, nvidiaKey: cfg.nvidiaKey || f.key || '', llmTrader: cfg.llmTrader || f.on === true };
+  return { ...cfg, nvidiaKey: cfg.nvidiaKey || f.key || '', llmTrader: cfg.llmTrader || f.on === true, llmModel: f.model || cfg.llmModel };
 }
 /** /llmkey : enregistre (après un essai réel auprès de NVIDIA), coupe ou efface la clé. Retourne le texte de réponse. */
 async function setKey(cfg, store, arg, fetcher = fetch) {
@@ -50,12 +50,17 @@ async function setKey(cfg, store, arg, fetcher = fetch) {
   const f = store.loadJson(KEYFILE, {}) || {};
   if (/^(off|stop)$/i.test(a)) { store.saveJson(KEYFILE, { ...f, on: false }); return '🧠 LLM trader <b>stopped</b> (open positions stay until their stop or target). /llmkey on to resume.'; }
   if (/^on$/i.test(a)) { if (!settings(cfg, store).nvidiaKey) return '🧠 No key saved yet: send <code>/llmkey nvapi-…</code>'; store.saveJson(KEYFILE, { ...f, on: true }); return '🧠 LLM trader <b>on</b>. /llm for the state.'; }
-  if (/^(delete|remove|clear)$/i.test(a)) { store.saveJson(KEYFILE, { on: false }); return '🧠 Key deleted, LLM trader off.'; }
+  if (/^model\s+\S+/i.test(a)) { const m = a.split(/\s+/)[1]; store.saveJson(KEYFILE, { ...f, model: m }); return `🧠 Model set to <code>${esc(m)}</code>. Models available: build.nvidia.com/models`; }
+  if (/^(delete|remove|clear)$/i.test(a)) { store.saveJson(KEYFILE, { on: false, model: f.model }); return '🧠 Key deleted, LLM trader off.'; }
   if (!a) return `🧠 Key: ${settings(cfg, store).nvidiaKey ? 'saved ✅' : 'none'} · trader ${settings(cfg, store).llmTrader ? 'on' : 'off'}\nSend <code>/llmkey nvapi-…</code> to save it (your message is deleted right away), <code>/llmkey off</code>, <code>/llmkey on</code> or <code>/llmkey delete</code>.`;
   if (!/^nvapi-[\w-]{20,}$/.test(a)) return '❌ That does not look like an NVIDIA key (it starts with <code>nvapi-</code>). Nothing saved.';
-  try { await askModel({ ...cfg, nvidiaKey: a }, { ping: 'Reply with {"action":"flat","confidence":0}' }, fetcher); }
-  catch (err) { return `❌ NVIDIA refused the key: ${esc(String(err.message).replace(a, '***').slice(0, 160))}\nNothing saved.`; }
-  store.saveJson(KEYFILE, { key: a, on: true });
+  try { await askModel({ ...settings(cfg, store), nvidiaKey: a }, { ping: 'Reply with {"action":"flat","confidence":0}' }, fetcher); }
+  catch (err) {
+    // 404 / 410 : la clé passe mais le modèle n'existe plus → on garde la clé et on demande un autre modèle
+    if (err.status === 404 || err.status === 410) { store.saveJson(KEYFILE, { ...f, key: a, on: false }); return `⚠️ Key saved, but the model <code>${esc(settings(cfg, store).llmModel)}</code> is no longer available. Pick one with <code>/llmkey model &lt;name&gt;</code> (list: build.nvidia.com/models), then <code>/llmkey on</code>.`; }
+    return `❌ NVIDIA refused the key: ${esc(String(err.message).replace(a, '***').slice(0, 160))}\nNothing saved.`;
+  }
+  store.saveJson(KEYFILE, { ...f, key: a, on: true });
   return `✅ Key saved and tested. LLM trader <b>on</b> (${cfg.llmCoins.join(', ')}, every ${cfg.llmEveryMin} min, paper). /llm for the state, /llmkey off to stop.`;
 }
 
