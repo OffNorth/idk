@@ -2321,6 +2321,13 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
       console.log(`-- ${fn}`);
       mc('stratégies actuelles', scale(IV, k0 / 3), o, F);
       if (fn === 'Bulenox') mc('Bulenox top 6', scale(LTOP, 1), { ...o, maxLossesPerDay: 2 }, F);
+      // TOPK=1,1.111,1.333 (04/12/2026) : risque Nasdaq du top 6 (1,35 % = × 1) ; l'or reste à 0,2 %
+      if (fn === 'Bulenox' && process.env.TOPK) for (const k of process.env.TOPK.split(',').map(Number)) {
+        const lk = LTOP.map((t) => (t.market === 'nas100' ? { ...t, riskPct: t.riskPct * k } : t)); const o2 = { ...o, maxLossesPerDay: 2 };
+        mc(`top 6 Nasdaq × ${k.toFixed(3)} (${(1.35 * k).toFixed(2)} %)`, lk, o2, F);
+        let n = 0, d30 = 0, b2 = 0; const dd = []; for (const s0 of S0) { n++; const r = chainW(lk, o2, F, s0); b2 += r.bought; if (r.d <= 30) d30++; dd.push(r.d); }
+        console.log(`   ${''.padEnd(22)} départs historiques (nov. 24–26) : financé ≤ 30 j ${pc(d30 / n)} · médiane ${Number.isFinite(median(dd)) ? median(dd).toFixed(0) : '—'} j · ${(b2 / n).toFixed(2)} éval. achetées`);
+      }
     }
     console.log('');
   }
