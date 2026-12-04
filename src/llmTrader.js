@@ -8,7 +8,7 @@
  *   llm-key.json sur le serveur, hors sauvegarde) ou NVIDIA_API_KEY dans le .env (prioritaire)
  *   LLM_TRADER=1     active le test (0 par défaut)
  *   LLM_MODEL        modèle (défaut mistralai/mistral-large-4-1t-a52b)
- *   LLM_COINS        BTC,ETH,SOL    LLM_EVERY_MIN 15    LLM_RISK_PCT 1    LLM_CAPITAL 10000    LLM_MIN_CONF 0.55
+ *   LLM_COINS        BTC,ETH,SOL    LLM_EVERY_MIN 15    LLM_RISK_PCT 1    LLM_CAPITAL 50000    LLM_MIN_CONF 0.55
  *   LLM_UNTIL        date ISO de fin du test (ex. 2026-12-07T22:00:00Z) : plus de nouvelle position après
  * Données de marché : API publique Hyperliquid (sans clé). La clé n'est envoyée qu'à integrate.api.nvidia.com.
  */
@@ -64,7 +64,12 @@ async function setKey(cfg, store, arg, fetcher = fetch) {
   return `✅ Key saved and tested. LLM trader <b>on</b> (${cfg.llmCoins.join(', ')}, every ${cfg.llmEveryMin} min, paper). /llm for the state, /llmkey off to stop.`;
 }
 
-const loadState = (cfg, store) => store.loadJson(FILE, null) || { capital: cfg.llmCapital, balance: cfg.llmCapital, startedAt: 0, positions: {}, closed: [], decisions: [], lastTick: 0, lastError: null };
+const loadState = (cfg, store) => {
+  const st = store.loadJson(FILE, null) || { capital: cfg.llmCapital, balance: cfg.llmCapital, startedAt: 0, positions: {}, closed: [], decisions: [], lastTick: 0, lastError: null };
+  // capital changé dans la configuration : le solde suit (historique gardé)
+  if (cfg.llmCapital && st.capital !== cfg.llmCapital) { st.balance += cfg.llmCapital - st.capital; st.capital = cfg.llmCapital; }
+  return st;
+};
 
 /** Résultats par stratégie nommée par le modèle (R moyen, nombre de trades), les plus tradées d'abord. */
 function stratStats(st) {

@@ -285,7 +285,7 @@ module.exports = {
   llmCoins: list('LLM_COINS', 'BTC,ETH,SOL').map((x) => x.toUpperCase()),
   llmEveryMin: Math.max(5, num('LLM_EVERY_MIN', 15)),
   llmRiskPct: num('LLM_RISK_PCT', 1),
-  llmCapital: num('LLM_CAPITAL', 10000),
+  llmCapital: num('LLM_CAPITAL', 50000),
   llmMinConf: num('LLM_MIN_CONF', 0.55),
   llmUntil: (process.env.LLM_UNTIL || '').trim(),
   llmTimeoutSec: num('LLM_TIMEOUT_SEC', 90),

@@ -133,3 +133,11 @@ test('trader LLM : le modèle conçoit et nomme ses stratégies, les résultats 
   assert.match(L.report(c, store), /Its strategies: Range fade/);
   assert.ok(seenCtx.your_notes_from_past_reviews === null || /fade only/.test(seenCtx.your_notes_from_past_reviews));
 });
+
+test('capital du compte LLM : un changement de configuration réajuste le solde sans perdre l\'historique', () => {
+  const { store, cfg } = base();
+  store.saveJson('llm.json', { capital: 10000, balance: 10080, startedAt: 1, positions: {}, closed: [], decisions: [], lastTick: 0 });
+  const st = L.loadState({ ...cfg, llmCapital: 50000 }, store);
+  assert.deepStrictEqual([st.capital, st.balance], [50000, 50080]);
+  assert.strictEqual(require('../src/config').llmCapital, 50000);
+});
