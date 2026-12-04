@@ -102,3 +102,14 @@ test('/llmkey : essai réel avant d\'enregistrer, format refusé, off/on/delete,
   await L.setKey(c0, store, 'delete', ok); assert.strictEqual(L.settings(c0, store).nvidiaKey, '');
   assert.match(fs.readFileSync(require('path').join(__dirname, '../src/backup.js'), 'utf8'), /'llm-key.json'/);
 });
+
+test('site : le compte LLM est publié comme un compte simulé (positions, trades, solde)', () => {
+  const { store, cfg } = base();
+  const { buildLive } = require('../src/livePush');
+  assert.ok(!buildLive({ ...require('../src/config'), dataDir: cfg.dataDir }, store).accounts.some((a) => a.id === 'llm'), 'rien tant que le test n\'a pas tourné');
+  store.saveJson('llm.json', { capital: 10000, balance: 10080, startedAt: 1, positions: { BTC: { side: 'long', entry: 48000, sl: 47500, tp: 49000, qty: 0.2, risk: 100, entryT: NOW, conf: 0.7 } },
+    closed: [{ coin: 'SOL', side: 'short', entry: 60, exit: 59, qty: 10, entryT: NOW - 9000, exitT: NOW - 5000, pnl: 80, r: 0.8, why: 'target' }], decisions: [], lastTick: 0 });
+  const a = buildLive({ ...require('../src/config'), dataDir: cfg.dataDir }, store).accounts.find((x) => x.id === 'llm');
+  assert.deepStrictEqual([a.firm, a.capital, a.balance, a.open.length, a.closed.length, a.open[0].market, a.closed[0].market, a.closed[0].reason], ['LLM', 10000, 10080, 1, 1, 'btc', 'sol', 'target']);
+  assert.ok(Number.isFinite(a.equity) && a.maxFloor === 0 && a.refused === null && Array.isArray(a.archive));
+});

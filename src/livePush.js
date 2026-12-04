@@ -139,11 +139,35 @@ function toChartScale(list, off, open = false) {
   }
 }
 
+/** Compte « trader LLM » (test paper BTC / ETH / SOL, src/llmTrader.js) au même format que les comptes simulés ; null si le test n'a jamais tourné. */
+function llmAccountView(cfg, store, prices) {
+  const L = require('./llmTrader');
+  const c = L.settings(cfg, store);
+  const st = store.loadJson('llm.json', null);
+  if (!st || !st.startedAt) return null;
+  const mid = (coin) => coin.toLowerCase();
+  const open = Object.entries(st.positions || {}).map(([coin, p]) => {
+    const px = prices[mid(coin)] || p.entry;
+    const pnl = (p.side === 'long' ? px - p.entry : p.entry - px) * p.qty;
+    return { market: mid(coin), sid: 'llm', name: 'LLM trader', side: p.side, entry: r6(p.entry), sl: r6(p.sl), sl0: r6(p.sl), tp: r6(p.tp), entryT: p.entryT, signal: null, notional: Math.round(p.qty * p.entry), n: null, contract: null, risk: Math.round(p.risk), pnl: r6(pnl), ai: p.conf ? Math.round(p.conf * 100) : null };
+  });
+  const closed = (st.closed || []).slice(-150).map((t) => ({ market: mid(t.coin), sid: 'llm', name: 'LLM trader', side: t.side, entry: r6(t.entry), exit: r6(t.exit), sl: null, sl0: null, tp: null, entryT: t.entryT, exitT: t.exitT, pnl: Math.round(t.pnl), risk: t.risk ? Math.round(t.risk) : null, reason: t.why, n: null }));
+  const unreal = open.reduce((x, p) => x + p.pnl, 0);
+  const realized = st.balance - st.capital;
+  return {
+    id: 'llm', firm: 'LLM', tag: null, label: `${c.llmModel.split('/').pop()} · ${c.llmCoins.join('/')}`, program: 'Paper test', attempt: 1, phase: 'eval', capital: st.capital, balance: r6(st.balance), equity: r6(st.balance + unreal),
+    realized: r6(realized), unrealized: r6(unreal), target: null, targetPct: null, progress: 0, dailyLimitPct: null, dailyFloor: null, dailyUsed: 0, dayStopUsd: null, dayStopFloor: null, dayStopUsed: null, dayStopped: false, windowDays: null, daysLeft: null,
+    maxLoss: st.capital, maxFloor: 0, maxUsed: r6(Math.max(0, 1 - (st.balance + unreal) / st.capital)), trailing: false, days: 0, minDays: 0, bestDayPct: 0, payoutsMax: null, maxContracts: null, split: 100, payouts: null, fillDelaySec: 0,
+    open, closed, history: [], archive: [], refused: null, enabled: !!c.llmTrader, model: c.llmModel,
+  };
+}
+
 /** État complet envoyé au site. */
 function buildLive(cfg, store, version = '', { withArchive = false } = {}) {
   const markets = activeMarkets(cfg);
   const prices = Object.fromEntries(markets.map((m) => [m.id, store.loadJson(m.file, {}).lastPrice || null]));
   const accounts = ['gold', 'ftmo6', 'lucid', 'lucid4', 'lucid5', 'lucid6', 'lucid2', 'lucid3', 'lucidf', ...require('./ftmoAccount').PROP_IDS].map((id) => accountView(cfg, store, id, prices)).filter(Boolean);
+  { const la = llmAccountView(cfg, store, prices); if (la) accounts.push(la); } // test paper du trader LLM (BTC / ETH / SOL)
   const adapt = cfg.autoAdapt ? require('./adapt').summary(cfg, store) : '';
   // Trades paper des stratégies suivies (tous marchés, depuis le démarrage), 500 les plus récents
   // (comptes FTMO et Lucid : l'analyse du dimanche lit aussi les stratégies propres à Lucid)
