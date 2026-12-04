@@ -1472,3 +1472,10 @@ TSLA +0,21 / +0,20 R par trade (28 / 32 trades, an 1 / an 2), UNG +0,14 / +0,01 
 +60 trades en 2 ans (levier action 1:5, risque 0,375 %). FTMO top 6, nov. 24–26 : réussite < 1 an 40 → 55 %, délai médian 91 → 84 j ;
 financé ≤ 60 j 1 → 3 % (toujours très lent : le compte principal fait 62 %). 2009–26 inchangé (pas de données Tesla avant 2024).
 Seulement FTMO : pas de futures Tesla chez Lucid / Bulenox. Petit échantillon (60 trades, 1 seule période).
+
+### 🔧 Stop plus serré sur g_asiabrk (`node scripts/asiabrk-stop.js`, 04/12/2026) : pas retenu
+
+Or au comptant 2009–26, trois tranches, R par trade : stop = range entier (actuel) +0,014 / +0,057 / +0,009 ; plafonné à 4 ATR +0,045 / +0,064 / +0,003 ;
+3 ATR −0,005 / +0,117 / −0,044 ; 2 ATR −0,068 / +0,089 / −0,100 ; 1,5 ATR et 1 ATR négatifs sur 2 tranches. Les gagnants chutent de 40 % à 6–25 %.
+Le risque par trade étant fixé en % du compte, un stop plus serré ne réduit pas la perte d'un trade perdu (−924 $ le 04/12 = le risque alloué),
+il en fait seulement perdre plus souvent. Rien changé.
