@@ -15,6 +15,11 @@ number per commit since that step.
 | v4.0 → v4.111 | 20/11/2026 | simulated Lucid account (LucidFlex 50K, /lucid), funded accounts, website, PDF, videos |
 | v5.0 → | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 
+## v5.77 — 04/12/2026
+- **Funded-account risk cut to a third on Tradeify and MFFU too** (`fundedMul` 0.33; now all five prop firms). Monte Carlo
+  (300 years): median withdrawal in the year 0 → $936 (Tradeify) / $770 (MFFU), losing years 63 → 39 % / 56 → 39 %. Tradeify's
+  account is still lost in 83 % of years (100 % before). Lucid funded unchanged.
+
 ## v5.76 — 04/12/2026
 - **Evening summary on Telegram**: once per weekday after the New York close (`DIGEST_HOUR_UTC`, 21 UTC), the bot posts the same
   image and text as `/today` (result of every simulated account, realized + unrealized). `DAILY_SUMMARY=0` turns it off.

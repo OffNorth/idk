@@ -56,7 +56,7 @@ const lucidProgram = (capital, cfg = {}) => ({
  * l'ancienne évaluation Lucid intraday), 1er compte financé en 12–13 j médians, coût moyen 31 $ (Bulenox avec code)
  * à 192 $ (Tradeify). Retraits du compte financé : règles APPROXIMATIVES (cycle de jours gagnants, part du gain, plafond).
  *   fundedMul : facteur sur le risque du compte FINANCÉ (04/12/2026, Monte Carlo ONLY=49 FM=0.33 : retrait médian 0 → 780–930 $ par an,
- *   années perdantes 55–61 → 36–43 %) ; Bulenox, Topstep, Apex seulement (Tradeify et MFFU pas encore testés).
+ *   années perdantes 55–61 → 36–43 %) ; les 5 prop firms (Tradeify et MFFU : 0,33 aussi, 04/12/2026 : retrait médian 770–936 $).
  *   dayStopUsd : perte du jour qui ferme les positions et arrête la journée (pas un échec) ; windowDays : jours
  *   calendaires pour réussir (sinon échec) ; lockAt null : perte max qui suit toujours (pas de blocage).
  *   evalMul / maxLosses : (04/12/2026 : 5 → 3.75 pour 1,5 % par trade au lieu de 2 %, ONLY=45) risque intraday d'évaluation (× au lieu du × 3 de Lucid) et pertes par jour, choisis firme par
@@ -72,9 +72,9 @@ const FIRM_RULES = {
     payout: { rule: 'lucid', cycleDays: 5, minDay: 150, share: 0.5, cap: 5000, min: 125 } },
   apex: { brand: 'Apex', evalMul: 3.75, fundedMul: 0.33, maxLosses: 2, maxUsd: 2000, lockAt: 100, bestDay: 0, minDays: 1, maxContracts: 60, dayStopUsd: 1000, windowDays: 30, split: 100, price: '249 $ (≈ 60 $ avec code) + activation',
     payout: { rule: 'lucid', cycleDays: 5, minDay: 250, share: 0.5, cap: 2000, min: 500, max: 6 } },
-  tradeify: { brand: 'Tradeify', evalMul: 3.75, maxLosses: 2, maxUsd: 2000, lockAt: null, bestDay: 0, minDays: 1, maxContracts: 40, dayStopUsd: 1250, split: 90, price: '145 $ (≈ 99 $ avec code)',
+  tradeify: { brand: 'Tradeify', evalMul: 3.75, fundedMul: 0.33, maxLosses: 2, maxUsd: 2000, lockAt: null, bestDay: 0, minDays: 1, maxContracts: 40, dayStopUsd: 1250, split: 90, price: '145 $ (≈ 99 $ avec code)',
     payout: { rule: 'lucid', cycleDays: 5, minDay: 150, share: 0.5, cap: 2000, min: 500 } },
-  mffu: { brand: 'MyFundedFutures', evalMul: 3.75, maxLosses: 3, maxUsd: 2000, lockAt: 100, bestDay: 50, minDays: 1, maxContracts: 50, split: 90, price: '153 $ (≈ 92 $ avec code)',
+  mffu: { brand: 'MyFundedFutures', evalMul: 3.75, fundedMul: 0.33, maxLosses: 3, maxUsd: 2000, lockAt: 100, bestDay: 50, minDays: 1, maxContracts: 50, split: 90, price: '153 $ (≈ 92 $ avec code)',
     payout: { rule: 'lucid', cycleDays: 5, minDay: 150, share: 0.5, cap: 2000, min: 500 } },
 };
 const FIRM_IDS = Object.keys(FIRM_RULES);
