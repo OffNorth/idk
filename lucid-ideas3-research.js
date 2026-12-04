@@ -2528,7 +2528,7 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
     const { FIRM_RULES: FR } = require('./src/ftmoAccount');
     const FKEY = { Bulenox: 'bulenox', Topstep: 'topstep', Apex: 'apex', Tradeify: 'tradeify', MFFU: 'mffu' };
     const afterMul = require('./src/ftmoAccount').lucidAfterPayoutMul(cfg);
-    const FUNDED_LIST = L.filter((t) => !t.intraday).map((t) => ({ ...t, riskPct: accts.lucid.A.riskOf(...strat(t.sid), 'funded') })).filter((t) => t.riskPct > 0).sort((x, y) => x.entryT - y.entryT);
+    const FUNDED_LIST = L.filter((t) => !t.intraday && (!process.env.KEEP || process.env.KEEP.split(',').some((k) => t.sid.includes(k)))).map((t) => ({ ...t, riskPct: accts.lucid.A.riskOf(...strat(t.sid), 'funded') })).filter((t) => t.riskPct > 0).sort((x, y) => x.entryT - y.entryT);
     const payFn = (R) => { let good = 0, nPay = 0, cycleStart = -Infinity;
       return ({ day, balance, capital, dayPnl }) => {
         if ((dayPnl.get(day) || 0) >= R.minDay) good++;
@@ -2536,7 +2536,9 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
         if ((R.max && nPay >= R.max) || good < R.cycleDays || gain <= 0 || balance <= cycleStart) return 0;
         const amt = Math.min(gain * R.share, R.cap); if (amt < (R.min || 0)) return 0;
         good = 0; nPay++; cycleStart = balance - amt; return amt; }; };
-    const sizerF = (t, st) => (RULES[cfg.ftmoSizing] || RULES.fixe)(t, st) * (st.paid > 0 ? afterMul : 1);
+    // FM / AM (04/12/2026) : facteurs sur le risque financé avant / après le 1er retrait ; KEEP : stratégies gardées (sous-chaînes)
+    const FM = Number(process.env.FM || 1), AM = Number(process.env.AM || 1), KEEP = process.env.KEEP ? process.env.KEEP.split(',') : null;
+    const sizerF = (t, st) => (RULES[cfg.ftmoSizing] || RULES.fixe)(t, st) * (st.paid > 0 ? afterMul * AM : FM) * (st.paid > 0 ? FM : 1);
     const mulberry = (a2) => () => { a2 |= 0; a2 = (a2 + 0x6D2B79F5) | 0; let t2 = Math.imul(a2 ^ (a2 >>> 15), 1 | a2); t2 = (t2 + Math.imul(t2 ^ (t2 >>> 7), 61 | t2)) ^ t2; return ((t2 ^ (t2 >>> 14)) >>> 0) / 4294967296; };
     const N_PATHS = Number(process.env.PATHS || 1000), BLOCK = 20, PATH_DAYS = 270; // ≈ 13 mois ouvrés
     const MC0 = Date.UTC(2030, 0, 7) / 1000;
