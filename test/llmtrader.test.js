@@ -257,3 +257,15 @@ test('trader LLM : modèle surchargé (503) → modèle de secours, et une seule
     assert.ok(msgs.filter((m) => /503/.test(m)).length <= 1, `${msgs.length} messages`);
   } finally { global.fetch = realFetch; }
 });
+
+test('/llmkey test : mesure la vitesse des petits modèles de discussion et classe les plus rapides', async () => {
+  const { store, cfg } = base();
+  const fetcher = async (url, o) => {
+    if (/\/models$/.test(url)) return { ok: true, json: async () => ({ data: ['meta/llama-3.1-8b-instruct', 'mistralai/mistral-small-24b-instruct', 'moonshotai/kimi-k3.1-pro', 'nvidia/nemotron-3.5-rerank-1b', 'meta/llama-3.1-405b-instruct'].map((id) => ({ id })) }) };
+    const m = JSON.parse(o.body).model;
+    if (/mistral-small/.test(m)) return { ok: false, status: 503, text: async () => 'busy' };
+    return { ok: true, json: async () => ({ choices: [{ message: { content: '{"action":"flat","confidence":0}' } }] }) };
+  };
+  const out = await L.setKey({ ...cfg, nvidiaKey: 'nvapi-' + 'x'.repeat(30) }, store, 'test', fetcher);
+  assert.ok(out.includes('✅ <code>meta/llama-3.1-8b-instruct') && out.includes('❌ <code>mistralai/mistral-small-24b-instruct') && !/kimi|405b|rerank/.test(out), out);
+});

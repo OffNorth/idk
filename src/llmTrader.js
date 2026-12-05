@@ -39,6 +39,7 @@ function atrOf(b, n = 14) {
 }
 
 const EN = require('./strategies.en.json');
+const MODEL_SKIP = /embed|rerank|clip|parse|guard|reward|retriev|safety|asr|tts|diffusion|stable|flux|vila|ising|riva|fuyu|paligemma|neva|kosmos|cosmos|segment|ocr|nv-|nemoretriever/i;
 const KEYFILE = 'llm-key.json'; // clé saisie dans Telegram (/llmkey) : dossier data du serveur, exclue de la sauvegarde
 /** Clé et interrupteur effectifs : le .env prime, sinon la clé enregistrée avec /llmkey. */
 function settings(cfg, store) {
@@ -53,12 +54,29 @@ async function setKey(cfg, store, arg, fetcher = fetch) {
   if (/^on$/i.test(a)) { if (!settings(cfg, store).nvidiaKey) return '🧠 No key saved yet: send <code>/llmkey nvapi-…</code>'; store.saveJson(KEYFILE, { ...f, on: true }); return '🧠 LLM trader <b>on</b>. /llm for the state.'; }
   if (/^fallback\s+\S+/i.test(a)) { const m = a.split(/\s+/)[1]; store.saveJson(KEYFILE, { ...f, fallback: /^(off|none)$/i.test(m) ? '' : m }); return /^(off|none)$/i.test(m) ? '🧠 Backup model: off.' : `🧠 Backup model set to <code>${esc(m)}</code> (used when the main model is overloaded).`; }
   if (/^timeout\s+\d+$/i.test(a)) { const n = Math.min(900, Math.max(30, +a.split(/\s+/)[1])); store.saveJson(KEYFILE, { ...f, timeout: n }); return `🧠 Model timeout set to <b>${n} s</b> (30 to 900).`; }
+  if (/^(test|speed|speedtest)$/i.test(a)) {
+    const key = settings(cfg, store).nvidiaKey; if (!key) return '🧠 No key saved yet: send <code>/llmkey nvapi-…</code>';
+    try {
+      const r = await fetcher('https://integrate.api.nvidia.com/v1/models', { headers: { authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(20_000) });
+      if (!r.ok) return `❌ NVIDIA ${r.status} while listing the models.`;
+      const ids = ((await r.json())?.data || []).map((m) => m.id).filter((id) => !MODEL_SKIP.test(id) && /instruct|chat|-it\b|nano|mini|small|flash|\d+b\b/i.test(id) && !/(70|72|90|120|235|253|340|405|480)b|\b1t\b|large|ultra|maverick|kimi|deepseek|r1\b/i.test(id)).slice(0, 12);
+      if (!ids.length) return '🧠 No small chat model found on your key.';
+      const t0 = () => Date.now();
+      const out = await Promise.all(ids.map(async (id) => {
+        const s0 = t0();
+        try { const txt = await askModel({ ...settings(cfg, store), llmModel: id, llmTimeoutSec: 40 }, { ping: 'Reply with {"action":"flat","confidence":0}' }, fetcher, { strict: true, maxTokens: 300 }); return { id, ms: t0() - s0, ok: /\{[\s\S]*\}/.test(txt) }; }
+        catch (e) { return { id, ms: t0() - s0, ok: false, err: e.status || (/abort|timeout/i.test(e.message) ? 'timeout' : 'error') }; }
+      }));
+      out.sort((x, y) => (y.ok - x.ok) || (x.ms - y.ms));
+      return `🧠 <b>Speed test</b> (tiny question, 40 s max)\n${out.map((x) => `${x.ok ? '✅' : '❌'} <code>${esc(x.id)}</code> ${x.ok ? `${(x.ms / 1000).toFixed(1)} s` : esc(String(x.err || 'bad answer'))}`).join('\n')}\n\nPick: <code>/llmkey model &lt;name&gt;</code> then <code>/llmkey on</code>. Fast + valid JSON = good for a 15-minute decision.`;
+    } catch (e) { return `❌ Speed test failed: ${esc(String(e.message).slice(0, 120))}`; }
+  }
   if (/^models?$/i.test(a)) {
     const key = settings(cfg, store).nvidiaKey; if (!key) return '🧠 No key saved yet: send <code>/llmkey nvapi-…</code>';
     try {
       const r = await fetcher('https://integrate.api.nvidia.com/v1/models', { headers: { authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(20_000) });
       if (!r.ok) return `❌ NVIDIA ${r.status} while listing the models.`;
-      const ids = ((await r.json())?.data || []).map((m) => m.id).filter((id) => !/embed|rerank|clip|parse|guard|reward|retriev|safety|asr|tts|diffusion|stable|flux|vila|ising|riva|fuyu|paligemma|neva|kosmos|cosmos|segment|ocr|nv-|nemoretriever/i.test(id)).sort();
+      const ids = ((await r.json())?.data || []).map((m) => m.id).filter((id) => !MODEL_SKIP.test(id)).sort();
       return `🧠 <b>${ids.length} chat-type models</b> on your key (a few may still be slow or unavailable). Current: <code>${esc(settings(cfg, store).llmModel)}</code>\n<code>${ids.slice(0, 60).map(esc).join('\n')}</code>\n\nPick: <code>/llmkey model &lt;name&gt;</code> then <code>/llmkey on</code>`;
     } catch (e) { return `❌ Could not list the models: ${esc(String(e.message).slice(0, 120))}`; }
   }

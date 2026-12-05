@@ -16,6 +16,9 @@ number per commit since that step.
 | v5.0 → v5.84 | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 | v6.0 → | 04/12/2026 | prop-firm accounts tuned by Monte Carlo, live-vs-backtest tools, LLM strategist trading BTC / ETH / SOL (paper) |
 
+## v6.11 — 05/12/2026
+- `/llmkey test`: speed test of the small chat models available on your NVIDIA key (tiny question, 40 s max each, in parallel), ranked fastest first with errors shown, to pick a model that suits a 15-minute decision.
+
 ## v6.10 — 05/12/2026
 - NVIDIA server overloaded (503 / 429 / 502 / 504): the bot now retries with a backup model (`LLM_FALLBACK_MODEL`, default mistral-large-4; `/llmkey fallback <name|off>`), also for `/ask`, the daily summary and the second opinion.
 - No more alert spam: the same outage (numbers changing between attempts) is reported once, and passing server outages at most every 3 hours.
