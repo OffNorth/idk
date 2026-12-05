@@ -257,7 +257,7 @@ test('trader LLM : modèle surchargé (503) → modèle de secours, et une seule
     const channel = { sendText: async (t) => msgs.push(t) };
     global.fetch = async () => ({ ok: false, status: 503, text: async () => `queue current=${Math.random() * 1e5 | 0}` });
     for (let i = 1; i <= 3; i++) await L.runLlmTrader({ cfg, store, channel }, { now: NOW + i * 1000 });
-    assert.ok(msgs.filter((m) => /503/.test(m)).length <= 1, `${msgs.length} messages`);
+    assert.ok(msgs.filter((m) => /LLM trader<\/b> BTC: .*503/.test(m)).length === 1, msgs.join(" ## "));
   } finally { global.fetch = realFetch; }
 });
 
@@ -469,4 +469,14 @@ test('rapport du soir de l\'IA : trades du jour, repères sur 24 h, verdict selo
   // mode off : le rapport du jour passe quand même
   const many = { ...L.loadState(c, store), closed: [...Array(35)].map((_, i) => ({ coin: 'BTC', side: 'long', pnl: -10, r: -0.1, exitT: NOW - 3600, entryT: NOW - 7200, why: 'stop' })) };
   assert.match(L.dayReport({ ...c, llmCompare: [] }, many, NOW), /No edge shown so far/);
+});
+
+test('message de décision : une crypto en erreur a quand même sa ligne (plus de silence sur ETH / SOL)', async () => {
+  const { store, cfg } = base(); const { out, channel } = sent();
+  const ask = async (ctx) => { if (ctx.coin === 'ETH') throw new Error('the model returned no text (finish: length)'); if (ctx.coin === 'SOL') throw Object.assign(new Error('NVIDIA API 503 queue'), { status: 503 }); return `{"action":"flat","confidence":0.3,"reasoning":"${'word '.repeat(80)}"}`; };
+  await L.runLlmTrader({ cfg: { ...cfg, llmCoins: ['BTC', 'ETH', 'SOL'] }, store, channel }, { now: NOW, candles, extras: async () => ({}), ask });
+  const m = out.join('\n');
+  assert.match(m, /BTC: ⚪ no trade/); assert.match(m, /word…/);
+  assert.match(m, /ETH: ⚠️ no decision this time — the model gave an empty answer/);
+  assert.match(m, /SOL: ⚠️ no decision this time — NVIDIA too slow or busy/);
 });

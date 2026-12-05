@@ -449,7 +449,7 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       const closed = checkStops(st, coin, c5, now);
       if (closed) { msgs.push(msgClose(closed, st.balance)); if (closed.r <= -0.5) await noteMistake(cfg, st, closed, deps); }
       const c15 = done(await candles(coin, 900, { from: now - 130 * 900, to: now }), 900), c1h = done(await candles(coin, 3600, { from: now - 110 * 3600, to: now }), 3600);
-      if (c15.length < 60 || c1h.length < 55) continue;
+      if (c15.length < 60 || c1h.length < 55) { decLines.push(`${coin}: ⚠️ not enough market data this time (Hyperliquid)`); continue; }
       try { benchStep(cfg, st, coin, c15, c1h, now); } catch { /* repères facultatifs */ }
       let more = {};
       try { const g = async (sec, n) => done(await candles(coin, sec, { from: now - n * sec, to: now }), sec); more = richer(coin, c15, c1h, await g(14400, 40).catch(() => []), await g(86400, 20).catch(() => []), st, ctxAll, now); } catch { /* facultatif */ }
@@ -467,7 +467,7 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       logModel(st, meta.model || cfg.llmModel, now, d ? 'ok' : 'bad', st.lastMs, meta.retried);
       st.decisions = [...st.decisions, { t: now, coin, ok: !!d, action: d?.action || 'invalid', conf: d?.confidence ?? 0, reason: d?.reason || '', strat: d?.strat?.name || '', regime: d?.regime || '', ...(d ? {} : { raw: String(txt).replace(/\s+/g, ' ').slice(0, 200) }) }].slice(-90);
       if (!d) { decLines.push(`${coin}: ⚠️ answer unusable, no decision this time`); continue; }
-      const sayWhy = (r) => String(r || '').replace(/\s+/g, ' ').slice(0, 230);
+      const sayWhy = (r) => { const x = String(r || '').replace(/\s+/g, ' ').trim(); return x.length > 230 ? x.slice(0, 230).replace(/\s+\S*$/, '') + '…' : x; };
       // Réponse tardive (modèle lent) : la décision est exécutée quand même, au prix du moment de la réponse (dernière bougie 1 min), pas à celui de la question
       let px = ctx.price; const tNow = deps.now ?? Math.floor(Date.now() / 1000);
       if (Date.now() - t0 > 5000 || deps.now) { try { const c1 = await candles(coin, 60, { from: tNow - 600, to: tNow }); const lp = c1.length ? c1[c1.length - 1].c : null; if (lp > 0) px = lp; } catch { /* on garde le prix de la question */ } }
@@ -501,6 +501,7 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       st.errAlerts = st.errAlerts || {};
       if (now - (st.errAlerts[key] || 0) > 3 * 3600) { msgs.push(`⚠️ <b>LLM trader</b> ${coin}: ${esc(text)}${transient ? ' (NVIDIA server busy or slow, it keeps trying; set a backup model with /llmkey fallback <name>)' : ''}`); st.errAlerts[key] = now; }
       for (const k of Object.keys(st.errAlerts)) if (now - st.errAlerts[k] > 86400) delete st.errAlerts[k];
+      if (err.status !== 401 && err.status !== 403) decLines.push(`${coin}: ⚠️ no decision this time — ${transient ? 'NVIDIA too slow or busy' : /no text/.test(text) ? 'the model gave an empty answer' : esc(text.slice(0, 90))}`);
       st.lastError = text;
       if (err.status === 401 || err.status === 403) break; // clé refusée : inutile de réessayer les autres
     }

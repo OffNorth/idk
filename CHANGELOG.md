@@ -16,6 +16,9 @@ number per commit since that step.
 | v5.0 → v5.84 | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 | v6.0 → | 04/12/2026 | prop-firm accounts tuned by Monte Carlo, live-vs-backtest tools, LLM strategist trading BTC / ETH / SOL (paper) |
 
+## v6.23 — 05/12/2026
+- "AI decisions" message: a crypto whose answer failed (empty answer, NVIDIA slow or busy, missing market data) now gets its own ⚠️ line instead of disappearing from the message (the full error alert is still limited to once per 3 h). Long reasons are cut at a word with "…".
+
 ## v6.22 — 05/12/2026
 - AI daily report (📋, every evening at `LLM_DAILY_HOUR_UTC`, default 21 UTC; `/llmday` any time): trades closed today with strategy, confidence and guard flag; AI vs holding vs EMA bot over the last 24 h and since the start; results by confidence band; usable answers per model; the model race; and a verdict on the evidence (under 30 trades: do not judge yet; behind a benchmark: no edge shown). Sent even with `/llmkey notify off`.
 - Usable answers per model: every answer is logged (usable, empty, unreadable, error, time, saved by the 2nd try). `/llm` shows the rate per model over 3 days and suggests a model that answers clearly better (20 answers each, +15 points), without switching by itself.
