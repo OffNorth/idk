@@ -415,3 +415,58 @@ test('message de décision : trade pris ou non, avec la raison (all / trades / o
   assert.strictEqual(await run('off'), '');
   assert.match(await L.setKey({ llmTrader: true, nvidiaKey: 'nvapi-' + 'x'.repeat(30) }, base().store, 'notify off'), /AI messages: <b>off<\/b>/);
 });
+
+test('réponses utilisables par modèle : 2e essai « sans réflexion » après une réponse vide, compté et affiché dans /llm', async () => {
+  const { store, cfg } = base(); const realFetch = global.fetch; const systems = [];
+  global.fetch = async (u, o) => { const j = JSON.parse(o.body); systems.push(j.messages[0].content); const direct = /^\/no_think/.test(j.messages[0].content);
+    return { ok: true, json: async () => ({ choices: [{ message: { content: direct ? '{"action":"flat","confidence":0.3}' : '' }, finish_reason: direct ? 'stop' : 'length' }] }) }; };
+  try { await L.runLlmTrader({ cfg, store }, { now: NOW, candles, extras: async () => ({}) }); } finally { global.fetch = realFetch; }
+  assert.ok(systems.length === 2 && /Answer DIRECTLY now/.test(systems[1]));
+  const st = store.loadJson('llm.json', {});
+  assert.deepStrictEqual(st.mlog.map((x) => [x.m, x.o, x.r]), [['m', 'ok', 1]]);
+  const ms = L.modelStats(st); assert.strictEqual(ms[0].rate, 100); assert.strictEqual(ms[0].rescued, 1);
+  // conseil seulement avec assez de réponses et un écart net
+  const s2 = { mlog: [...Array(20)].map((_, i) => ({ t: NOW, m: 'm', o: i < 10 ? 'ok' : 'notext', ms: 1 })).concat([...Array(20)].map(() => ({ t: NOW, m: 'fast', o: 'ok', ms: 1 }))) };
+  assert.match(L.modelAdvice({ llmModel: 'm' }, s2), /fast.*100% vs 50%/);
+  assert.strictEqual(L.modelAdvice({ llmModel: 'm' }, { mlog: s2.mlog.slice(5) }), null, 'main model under 20 answers: no advice');
+});
+
+test('comparaison de modèles : chacun son compte fictif, mêmes données, sans message, résultats dans /llm et réglage /llmkey compare', async () => {
+  const { store, cfg } = base(); const { out, channel } = sent();
+  assert.match(await L.setKey(cfg, store, 'compare a/alpha, b/beta, m'), /alpha.*beta/);
+  assert.deepStrictEqual(L.settings(cfg, store).llmCompare, ['a/alpha', 'b/beta'], 'main model never compared with itself');
+  const seen = [];
+  const askCompare = async (model, ctx) => { seen.push([model, ctx.coin, !!ctx.strategies_from_the_boss_to_try]); if (model === 'b/beta') throw new Error('the model returned no text (finish: length)'); return '{"action":"short","confidence":0.8,"sl_atr":1.5,"tp_r":2,"reasoning":"x"}'; };
+  store.saveJson('llm.json', { ...L.loadState(cfg, store), userStrats: ['boss idea'] });
+  await L.runLlmTrader({ cfg, store, channel }, { now: NOW, candles, extras: async () => ({}), ask: async () => '{"action":"flat","confidence":0.4}', askCompare });
+  const st = store.loadJson('llm.json', {});
+  assert.deepStrictEqual(seen.sort(), [['a/alpha', 'BTC', false], ['b/beta', 'BTC', false]]);
+  assert.strictEqual(st.shadows['a/alpha'].positions.BTC.side, 'short');
+  assert.strictEqual(Object.keys(st.positions).length, 0, 'main account untouched');
+  assert.ok(!out.join('\n').includes('alpha'), 'no message for compared models');
+  assert.deepStrictEqual(L.modelStats(st).map((x) => [x.model, x.rate]).sort(), [['a/alpha', 100], ['b/beta', 0], ['m', 100]]);
+  const rep = L.report(cfg, store);
+  assert.match(rep, /Model race: .*alpha/); assert.match(rep, /Usable answers \(3 days\)/);
+  assert.match(await L.setKey(cfg, store, 'compare off'), /off/);
+  assert.match(L.report(cfg, store), /alpha \(stopped\)/);
+});
+
+test('rapport du soir de l\'IA : trades du jour, repères sur 24 h, verdict selon le nombre de trades, envoyé une fois par jour', async () => {
+  const { store, cfg } = base(); const { out, channel } = sent();
+  const c = { ...cfg, llmDailyHourUtc: 0 };
+  const st = L.loadState(c, store); st.startedAt = NOW - 86400 * 2;
+  st.closed = [{ coin: 'BTC', side: 'long', pnl: 120, r: 1.2, exitT: NOW - 3600, entryT: NOW - 7200, why: 'target', conf: 0.75, strat: { name: 'Pullback' }, guard: ['x'] }, { coin: 'ETH', side: 'short', pnl: -100, r: -1, exitT: NOW - 86400 * 1.5, entryT: NOW - 86400 * 1.6, why: 'stop', conf: 0.6 }];
+  st.bench = { since: NOW - 86400 * 2, start: { BTC: 100 }, last: { BTC: 101 }, ema: { capital: 10000, balance: 10050, positions: {}, closed: [] } };
+  st.daySnaps = [{ t: NOW - 86400, llm: -1, hold: 0.5, ema: 0.2 }];
+  store.saveJson('llm.json', st);
+  await L.runLlmTrader({ cfg: c, store, channel }, { now: NOW, candles, extras: async () => ({}), ask: async () => '{"action":"flat","confidence":0.4}' });
+  const msg = out.join('\n');
+  assert.match(msg, /AI daily report/); assert.match(msg, /1 trade\(s\) closed, 1 won/); assert.match(msg, /Pullback/);
+  assert.match(msg, /Last 24 h: AI/); assert.match(msg, /Guard flagged 1/); assert.match(msg, /do not judge yet/);
+  out.length = 0;
+  await L.runLlmTrader({ cfg: c, store, channel }, { now: NOW + 900, candles, extras: async () => ({}), ask: async () => '{"action":"flat","confidence":0.4}' });
+  assert.ok(!out.join('\n').includes('AI daily report'), 'once per day');
+  // mode off : le rapport du jour passe quand même
+  const many = { ...L.loadState(c, store), closed: [...Array(35)].map((_, i) => ({ coin: 'BTC', side: 'long', pnl: -10, r: -0.1, exitT: NOW - 3600, entryT: NOW - 7200, why: 'stop' })) };
+  assert.match(L.dayReport({ ...c, llmCompare: [] }, many, NOW), /No edge shown so far/);
+});

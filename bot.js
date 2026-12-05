@@ -256,6 +256,8 @@ bot.command(['portefeuille', 'myportfolio'], (ctx) => ctx.reply(require('./src/p
 bot.command(['brief', 'matin'], (ctx) => ctx.reply(require('./src/weekly').morningBrief(cfg, store) || 'No active account.', HTML));
 // Test paper du trader LLM (NVIDIA) : /llm
 bot.command('llm', (ctx) => ctx.reply(require('./src/llmTrader').report(cfg, store), HTML));
+// /llmday : rapport du jour de l'IA (preuves chiffrées, modèles comparés)
+bot.command('llmday', (ctx) => ctx.reply(require('./src/llmTrader').dayReportNow(cfg, store), HTML));
 // /llmkey nvapi-… : enregistre la clé NVIDIA (message effacé aussitôt), /llmkey off|on|delete
 bot.command('llmkey', async (ctx) => {
   const arg = (ctx.message?.text || '').replace(/^\/llmkey(@\w+)?\s*/i, '');
@@ -498,6 +500,7 @@ console.log(`Démarrage du bot (version ${version()}, commit ${require('./src/ve
     { command: 'video', description: '🎬 PnL video of a trade (background of your choice)' },
     { command: 'brief', description: '☀️ Morning brief: accounts needing attention' },
     { command: 'llm', description: '🧠 LLM trader test (BTC/ETH/SOL, NVIDIA)' },
+    { command: 'llmday', description: '📋 AI daily report: results vs benchmarks, models' },
     { command: 'llmreplay', description: '⏪ Replay the AI on the past: /llmreplay 2' },
     { command: 'plan', description: '🧭 Plan: what to do with each account' },
     { command: 'ask', description: '🧠 Ask the AI about the bot: /ask why is Bulenox losing?' },

@@ -44,7 +44,7 @@ const KEYFILE = 'llm-key.json'; // clé saisie dans Telegram (/llmkey) : dossier
 /** Clé et interrupteur effectifs : le .env prime, sinon la clé enregistrée avec /llmkey. */
 function settings(cfg, store) {
   const f = store.loadJson(KEYFILE, {}) || {};
-  return { ...cfg, nvidiaKey: cfg.nvidiaKey || f.key || '', llmTrader: cfg.llmTrader || f.on === true, llmModel: f.model || cfg.llmModel, llmTimeoutSec: f.timeout || cfg.llmTimeoutSec, llmFallbackModel: f.fallback !== undefined ? f.fallback : cfg.llmFallbackModel, llmNotify: f.notify || cfg.llmNotify || 'all' };
+  return { ...cfg, nvidiaKey: cfg.nvidiaKey || f.key || '', llmTrader: cfg.llmTrader || f.on === true, llmModel: f.model || cfg.llmModel, llmTimeoutSec: f.timeout || cfg.llmTimeoutSec, llmFallbackModel: f.fallback !== undefined ? f.fallback : cfg.llmFallbackModel, llmNotify: f.notify || cfg.llmNotify || 'all', llmCompare: (Array.isArray(f.compare) ? f.compare : cfg.llmCompare || []).filter((m) => m && m !== (f.model || cfg.llmModel)).slice(0, 3) };
 }
 /** /llmkey : enregistre (après un essai réel auprès de NVIDIA), coupe ou efface la clé. Retourne le texte de réponse. */
 async function setKey(cfg, store, arg, fetcher = fetch) {
@@ -53,6 +53,14 @@ async function setKey(cfg, store, arg, fetcher = fetch) {
   if (/^(off|stop)$/i.test(a)) { store.saveJson(KEYFILE, { ...f, on: false }); return '🧠 LLM trader <b>stopped</b> (open positions stay until their stop or target). /llmkey on to resume.'; }
   if (/^on$/i.test(a)) { if (!settings(cfg, store).nvidiaKey) return '🧠 No key saved yet: send <code>/llmkey nvapi-…</code>'; store.saveJson(KEYFILE, { ...f, on: true }); return '🧠 LLM trader <b>on</b>. /llm for the state.'; }
   if (/^notify\s+(all|trades|off)$/i.test(a)) { const m = a.split(/\s+/)[1].toLowerCase(); store.saveJson(KEYFILE, { ...f, notify: m }); return `🧠 AI messages: <b>${m}</b> (${m === 'all' ? 'every decision with its reason, trade or not' : m === 'trades' ? 'only trades opened and closed' : 'no message from the AI trader except errors'}).`; }
+  if (/^compare(\s+.*)?$/i.test(a)) {
+    const rest = a.replace(/^compare\s*/i, '').trim();
+    if (!rest) { const c = settings(cfg, store).llmCompare; return c.length ? `🧠 Models compared with <code>${esc(settings(cfg, store).llmModel)}</code>: ${c.map((m) => `<code>${esc(m)}</code>`).join(', ')}. Results: /llm. Stop: <code>/llmkey compare off</code>` : '🧠 No model compared. <code>/llmkey compare model-a,model-b</code> (3 max): each one trades its own paper account on the same data, with no message, results in /llm and in the evening AI report.'; }
+    if (/^(off|none|stop)$/i.test(rest)) { store.saveJson(KEYFILE, { ...f, compare: [] }); return '🧠 Model comparison off (their results stay in /llm).'; }
+    const list = [...new Set(rest.split(/[\s,]+/).filter(Boolean))].slice(0, 3);
+    store.saveJson(KEYFILE, { ...f, compare: list });
+    return `🧠 Comparing ${list.map((m) => `<code>${esc(m)}</code>`).join(', ')} with the main model. Each one gets its own paper account and the same data every pass (more NVIDIA calls: ${list.length + 1}× per crypto). Results: /llm.`;
+  }
   if (/^fallback\s+\S+/i.test(a)) { const m = a.split(/\s+/)[1]; store.saveJson(KEYFILE, { ...f, fallback: /^(off|none)$/i.test(m) ? '' : m }); return /^(off|none)$/i.test(m) ? '🧠 Backup model: off.' : `🧠 Backup model set to <code>${esc(m)}</code> (used when the main model is overloaded).`; }
   if (/^timeout\s+\d+$/i.test(a)) { const n = Math.min(900, Math.max(30, +a.split(/\s+/)[1])); store.saveJson(KEYFILE, { ...f, timeout: n }); return `🧠 Model timeout set to <b>${n} s</b> (30 to 900).`; }
   if (/^(test|speed|speedtest)$/i.test(a)) {
@@ -303,7 +311,8 @@ const REVIEW_SYSTEM = 'You are the same crypto strategist, reviewing your own PA
   + 'Reply with ONLY a JSON object: {"lessons":"max 500 characters, concrete rules for your next decisions","favor":["family",...],"avoid":["family",...]}.';
 
 /** Appel du modèle NVIDIA (compatible OpenAI). Retourne le texte de la réponse. */
-async function askModel(cfg, ctx, fetcher = fetch, { system = SYSTEM, maxTokens = 2500, strict = false } = {}) {
+async function askModel(cfg, ctx, fetcher = fetch, { system = SYSTEM, maxTokens = 2500, strict = false, direct = false } = {}) {
+  if (direct) system = `/no_think\n${system}\nAnswer DIRECTLY now: no thinking out loud, no text before or after the answer.`; // 2e essai après une réponse vide : on demande de répondre sans réfléchir à voix haute
   const res = await fetcher(URL, {
     method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json', authorization: `Bearer ${cfg.nvidiaKey}` }, signal: AbortSignal.timeout(cfg.llmTimeoutSec ? cfg.llmTimeoutSec * 1000 : 90_000),
     body: JSON.stringify({ model: cfg.llmModel, temperature: 0.4, max_tokens: maxTokens, messages: [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(ctx) }] }),
@@ -321,10 +330,11 @@ async function askModel(cfg, ctx, fetcher = fetch, { system = SYSTEM, maxTokens 
 
 const TRANSIENT = new Set([429, 500, 502, 503, 504]);
 /** Appel du modèle ; si le principal est surchargé (503, 429…), un essai avec le modèle de secours. */
-async function askWithFallback(cfg, ctx, opts) {
+async function askWithFallback(cfg, ctx, opts = {}) {
+  if (opts.meta) opts.meta.model = cfg.llmModel;
   try { return await askModel(cfg, ctx, fetch, opts); }
   catch (e) {
-    if ((TRANSIENT.has(e.status) || /abort|timeout/i.test(String(e.message))) && cfg.llmFallbackModel && cfg.llmFallbackModel !== cfg.llmModel) return askModel({ ...cfg, llmModel: cfg.llmFallbackModel }, ctx, fetch, opts);
+    if ((TRANSIENT.has(e.status) || /abort|timeout/i.test(String(e.message))) && cfg.llmFallbackModel && cfg.llmFallbackModel !== cfg.llmModel) { if (opts.meta) opts.meta.model = cfg.llmFallbackModel; return askModel({ ...cfg, llmModel: cfg.llmFallbackModel }, ctx, fetch, opts); }
     throw e;
   }
 }
@@ -427,9 +437,9 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
   if (now - st.lastTick < cfg.llmEveryMin * 60 - 20) return { skipped: 'not due' };
   st.lastTick = now;
   const candles = deps.candles || hl.candles;
-  const ask = deps.ask || ((ctx) => askText(cfg, ctx, SYSTEM, 3000, cfg.llmTimeoutSec)); // strict : jamais de texte de réflexion pris pour la décision, nouvel essai plus large si la réponse est vide ou coupée
+  const ask = deps.ask || ((ctx, meta) => askText(cfg, ctx, SYSTEM, 3000, cfg.llmTimeoutSec, meta)); // strict : jamais de texte de réflexion pris pour la décision, nouvel essai plus large si la réponse est vide ou coupée
   const ended = cfg.llmUntil && now > Math.floor(Date.parse(cfg.llmUntil) / 1000);
-  const msgs = [], decLines = []; let calls = 0;
+  const msgs = [], decLines = [], cmpJobs = []; let calls = 0;
   let ctxAll = null; if (!deps.extras) { try { ctxAll = await hl.assetCtxs(); } catch { /* facultatif */ } }
   let headlines = []; if (!deps.extras || deps.news) { try { headlines = (await newsCached(deps)).slice(0, 8); } catch { /* facultatif */ } }
   for (const coin of cfg.llmCoins) {
@@ -446,12 +456,15 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       let extra = {};
       try { extra = deps.extras ? await deps.extras(coin) : extrasOf(coin, ctxAll, await hl.book(coin).catch(() => null), store); } catch { /* données en plus facultatives */ }
       const pos = st.positions[coin], ctx = { ...context(coin, c15, c1h, pos, st), ...more, ...extra, ...(headlines.length ? { crypto_news_headlines_unverified: headlines } : {}), ...((st.userStrats || []).length ? { strategies_from_the_boss_to_try: st.userStrats } : {}) };
+      if (!ended && cfg.llmCompare.length) cmpJobs.push({ coin, ctx, c15, c1h });
       if (ended && !pos) continue;
       calls++;
-      const t0 = Date.now();
-      let txt; try { txt = await ask(ctx); } catch (e) { if (/timeout|aborted/i.test(String(e.message))) txt = await ask(ctx); else throw e; } // une seule nouvelle tentative après un délai dépassé
+      const t0 = Date.now(), meta = {};
+      let txt; try { try { txt = await ask(ctx, meta); } catch (e) { if (/timeout|aborted/i.test(String(e.message))) txt = await ask(ctx, meta); else throw e; } } // une seule nouvelle tentative après un délai dépassé
+      catch (e) { logModel(st, meta.model || cfg.llmModel, now, /no text/.test(String(e.message)) ? 'notext' : 'err', Date.now() - t0, meta.retried); throw e; }
       st.lastMs = Date.now() - t0;
       const d = parseDecision(txt, !!pos);
+      logModel(st, meta.model || cfg.llmModel, now, d ? 'ok' : 'bad', st.lastMs, meta.retried);
       st.decisions = [...st.decisions, { t: now, coin, ok: !!d, action: d?.action || 'invalid', conf: d?.confidence ?? 0, reason: d?.reason || '', strat: d?.strat?.name || '', regime: d?.regime || '', ...(d ? {} : { raw: String(txt).replace(/\s+/g, ' ').slice(0, 200) }) }].slice(-90);
       if (!d) { decLines.push(`${coin}: ⚠️ answer unusable, no decision this time`); continue; }
       const sayWhy = (r) => String(r || '').replace(/\s+/g, ' ').slice(0, 230);
@@ -507,11 +520,14 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       } else st.lastReview = now;
     }
   } catch (err) { console.warn(`[llm] revue : ${String(err.message).slice(0, 120)}`); }
+  if (cmpJobs.length) { try { await runCompare(cfg, st, cmpJobs, now, deps); } catch (e) { console.warn(`[llm] comparaison : ${String(e.message).slice(0, 120)}`); } }
+  // Rapport du soir de l'IA (preuves chiffrées) : une fois par jour à LLM_DAILY_HOUR_UTC
+  { const day = new Date(now * 1000).toISOString().slice(0, 10); if (cfg.llmDailyHourUtc >= 0 && new Date(now * 1000).getUTCHours() >= cfg.llmDailyHourUtc && st.lastDaily !== day && now - st.startedAt > 3 * 3600) { st.lastDaily = day; try { daySnap(st, now); msgs.push(dayReport(cfg, st, now)); } catch (e) { console.warn(`[llm] rapport du jour : ${String(e.message).slice(0, 120)}`); } } }
   { const fresh = store.loadJson(FILE, null); if (fresh && Array.isArray(fresh.userStrats)) st.userStrats = fresh.userStrats; } // /llmstrat ajouté pendant le tick : on le garde
   store.saveJson(FILE, st);
   const mode = cfg.llmNotify || 'all';
   const head = mode === 'all' && decLines.length ? [`🧠 <b>AI decisions</b> · ${new Date(now * 1000).toISOString().slice(11, 16)} UTC\n${decLines.join('\n')}`] : [];
-  const out = mode === 'off' ? msgs.filter((m) => /^⚠️/.test(m)) : [...head, ...msgs];
+  const out = mode === 'off' ? msgs.filter((m) => /^(⚠️|📋)/.test(m)) : [...head, ...msgs];
   if (publish && channel && out.length) { // un seul message par passage (moins de bruit dans le groupe)
     const text = out.join('\n\n'); await channel.sendText(text.length > 3800 ? text.slice(0, 3800) + '…' : text).catch(() => {});
   }
@@ -520,10 +536,10 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
 
 /** /llm : état du test. */
 /** Appel « texte libre » (résumé, question, 2e avis) : une seule nouvelle tentative avec plus de place si la réponse est vide. */
-async function askText(cfg, ctx, system, maxTokens, timeoutSec) {
+async function askText(cfg, ctx, system, maxTokens, timeoutSec, meta) {
   const c = { ...cfg, llmTimeoutSec: timeoutSec };
-  try { return await askWithFallback(c, ctx, { system, maxTokens, strict: true }); }
-  catch (e) { if (!/no text/.test(String(e.message))) throw e; return askWithFallback(c, ctx, { system, maxTokens: maxTokens * 3, strict: true }); }
+  try { return await askWithFallback(c, ctx, { system, maxTokens, strict: true, meta }); }
+  catch (e) { if (!/no text/.test(String(e.message))) throw e; if (meta) meta.retried = true; return askWithFallback(c, ctx, { system, maxTokens: maxTokens * 3, strict: true, meta, direct: true }); }
 }
 /** Résumé chiffré du marché crypto (BTC / ETH / SOL, Hyperliquid) pour /ask et le résumé du jour : prix, variations, plus haut récent, pire chute, funding, intérêt ouvert. */
 async function cryptoDigest(cfg, deps = {}) {
@@ -670,6 +686,111 @@ async function replay(cfg0, store, daysIn = 2, deps = {}) {
   return `⏪ <b>Replay</b> of the last ${days} day(s), one decision every 4 h (${asked} questions, ${failed} unusable)\n${tr.length} trade(s), ${wins} winner(s) · AI <b>${sg(res.pct)}</b> vs holding BTC/ETH/SOL <b>${sg(res.hold)}</b>${res.pct > res.hold ? ' — ahead' : ' — not ahead'}\n${flagged.length ? `🚩 ${flagged.length} trade(s) had a coherence flag, ${res.flaggedWins} won.\n` : ''}<i>Replay uses the same costs and stops, but no news or order book. A few days prove little: use it as a first look, not a verdict.</i>`;
 }
 
+/** Journal par modèle (réponses utilisables, vides, illisibles, erreurs, temps) : pour savoir quel modèle répond vraiment. */
+function logModel(st, model, t, o, ms, retried) {
+  st.mlog = [...(st.mlog || []), { t, m: model, o, ms: Math.round(ms || 0), ...(retried ? { r: 1 } : {}) }].slice(-600);
+}
+/** Taux de réponses utilisables par modèle (depuis `since`), le meilleur d'abord. */
+function modelStats(st, since = 0) {
+  const by = new Map();
+  for (const x of st.mlog || []) {
+    if (x.t < since) continue;
+    const y = by.get(x.m) || { model: x.m, n: 0, ok: 0, notext: 0, bad: 0, err: 0, rescued: 0, ms: 0 };
+    y.n++; y[x.o] = (y[x.o] || 0) + 1; if (x.r && x.o === 'ok') y.rescued++; if (x.o === 'ok') y.ms += x.ms; by.set(x.m, y);
+  }
+  return [...by.values()].map((y) => ({ ...y, rate: Math.round((100 * y.ok) / y.n), avgS: y.ok ? +(y.ms / y.ok / 1000).toFixed(1) : null })).sort((a, b) => b.rate - a.rate || b.n - a.n);
+}
+const statLine = (y) => `<code>${esc(y.model.split('/').pop())}</code> ${y.rate}% usable (${y.ok}/${y.n}${y.notext ? `, ${y.notext} empty` : ''}${y.bad ? `, ${y.bad} unreadable` : ''}${y.err ? `, ${y.err} errors` : ''}${y.rescued ? `, ${y.rescued} saved by the 2nd try` : ''})${y.avgS != null ? ` · ${y.avgS} s` : ''}`;
+/** Conseil fondé sur les chiffres : un autre modèle répond nettement mieux que le principal (20 réponses au moins chacun). Pas de changement automatique. */
+function modelAdvice(cfg, st, since = 0) {
+  const ms = modelStats(st, since), main = ms.find((y) => y.model === cfg.llmModel);
+  if (!main || main.n < 20 || main.rate >= 90) return null;
+  const best = ms.find((y) => y.model !== cfg.llmModel && y.n >= 20 && y.rate >= main.rate + 15);
+  return best ? `💡 <code>${esc(best.model)}</code> answers better (${best.rate}% vs ${main.rate}%). To switch: <code>/llmkey model ${esc(best.model)}</code>` : null;
+}
+
+/** Comptes fictifs des modèles comparés : même données, mêmes règles de risque, frais et stops que l'IA principale, sans message. */
+async function runCompare(cfg, st, jobs, now, deps = {}) {
+  st.shadows = st.shadows || {};
+  const askFor = deps.askCompare || ((model, ctx, meta) => askText({ ...cfg, llmModel: model, llmFallbackModel: '' }, ctx, SYSTEM, 3000, cfg.llmTimeoutSec, meta));
+  const work = [];
+  for (const model of cfg.llmCompare) {
+    const sh = st.shadows[model] = st.shadows[model] || { capital: st.capital, balance: st.capital, positions: {}, closed: [], since: now, notes: [], mistakes: [], decisions: 0 };
+    for (const j of jobs) {
+      checkStops(sh, j.coin, j.c15, now, 900);
+      const ctx = { ...j.ctx, ...context(j.coin, j.c15, j.c1h, sh.positions[j.coin], sh), your_account: { balance: Math.round(sh.balance), start: sh.capital, pnl_pct: +(((sh.balance - sh.capital) / sh.capital) * 100).toFixed(2), trades_done: sh.closed.length } };
+      delete ctx.strategies_from_the_boss_to_try;
+      const meta = {}, t0 = Date.now();
+      work.push(Promise.resolve().then(() => askFor(model, ctx, meta)).then((txt) => {
+        const d = parseDecision(txt, !!sh.positions[j.coin]);
+        logModel(st, model, now, d ? 'ok' : 'bad', Date.now() - t0, meta.retried);
+        if (!d) return;
+        sh.decisions++;
+        if (sh.positions[j.coin] && d.action === 'close') closePos(sh, j.coin, ctx.price, now, 'closed by the model');
+        else if (!sh.positions[j.coin] && (d.action === 'long' || d.action === 'short') && d.confidence >= cfg.llmMinConf && sh.balance > 0) openPos({ llmRiskPct: cfg.llmRiskPct }, sh, j.coin, d, ctx, now);
+      }).catch((e) => logModel(st, model, now, /no text/.test(String(e.message)) ? 'notext' : 'err', Date.now() - t0, meta.retried)));
+    }
+  }
+  await Promise.all(work);
+  for (const sh of Object.values(st.shadows)) sh.closed = sh.closed.slice(-200);
+}
+/** Résultat d'un compte (principal ou comparé) depuis `since`, prix latents compris. */
+function acctResult(acct, last, since = 0) {
+  const tr = (acct.closed || []).filter((t) => t.exitT >= since), unreal = Object.entries(acct.positions || {}).reduce((x, [c, p]) => x + (last?.[c] ? (p.side === 'long' ? last[c] - p.entry : p.entry - last[c]) * p.qty : 0), 0);
+  return { trades: tr.length, wins: tr.filter((t) => t.pnl > 0).length, pnl: tr.reduce((x, t) => x + t.pnl, 0), r: tr.reduce((x, t) => x + t.r, 0), pct: +((((acct.balance + unreal) - acct.capital) / acct.capital) * 100).toFixed(2), open: Object.keys(acct.positions || {}).length };
+}
+
+/** Photo quotidienne des repères (IA, garder, croisement EMA) pour mesurer la journée et pas seulement le cumul. */
+function daySnap(st, now) {
+  const bm = benchSummary(st); if (!bm) return;
+  st.daySnaps = [...(st.daySnaps || []), { t: now, ...bm }].slice(-60);
+}
+
+/**
+ * Rapport du soir de l'IA, fondé sur les preuves : trades du jour, comparaison avec « garder » et le bot EMA sur la journée et en cumul,
+ * tranches de confiance, garde-fou, taux de réponses utilisables par modèle, modèles comparés, et un verdict qui dit si on peut déjà juger.
+ */
+function dayReport(cfg0, st, now) {
+  const cfg = cfg0.llmCompare ? cfg0 : { ...cfg0, llmCompare: [] };
+  const since = now - 86400, sg = (v) => `${v >= 0 ? '+' : ''}${(+v).toFixed(2)}%`;
+  const tr = (st.closed || []).filter((t) => t.exitT >= since), wins = tr.filter((t) => t.pnl > 0).length, pnl = tr.reduce((x, t) => x + t.pnl, 0), r = tr.reduce((x, t) => x + t.r, 0);
+  const dec = (st.decisions || []).filter((d) => d.t >= since), cnt = (f) => dec.filter(f).length;
+  const L = [`📋 <b>AI daily report</b> · ${new Date(now * 1000).toISOString().slice(0, 10)} · ${esc(cfg.llmModel)}`,
+    `Today: ${tr.length} trade(s) closed, ${wins} won · <b>${usd(pnl)}</b> (${r >= 0 ? '+' : ''}${r.toFixed(2)} R) · open now: ${Object.keys(st.positions || {}).length} · balance ${usd(st.balance).replace('+', '')}`,
+    `Decisions: ${dec.length} (${cnt((d) => d.action === 'long' || d.action === 'short')} long/short, ${cnt((d) => d.action === 'flat')} no trade, ${cnt((d) => d.action === 'close')} close, ${cnt((d) => !d.ok)} unusable)`];
+  for (const t of tr.slice(-6)) L.push(` ${t.pnl > 0 ? '✅' : '❌'} ${t.coin} ${t.side} “${esc(t.strat?.name || 'setup')}” ${t.r >= 0 ? '+' : ''}${t.r.toFixed(2)} R · ${esc(t.why)}${t.conf != null ? ` · conf ${Math.round(t.conf * 100)}%` : ''}${t.guard?.length ? ' · 🚩' : ''}`);
+  const bm = benchSummary(st), prev = [...(st.daySnaps || [])].reverse().find((x) => x.t <= now - 20 * 3600);
+  if (bm) {
+    if (prev) { const dl = bm.llm - prev.llm, dh = bm.hold - prev.hold, de = bm.ema - prev.ema; L.push(`📏 Last 24 h: AI ${sg(dl)} · holding ${sg(dh)} · EMA bot ${sg(de)}${dl > Math.max(dh, de) ? ' → AI best today' : ' → AI not best today'}`); }
+    L.push(`📏 Since ${new Date(bm.since * 1000).toISOString().slice(0, 10)}: AI ${sg(bm.llm)} · holding ${sg(bm.hold)} · EMA bot ${sg(bm.ema)}`);
+  }
+  const conf = new Map(); for (const t of tr) { const k = confBand(t.conf); if (!k) continue; const x = conf.get(k) || { n: 0, w: 0, r: 0 }; x.n++; x.w += t.pnl > 0; x.r += t.r; conf.set(k, x); }
+  if (conf.size) L.push('By confidence today: ' + [...conf].map(([k, x]) => `${k} ${x.n} tr ${x.w} won ${x.r >= 0 ? '+' : ''}${x.r.toFixed(2)} R`).join(' · '));
+  const fl = tr.filter((t) => t.guard?.length); if (fl.length) L.push(`🚩 Guard flagged ${fl.length} of today's trades, ${fl.filter((t) => t.pnl > 0).length} won.`);
+  const ms = modelStats(st, since);
+  if (ms.length) L.push('🤖 Answers today: ' + ms.map(statLine).join(' · '));
+  const adv = modelAdvice(cfg, st, now - 3 * 86400); if (adv) L.push(adv);
+  const last = st.bench?.last || {};
+  const sh = Object.entries(st.shadows || {}).filter(([m]) => cfg.llmCompare.includes(m) || (st.shadows[m].closed || []).length);
+  if (sh.length) {
+    const main = acctResult(st, last, 0);
+    L.push('🏁 <b>Model race</b> (same data, own paper account): ' + [[`${cfg.llmModel.split('/').pop()} (main)`, main], ...sh.map(([m, a]) => [m.split('/').pop(), acctResult(a, last, 0)])].sort((a, b) => b[1].pct - a[1].pct).map(([m, x]) => `${esc(m)} ${sg(x.pct)} (${x.trades} tr)`).join(' · '));
+  }
+  // verdict : combien de preuves on a vraiment
+  const all = st.closed || [], n = all.length;
+  if (n < 30) L.push(`⚖️ Evidence: ${n} trade(s) in total. Under 30 trades, results are mostly luck: keep testing, do not judge yet.`);
+  else if (bm && bm.llm < Math.max(bm.hold, bm.ema)) L.push(`⚖️ Evidence: ${n} trades and the AI is behind ${bm.hold >= bm.ema ? 'just holding' : 'the EMA bot'}. No edge shown so far: consider another model, or stopping it (/llmkey off).`);
+  else if (bm) L.push(`⚖️ Evidence: ${n} trades and the AI is ahead of both benchmarks. Promising, keep watching the drawdown.`);
+  L.push('<i>Paper test, fake money.</i>');
+  return L.join('\n');
+}
+/** /llmday : le rapport du jour à la demande. */
+function dayReportNow(cfg0, store) {
+  const cfg = settings(cfg0, store);
+  if (!cfg.nvidiaKey) return '🧠 No NVIDIA key yet: <code>/llmkey nvapi-…</code>';
+  return dayReport(cfg, loadState(cfg, store), Math.floor(Date.now() / 1000));
+}
+
 function report(cfg0, store) {
   const cfg = settings(cfg0, store);
   if (!cfg.nvidiaKey) return '🧠 <b>LLM trader</b>: no NVIDIA key yet. Send <code>/llmkey nvapi-…</code> here (your message is deleted right away) or set <code>NVIDIA_API_KEY</code> in the server .env.';
@@ -696,10 +817,14 @@ function report(cfg0, store) {
   if (bad) lines.push(`<i>${bad} unusable answer(s) out of the last ${recent.length}.</i>`);
   const lastBad = [...st.decisions].reverse().find((d) => !d.ok && d.raw);
   if (lastBad) lines.push(`<i>Last unusable answer: “${esc(lastBad.raw.slice(0, 160))}”</i>`);
+  const ms = modelStats(st, Math.floor(Date.now() / 1000) - 3 * 86400);
+  if (ms.length) lines.push('🤖 Usable answers (3 days): ' + ms.map(statLine).join(' · '));
+  { const adv = modelAdvice(cfg, st, Math.floor(Date.now() / 1000) - 3 * 86400); if (adv) lines.push(adv); }
+  if (Object.keys(st.shadows || {}).length) { const last = st.bench?.last || {}; lines.push('🏁 Model race: ' + [[`${cfg.llmModel.split('/').pop()} (main)`, acctResult(st, last)], ...Object.entries(st.shadows).map(([m, a]) => [m.split('/').pop() + (cfg.llmCompare.includes(m) ? '' : ' (stopped)'), acctResult(a, last)])].sort((a, b) => b[1].pct - a[1].pct).map(([m, x]) => `${esc(m)} ${x.pct >= 0 ? '+' : ''}${x.pct}% (${x.trades} tr, ${x.wins} won)`).join(' · ')); }
   if (st.lastMs) lines.push(`<i>Model answer time: ${(st.lastMs / 1000).toFixed(1)} s${st.lastMs > 40_000 ? ' — slow: pick a faster one with /llmkey models' : ''}</i>`);
   if (st.lastError) lines.push(`⚠️ ${esc(st.lastError)}`);
   lines.push('<i>Paper test, fake money. No real order.</i>');
   return lines.join('\n');
 }
 
-module.exports = { replay, volAlerts, coherence, sizeMult, noteMistake, benchSummary, benchStep, newsDigest, cryptoDigest, askAbout, calibration, secondOpinion, aiDaySummary, userStrat, richer, runLlmTrader, report, setKey, settings, stratStats, extrasOf, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };
+module.exports = { dayReport, dayReportNow, modelStats, modelAdvice, runCompare, logModel, replay, volAlerts, coherence, sizeMult, noteMistake, benchSummary, benchStep, newsDigest, cryptoDigest, askAbout, calibration, secondOpinion, aiDaySummary, userStrat, richer, runLlmTrader, report, setKey, settings, stratStats, extrasOf, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };

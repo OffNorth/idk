@@ -16,6 +16,12 @@ number per commit since that step.
 | v5.0 → v5.84 | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 | v6.0 → | 04/12/2026 | prop-firm accounts tuned by Monte Carlo, live-vs-backtest tools, LLM strategist trading BTC / ETH / SOL (paper) |
 
+## v6.22 — 05/12/2026
+- AI daily report (📋, every evening at `LLM_DAILY_HOUR_UTC`, default 21 UTC; `/llmday` any time): trades closed today with strategy, confidence and guard flag; AI vs holding vs EMA bot over the last 24 h and since the start; results by confidence band; usable answers per model; the model race; and a verdict on the evidence (under 30 trades: do not judge yet; behind a benchmark: no edge shown). Sent even with `/llmkey notify off`.
+- Usable answers per model: every answer is logged (usable, empty, unreadable, error, time, saved by the 2nd try). `/llm` shows the rate per model over 3 days and suggests a model that answers clearly better (20 answers each, +15 points), without switching by itself.
+- Fewer empty answers: after an empty or cut answer, the 2nd try now asks the model to answer directly (`/no_think`, no thinking out loud) with 3× more room.
+- Model race: `/llmkey compare model-a,model-b` (3 max, env `LLM_COMPARE`, `off` to stop). Each compared model trades its own paper account on the same data with the same risk, costs and stops, silently; results in `/llm` and the daily report.
+
 ## v6.21 — 05/12/2026
 - The AI says what it decides at every pass, trade or not, and why: one grouped message "AI decisions" with one line per crypto (⚪ no trade + regime and reason, ✅ takes a long/short + reason, 🔸 wanted a trade but confidence under the minimum, ⛔ refused by a guard or the second opinion, ➡️ keeps its open position, 🔚 closes). Switch with `/llmkey notify all|trades|off` (default `all`, env `LLM_NOTIFY`).
 
