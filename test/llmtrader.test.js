@@ -216,3 +216,12 @@ test('trader LLM : calibration de la confiance et 2e avis (record / veto)', asyn
   await L.runLlmTrader({ cfg, store }, { now: NOW, candles, extras: async () => ({}), ask: async () => dec, second: async () => { throw new Error('down'); } });
   assert.ok(Object.keys(store.loadJson('llm.json', {}).positions).length > 0, '2e avis indisponible : le trade s ouvre quand même');
 });
+
+test('askModel strict : texte vide → erreur claire, texte de raisonnement ou parties de contenu acceptés', async () => {
+  const mk = (msg, finish = 'length') => async () => ({ ok: true, json: async () => ({ choices: [{ message: msg, finish_reason: finish }] }) });
+  const cfg = { nvidiaKey: 'k', llmModel: 'm' };
+  await assert.rejects(L.askModel(cfg, {}, mk({ content: '' }), { strict: true }), /no text \(finish: length\)/);
+  assert.strictEqual(await L.askModel(cfg, {}, mk({ content: [{ text: 'hello ' }, { text: 'world' }] }), { strict: true }), 'hello world');
+  assert.strictEqual(await L.askModel(cfg, {}, mk({ content: null, reasoning_content: 'thinking answer' }), { strict: true }), 'thinking answer');
+  assert.strictEqual(await L.askModel(cfg, {}, mk({ content: '' })), '');
+});

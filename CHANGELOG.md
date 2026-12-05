@@ -16,6 +16,9 @@ number per commit since that step.
 | v5.0 → v5.84 | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 | v6.0 → | 04/12/2026 | prop-firm accounts tuned by Monte Carlo, live-vs-backtest tools, LLM strategist trading BTC / ETH / SOL (paper) |
 
+## v6.7 — 05/12/2026
+- Fix: `/ask`, the AI daily summary and the second opinion could get an empty answer from a thinking model (text used up by its reasoning). Now one retry with 3x more room, reasoning text and content parts accepted, and a clear error with the finish reason if it still fails.
+
 ## v6.6 — 05/12/2026
 - LLM trader: confidence check (win rate and average R by confidence band, in `/llm` and fed to its reviews) to see whether its confidence means anything.
 - LLM trader: second opinion (devil's advocate call) before opening a trade. `LLM_SECOND=record` (default: noted and shown, trade opens anyway), `veto` (can refuse), `off`. Results compared in `/llm`.

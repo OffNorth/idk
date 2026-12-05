@@ -119,7 +119,7 @@ async function aiDaySummary(cfg0, store, digest, deps = {}) {
     const L = store.loadJson(FILE, null), t1 = Math.floor(Date.now() / 1000);
     const llm = L && L.startedAt ? { balance: Math.round(L.balance), pnl_since_start: Math.round(L.balance - L.capital), trades_last_24h: (L.closed || []).filter((c) => c.exitT >= t1 - 86400).map((c) => `${c.coin} ${c.side} ${c.r >= 0 ? '+' : ''}${c.r.toFixed(2)}R (${c.strat?.name || 'setup'})`), open: Object.entries(L.positions || {}).map(([c, p]) => `${c} ${p.side}`) } : null;
     const ctx = { today_numbers: String(digest).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'), llm_trader: llm };
-    const ask = deps.ask || ((c) => askModel({ ...cfg, llmTimeoutSec: 45 }, c, fetch, { system: DAY_SYSTEM, maxTokens: 500 }));
+    const ask = deps.ask || ((c) => askText(cfg, c, DAY_SYSTEM, 600, 45));
     const txt = String(await ask(ctx)).replace(/[*_`#]/g, '').replace(/\n{3,}/g, '\n\n').trim();
     return txt.length >= 40 ? esc(txt.slice(0, 850)) : null;
   } catch { return null; }
@@ -132,7 +132,7 @@ const SECOND_SYSTEM = 'You are the risk officer of a PAPER-TRADING desk (fake mo
 /** 2e avis du modèle sur un trade proposé : { verdict: 'agree'|'disagree', why } ; null si indisponible. */
 async function secondOpinion(cfg, ctx, d, deps = {}) {
   try {
-    const ask = deps.second || ((c) => askModel({ ...cfg, llmTimeoutSec: 45 }, c, fetch, { system: SECOND_SYSTEM, maxTokens: 300 }));
+    const ask = deps.second || ((c) => askText(cfg, c, SECOND_SYSTEM, 400, 45));
     const txt = await ask({ snapshot: ctx, proposal: { action: d.action, confidence: d.confidence, sl_atr: d.sl_atr, tp_r: d.tp_r, strategy: d.strat?.name, idea: d.strat?.idea, reasoning: d.reason } });
     const m = String(txt).match(/\{[\s\S]*\}/); if (!m) return null;
     const j = JSON.parse(m[0]); const v = String(j.verdict || '').toLowerCase();
@@ -241,14 +241,19 @@ const REVIEW_SYSTEM = 'You are the same crypto strategist, reviewing your own PA
   + 'Reply with ONLY a JSON object: {"lessons":"max 500 characters, concrete rules for your next decisions","favor":["family",...],"avoid":["family",...]}.';
 
 /** Appel du modèle NVIDIA (compatible OpenAI). Retourne le texte de la réponse. */
-async function askModel(cfg, ctx, fetcher = fetch, { system = SYSTEM, maxTokens = 900 } = {}) {
+async function askModel(cfg, ctx, fetcher = fetch, { system = SYSTEM, maxTokens = 900, strict = false } = {}) {
   const res = await fetcher(URL, {
     method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json', authorization: `Bearer ${cfg.nvidiaKey}` }, signal: AbortSignal.timeout(cfg.llmTimeoutSec ? cfg.llmTimeoutSec * 1000 : 90_000),
     body: JSON.stringify({ model: cfg.llmModel, temperature: 0.4, max_tokens: maxTokens, messages: [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(ctx) }] }),
   });
   if (!res.ok) { const body = await res.text().catch(() => ''); throw Object.assign(new Error(`NVIDIA API ${res.status}${res.status === 401 || res.status === 403 ? ' (invalid or unauthorized key)' : ''} ${body.slice(0, 120)}`.trim()), { status: res.status }); }
   const j = await res.json();
-  return j?.choices?.[0]?.message?.content || '';
+  const ch = j?.choices?.[0], m = ch?.message || {};
+  const part = (v) => (typeof v === 'string' ? v : Array.isArray(v) ? v.map((x) => (typeof x === 'string' ? x : x?.text || '')).join('') : '');
+  // Certains modèles « réfléchissent » et laissent content vide si la limite de mots est atteinte : on prend alors le texte de raisonnement, sinon erreur claire
+  const text = part(m.content).trim() || (strict ? part(m.reasoning_content || m.reasoning).trim() : '');
+  if (!text && strict) throw new Error(`the model returned no text (finish: ${ch?.finish_reason || 'unknown'})`);
+  return text;
 }
 
 /** Extrait et valide la décision ; null si inutilisable. */
@@ -388,6 +393,12 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
 }
 
 /** /llm : état du test. */
+/** Appel « texte libre » (résumé, question, 2e avis) : une seule nouvelle tentative avec plus de place si la réponse est vide. */
+async function askText(cfg, ctx, system, maxTokens, timeoutSec) {
+  const c = { ...cfg, llmTimeoutSec: timeoutSec };
+  try { return await askModel(c, ctx, fetch, { system, maxTokens, strict: true }); }
+  catch (e) { if (!/no text/.test(String(e.message))) throw e; return askModel(c, ctx, fetch, { system, maxTokens: maxTokens * 3, strict: true }); }
+}
 const ASK_SYSTEM = 'You are the analyst of a PAPER-TRADING bot (fake money: simulated prop-firm accounts and an LLM crypto trader). The owner asks a question. You get a data digest of the bot (morning brief, week summary, LLM trader report). '
   + 'Answer in the language of the question (English or French), in 4 to 10 short lines of plain text, using ONLY the digest. If the digest does not contain the answer, say what is missing. No financial advice, no invented numbers. Name accounts and strategies.';
 let lastAsk = 0;
@@ -401,9 +412,9 @@ async function askAbout(cfg0, store, question, deps = {}) {
   try {
     const W = require('./weekly'), strip = (t) => String(t).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
     const digest = { question: q.slice(0, 400), morning_brief: strip(W.morningBrief(cfg, store)), week: strip(W.weeklySummary(cfg, store)), llm_trader: strip(report(cfg, store)) };
-    const ask = deps.ask || ((c) => askModel({ ...cfg, llmTimeoutSec: 60 }, c, fetch, { system: ASK_SYSTEM, maxTokens: 600 }));
+    const ask = deps.ask || ((c) => askText(cfg, c, ASK_SYSTEM, 700, 60));
     const txt = String(await ask(digest)).replace(/[*_`#]/g, '').trim();
-    return txt ? `🧠 ${esc(txt.slice(0, 1500))}\n\n<i>Answer written by the AI from the bot data. Simulation.</i>` : '🧠 The model sent an empty answer, try again.';
+    return txt ? `🧠 ${esc(txt.slice(0, 1500))}\n\n<i>Answer written by the AI from the bot data. Simulation.</i>` : '🧠 The model sent an empty answer twice. Try again, or switch model: /llmkey model google/gemma-3-12b-it';
   } catch (err) { return `⚠️ ${esc(String(err.message).replace(cfg.nvidiaKey, '***').slice(0, 160))}`; }
 }
 
