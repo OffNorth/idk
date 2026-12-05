@@ -269,6 +269,8 @@ bot.command('llmkey', async (ctx) => {
   }
   require('./src/llmTrader').setKey(cfg, store, arg).then((out) => ctx.api.sendMessage(ctx.chat.id, out + (deleted ? '' : '\n⚠️ I could not delete your message: delete it yourself.'), { parse_mode: 'HTML', ...extra })).catch(() => {});
 });
+// /plan : où en est chaque compte et quoi faire
+bot.command('plan', (ctx) => ctx.reply(require('./src/weekly').planText(cfg, store), HTML));
 // /ask <question> : l'IA répond avec les vraies données du bot
 bot.command('ask', async (ctx) => {
   const q = (ctx.message?.text || '').replace(/^\/ask(@\w+)?\s*/i, '');
@@ -490,6 +492,7 @@ console.log(`Démarrage du bot (version ${version()}, commit ${require('./src/ve
     { command: 'video', description: '🎬 PnL video of a trade (background of your choice)' },
     { command: 'brief', description: '☀️ Morning brief: accounts needing attention' },
     { command: 'llm', description: '🧠 LLM trader test (BTC/ETH/SOL, NVIDIA)' },
+    { command: 'plan', description: '🧭 Plan: what to do with each account' },
     { command: 'ask', description: '🧠 Ask the AI about the bot: /ask why is Bulenox losing?' },
     { command: 'llmstrat', description: '🧠 Give the LLM trader a strategy to test' },
     { command: 'llmkey', description: '🔑 Set the NVIDIA API key: /llmkey nvapi-…' },

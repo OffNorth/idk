@@ -16,6 +16,12 @@ number per commit since that step.
 | v5.0 → v5.84 | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 | v6.0 → | 04/12/2026 | prop-firm accounts tuned by Monte Carlo, live-vs-backtest tools, LLM strategist trading BTC / ETH / SOL (paper) |
 
+## v6.17 — 05/12/2026
+- Is the AI really good? `/llm` and `/plan` now compare it with two dumb benchmarks tracked with the same costs: just holding BTC/ETH/SOL, and an EMA20/50 cross bot (1 h, stop 1.5 ATR, target 2 R). Says "not ahead yet" until the AI beats both.
+- `/plan`: what to do with each account (keep going / no extra risk / protect), strategies to watch, benchmark line.
+- Drift guard (opt-in, `DRIFT_GUARD=1`, off by default): a strategy that lost on average 0.5 R or more over 12+ trades in the week gets its risk halved for 14 days (works without ADAPT_STRATEGIES). Not backtested: leave it off unless you want it.
+- Less noise: the LLM trader's messages of one pass are sent as one message, and smart alerts + drift guard are grouped in one message.
+
 ## v6.16 — 05/12/2026 (audit fixes)
 - LLM trader: a stop or target touched by the 5-minute candle in progress at the previous check is no longer missed.
 - A slow model no longer freezes the bot: the LLM trader runs in the background (accounts and site updates keep going), and `/today`, `/llmkey nvapi-…` answer in the background; the AI evening caption waits 90 s at most, then the classic one is sent.

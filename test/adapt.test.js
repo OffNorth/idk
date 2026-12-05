@@ -180,3 +180,33 @@ test('alertes utiles : trader LLM à -5 % une seule fois par jour, rien d\'urgen
   assert.match(out, /Because it lost trades[\s\S]*Simulation/);
   assert.match(await L.askAbout(cfg, store, ''), /Ask me something/);
 });
+
+test('plan, frein de dérive (risque ÷ 2 pendant 14 jours, opt-in) et repère de l\'IA', async () => {
+  const W = require('../src/weekly'), adapt = require('../src/adapt');
+  const os = require('os'), fs = require('fs'), path = require('path');
+  const { Store } = require('../src/store');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dg-'));
+  const cfg = { ...require('../src/config'), dataDir: dir, ftmoEnabled: true, driftGuard: true };
+  const store = new Store(dir);
+  const now = Date.UTC(2026, 11, 6, 7);
+  assert.match(W.planText(cfg, store, now), /Plan[\s\S]*Week:/);
+  // poids : 1 sans frein, 0,5 pendant 14 jours puis retour à 1 ; coupé si DRIFT_GUARD=0
+  assert.strictEqual(adapt.guardWeight(cfg, store, 'gold:x', now), 1);
+  adapt.guardSet(store, 'gold:x', now);
+  assert.strictEqual(adapt.guardWeight(cfg, store, 'gold:x', now + 5 * 86400e3), 0.5);
+  assert.strictEqual(adapt.guardWeight(cfg, store, 'gold:x', now + 15 * 86400e3), 1);
+  assert.strictEqual(adapt.guardWeight({ ...cfg, driftGuard: false }, store, 'gold:x', now + 86400e3), 1);
+  assert.deepStrictEqual(W.driftGuard({ ...cfg, driftGuard: false }, store, now), []);
+  // repère : l'IA contre « garder » et le trader EMA
+  const L = require('../src/llmTrader');
+  const st = { capital: 50000, balance: 50500, positions: {}, closed: [] };
+  const mk = (n, f) => Array.from({ length: n }, (_, i) => { const c = f(i); return { t: 1e6 + i * 900, o: c, h: c * 1.003, l: c * 0.997, c, v: 1 }; });
+  const c15 = mk(120, (i) => 170 + i * 0.15), c1h = mk(110, (i) => 100 + i * 0.8).map((x, i) => ({ ...x, t: 1e6 + i * 3600 }));
+  L.benchStep({ llmRiskPct: 1 }, st, 'BTC', c15, c1h, 1e6 + 120 * 900);
+  assert.ok(st.bench.ema.positions.BTC && st.bench.ema.positions.BTC.side === 'long', 'tendance haussière : le trader EMA achète');
+  const later = c15.map((x) => ({ ...x, t: x.t + 120 * 900, c: x.c * 1.05, h: x.h * 1.05, l: x.l * 1.05, o: x.o * 1.05 }));
+  L.benchStep({ llmRiskPct: 1 }, st, 'BTC', later, c1h, 1e6 + 240 * 900);
+  const b = L.benchSummary(st);
+  assert.ok(b && b.hold > 4 && b.llm === 1 && typeof b.ema === 'number', JSON.stringify(b));
+  store.saveJson('llm.json', { ...st, startedAt: 1, closed: [], decisions: [] });
+});

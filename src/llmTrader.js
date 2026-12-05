@@ -326,7 +326,7 @@ function closePos(st, coin, px, t, why) {
 }
 
 /** Stop / objectif touchés dans les bougies 5 min depuis le dernier contrôle (stop d'abord si les deux dans la même bougie). */
-function checkStops(st, coin, c5, t) {
+function checkStops(st, coin, c5, t, width = 300) {
   const p = st.positions[coin]; if (!p) return null;
   const todo = c5.filter((x) => x.t >= (p.checkT || p.entryT));
   for (const b of todo) {
@@ -334,8 +334,36 @@ function checkStops(st, coin, c5, t) {
     if (hitSl) return closePos(st, coin, p.sl, b.t, 'stop');
     if (hitTp) return closePos(st, coin, p.tp, b.t, 'target');
   }
-  if (todo.length) p.checkT = Math.max(p.checkT || 0, todo[todo.length - 1].t + 300); // fin de la dernière bougie contrôlée : celle en cours au contrôle précédent est lue au suivant
+  if (todo.length) p.checkT = Math.max(p.checkT || 0, todo[todo.length - 1].t + width); // fin de la dernière bougie contrôlée : celle en cours au contrôle précédent est lue au suivant
   return null;
+}
+
+/**
+ * Repères pour juger l'IA : (1) « garder » BTC / ETH / SOL à parts égales depuis le début du suivi, (2) un trader bête (croisement EMA20 / EMA50 en 1 h, stop 1,5 ATR, objectif 2 R)
+ * qui utilise les mêmes frais, glissement et risque que l'IA. Si l'IA ne fait pas mieux, son avantage n'est pas prouvé.
+ */
+function benchStep(cfg, st, coin, c15, c1h, t) {
+  const price = c15[c15.length - 1].c;
+  const b = st.bench = st.bench || { since: t, start: {}, ema: { capital: st.capital, balance: st.capital, positions: {}, closed: [] } };
+  if (!b.start[coin]) b.start[coin] = price;
+  b.last = { ...(b.last || {}), [coin]: price };
+  const e = b.ema; e.capital = st.capital;
+  const hit = checkStops(e, coin, c15.filter((x) => x.t >= (e.positions[coin]?.checkT || 0)), t, 900);
+  const closes = c1h.map((x) => x.c), e20 = emaOf(closes.slice(-60), 20), e50 = emaOf(closes.slice(-100), 50);
+  const want = e20 > e50 && price > e20 ? 'long' : e20 < e50 && price < e20 ? 'short' : null, p = e.positions[coin];
+  if (p && !hit && want && want !== p.side) closePos(e, coin, price, t, 'signal flip');
+  if (!e.positions[coin] && want && e.balance > 0) openPos({ llmRiskPct: cfg.llmRiskPct }, e, coin, { action: want, sl_atr: 1.5, tp_r: 2, confidence: 1, reason: 'EMA20/50 cross (benchmark)', strat: { name: 'EMA cross benchmark', slug: 'ema_cross', family: 'trend', idea: '' } }, { price, atr15m: atrOf(c15) }, t);
+}
+/** Résultats comparés depuis le début du suivi, en % du capital : { llm, hold, ema, since } ; null sans repère. */
+function benchSummary(st) {
+  const b = st.bench; if (!b) return null;
+  const coins = Object.keys(b.start).filter((c) => b.last?.[c]);
+  if (!coins.length) return null;
+  const hold = (coins.reduce((x, c) => x + (b.last[c] / b.start[c] - 1), 0) / coins.length) * 100;
+  const unreal = Object.entries(b.ema.positions).reduce((x, [c, p]) => x + ((p.side === 'long' ? b.last[c] - p.entry : p.entry - b.last[c]) * p.qty || 0), 0);
+  const ema = ((b.ema.balance + unreal - b.ema.capital) / b.ema.capital) * 100;
+  const llmUnreal = Object.entries(st.positions || {}).reduce((x, [c, p]) => x + (b.last[c] ? ((p.side === 'long' ? b.last[c] - p.entry : p.entry - b.last[c]) * p.qty) : 0), 0);
+  return { since: b.since, hold: +hold.toFixed(2), ema: +ema.toFixed(2), emaTrades: b.ema.closed.length, llm: +((((st.balance + llmUnreal) - st.capital) / st.capital) * 100).toFixed(2) };
 }
 
 function openPos(cfg, st, coin, d, ctx, t) {
@@ -379,6 +407,7 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       if (closed) msgs.push(msgClose(closed, st.balance));
       const c15 = done(await candles(coin, 900, { from: now - 130 * 900, to: now }), 900), c1h = done(await candles(coin, 3600, { from: now - 110 * 3600, to: now }), 3600);
       if (c15.length < 60 || c1h.length < 55) continue;
+      try { benchStep(cfg, st, coin, c15, c1h, now); } catch { /* repères facultatifs */ }
       let more = {};
       try { const g = async (sec, n) => done(await candles(coin, sec, { from: now - n * sec, to: now }), sec); more = richer(coin, c15, c1h, await g(14400, 40).catch(() => []), await g(86400, 20).catch(() => []), st, ctxAll, now); } catch { /* facultatif */ }
       let extra = {};
@@ -436,7 +465,9 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
   } catch (err) { console.warn(`[llm] revue : ${String(err.message).slice(0, 120)}`); }
   { const fresh = store.loadJson(FILE, null); if (fresh && Array.isArray(fresh.userStrats)) st.userStrats = fresh.userStrats; } // /llmstrat ajouté pendant le tick : on le garde
   store.saveJson(FILE, st);
-  if (publish && channel) for (const m of msgs) await channel.sendText(m).catch(() => {});
+  if (publish && channel && msgs.length) { // un seul message par passage (moins de bruit dans le groupe)
+    const text = msgs.join('\n\n'); await channel.sendText(text.length > 3800 ? text.slice(0, 3800) + '…' : text).catch(() => {});
+  }
   return { calls, messages: msgs.length };
 }
 
@@ -524,6 +555,8 @@ function report(cfg0, store) {
   for (const [coin, p] of Object.entries(st.positions)) lines.push(`${p.side === 'long' ? '🟢' : '🔴'} ${coin} ${p.side} @ ${fmtPx(p.entry)} · stop ${fmtPx(p.sl)} · target ${fmtPx(p.tp)}`);
   const top = stratStats(st).slice(0, 4);
   if (top.length) lines.push('Its strategies: ' + top.map((x) => `${esc(x.name)} ${x.n}× ${x.avgR >= 0 ? '+' : ''}${x.avgR.toFixed(2)} R`).join(' · '));
+  const bm = benchSummary(st), sg = (v) => `${v >= 0 ? '+' : ''}${v}%`;
+  if (bm) lines.push(`📏 <b>Is the AI better than a dumb benchmark?</b> since ${new Date(bm.since * 1000).toISOString().slice(0, 10)}: AI ${sg(bm.llm)} · just holding BTC/ETH/SOL ${sg(bm.hold)} · EMA-cross bot ${sg(bm.ema)} (${bm.emaTrades} trades)${bm.llm <= Math.max(bm.hold, bm.ema) ? ' — not ahead yet' : ' — ahead'}`);
   const cal = calibration(st);
   if (cal.confidence.length) lines.push('Confidence check: ' + cal.confidence.map((x) => `${x.label} → ${x.n} tr, ${x.win}% won, ${x.avgR >= 0 ? '+' : ''}${x.avgR} R`).join(' · '));
   if (cal.second.length) lines.push('Second opinion: ' + cal.second.map((x) => `${x.label} → ${x.n} tr, ${x.win}% won, ${x.avgR >= 0 ? '+' : ''}${x.avgR} R`).join(' · ') + (st.vetoed?.length ? ` · ${st.vetoed.length} vetoed` : ''));
@@ -539,4 +572,4 @@ function report(cfg0, store) {
   return lines.join('\n');
 }
 
-module.exports = { newsDigest, cryptoDigest, askAbout, calibration, secondOpinion, aiDaySummary, userStrat, richer, runLlmTrader, report, setKey, settings, stratStats, extrasOf, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };
+module.exports = { benchSummary, benchStep, newsDigest, cryptoDigest, askAbout, calibration, secondOpinion, aiDaySummary, userStrat, richer, runLlmTrader, report, setKey, settings, stratStats, extrasOf, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };

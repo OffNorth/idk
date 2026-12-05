@@ -193,8 +193,22 @@ function liveStats(cfg, store, keys) {
 
 /** Poids de risque appris pour une stratégie (1 si adaptation coupée). */
 function weightOf(cfg, store, key) {
-  if (!cfg.autoAdapt || !cfg.adaptStrategies) return 1;
-  return loadState(store).weights?.[key] ?? 1;
+  const g = guardWeight(cfg, store, key);
+  if (!cfg.autoAdapt || !cfg.adaptStrategies) return g;
+  return Math.min(g, loadState(store).weights?.[key] ?? 1);
+}
+/** Frein de dérive (DRIFT_GUARD=1) : risque réduit de moitié pendant 14 jours pour une stratégie qui perd nettement ; indépendant de ADAPT_STRATEGIES, remplacé par la revue du dimanche si elle suspend. */
+const GUARD_FILE = 'driftguard.json', GUARD_DAYS = 14, GUARD_W = 0.5;
+function guardWeight(cfg, store, key, now = Date.now()) {
+  if (!cfg.driftGuard) return 1;
+  const g = store.loadJson(GUARD_FILE, {})?.[key];
+  return g && g.until > now ? GUARD_W : 1;
+}
+function guardSet(store, key, now = Date.now()) {
+  const all = store.loadJson(GUARD_FILE, {}) || {};
+  for (const k of Object.keys(all)) if (all[k].until < now - 30 * 86400_000) delete all[k];
+  all[key] = { since: now, until: now + GUARD_DAYS * 86400_000 };
+  store.saveJson(GUARD_FILE, all);
 }
 /** Candidates promues sur le compte. */
 const promotedOf = (cfg, store) => (cfg.autoAdapt && cfg.adaptStrategies ? loadState(store).promoted || [] : []);
@@ -292,6 +306,6 @@ function reset(cfg, store) {
 }
 
 module.exports = {
-  reviewAI, aiSafety, reviewStrategies, targetWeight, scoreOf, recordSignal, labelSamples, aiScore, liveStats, weightOf, promotedOf, aiModeOf,
+  reviewAI, aiSafety, reviewStrategies, targetWeight, scoreOf, recordSignal, labelSamples, aiScore, liveStats, weightOf, guardWeight, guardSet, promotedOf, aiModeOf,
   reviewDue, weeklyReview, summary, reset, loadState, PRIOR_N, PRIOR_R,
 };

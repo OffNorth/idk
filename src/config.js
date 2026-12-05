@@ -421,6 +421,7 @@ module.exports = {
   livePush: num('LIVE_PUSH', 1) === 1 && !process.env.NODE_TEST_CONTEXT,
   livePushUrl: process.env.LIVE_PUSH_URL || '',
   siteUrl: process.env.SITE_URL || 'https://marches-eight.vercel.app',
+  driftGuard: num('DRIFT_GUARD', 0) === 1, // frein de dérive : risque ÷ 2 pendant 14 jours pour une stratégie qui perd nettement (12 trades ou plus, R moyen ≤ -0,5 sur 7 jours) ; désactivé par défaut
   autoAdapt: num('AUTO_ADAPT', 1) === 1,
   // Poids des stratégies et candidates : coupé par défaut (npm run adapt-sim : n'améliore pas la réussite sur 2015–2026)
   adaptStrategies: num('ADAPT_STRATEGIES', 0) === 1,

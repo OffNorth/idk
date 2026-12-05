@@ -116,4 +116,41 @@ function smartAlerts(cfg, store, now = Date.now()) {
   return out;
 }
 
-module.exports = { smartAlerts, weekStats, weeklySummary, morningBrief };
+/** Frein de dérive : une fois par jour, réduit de moitié (14 jours) le risque des stratégies qui perdent nettement. Retourne les messages. */
+function driftGuard(cfg, store, now = Date.now()) {
+  if (!cfg.driftGuard) return [];
+  const day = new Date(now).toISOString().slice(0, 10);
+  if (store.getMeta('lastDriftGuard') === day) return [];
+  store.setMeta('lastDriftGuard', day);
+  const adapt = require('./adapt'), out = [];
+  for (const d of weekStats(cfg, store, now).drifting.filter((x) => x.n >= 12 && x.avgR <= -0.5)) {
+    if (adapt.guardWeight(cfg, store, d.key, now) < 1) continue; // déjà freinée
+    adapt.guardSet(store, d.key, now);
+    out.push(`🛑 <b>Drift guard</b>: <code>${esc(d.key)}</code> lost ${d.avgR.toFixed(2)} R on average over ${d.n} trades this week. Its risk is <b>halved for 14 days</b> (paper trades keep being tracked). Turn off with DRIFT_GUARD=0.`);
+  }
+  return out;
+}
+
+/** /plan : où en est chaque compte et quoi faire (garder, attendre, prudence), plus les stratégies à surveiller et le repère de l'IA. */
+function planText(cfg, store, now = Date.now()) {
+  const w = weekStats(cfg, store, now), prices = {};
+  const lines = ['🧭 <b>Plan</b> (simulation, not advice)'];
+  const act = [];
+  for (const r of w.accounts) {
+    const n = nameOf(r.a), used = r.used ?? 0;
+    let todo, icon = '🟢';
+    if (r.phase === 'funded') { if (used > 0.65) { icon = '🔴'; todo = 'funded and the margin is thin: stay small, protect the account'; } else if (used > 0.35) { icon = '🟡'; todo = 'funded, margin getting used: no extra risk'; } else todo = 'funded and healthy: keep the normal routine and withdraw when allowed'; }
+    else if (used > 0.75) { icon = '🔴'; todo = 'close to the max loss: do not add risk, accept a restart if it breaks'; }
+    else if (r.progress != null && r.progress >= 0.8) { icon = '🟡'; todo = 'close to the target: keep the same size, no heroics'; }
+    else todo = used > 0.4 ? 'in drawdown: keep going without increasing size' : 'on track: keep going';
+    act.push({ icon, line: `${icon} ${esc(n)}: ${todo}${r.phase === 'funded' ? '' : ` (target ${Math.round(100 * (r.progress || 0))}%, max loss used ${Math.round(100 * used)}%)`}`, bad: icon === '🔴' ? 0 : icon === '🟡' ? 1 : 2 });
+  }
+  act.sort((p, q) => p.bad - q.bad);
+  lines.push(...act.slice(0, 12).map((x) => x.line));
+  if (w.drifting.length) lines.push('', '⚠️ Strategies to watch (week): ' + w.drifting.slice(0, 4).map((d) => `${esc(d.key)} ${d.avgR.toFixed(2)} R/${d.n}`).join(' · ') + (cfg.driftGuard ? ' — the drift guard halves the risk of the clearly losing ones.' : ' — DRIFT_GUARD=1 would halve the risk of the clearly losing ones.'));
+  try { const L = store.loadJson('llm.json', null), b = L && require('./llmTrader').benchSummary(L); if (b) lines.push(`📏 AI trader ${b.llm >= 0 ? '+' : ''}${b.llm}% vs holding ${b.hold >= 0 ? '+' : ''}${b.hold}% vs EMA-cross ${b.ema >= 0 ? '+' : ''}${b.ema}%`); } catch { /* pas de repère */ }
+  lines.push('', `<i>Week: ${usd(w.pnl)} on all accounts, ${w.trades} trades. /brief for today, /ask to ask anything.</i>`);
+  return lines.join('\n');
+}
+
+module.exports = { planText, driftGuard, smartAlerts, weekStats, weeklySummary, morningBrief };
