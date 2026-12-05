@@ -16,6 +16,9 @@ number per commit since that step.
 | v5.0 → v5.84 | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 | v6.0 → | 04/12/2026 | prop-firm accounts tuned by Monte Carlo, live-vs-backtest tools, LLM strategist trading BTC / ETH / SOL (paper) |
 
+## v6.21 — 05/12/2026
+- The AI says what it decides at every pass, trade or not, and why: one grouped message "AI decisions" with one line per crypto (⚪ no trade + regime and reason, ✅ takes a long/short + reason, 🔸 wanted a trade but confidence under the minimum, ⛔ refused by a guard or the second opinion, ➡️ keeps its open position, 🔚 closes). Switch with `/llmkey notify all|trades|off` (default `all`, env `LLM_NOTIFY`).
+
 ## v6.20 — 05/12/2026
 - Coherence guard (`LLM_GUARD=record` default / `block` / `off`): flags a trade that contradicts its own numbers (short with 15m RSI under 22, long over 78, chasing outside the Bollinger band, short after a flush with 1h RSI under 25). In `record` the trade opens with a 🚩 and `/llm` compares flagged vs clean trades; in `block` it is refused.
 - `/llmreplay [days]` (admin): replays the AI on the last 1-5 days (one decision every 4 h, same costs and stops) and compares with holding BTC/ETH/SOL. No news or order book in the past; a first look only.

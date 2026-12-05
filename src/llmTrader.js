@@ -44,7 +44,7 @@ const KEYFILE = 'llm-key.json'; // clé saisie dans Telegram (/llmkey) : dossier
 /** Clé et interrupteur effectifs : le .env prime, sinon la clé enregistrée avec /llmkey. */
 function settings(cfg, store) {
   const f = store.loadJson(KEYFILE, {}) || {};
-  return { ...cfg, nvidiaKey: cfg.nvidiaKey || f.key || '', llmTrader: cfg.llmTrader || f.on === true, llmModel: f.model || cfg.llmModel, llmTimeoutSec: f.timeout || cfg.llmTimeoutSec, llmFallbackModel: f.fallback !== undefined ? f.fallback : cfg.llmFallbackModel };
+  return { ...cfg, nvidiaKey: cfg.nvidiaKey || f.key || '', llmTrader: cfg.llmTrader || f.on === true, llmModel: f.model || cfg.llmModel, llmTimeoutSec: f.timeout || cfg.llmTimeoutSec, llmFallbackModel: f.fallback !== undefined ? f.fallback : cfg.llmFallbackModel, llmNotify: f.notify || cfg.llmNotify || 'all' };
 }
 /** /llmkey : enregistre (après un essai réel auprès de NVIDIA), coupe ou efface la clé. Retourne le texte de réponse. */
 async function setKey(cfg, store, arg, fetcher = fetch) {
@@ -52,6 +52,7 @@ async function setKey(cfg, store, arg, fetcher = fetch) {
   const f = store.loadJson(KEYFILE, {}) || {};
   if (/^(off|stop)$/i.test(a)) { store.saveJson(KEYFILE, { ...f, on: false }); return '🧠 LLM trader <b>stopped</b> (open positions stay until their stop or target). /llmkey on to resume.'; }
   if (/^on$/i.test(a)) { if (!settings(cfg, store).nvidiaKey) return '🧠 No key saved yet: send <code>/llmkey nvapi-…</code>'; store.saveJson(KEYFILE, { ...f, on: true }); return '🧠 LLM trader <b>on</b>. /llm for the state.'; }
+  if (/^notify\s+(all|trades|off)$/i.test(a)) { const m = a.split(/\s+/)[1].toLowerCase(); store.saveJson(KEYFILE, { ...f, notify: m }); return `🧠 AI messages: <b>${m}</b> (${m === 'all' ? 'every decision with its reason, trade or not' : m === 'trades' ? 'only trades opened and closed' : 'no message from the AI trader except errors'}).`; }
   if (/^fallback\s+\S+/i.test(a)) { const m = a.split(/\s+/)[1]; store.saveJson(KEYFILE, { ...f, fallback: /^(off|none)$/i.test(m) ? '' : m }); return /^(off|none)$/i.test(m) ? '🧠 Backup model: off.' : `🧠 Backup model set to <code>${esc(m)}</code> (used when the main model is overloaded).`; }
   if (/^timeout\s+\d+$/i.test(a)) { const n = Math.min(900, Math.max(30, +a.split(/\s+/)[1])); store.saveJson(KEYFILE, { ...f, timeout: n }); return `🧠 Model timeout set to <b>${n} s</b> (30 to 900).`; }
   if (/^(test|speed|speedtest)$/i.test(a)) {
@@ -428,7 +429,7 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
   const candles = deps.candles || hl.candles;
   const ask = deps.ask || ((ctx) => askText(cfg, ctx, SYSTEM, 3000, cfg.llmTimeoutSec)); // strict : jamais de texte de réflexion pris pour la décision, nouvel essai plus large si la réponse est vide ou coupée
   const ended = cfg.llmUntil && now > Math.floor(Date.parse(cfg.llmUntil) / 1000);
-  const msgs = []; let calls = 0;
+  const msgs = [], decLines = []; let calls = 0;
   let ctxAll = null; if (!deps.extras) { try { ctxAll = await hl.assetCtxs(); } catch { /* facultatif */ } }
   let headlines = []; if (!deps.extras || deps.news) { try { headlines = (await newsCached(deps)).slice(0, 8); } catch { /* facultatif */ } }
   for (const coin of cfg.llmCoins) {
@@ -452,12 +453,13 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       st.lastMs = Date.now() - t0;
       const d = parseDecision(txt, !!pos);
       st.decisions = [...st.decisions, { t: now, coin, ok: !!d, action: d?.action || 'invalid', conf: d?.confidence ?? 0, reason: d?.reason || '', strat: d?.strat?.name || '', regime: d?.regime || '', ...(d ? {} : { raw: String(txt).replace(/\s+/g, ' ').slice(0, 200) }) }].slice(-90);
-      if (!d) continue;
+      if (!d) { decLines.push(`${coin}: ⚠️ answer unusable, no decision this time`); continue; }
+      const sayWhy = (r) => String(r || '').replace(/\s+/g, ' ').slice(0, 230);
       // Réponse tardive (modèle lent) : la décision est exécutée quand même, au prix du moment de la réponse (dernière bougie 1 min), pas à celui de la question
       let px = ctx.price; const tNow = deps.now ?? Math.floor(Date.now() / 1000);
       if (Date.now() - t0 > 5000 || deps.now) { try { const c1 = await candles(coin, 60, { from: tNow - 600, to: tNow }); const lp = c1.length ? c1[c1.length - 1].c : null; if (lp > 0) px = lp; } catch { /* on garde le prix de la question */ } }
       ctx.price = px;
-      if (pos && d.action === 'close') { const tr = closePos(st, coin, px, tNow, 'closed by the model'); msgs.push(msgClose(tr, st.balance)); if (tr.r <= -0.5) await noteMistake(cfg, st, tr, deps); }
+      if (pos && d.action === 'close') { decLines.push(`${coin}: 🔚 closes its ${pos.side} — ${esc(sayWhy(d.reason))}`); const tr = closePos(st, coin, px, tNow, 'closed by the model'); msgs.push(msgClose(tr, st.balance)); if (tr.r <= -0.5) await noteMistake(cfg, st, tr, deps); }
       else if (!pos && !ended && (d.action === 'long' || d.action === 'short') && d.confidence >= cfg.llmMinConf && st.balance > 0) {
         let veto = null;
         if (cfg.llmSecond !== 'off') {
@@ -467,8 +469,15 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
         d.guard = cfg.llmGuard === 'off' ? undefined : coherence(d, ctx);
         if (d.guard && d.guard.length && cfg.llmGuard === 'block') { veto = { why: `coherence guard: ${d.guard.join('; ')}` }; }
         d.sizeMult = sizeMult(cfg, st, d.confidence);
-        if (veto) { st.vetoed = [...(st.vetoed || []), { t: tNow, coin, side: d.action, strat: d.strat?.name, why: veto.why }].slice(-50); msgs.push(`🧠 <b>LLM ${coin}</b> wanted a ${d.action} but it was refused: ${esc(veto.why)}`); }
-        else { const p = openPos(cfg, st, coin, d, ctx, tNow); if (p) msgs.push(msgOpen(coin, p) + (d.second === 'disagree' ? ' · ⚠️ 2nd opinion disagrees' : d.second === 'agree' ? ' · ✅ 2nd opinion agrees' : '') + (d.guard && d.guard.length ? `\n🚩 guard: ${esc(d.guard.join('; '))}` : '') + (d.sizeMult && d.sizeMult !== 1 ? ` · size ×${d.sizeMult}` : '')); }
+        if (veto) { st.vetoed = [...(st.vetoed || []), { t: tNow, coin, side: d.action, strat: d.strat?.name, why: veto.why }].slice(-50); msgs.push(`🧠 <b>LLM ${coin}</b> wanted a ${d.action} but it was refused: ${esc(veto.why)}`); decLines.push(`${coin}: ⛔ wanted a ${d.action} (${Math.round(d.confidence * 100)}%) but it was refused — ${esc(veto.why)}`); }
+        else { const p = openPos(cfg, st, coin, d, ctx, tNow); if (p) decLines.push(`${coin}: ✅ takes a ${d.action} (${Math.round(d.confidence * 100)}%) — ${esc(sayWhy(d.reason))}`); if (p) msgs.push(msgOpen(coin, p) + (d.second === 'disagree' ? ' · ⚠️ 2nd opinion disagrees' : d.second === 'agree' ? ' · ✅ 2nd opinion agrees' : '') + (d.guard && d.guard.length ? `\n🚩 guard: ${esc(d.guard.join('; '))}` : '') + (d.sizeMult && d.sizeMult !== 1 ? ` · size ×${d.sizeMult}` : '')); }
+      }
+      if (!(pos && d.action === 'close') && !(!pos && !ended && (d.action === 'long' || d.action === 'short') && d.confidence >= cfg.llmMinConf && st.balance > 0)) {
+        const conf = Math.round(d.confidence * 100);
+        if (pos) decLines.push(`${coin}: ➡️ keeps its ${pos.side} open (${d.action === 'flat' || d.action === 'close' ? 'no reason to change' : `answered ${d.action}`}) — ${esc(sayWhy(d.reason))}`);
+        else if (d.action === 'flat') decLines.push(`${coin}: ⚪ no trade — ${d.regime ? `<i>${esc(d.regime)}</i> · ` : ''}${esc(sayWhy(d.reason))}`);
+        else if (ended) decLines.push(`${coin}: ⏹ wanted a ${d.action} but the test period is over`);
+        else decLines.push(`${coin}: 🔸 wanted a ${d.action} but confidence ${conf}% is under the ${Math.round(cfg.llmMinConf * 100)}% minimum — ${esc(sayWhy(d.reason))}`);
       }
       st.lastError = null;
     } catch (err) {
@@ -500,8 +509,11 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
   } catch (err) { console.warn(`[llm] revue : ${String(err.message).slice(0, 120)}`); }
   { const fresh = store.loadJson(FILE, null); if (fresh && Array.isArray(fresh.userStrats)) st.userStrats = fresh.userStrats; } // /llmstrat ajouté pendant le tick : on le garde
   store.saveJson(FILE, st);
-  if (publish && channel && msgs.length) { // un seul message par passage (moins de bruit dans le groupe)
-    const text = msgs.join('\n\n'); await channel.sendText(text.length > 3800 ? text.slice(0, 3800) + '…' : text).catch(() => {});
+  const mode = cfg.llmNotify || 'all';
+  const head = mode === 'all' && decLines.length ? [`🧠 <b>AI decisions</b> · ${new Date(now * 1000).toISOString().slice(11, 16)} UTC\n${decLines.join('\n')}`] : [];
+  const out = mode === 'off' ? msgs.filter((m) => /^⚠️/.test(m)) : [...head, ...msgs];
+  if (publish && channel && out.length) { // un seul message par passage (moins de bruit dans le groupe)
+    const text = out.join('\n\n'); await channel.sendText(text.length > 3800 ? text.slice(0, 3800) + '…' : text).catch(() => {});
   }
   return { calls, messages: msgs.length };
 }

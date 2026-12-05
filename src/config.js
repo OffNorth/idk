@@ -291,6 +291,7 @@ module.exports = {
   llmFallbackModel: process.env.LLM_FALLBACK_MODEL ?? 'mistralai/mistral-large-4-1t-a52b', // modèle de secours si le principal est surchargé (503 / 429) ; vide = aucun
   llmTimeoutSec: num('LLM_TIMEOUT_SEC', 240),
   llmReviewHours: num('LLM_REVIEW_HOURS', 6),
+  llmNotify: ['all', 'trades', 'off'].includes(String(process.env.LLM_NOTIFY || 'all').toLowerCase()) ? String(process.env.LLM_NOTIFY || 'all').toLowerCase() : 'all', // messages de l'IA : all = chaque décision avec sa raison, trades = ouvertures et fermetures seulement, off
   llmGuard: ['off', 'record', 'block'].includes(String(process.env.LLM_GUARD || 'record').toLowerCase()) ? String(process.env.LLM_GUARD || 'record').toLowerCase() : 'record', // contrôle de cohérence avant d'ouvrir : record = noté, block = refuse
   llmSizeByConf: num('LLM_SIZE_BY_CONF', 0) === 1, // risque ajusté selon la confiance mesurée (désactivé par défaut)
   volAlerts: num('VOL_ALERTS', 1) === 1, volAlertPct: num('VOL_ALERT_PCT', 8),

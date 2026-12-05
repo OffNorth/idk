@@ -394,3 +394,24 @@ test('alerte de forte volatilité (une fois par crypto toutes les 6 h) et replay
   const r = s2.loadJson('llm-replay.json', {});
   assert.ok(r.asked >= 6 && r.trades >= 1 && r.hold < 0, JSON.stringify(r));
 });
+
+test('message de décision : trade pris ou non, avec la raison (all / trades / off)', async () => {
+  const flat = '{"regime":"range","action":"flat","confidence":0.3,"reasoning":"Considered trend pullback and breakout; none fits, volume is low."}';
+  const low = '{"action":"long","confidence":0.4,"sl_atr":1.5,"tp_r":2,"strategy":{"name":"S","family":"trend","idea":"i"},"reasoning":"weak setup"}';
+  const take = '{"action":"short","confidence":0.8,"sl_atr":1.5,"tp_r":2,"strategy":{"name":"Trend short","family":"trend","idea":"i"},"reasoning":"1h downtrend, bounce failed at EMA20"}';
+  const answers = { BTC: flat, ETH: low, SOL: take };
+  const run = async (llmNotify) => {
+    const { store, cfg } = base(); const { out, channel } = sent();
+    const cfg2 = { ...cfg, llmNotify, llmSecond: 'off', llmGuard: 'off', llmCoins: ['BTC', 'ETH', 'SOL'] };
+    await L.runLlmTrader({ cfg: cfg2, store, channel }, { now: NOW, candles, extras: async () => ({}), ask: async (ctx) => answers[ctx.coin] });
+    return out.join('\n---\n');
+  };
+  const all = await run('all');
+  assert.match(all, /AI decisions/); assert.match(all, /BTC: ⚪ no trade[\s\S]*none fits, volume is low/);
+  assert.match(all, /ETH: 🔸 wanted a long but confidence 40% is under the 55% minimum[\s\S]*weak setup/);
+  assert.match(all, /SOL: ✅ takes a short \(80%\)[\s\S]*bounce failed at EMA20/);
+  const trades = await run('trades');
+  assert.ok(!/AI decisions/.test(trades) && /SHORT/.test(trades));
+  assert.strictEqual(await run('off'), '');
+  assert.match(await L.setKey({ llmTrader: true, nvidiaKey: 'nvapi-' + 'x'.repeat(30) }, base().store, 'notify off'), /AI messages: <b>off<\/b>/);
+});
