@@ -294,6 +294,9 @@ module.exports = {
   llmNotify: ['all', 'trades', 'off'].includes(String(process.env.LLM_NOTIFY || 'all').toLowerCase()) ? String(process.env.LLM_NOTIFY || 'all').toLowerCase() : 'all', // messages de l'IA : all = chaque décision avec sa raison, trades = ouvertures et fermetures seulement, off
   llmCompare: list('LLM_COMPARE', '').filter(Boolean), // modèles comparés au principal (chacun son compte fictif), aussi réglable par /llmkey compare
   llmDailyHourUtc: num('LLM_DAILY_HOUR_UTC', 21), // rapport du soir de l'IA (heure UTC ; -1 = aucun)
+  llmSafety: num('LLM_SAFETY', 1) === 1, // arrêt de sécurité : pas de nouveau trade jusqu'à 00:00 UTC après une grosse perte du jour ou une série de pertes (aussi /llmkey safety on|off|resume)
+  llmDayLossPct: num('LLM_DAY_LOSS_PCT', 3), llmMaxLosses: Math.max(2, num('LLM_MAX_LOSSES', 4)),
+  llmVolSizing: num('LLM_VOL_SIZING', 1) === 1, // risque réduit quand la volatilité explose (jamais augmenté)
   llmGuard: ['off', 'record', 'block'].includes(String(process.env.LLM_GUARD || 'record').toLowerCase()) ? String(process.env.LLM_GUARD || 'record').toLowerCase() : 'record', // contrôle de cohérence avant d'ouvrir : record = noté, block = refuse
   llmSizeByConf: num('LLM_SIZE_BY_CONF', 0) === 1, // risque ajusté selon la confiance mesurée (désactivé par défaut)
   volAlerts: num('VOL_ALERTS', 1) === 1, volAlertPct: num('VOL_ALERT_PCT', 8),

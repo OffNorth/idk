@@ -523,3 +523,84 @@ test('P&L en cours du compte IA : valorisé au prix Hyperliquid (pas au spot Bin
   assert.strictEqual(acc.open[0].pnl, 20, 'short de 10 unités de 100 à 98 = +20 $ (prix HL), et non le prix spot du site');
   assert.match(L.report(cfg, store), /BTC short @ 100.*now 98\.00 → <b>\+\$20<\/b> \(\+0\.40 R\)/);
 });
+
+const tradeOf = (o) => ({ coin: 'BTC', side: 'long', pnl: o.r * 100, r: o.r, entryT: o.e, exitT: o.e + 600, why: 'stop', strat: { name: 'x', slug: 'x' }, conf: 0.7, ...o });
+
+test('contrôle des leçons : gardée si les trades d\'après sont meilleurs, retirée si pires, en attente sinon', () => {
+  const closed = [-1, -1, 0.5, -1, 0.5, ...[1, 1, 1, 1, 1]].map((r, i) => tradeOf({ r, e: 1000 + i * 1000 }));
+  const st = { closed, mistakes: [{ t: 5500, coin: 'BTC', strat: 's', lesson: 'good one' }, { t: 99999, coin: 'BTC', strat: 's', lesson: 'too early' }], notes: [] };
+  let j = L.judgeLessons(st); assert.strictEqual(j.mistakes[0].status, 'kept'); assert.strictEqual(j.mistakes[1].status, 'waiting');
+  const bad = { closed: [1, 1, 1, 1, 1, -1, -1, -1, -1, -1].map((r, i) => tradeOf({ r, e: 1000 + i * 1000 })), mistakes: [{ t: 5500, coin: 'ETH', strat: 's', lesson: 'harmful' }] };
+  assert.strictEqual(L.judgeLessons(bad).mistakes[0].status, 'dropped');
+  const c15 = mk(900, 130), c1h = mk(3600, 110);
+  const ctx = L.context('BTC', c15, c1h, null, bad);
+  assert.deepStrictEqual(ctx.your_recent_mistakes_to_avoid, [], 'dropped lesson is no longer sent');
+  assert.match(L.context('BTC', c15, c1h, null, st).your_recent_mistakes_to_avoid.join(), /good one.*it works/);
+  assert.match(L.report({ ...base().cfg }, (() => { const b = base(); const s2 = L.loadState(b.cfg, b.store); b.store.saveJson('llm.json', { ...s2, ...bad, startedAt: 1 }); return b.store; })()), /Lessons check: 0 proven useful, 1 dropped/);
+});
+
+test('arrêt de sécurité : perte du jour ou série de pertes → plus de nouveau trade jusqu\'à minuit UTC, reprise le lendemain, /llmkey safety', async () => {
+  const { store, cfg } = base(); const { out, channel } = sent();
+  const c = { ...cfg, llmSafety: true, llmDayLossPct: 3, llmMaxLosses: 4 };
+  const day = NOW - (NOW % 86400);
+  const st = L.loadState(c, store); st.startedAt = day - 86400;
+  st.closed = [-0.4, -0.4, -0.4, -0.4].map((r, i) => tradeOf({ r, pnl: -40, e: day + 100 + i * 100, exitT: day + 200 + i * 100 })); // 4 pertes aujourd'hui, −160 $ = 1,6 %
+  store.saveJson('llm.json', st);
+  let asked = 0; const ask = async () => { asked++; return '{"action":"long","confidence":0.9,"sl_atr":1.5,"tp_r":2,"reasoning":"x"}'; };
+  await L.runLlmTrader({ cfg: c, store, channel }, { now: NOW, candles, extras: async () => ({}), ask });
+  assert.strictEqual(asked, 0, 'no question while paused and no position'); assert.deepStrictEqual(L.loadState(c, store).positions, {});
+  assert.match(out.join('\n'), /AI safety stop.*4 losing trades in a row/); assert.match(out.join('\n'), /safety stop active/);
+  assert.match(L.report(c, store), /Safety stop active/); assert.match(await L.setKey(c, store, 'safety'), /PAUSED/);
+  // même jour, encore un passage : un seul message d'arrêt
+  out.length = 0; await L.runLlmTrader({ cfg: c, store, channel }, { now: NOW + 1000, candles, extras: async () => ({}), ask });
+  assert.ok(!/AI safety stop/.test(out.join('')), 'announced once');
+  // le lendemain : reprise et nouveau trade possible
+  out.length = 0; await L.runLlmTrader({ cfg: c, store, channel }, { now: day + 86400 + 4000, candles, extras: async () => ({}), ask });
+  assert.ok(asked > 0 && /resumed/.test(out.join('')) && L.loadState(c, store).positions.BTC, out.join());
+  // seuil de perte du jour (3 %)
+  const b = base(), c2 = { ...b.cfg, llmSafety: true, llmDayLossPct: 3, llmMaxLosses: 9 }, s2 = L.loadState(c2, b.store); s2.startedAt = day - 1;
+  s2.closed = [tradeOf({ r: -1, pnl: -200, e: day + 10, exitT: day + 20 }), tradeOf({ r: -1, pnl: -150, e: day + 30, exitT: day + 40 })]; b.store.saveJson('llm.json', s2); // −350 $ de 10 000 = 3,5 %
+  await L.runLlmTrader({ cfg: c2, store: b.store, channel: sent().channel }, { now: NOW, candles, extras: async () => ({}), ask });
+  assert.match(L.loadState(c2, b.store).pauseWhy, /lost .*3\.5% of the capital/);
+  // coupé : plus de pause
+  assert.match(await L.setKey(c2, b.store, 'safety off'), /off/); assert.strictEqual(L.settings(c2, b.store).llmSafety, false);
+  assert.match(await L.setKey(c2, b.store, 'safety resume'), /lifted/);
+});
+
+test('volatilité : risque réduit quand les mouvements s\'élargissent (jamais augmenté), affiché sur le trade ouvert', async () => {
+  assert.strictEqual(L.volMult({ llmVolSizing: true }, 1.2), 1); assert.strictEqual(L.volMult({ llmVolSizing: true }, 1.6), 0.7); assert.strictEqual(L.volMult({ llmVolSizing: true }, 2.2), 0.5); assert.strictEqual(L.volMult({ llmVolSizing: true }, 3), 0.4); assert.strictEqual(L.volMult({ llmVolSizing: false }, 3), 1);
+  const calm = mk(3600, 110, 100, 0.05); const wild = calm.map((x, i) => (i >= 100 ? { ...x, h: x.c + 6, l: x.c - 6 } : x));
+  assert.ok(L.volRatio(calm) < 1.3 && L.volRatio(wild) > 2, `${L.volRatio(calm)} ${L.volRatio(wild)}`);
+  const { store, cfg } = base(); const { out, channel } = sent();
+  const wildCandles = async (coin, sec) => (sec === 3600 ? wild : candles(coin, sec));
+  await L.runLlmTrader({ cfg: { ...cfg, llmVolSizing: true, llmSafety: false }, store, channel }, { now: NOW, candles: wildCandles, extras: async () => ({}), ask: async () => '{"action":"long","confidence":0.8,"sl_atr":1.5,"tp_r":2,"reasoning":"x"}' });
+  const p = L.loadState(cfg, store).positions.BTC; assert.ok(p && p.volMult < 1, JSON.stringify(p));
+  assert.ok(p.risk < 60, `risk ${p.risk} cut`); assert.match(out.join(''), /size ×.*volatility/);
+});
+
+test('mémoire par situation : les trades passés proches sont renvoyés à l\'IA, avec leur résultat', async () => {
+  const sit = { trend: 'down', rsi: 'oversold', vol: 'high', session: 'us' };
+  assert.deepStrictEqual(L.sitOf({ ema20_1h: 90, ema50_1h: 100, price: 80, ema20_4h: 95, rsi1h: 25, volatility_ratio_vs_recent_median: 2, time_utc: '2026-12-05 15:00 (Sat)' }), sit);
+  const st = { closed: [tradeOf({ r: -1, e: 1000, sit }), tradeOf({ r: -0.5, e: 2000, sit: { ...sit, vol: 'normal' } }), tradeOf({ r: 2, e: 3000, sit: { trend: 'up', rsi: 'strong', vol: 'low', session: 'asia' } }), tradeOf({ r: 1, e: 4000 })] };
+  const s = L.similarTrades(st, sit);
+  assert.strictEqual(s.n_similar, 2); assert.strictEqual(s.avg_R, -0.75); assert.strictEqual(s.won_pct, 0); assert.strictEqual(s.closest[0].R, -1);
+  assert.strictEqual(L.similarTrades(st, { trend: 'up', rsi: 'overbought', vol: 'high', session: 'late' }), null);
+  // arrive dans la question du modèle et le trade ouvert garde son empreinte
+  const { store, cfg } = base(); const seen = [];
+  store.saveJson('llm.json', { ...L.loadState(cfg, store), startedAt: 1, closed: [tradeOf({ r: -1, e: 1000, sit: L.sitOf({ ema20_1h: 1, ema50_1h: 2, price: 1, rsi1h: 25 }) })] });
+  await L.runLlmTrader({ cfg: { ...cfg, llmSafety: false }, store }, { now: NOW, candles, extras: async () => ({}), ask: async (c) => { seen.push(c); return '{"action":"long","confidence":0.8,"reasoning":"x"}'; } });
+  assert.ok(seen[0].volatility_ratio_vs_recent_median !== undefined);
+  assert.ok(L.loadState(cfg, store).positions.BTC.sit.trend, 'situation stored with the position');
+});
+
+test('positionnement : variation de l\'intérêt ouvert sur 1 h et 4 h, financement des autres plateformes', async () => {
+  const mem = {}; const store = { loadJson: (f, d) => mem[f] || d, saveJson: (f, v) => { mem[f] = v; } };
+  const all = (oi) => ({ BTC: { openInterest: oi, markPx: 100, funding: 0.0000125, premium: 0, dayNtlVlm: 1, prevDayPx: 100 } });
+  assert.deepStrictEqual(L.oiTrack(store, 'BTC', all(1000), NOW - 4 * 3600), {});
+  L.oiTrack(store, 'BTC', all(1100), NOW - 3600);
+  const o = L.oiTrack(store, 'BTC', all(1210), NOW);
+  assert.strictEqual(o.open_interest_change_1h_pct, 10); assert.strictEqual(o.open_interest_change_4h_pct, 21);
+  const hl = require('../src/hyperliquid'); const realFetch = global.fetch; hl.resetCache();
+  global.fetch = async (u, op) => { const j = JSON.parse(op.body); return { ok: true, json: async () => (j.type === 'predictedFundings' ? [['BTC', [['HlPerp', { fundingRate: '0.0000125', fundingIntervalHours: 1 }], ['BinPerp', { fundingRate: '0.00003', fundingIntervalHours: 4 }]]]] : [{ fundingRate: '0.0000125' }, { fundingRate: '0.0000125' }, { fundingRate: '0.00005' }, { fundingRate: '0.00005' }]) }; };
+  try { const p = await L.positioning('BTC', all(1210), store, NOW + 10); assert.strictEqual(p.funding_other_venues_annualized_pct.binance, 6.6); assert.strictEqual(p.funding_last_24h.trend, 'rising'); } finally { global.fetch = realFetch; hl.resetCache(); }
+});

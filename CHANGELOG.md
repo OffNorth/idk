@@ -16,6 +16,13 @@ number per commit since that step.
 | v5.0 → v5.84 | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 | v6.0 → | 04/12/2026 | prop-firm accounts tuned by Monte Carlo, live-vs-backtest tools, LLM strategist trading BTC / ETH / SOL (paper) |
 
+## v6.27 — 05/12/2026
+- Lessons are checked: for every lesson (after a loss, or from a review) the bot compares the average R of the trades opened after it with the trades before (5 trades minimum). −0.3 R or worse: the lesson is no longer sent to the AI; +0.3 R or better: it is marked as working. `/llm` shows "Lessons check".
+- Safety stop (on by default, `LLM_SAFETY=0` or `/llmkey safety off` to disable): after a realized loss of `LLM_DAY_LOSS_PCT` (3 %) of the capital in a UTC day, or `LLM_MAX_LOSSES` (4) losing trades in a row, the AI opens nothing until 00:00 UTC (open positions keep their stops, no useless questions to the model). One message when it triggers, one when it resumes. `/llmkey safety` shows the state, `/llmkey safety resume` lifts it.
+- Volatility sizing (on by default, `LLM_VOL_SIZING=0` to disable): when the 1 h ATR is 1.5× / 2× / 2.5× its recent median the risk is cut to ×0.7 / ×0.5 / ×0.4. Never increased. The AI also receives `volatility_ratio_vs_recent_median`.
+- More market data for the AI (Hyperliquid, public): open interest change over 1 h and 4 h (with the price move it tells new positions from closing ones), funding of the last 24 h with its trend, and funding on Binance and Bybit next to Hyperliquid's. Not added, on purpose: trade flow (the public API only returns the last 10 trades, about 2 seconds) and liquidations (not public).
+- Memory by situation: each trade keeps the situation it was opened in (trend, 1 h RSI, volatility, session). Before every decision the AI receives its own closest past trades in a similar situation, with their results and the average.
+
 ## v6.26 — 05/12/2026
 - Open P&L of the AI account fixed: its positions were valued with the Binance spot price used by the site's other accounts, while the AI enters, exits and sets its stops on Hyperliquid prices. The gap (about 2 % on SOL) made a short look like −$406 instead of about −$60. They are now valued with the Hyperliquid price of the moment (refreshed with every site update, falls back to the last known price).
 - `/llm` shows each open position with the current price, its P&L in $ and in R.

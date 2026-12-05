@@ -53,4 +53,26 @@ async function mids(fetcher = fetch) {
   return out;
 }
 
-module.exports = { candles, assetCtxs, book, mids, INTERVAL };
+/** Financement des dernières heures (taux horaire) : moyenne annualisée et tendance. null sans données. */
+async function fundingHistory(coin, hours = 24, fetcher = fetch) {
+  const d = await post({ type: 'fundingHistory', coin, startTime: Date.now() - hours * 3600_000 }, fetcher);
+  if (!Array.isArray(d) || d.length < 3) return null;
+  const r = d.map((x) => +x.fundingRate), ann = (v) => +(v * 24 * 365 * 100).toFixed(1), avg = r.reduce((a, b) => a + b, 0) / r.length, half = Math.floor(r.length / 2);
+  const a1 = r.slice(0, half).reduce((a, b) => a + b, 0) / Math.max(1, half), a2 = r.slice(half).reduce((a, b) => a + b, 0) / Math.max(1, r.length - half);
+  return { avg_annualized_pct: ann(avg), now_annualized_pct: ann(r[r.length - 1]), trend: Math.abs(a2 - a1) * 24 * 365 * 100 < 3 ? 'flat' : a2 > a1 ? 'rising' : 'falling', hours: r.length };
+}
+let predCache = { at: 0, v: null };
+/** Financement prévu sur Hyperliquid, Binance et Bybit (annualisé, %) : { BTC: { hl, binance, bybit } }. Un seul appel pour toutes les cryptos, gardé 90 s. */
+async function predictedFundings(fetcher = fetch) {
+  if (predCache.v && Date.now() - predCache.at < 90_000) return predCache.v;
+  const d = await post({ type: 'predictedFundings' }, fetcher), out = {};
+  for (const [coin, venues] of d || []) {
+    const o = {};
+    for (const [name, x] of venues || []) { if (!x || !(+x.fundingIntervalHours > 0)) continue; const v = +(((+x.fundingRate) / +x.fundingIntervalHours) * 24 * 365 * 100).toFixed(1); if (name === 'HlPerp') o.hl = v; else if (name === 'BinPerp') o.binance = v; else if (name === 'BybitPerp') o.bybit = v; }
+    out[coin] = o;
+  }
+  predCache = { at: Date.now(), v: out };
+  return out;
+}
+
+module.exports = { candles, assetCtxs, book, mids, fundingHistory, predictedFundings, resetCache: () => { predCache = { at: 0, v: null }; }, INTERVAL };
