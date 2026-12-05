@@ -107,6 +107,24 @@ function userStrat(cfg, store, arg) {
   return `✅ Strategy added (${st.userStrats.length}/10). The model will test it when the market fits and say so in its reasoning.\n${list()}`;
 }
 
+const DAY_SYSTEM = 'You write the end-of-day summary of a PAPER-TRADING bot (fake money) for its owner, in English, for a Telegram message. You get the numbers of the day (simulated prop-firm accounts: result, trades, open positions, progress to target) and the night/day of an LLM crypto trader. '
+  + 'Write 5 to 9 short lines of plain text (no markdown, no HTML, no tables): the headline (total and mood), what carried or hurt the day (name accounts), what to watch tomorrow (accounts near target or near the max loss, open positions), and one honest sentence on the LLM trader. '
+  + 'Use only the numbers you are given, never invent data, never give financial advice, say it is a simulation if results look lucky. Start with an emoji that matches the day.';
+
+/** Résumé du jour écrit par le modèle (texte HTML sûr) ; null si pas de clé, erreur ou délai dépassé : l'appelant garde alors le résumé classique. */
+async function aiDaySummary(cfg0, store, digest, deps = {}) {
+  const cfg = settings(cfg0, store);
+  if (!cfg.nvidiaKey || !cfg.llmTrader) return null;
+  try {
+    const L = store.loadJson(FILE, null), t1 = Math.floor(Date.now() / 1000);
+    const llm = L && L.startedAt ? { balance: Math.round(L.balance), pnl_since_start: Math.round(L.balance - L.capital), trades_last_24h: (L.closed || []).filter((c) => c.exitT >= t1 - 86400).map((c) => `${c.coin} ${c.side} ${c.r >= 0 ? '+' : ''}${c.r.toFixed(2)}R (${c.strat?.name || 'setup'})`), open: Object.entries(L.positions || {}).map(([c, p]) => `${c} ${p.side}`) } : null;
+    const ctx = { today_numbers: String(digest).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'), llm_trader: llm };
+    const ask = deps.ask || ((c) => askModel({ ...cfg, llmTimeoutSec: 45 }, c, fetch, { system: DAY_SYSTEM, maxTokens: 500 }));
+    const txt = String(await ask(ctx)).replace(/[*_`#]/g, '').replace(/\n{3,}/g, '\n\n').trim();
+    return txt.length >= 40 ? esc(txt.slice(0, 850)) : null;
+  } catch { return null; }
+}
+
 /** Résumé chiffré d'un marché pour le modèle (pas de donnée personnelle). */
 function context(coin, c15, c1h, pos, st) {
   const closes = c15.map((x) => x.c), h1 = c1h.map((x) => x.c);
@@ -354,4 +372,4 @@ function report(cfg0, store) {
   return lines.join('\n');
 }
 
-module.exports = { userStrat, richer, runLlmTrader, report, setKey, settings, stratStats, extrasOf, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };
+module.exports = { aiDaySummary, userStrat, richer, runLlmTrader, report, setKey, settings, stratStats, extrasOf, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };

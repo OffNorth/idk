@@ -270,7 +270,8 @@ bot.command(['today', 'stats', 'aujourdhui'], async (ctx) => {
     const { fitCaption } = require('./src/interactive');
     const r = todayReport(cfg, store);
     const extra = ctx.message?.message_thread_id ? { message_thread_id: ctx.message.message_thread_id } : {};
-    const caption = fitCaption(r.caption.split('\n'));
+    const plain = /^\s*plain\b/i.test(ctx.match || '');
+    const caption = fitCaption((plain ? r.caption : await require('./src/todayReport').aiCaption(cfg, store, r)).split('\n'));
     const keyboard = { inline_keyboard: [[{ text: '🗂 All accounts', callback_data: 'm:a:g' }], ...(cfg.siteUrl ? [[{ text: '🖥 Live interface', url: `${cfg.siteUrl}/#bot` }]] : [])] };
     if (r.png) await ctx.api.sendPhoto(ctx.chat.id, new InputFile(r.png, 'today.png'), { caption, parse_mode: 'HTML', reply_markup: keyboard, ...extra });
     else await ctx.reply(caption, HTML);

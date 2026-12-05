@@ -181,7 +181,7 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
       store.setMeta('lastTodaySummary', today); // d'abord : pas de doublon si l'envoi échoue en cours de route
       try {
         const r = require('./todayReport').todayReport(cfg, store, now);
-        const caption = require('./interactive').fitCaption(r.caption.split('\n'));
+        const caption = require('./interactive').fitCaption((await require('./todayReport').aiCaption(cfg, store, r, now)).split('\n'));
         if (r.png) await channel.sendPhoto(r.png, caption);
         else await channel.sendText(caption);
       } catch (err) {

@@ -53,4 +53,12 @@ function todayReport(cfg, store, now = new Date()) {
   return { png, caption: lines.join('\n') };
 }
 
-module.exports = { todayReport, todayStats };
+/** Légende du jour écrite par l'IA (trader LLM / NVIDIA) ; retombe sur la légende chiffrée classique si l'IA n'est pas disponible. */
+async function aiCaption(cfg, store, r, now = new Date()) {
+  const text = await require('./llmTrader').aiDaySummary(cfg, store, r.caption);
+  if (!text) return r.caption;
+  const day = now.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long', timeZone: cfg.tz || 'Europe/Paris' });
+  return `📅 <b>Today</b> · ${esc(day)}\n${text}\n\n<i>Written by the AI from the numbers of the day · simulation, fake money · /today plain for the numbers.</i>`;
+}
+
+module.exports = { todayReport, todayStats, aiCaption };

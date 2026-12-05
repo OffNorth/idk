@@ -185,3 +185,16 @@ test('trader LLM : playbook dans le prompt, stratégies du patron (/llmstrat) et
   store.saveJson('btc.json', { accounts: { ema: { closed: [] } } });
   assert.ok(L.extrasOf('BTC', null, null, store).bot_classic_strategies_for_context_only[0].rule.includes('EMA 20'));
 });
+
+test('résumé du jour écrit par l\'IA : texte sûr, repli sur le résumé classique sans clé ou en cas d\'erreur', async () => {
+  const { store, cfg } = base();
+  const { aiCaption } = require('../src/todayReport');
+  let got;
+  const t = await L.aiDaySummary(cfg, store, '📅 <b>Today</b>\n🟢 FTMO main: <b>+$120</b>', { ask: async (c) => { got = c; return '🟢 **Solid day** <script>x</script> FTMO main made +$120, nothing urgent for tomorrow.'; } });
+  assert.ok(!/[<*]script/.test(t) && t.includes('&lt;script&gt;') && !t.includes('**'));
+  assert.ok(got.today_numbers.includes('FTMO main: +$120') && !got.today_numbers.includes('<b>'));
+  assert.strictEqual(await L.aiDaySummary(cfg, store, 'x', { ask: async () => { throw new Error('timeout'); } }), null);
+  assert.strictEqual(await L.aiDaySummary(cfg, store, 'x', { ask: async () => 'ok' }), null, 'trop court');
+  const r = { caption: 'CLASSIC' };
+  assert.strictEqual(await aiCaption({ ...cfg, nvidiaKey: '' }, store, r), 'CLASSIC');
+});
