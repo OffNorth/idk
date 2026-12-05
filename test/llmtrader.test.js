@@ -198,3 +198,21 @@ test('résumé du jour écrit par l\'IA : texte sûr, repli sur le résumé clas
   const r = { caption: 'CLASSIC' };
   assert.strictEqual(await aiCaption({ ...cfg, nvidiaKey: '' }, store, r), 'CLASSIC');
 });
+
+test('trader LLM : calibration de la confiance et 2e avis (record / veto)', async () => {
+  const st = { closed: [{ conf: 0.9, pnl: 10, r: 1, second: 'agree' }, { conf: 0.9, pnl: -5, r: -1, second: 'disagree' }, { conf: 0.62, pnl: 4, r: 0.5 }, { conf: 0.55, pnl: -4, r: -1 }] };
+  const c = L.calibration(st);
+  assert.deepStrictEqual(c.confidence.map((x) => [x.label, x.n, x.win]), [['< 60%', 1, 0], ['60-69%', 1, 100], ['≥ 80%', 2, 50]]);
+  assert.deepStrictEqual(c.second.map((x) => [x.label, x.n]), [['2nd opinion agreed', 1], ['2nd opinion disagreed', 1]]);
+  const dec = '{"action":"long","confidence":0.9,"sl_atr":1.5,"tp_r":2,"strategy":{"name":"X","family":"trend","idea":"i"},"reasoning":"r"}';
+  for (const [mode, expectOpen] of [['record', true], ['veto', false]]) {
+    const { store, cfg } = base(); cfg.llmSecond = mode;
+    await L.runLlmTrader({ cfg, store }, { now: NOW, candles, extras: async () => ({}), ask: async () => dec, second: async () => '{"verdict":"disagree","why":"4h trend against"}' });
+    const s2 = store.loadJson('llm.json', {});
+    assert.strictEqual(Object.keys(s2.positions).length > 0, expectOpen, mode);
+    if (expectOpen) assert.strictEqual(Object.values(s2.positions)[0].second, 'disagree'); else assert.ok(s2.vetoed.length > 0);
+  }
+  const { store, cfg } = base(); cfg.llmSecond = 'record';
+  await L.runLlmTrader({ cfg, store }, { now: NOW, candles, extras: async () => ({}), ask: async () => dec, second: async () => { throw new Error('down'); } });
+  assert.ok(Object.keys(store.loadJson('llm.json', {}).positions).length > 0, '2e avis indisponible : le trade s ouvre quand même');
+});

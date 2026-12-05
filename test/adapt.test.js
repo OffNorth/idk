@@ -159,3 +159,24 @@ test('bilan du matin : comptes proches de l\'objectif ou de la perte max, nuit d
   store.saveJson('llm.json', { capital: 50000, balance: 50300, startedAt: 1, positions: { BTC: { side: 'long' } }, closed: [{ exitT: Math.floor(now / 1000) - 3600, pnl: 300 }, { exitT: Math.floor(now / 1000) - 99999, pnl: -50 }] });
   assert.match(morningBrief(cfg, store, now), /LLM trader: balance \$50,300 \(\+\$300\) · last 12 h: 1 trade\(s\) \+\$300 · open: BTC long/);
 });
+
+test('alertes utiles : trader LLM à -5 % une seule fois par jour, rien d\'urgent sinon ; /ask répond avec les données du bot', async () => {
+  const { smartAlerts } = require('../src/weekly');
+  const L = require('../src/llmTrader');
+  const os = require('os'), fs = require('fs'), path = require('path');
+  const { Store } = require('../src/store');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sa-'));
+  const cfg = { ...require('../src/config'), dataDir: dir, ftmoEnabled: true, nvidiaKey: 'nvapi-test', llmTrader: true };
+  const store = new Store(dir);
+  const now = Date.UTC(2026, 11, 6, 7);
+  assert.deepStrictEqual(smartAlerts(cfg, store, now).filter((x) => /LLM/.test(x)), []);
+  store.saveJson('llm.json', { capital: 50000, balance: 47000, startedAt: 1, positions: {}, closed: [], decisions: [] });
+  const a = smartAlerts(cfg, store, now).filter((x) => /LLM trader is down/.test(x));
+  assert.strictEqual(a.length, 1); assert.match(a[0], /-\$3,000|−\$3,000/);
+  assert.strictEqual(smartAlerts(cfg, store, now + 3600e3).filter((x) => /LLM trader is down/.test(x)).length, 0, 'une seule fois par jour');
+  let seen;
+  const out = await L.askAbout(cfg, store, 'why is the LLM down?', { ask: async (d) => { seen = d; return '**Because** it lost trades.'; } });
+  assert.ok(seen.question && seen.llm_trader.includes('LLM trader') && seen.morning_brief !== undefined);
+  assert.match(out, /Because it lost trades[\s\S]*Simulation/);
+  assert.match(await L.askAbout(cfg, store, ''), /Ask me something/);
+});

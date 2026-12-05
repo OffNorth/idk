@@ -125,6 +125,37 @@ async function aiDaySummary(cfg0, store, digest, deps = {}) {
   } catch { return null; }
 }
 
+const SECOND_SYSTEM = 'You are the risk officer of a PAPER-TRADING desk (fake money), playing devil\'s advocate. A trader proposes a trade on a crypto perpetual. You get the market snapshot and the proposal. '
+  + 'Look for what the trader missed: trend on 4h/daily against the trade, a key level right in front, crowded funding, low volume, stop too tight, late entry. Be strict but fair: agree only if the setup holds. '
+  + 'Reply with ONLY a JSON object: {"verdict":"agree|disagree","why":"max 160 characters"}.';
+
+/** 2e avis du modèle sur un trade proposé : { verdict: 'agree'|'disagree', why } ; null si indisponible. */
+async function secondOpinion(cfg, ctx, d, deps = {}) {
+  try {
+    const ask = deps.second || ((c) => askModel({ ...cfg, llmTimeoutSec: 45 }, c, fetch, { system: SECOND_SYSTEM, maxTokens: 300 }));
+    const txt = await ask({ snapshot: ctx, proposal: { action: d.action, confidence: d.confidence, sl_atr: d.sl_atr, tp_r: d.tp_r, strategy: d.strat?.name, idea: d.strat?.idea, reasoning: d.reason } });
+    const m = String(txt).match(/\{[\s\S]*\}/); if (!m) return null;
+    const j = JSON.parse(m[0]); const v = String(j.verdict || '').toLowerCase();
+    return v === 'agree' || v === 'disagree' ? { verdict: v, why: String(j.why || '').replace(/[<>]/g, '').slice(0, 180) } : null;
+  } catch { return null; }
+}
+
+/** La confiance annoncée prédit-elle le résultat ? Par tranche de confiance : trades, % gagnants, R moyen. Idem selon le 2e avis. */
+function calibration(st) {
+  const bucket = (t) => (t.conf == null ? null : t.conf >= 0.8 ? '≥ 80%' : t.conf >= 0.7 ? '70-79%' : t.conf >= 0.6 ? '60-69%' : '< 60%');
+  const agg = (key) => {
+    const m = new Map();
+    for (const t of st.closed || []) { const k = key(t); if (!k) continue; const x = m.get(k) || { n: 0, w: 0, r: 0 }; x.n++; x.w += t.pnl > 0 ? 1 : 0; x.r += t.r; m.set(k, x); }
+    return m;
+  };
+  const row = ([k, x]) => ({ label: k, n: x.n, win: Math.round((100 * x.w) / x.n), avgR: +(x.r / x.n).toFixed(2) });
+  const order = ['< 60%', '60-69%', '70-79%', '≥ 80%'];
+  return {
+    confidence: [...agg(bucket)].map(row).sort((a, b) => order.indexOf(a.label) - order.indexOf(b.label)),
+    second: [...agg((t) => (t.second ? (t.second === 'agree' ? '2nd opinion agreed' : '2nd opinion disagreed') : null))].map(row),
+  };
+}
+
 /** Résumé chiffré d'un marché pour le modèle (pas de donnée personnelle). */
 function context(coin, c15, c1h, pos, st) {
   const closes = c15.map((x) => x.c), h1 = c1h.map((x) => x.c);
@@ -244,7 +275,7 @@ function closePos(st, coin, px, t, why) {
   const fees = p.fees + exit * p.qty * FEE;
   const pnl = gross - fees;
   st.balance += pnl;
-  const tr = { coin, side: p.side, entry: p.entry, exit, qty: p.qty, entryT: p.entryT, exitT: t, pnl, r: pnl / p.risk, why, reason: p.reason, strat: p.strat };
+  const tr = { coin, side: p.side, entry: p.entry, exit, qty: p.qty, entryT: p.entryT, exitT: t, pnl, r: pnl / p.risk, why, reason: p.reason, strat: p.strat, conf: p.conf, risk: p.risk, second: p.second };
   st.closed = [...st.closed, tr].slice(-300);
   return tr;
 }
@@ -267,7 +298,7 @@ function openPos(cfg, st, coin, d, ctx, t) {
   const risk = st.balance * (cfg.llmRiskPct / 100);
   let qty = risk / dist; if ((qty * entry) > st.balance * MAX_LEV) qty = (st.balance * MAX_LEV) / entry;
   const realRisk = qty * dist;
-  const pos = { side: d.action, entry, sl: d.action === 'long' ? entry - dist : entry + dist, tp: d.action === 'long' ? entry + dist * d.tp_r : entry - dist * d.tp_r, qty, risk: realRisk, entryT: t, checkT: t, fees: entry * qty * FEE, conf: d.confidence, reason: d.reason, strat: d.strat };
+  const pos = { side: d.action, entry, sl: d.action === 'long' ? entry - dist : entry + dist, tp: d.action === 'long' ? entry + dist * d.tp_r : entry - dist * d.tp_r, qty, risk: realRisk, entryT: t, checkT: t, fees: entry * qty * FEE, conf: d.confidence, reason: d.reason, strat: d.strat, second: d.second };
   st.positions[coin] = pos;
   return pos;
 }
@@ -319,7 +350,15 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       if (Date.now() - t0 > 5000 || deps.now) { try { const c1 = await candles(coin, 60, { from: tNow - 600, to: tNow }); const lp = c1.length ? c1[c1.length - 1].c : null; if (lp > 0) px = lp; } catch { /* on garde le prix de la question */ } }
       ctx.price = px;
       if (pos && d.action === 'close') { const tr = closePos(st, coin, px, tNow, 'closed by the model'); msgs.push(msgClose(tr, st.balance)); }
-      else if (!pos && !ended && (d.action === 'long' || d.action === 'short') && d.confidence >= cfg.llmMinConf && st.balance > 0) { const p = openPos(cfg, st, coin, d, ctx, tNow); if (p) msgs.push(msgOpen(coin, p)); }
+      else if (!pos && !ended && (d.action === 'long' || d.action === 'short') && d.confidence >= cfg.llmMinConf && st.balance > 0) {
+        let veto = null;
+        if (cfg.llmSecond !== 'off') {
+          const so = await secondOpinion(cfg, ctx, d, deps);
+          if (so) { d.second = so.verdict; if (so.verdict === 'disagree' && cfg.llmSecond === 'veto') veto = so; }
+        }
+        if (veto) { st.vetoed = [...(st.vetoed || []), { t: tNow, coin, side: d.action, strat: d.strat?.name, why: veto.why }].slice(-50); msgs.push(`🧠 <b>LLM ${coin}</b> wanted a ${d.action} but the second opinion refused: ${esc(veto.why)}`); }
+        else { const p = openPos(cfg, st, coin, d, ctx, tNow); if (p) msgs.push(msgOpen(coin, p) + (d.second === 'disagree' ? ' · ⚠️ 2nd opinion disagrees' : d.second === 'agree' ? ' · ✅ 2nd opinion agrees' : '')); }
+      }
       st.lastError = null;
     } catch (err) {
       const text = String(err.message).replace(cfg.nvidiaKey, '***').slice(0, 200);
@@ -333,7 +372,7 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
     const fresh = st.closed.filter((t) => t.exitT > (st.lastReview || st.startedAt));
     if (!msgs.some((m) => /not valid key/.test(m)) && now - (st.lastReview || st.startedAt) >= cfg.llmReviewHours * 3600 && fresh.length >= 3) {
       const payload = { results_by_strategy: stratStats(st).map((x) => ({ name: x.name, family: x.family, trades: x.n, avg_R: +x.avgR.toFixed(2), pnl_usd: Math.round(x.pnl) })),
-        last_trades: st.closed.slice(-15).map((t) => ({ coin: t.coin, side: t.side, strategy: t.strat?.name, family: t.strat?.family, R: +t.r.toFixed(2), exit: t.why, minutes: Math.round((t.exitT - t.entryT) / 60) })), previous_notes: (st.notes || []).slice(-1)[0]?.lessons || null };
+        last_trades: st.closed.slice(-15).map((t) => ({ coin: t.coin, side: t.side, strategy: t.strat?.name, family: t.strat?.family, R: +t.r.toFixed(2), exit: t.why, minutes: Math.round((t.exitT - t.entryT) / 60) })), previous_notes: (st.notes || []).slice(-1)[0]?.lessons || null, confidence_calibration: calibration(st) };
       const txt = deps.review ? await deps.review(payload) : await askModel(cfg, payload, fetch, { system: REVIEW_SYSTEM, maxTokens: 700 });
       const m = String(txt).match(/\{[\s\S]*\}/); const j = m ? JSON.parse(m[0]) : null;
       if (j && j.lessons) {
@@ -349,6 +388,25 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
 }
 
 /** /llm : état du test. */
+const ASK_SYSTEM = 'You are the analyst of a PAPER-TRADING bot (fake money: simulated prop-firm accounts and an LLM crypto trader). The owner asks a question. You get a data digest of the bot (morning brief, week summary, LLM trader report). '
+  + 'Answer in the language of the question (English or French), in 4 to 10 short lines of plain text, using ONLY the digest. If the digest does not contain the answer, say what is missing. No financial advice, no invented numbers. Name accounts and strategies.';
+let lastAsk = 0;
+/** /ask <question> : le modèle répond à partir des vraies données du bot. Retourne le texte HTML sûr. */
+async function askAbout(cfg0, store, question, deps = {}) {
+  const cfg = settings(cfg0, store), q = String(question || '').trim();
+  if (!q) return 'Ask me something about the bot, for example: <code>/ask why is Bulenox losing this week?</code>';
+  if (!cfg.nvidiaKey) return '🧠 No NVIDIA key yet: <code>/llmkey nvapi-…</code>';
+  if (Date.now() - lastAsk < 10_000 && !deps.ask) return '⏳ One question at a time, try again in a few seconds.';
+  lastAsk = Date.now();
+  try {
+    const W = require('./weekly'), strip = (t) => String(t).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+    const digest = { question: q.slice(0, 400), morning_brief: strip(W.morningBrief(cfg, store)), week: strip(W.weeklySummary(cfg, store)), llm_trader: strip(report(cfg, store)) };
+    const ask = deps.ask || ((c) => askModel({ ...cfg, llmTimeoutSec: 60 }, c, fetch, { system: ASK_SYSTEM, maxTokens: 600 }));
+    const txt = String(await ask(digest)).replace(/[*_`#]/g, '').trim();
+    return txt ? `🧠 ${esc(txt.slice(0, 1500))}\n\n<i>Answer written by the AI from the bot data. Simulation.</i>` : '🧠 The model sent an empty answer, try again.';
+  } catch (err) { return `⚠️ ${esc(String(err.message).replace(cfg.nvidiaKey, '***').slice(0, 160))}`; }
+}
+
 function report(cfg0, store) {
   const cfg = settings(cfg0, store);
   if (!cfg.nvidiaKey) return '🧠 <b>LLM trader</b>: no NVIDIA key yet. Send <code>/llmkey nvapi-…</code> here (your message is deleted right away) or set <code>NVIDIA_API_KEY</code> in the server .env.';
@@ -360,6 +418,9 @@ function report(cfg0, store) {
   for (const [coin, p] of Object.entries(st.positions)) lines.push(`${p.side === 'long' ? '🟢' : '🔴'} ${coin} ${p.side} @ ${fmtPx(p.entry)} · stop ${fmtPx(p.sl)} · target ${fmtPx(p.tp)}`);
   const top = stratStats(st).slice(0, 4);
   if (top.length) lines.push('Its strategies: ' + top.map((x) => `${esc(x.name)} ${x.n}× ${x.avgR >= 0 ? '+' : ''}${x.avgR.toFixed(2)} R`).join(' · '));
+  const cal = calibration(st);
+  if (cal.confidence.length) lines.push('Confidence check: ' + cal.confidence.map((x) => `${x.label} → ${x.n} tr, ${x.win}% won, ${x.avgR >= 0 ? '+' : ''}${x.avgR} R`).join(' · '));
+  if (cal.second.length) lines.push('Second opinion: ' + cal.second.map((x) => `${x.label} → ${x.n} tr, ${x.win}% won, ${x.avgR >= 0 ? '+' : ''}${x.avgR} R`).join(' · ') + (st.vetoed?.length ? ` · ${st.vetoed.length} vetoed` : ''));
   const note = (st.notes || []).slice(-1)[0];
   if (note) lines.push(`<i>Last review: ${esc(note.lessons.slice(0, 220))}</i>`);
   const last = st.decisions.slice(-cfg.llmCoins.length);
@@ -372,4 +433,4 @@ function report(cfg0, store) {
   return lines.join('\n');
 }
 
-module.exports = { aiDaySummary, userStrat, richer, runLlmTrader, report, setKey, settings, stratStats, extrasOf, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };
+module.exports = { askAbout, calibration, secondOpinion, aiDaySummary, userStrat, richer, runLlmTrader, report, setKey, settings, stratStats, extrasOf, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };

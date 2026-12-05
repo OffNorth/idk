@@ -16,6 +16,13 @@ number per commit since that step.
 | v5.0 → v5.84 | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 | v6.0 → | 04/12/2026 | prop-firm accounts tuned by Monte Carlo, live-vs-backtest tools, LLM strategist trading BTC / ETH / SOL (paper) |
 
+## v6.6 — 05/12/2026
+- LLM trader: confidence check (win rate and average R by confidence band, in `/llm` and fed to its reviews) to see whether its confidence means anything.
+- LLM trader: second opinion (devil's advocate call) before opening a trade. `LLM_SECOND=record` (default: noted and shown, trade opens anyway), `veto` (can refuse), `off`. Results compared in `/llm`.
+- Smart alerts (`SMART_ALERTS=1`): account at 80 % of its target (once per attempt), more than 75 % of the max loss used (once a day), LLM trader down 5 % (once a day).
+- `/ask <question>` (admin): the AI answers from the real bot data (morning brief, week, LLM report).
+- Site v108: AI trade journal on the LLM account (idea, reasoning, confidence, second opinion).
+
 ## v6.5 — 05/12/2026
 - The end-of-day summary (evening post and `/today`) is now written by the AI (NVIDIA model) from the numbers of the day and the LLM trader's day, with the image unchanged. No key, error or timeout (45 s) → the classic numbers caption is sent instead. `/today plain` gives the numbers only.
 

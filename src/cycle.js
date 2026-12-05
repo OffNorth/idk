@@ -163,6 +163,11 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
     }
   }
 
+  // Alertes utiles seulement (objectif proche, perte max proche, trader LLM en baisse) : SMART_ALERTS=0 pour couper
+  if (publish && cfg.smartAlerts && cfg.ftmoEnabled && cfg.channelId) {
+    try { for (const text of require('./weekly').smartAlerts(cfg, store)) await channel.sendText(text); } catch (err) { console.error(`[alertes] ${explainTelegramError(err)}`); }
+  }
+
   // Bilan du matin (tous les jours, week-end compris : le trader LLM trade aussi la nuit) : MORNING_BRIEF=0 pour couper, MORNING_HOUR_UTC (6)
   if (publish && cfg.morningBrief && cfg.ftmoEnabled && cfg.channelId) {
     const now = new Date(), today = now.toISOString().slice(0, 10);

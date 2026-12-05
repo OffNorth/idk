@@ -82,7 +82,7 @@ function tick() {
 /* Accès                                                               */
 /* ------------------------------------------------------------------ */
 
-const ADMIN = new Set(['llmkey', 'llmstrat', 'backup', 'bilan', 'testcanal', 'settings', 'pause', 'resume', 'backtest', 'pronostic', 'verif', 'adapt', 'video', 'fonds', 'signature', 'financer', 'fund', 'reset']);
+const ADMIN = new Set(['llmkey', 'llmstrat', 'ask', 'backup', 'bilan', 'testcanal', 'settings', 'pause', 'resume', 'backtest', 'pronostic', 'verif', 'adapt', 'video', 'fonds', 'signature', 'financer', 'fund', 'reset']);
 const isAdmin = (ctx) => !cfg.allowedUserIds.size || (ctx.from && cfg.allowedUserIds.has(String(ctx.from.id)));
 
 // Les boutons et les commandes de consultation sont ouverts à tout le groupe ; les réglages sont réservés.
@@ -261,6 +261,8 @@ bot.command('llmkey', async (ctx) => {
   const extra = ctx.message?.message_thread_id ? { message_thread_id: ctx.message.message_thread_id } : {};
   await ctx.api.sendMessage(ctx.chat.id, out + (deleted ? '' : '\n⚠️ I could not delete your message: delete it yourself.'), { parse_mode: 'HTML', ...extra });
 });
+// /ask <question> : l'IA répond avec les vraies données du bot
+bot.command('ask', async (ctx) => { const q = (ctx.message?.text || '').replace(/^\/ask(@\w+)?\s*/i, ''); if (q) await ctx.api.sendChatAction(ctx.chat.id, 'typing').catch(() => {}); await ctx.reply(await require('./src/llmTrader').askAbout(cfg, store, q), HTML); });
 // /llmstrat : stratégies données au trader LLM
 bot.command('llmstrat', (ctx) => ctx.reply(require('./src/llmTrader').userStrat(cfg, store, (ctx.message?.text || '').replace(/^\/llmstrat(@\w+)?\s*/i, '')), HTML));
 // Statistiques du jour en image : /today (/stats, /aujourdhui)
@@ -472,6 +474,7 @@ console.log(`Démarrage du bot (version ${version()}, commit ${require('./src/ve
     { command: 'video', description: '🎬 PnL video of a trade (background of your choice)' },
     { command: 'brief', description: '☀️ Morning brief: accounts needing attention' },
     { command: 'llm', description: '🧠 LLM trader test (BTC/ETH/SOL, NVIDIA)' },
+    { command: 'ask', description: '🧠 Ask the AI about the bot: /ask why is Bulenox losing?' },
     { command: 'llmstrat', description: '🧠 Give the LLM trader a strategy to test' },
     { command: 'llmkey', description: '🔑 Set the NVIDIA API key: /llmkey nvapi-…' },
     { command: 'version', description: '🔖 Bot version in service' },

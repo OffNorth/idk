@@ -95,4 +95,25 @@ function morningBrief(cfg, store, now = Date.now()) {
   return lines.join('\n');
 }
 
-module.exports = { weekStats, weeklySummary, morningBrief };
+/** Alertes utiles seulement : compte à 80 % de l'objectif (une fois par tentative), perte max à plus de 75 % (une fois par jour et par compte), trader LLM à -5 % (une fois par jour). Retourne les messages à envoyer. */
+function smartAlerts(cfg, store, now = Date.now()) {
+  const day = new Date(now).toISOString().slice(0, 10), prices = {}, out = [];
+  for (const m of allMarkets(cfg)) { const px = store.loadJson(m.file, {})?.lastPrice; if (px) prices[m.id] = px; }
+  const once = (key) => { if (store.getMeta(key)) return false; store.setMeta(key, day); return true; };
+  for (const a of ftmoAccounts(cfg)) {
+    try {
+      const book = createFtmo({ cfg, store, account: a.id });
+      if (book.asleep()) continue;
+      const st = book.status(prices), s = st.s;
+      if (s.phase !== 'funded' && st.progress >= 0.8 && once(`sa:t80:${a.id}:${s.attempt}`)) out.push(`🎯 <b>${esc(nameOf(a))}</b> is at ${Math.round(st.progress * 100)}% of its target (attempt #${s.attempt}). Close to passing: avoid anything risky now.`);
+      if (st.maxUsed != null && st.maxUsed > 0.75 && once(`sa:risk:${a.id}:${day}`)) out.push(`🛟 <b>${esc(nameOf(a))}</b> has used ${Math.round(st.maxUsed * 100)}% of its max loss. Only ${Math.round((1 - st.maxUsed) * 100)}% of the margin is left.`);
+    } catch { /* un compte en échec ne bloque pas les autres */ }
+  }
+  try {
+    const L = store.loadJson('llm.json', null);
+    if (L && L.startedAt && L.capital && (L.balance - L.capital) / L.capital <= -0.05 && once(`sa:llm:${day}`)) out.push(`🧠 The LLM trader is down ${usd(L.balance - L.capital)} (${(((L.balance - L.capital) / L.capital) * 100).toFixed(1)}%) since its start. Paper money, but worth a look at /llm.`);
+  } catch { /* pas de trader LLM */ }
+  return out;
+}
+
+module.exports = { smartAlerts, weekStats, weeklySummary, morningBrief };
