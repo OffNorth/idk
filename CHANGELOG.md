@@ -16,6 +16,11 @@ number per commit since that step.
 | v5.0 → v5.84 | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 | v6.0 → | 04/12/2026 | prop-firm accounts tuned by Monte Carlo, live-vs-backtest tools, LLM strategist trading BTC / ETH / SOL (paper) |
 
+## v6.18 — 05/12/2026
+- LLM trader: decisions now use the strict path too. A thinking model (Nemotron) that returns an empty or cut answer gets a second try with more room, and its reasoning text is never taken for a decision. Before, those cases showed as "invalid" (63 of 72 in the first hours).
+- `/llm` shows the last unusable answer (first 160 characters) to see what the model really sends, and counts unusable answers over the last 20 decisions only.
+- Fix: the 90 s wait of the AI evening caption could keep the process alive.
+
 ## v6.17 — 05/12/2026
 - Is the AI really good? `/llm` and `/plan` now compare it with two dumb benchmarks tracked with the same costs: just holding BTC/ETH/SOL, and an EMA20/50 cross bot (1 h, stop 1.5 ATR, target 2 R). Says "not ahead yet" until the AI beats both.
 - `/plan`: what to do with each account (keep going / no extra risk / protect), strategies to watch, benchmark line.

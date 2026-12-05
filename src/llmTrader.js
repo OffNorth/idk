@@ -394,7 +394,7 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
   if (now - st.lastTick < cfg.llmEveryMin * 60 - 20) return { skipped: 'not due' };
   st.lastTick = now;
   const candles = deps.candles || hl.candles;
-  const ask = deps.ask || ((ctx) => askWithFallback(cfg, ctx));
+  const ask = deps.ask || ((ctx) => askText(cfg, ctx, SYSTEM, 3000, cfg.llmTimeoutSec)); // strict : jamais de texte de réflexion pris pour la décision, nouvel essai plus large si la réponse est vide ou coupée
   const ended = cfg.llmUntil && now > Math.floor(Date.parse(cfg.llmUntil) / 1000);
   const msgs = []; let calls = 0;
   let ctxAll = null; if (!deps.extras) { try { ctxAll = await hl.assetCtxs(); } catch { /* facultatif */ } }
@@ -419,7 +419,7 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       let txt; try { txt = await ask(ctx); } catch (e) { if (/timeout|aborted/i.test(String(e.message))) txt = await ask(ctx); else throw e; } // une seule nouvelle tentative après un délai dépassé
       st.lastMs = Date.now() - t0;
       const d = parseDecision(txt, !!pos);
-      st.decisions = [...st.decisions, { t: now, coin, ok: !!d, action: d?.action || 'invalid', conf: d?.confidence ?? 0, reason: d?.reason || '', strat: d?.strat?.name || '', regime: d?.regime || '' }].slice(-90);
+      st.decisions = [...st.decisions, { t: now, coin, ok: !!d, action: d?.action || 'invalid', conf: d?.confidence ?? 0, reason: d?.reason || '', strat: d?.strat?.name || '', regime: d?.regime || '', ...(d ? {} : { raw: String(txt).replace(/\s+/g, ' ').slice(0, 200) }) }].slice(-90);
       if (!d) continue;
       // Réponse tardive (modèle lent) : la décision est exécutée quand même, au prix du moment de la réponse (dernière bougie 1 min), pas à celui de la question
       let px = ctx.price; const tNow = deps.now ?? Math.floor(Date.now() / 1000);
@@ -564,8 +564,10 @@ function report(cfg0, store) {
   if (note) lines.push(`<i>Last review: ${esc(note.lessons.slice(0, 220))}</i>`);
   const last = st.decisions.slice(-cfg.llmCoins.length);
   if (last.length) lines.push('Last decisions: ' + last.map((d) => `${d.coin} ${d.action}${d.ok ? ` ${Math.round(d.conf * 100)}%` : ''}`).join(' · '));
-  const bad = st.decisions.filter((d) => !d.ok).length;
-  if (bad) lines.push(`<i>${bad} unusable answer(s) out of ${st.decisions.length}.</i>`);
+  const recent = st.decisions.slice(-20), bad = recent.filter((d) => !d.ok).length;
+  if (bad) lines.push(`<i>${bad} unusable answer(s) out of the last ${recent.length}.</i>`);
+  const lastBad = [...st.decisions].reverse().find((d) => !d.ok && d.raw);
+  if (lastBad) lines.push(`<i>Last unusable answer: “${esc(lastBad.raw.slice(0, 160))}”</i>`);
   if (st.lastMs) lines.push(`<i>Model answer time: ${(st.lastMs / 1000).toFixed(1)} s${st.lastMs > 40_000 ? ' — slow: pick a faster one with /llmkey models' : ''}</i>`);
   if (st.lastError) lines.push(`⚠️ ${esc(st.lastError)}`);
   lines.push('<i>Paper test, fake money. No real order.</i>');

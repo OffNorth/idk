@@ -331,3 +331,17 @@ test('correctif audit : stop touché dans la bougie 5 min en cours au contrôle 
   await L.runLlmTrader({ cfg: t2.cfg, store: t2.store }, { now: NOW, candles, extras: async () => ({}), ask: async () => { if (!injected) { injected = true; L.userStrat(t2.cfg, t2.store, 'buy the first pullback after a breakout'); } return '{"action":"flat"}'; } });
   assert.deepStrictEqual(t2.store.loadJson('llm.json', {}).userStrats, ['buy the first pullback after a breakout']);
 });
+
+test('décision d\'un modèle qui réfléchit : réponse vide ou coupée → nouvel essai plus large, réponse illisible gardée pour le diagnostic', async () => {
+  const { store, cfg } = base(); const realFetch = global.fetch; let calls = 0;
+  global.fetch = async (u, o) => { calls++; const j = JSON.parse(o.body); const big = j.max_tokens > 3000;
+    return { ok: true, json: async () => ({ choices: [{ message: { content: big ? '{"action":"flat","confidence":0.2}' : '' }, finish_reason: big ? 'stop' : 'length' }] }) }; };
+  try { await L.runLlmTrader({ cfg: { ...cfg, llmCoins: ['BTC'] }, store }, { now: NOW, candles, extras: async () => ({}) }); } finally { global.fetch = realFetch; }
+  const d = store.loadJson('llm.json', {}).decisions;
+  assert.ok(calls >= 2 && d.length === 1 && d[0].ok && d[0].action === 'flat', JSON.stringify(d) + calls);
+  const { store: s2, cfg: c2 } = base();
+  await L.runLlmTrader({ cfg: { ...c2, llmCoins: ['BTC'] }, store: s2 }, { now: NOW, candles, extras: async () => ({}), ask: async () => 'I think the market is risky, no JSON here' });
+  const st2 = s2.loadJson('llm.json', {});
+  assert.ok(st2.decisions[0].raw.includes('risky'));
+  assert.match(L.report(c2, s2), /Last unusable answer: “I think the market is risky/);
+});
