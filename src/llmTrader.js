@@ -122,7 +122,7 @@ function extrasOf(coin, ctxAll, bk, store) {
   const out = {};
   const c = ctxAll?.[coin];
   if (c) Object.assign(out, {
-    funding_rate_per_hour_pct: +(c.funding * 100).toFixed(5), funding_annualized_pct: +(c.funding * 24 * 365 * 100).toFixed(1), open_interest_usd_m: +((c.openInterest * c.markPx) / 1e6).toFixed(1),
+    funding_rate_per_hour_pct: +(c.funding * 100).toFixed(5), funding_annualized_pct: +(c.funding * 24 * 365 * 100).toFixed(1), funding_note: Math.abs(c.funding * 24 * 365 * 100 - 10.95) < 1.5 ? 'about 11% a year is the NEUTRAL default of Hyperliquid, not crowded longs: only a clearly higher or negative value is a signal' : 'away from the neutral 11% a year default', open_interest_usd_m: +((c.openInterest * c.markPx) / 1e6).toFixed(1),
     premium_vs_oracle_pct: +(c.premium * 100).toFixed(3), day_volume_usd_m: +(c.dayNtlVlm / 1e6).toFixed(0), change_vs_prev_day_pct: c.prevDayPx ? +((c.markPx / c.prevDayPx - 1) * 100).toFixed(2) : null });
   if (bk) Object.assign(out, { order_book_imbalance_top10: +bk.imbalance.toFixed(2), spread_bps: +bk.spreadBps.toFixed(2) });
   try {
@@ -230,7 +230,7 @@ function context(coin, c15, c1h, pos, st) {
   const closes = c15.map((x) => x.c), h1 = c1h.map((x) => x.c);
   const last = closes[closes.length - 1], atr = atrOf(c15);
   const hi24 = Math.max(...c15.slice(-96).map((x) => x.h)), lo24 = Math.min(...c15.slice(-96).map((x) => x.l));
-  const chg = (n) => (closes.length > n ? ((last / closes[closes.length - 1 - n] - 1) * 100).toFixed(2) : null);
+  const chg = (n) => (closes.length > n ? +((last / closes[closes.length - 1 - n] - 1) * 100).toFixed(2) : null);
   const recent = (st.closed || []).filter((t) => t.coin === coin).slice(-3).map((t) => `${t.side} ${t.r >= 0 ? '+' : ''}${t.r.toFixed(2)}R`);
   return {
     coin, price: +last.toPrecision(7), atr15m: +atr.toPrecision(5), rsi15m: +rsiOf(closes).toFixed(1), rsi1h: +rsiOf(h1).toFixed(1),
@@ -260,8 +260,10 @@ function richer(coin, c15, c1h, c4h, c1d, st, ctxAll, now) {
     const day = c15.slice(-96), vw = day.reduce((a, x) => a + x.v, 0); o.vwap_24h = vw ? r(day.reduce((a, x) => a + ((x.h + x.l + x.c) / 3) * x.v, 0) / vw) : null;
     o.last_24_candles_1h_ohlc = ohlc(c1h.slice(-24));
     if (c4h.length) { o.last_12_candles_4h_ohlc = ohlc(c4h.slice(-12)); o.rsi_4h = +rsiOf(c4h.map((x) => x.c)).toFixed(1); o.ema20_4h = r(emaOf(c4h.map((x) => x.c).slice(-60), 20)); }
+    const today = c1d.length && c1d[c1d.length - 1].t + 86400 > now ? c1d[c1d.length - 1] : null; // la journée en cours (bougie incomplète) : sans elle, les plus hauts / plus bas « 7 j » ratent le mouvement du jour
+    if (today) { o.today_so_far_ohlc = ohlc([today])[0]; c1d = c1d.slice(0, -1); }
     if (c1d.length) {
-      o.last_14_daily_candles_ohlc = ohlc(c1d.slice(-14)); const d7 = c1d.slice(-7), d14 = c1d.slice(-14);
+      o.last_14_daily_candles_ohlc = ohlc(c1d.slice(-14)); const d7 = [...c1d.slice(-6), ...(today ? [today] : c1d.slice(-7, -6))].filter(Boolean), d14 = [...c1d.slice(-13), ...(today ? [today] : [])];
       Object.assign(o, { high_7d: r(Math.max(...d7.map((x) => x.h))), low_7d: r(Math.min(...d7.map((x) => x.l))), high_14d: r(Math.max(...d14.map((x) => x.h))), low_14d: r(Math.min(...d14.map((x) => x.l))), prev_day_high: r(c1d[c1d.length - 1].h), prev_day_low: r(c1d[c1d.length - 1].l), prev_day_close: r(c1d[c1d.length - 1].c) });
       if (c1d.length > 7) o.change_7d_pct = +((last / c1d[c1d.length - 8].c - 1) * 100).toFixed(2);
     }
@@ -455,7 +457,7 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       if (c15.length < 60 || c1h.length < 55) { decLines.push(`${coin}: ⚠️ not enough market data this time (Hyperliquid)`); continue; }
       try { benchStep(cfg, st, coin, c15, c1h, now); } catch { /* repères facultatifs */ }
       let more = {};
-      try { const g = async (sec, n) => done(await candles(coin, sec, { from: now - n * sec, to: now }), sec); more = richer(coin, c15, c1h, await g(14400, 40).catch(() => []), await g(86400, 20).catch(() => []), st, ctxAll, now); } catch { /* facultatif */ }
+      try { const g = async (sec, n) => done(await candles(coin, sec, { from: now - n * sec, to: now }), sec); more = richer(coin, c15, c1h, await g(14400, 40).catch(() => []), await candles(coin, 86400, { from: now - 20 * 86400, to: now }).catch(() => []), st, ctxAll, now); } catch { /* facultatif */ }
       let extra = {};
       try { extra = deps.extras ? await deps.extras(coin) : extrasOf(coin, ctxAll, await hl.book(coin).catch(() => null), store); } catch { /* données en plus facultatives */ }
       const pos = st.positions[coin], ctx = { ...context(coin, c15, c1h, pos, st), ...more, ...extra, ...(headlines.length ? { crypto_news_headlines_unverified: headlines } : {}), ...((st.userStrats || []).length ? { strategies_from_the_boss_to_try: st.userStrats } : {}) };
@@ -491,7 +493,7 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       if (!(pos && d.action === 'close') && !(!pos && !ended && (d.action === 'long' || d.action === 'short') && d.confidence >= cfg.llmMinConf && st.balance > 0)) {
         const conf = Math.round(d.confidence * 100);
         if (pos) decLines.push(`${coin}: ➡️ keeps its ${pos.side} open (${d.action === 'flat' || d.action === 'close' ? 'no reason to change' : `answered ${d.action}`}) — ${esc(sayWhy(d.reason))}`);
-        else if (d.action === 'flat') decLines.push(`${coin}: ⚪ no trade — ${d.regime ? `<i>${esc(d.regime)}</i> · ` : ''}${esc(sayWhy(d.reason))}`);
+        else if (d.action === 'flat') { const rg = d.regime && !String(d.reason).toLowerCase().includes(String(d.regime).toLowerCase().slice(0, 18)) && !String(d.regime).toLowerCase().includes(String(d.reason).toLowerCase().slice(0, 18)); decLines.push(`${coin}: ⚪ no trade — ${rg ? `<i>${esc(d.regime)}</i> · ` : ''}${esc(sayWhy(d.reason || d.regime))}`); }
         else if (ended) decLines.push(`${coin}: ⏹ wanted a ${d.action} but the test period is over`);
         else decLines.push(`${coin}: 🔸 wanted a ${d.action} but confidence ${conf}% is under the ${Math.round(cfg.llmMinConf * 100)}% minimum — ${esc(sayWhy(d.reason))}`);
       }

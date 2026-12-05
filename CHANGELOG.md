@@ -16,6 +16,10 @@ number per commit since that step.
 | v5.0 → v5.84 | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 | v6.0 → | 04/12/2026 | prop-firm accounts tuned by Monte Carlo, live-vs-backtest tools, LLM strategist trading BTC / ETH / SOL (paper) |
 
+## v6.25 — 05/12/2026
+- Data given to the AI, fixed after a check against live Hyperliquid numbers: (1) the day in progress now counts in the 7-day / 14-day highs and lows and is sent as `today_so_far_ohlc` (before, a crash happening today was missing from "7d low"); (2) changes in % (1 h, 4 h, 24 h) are numbers, not text; (3) a funding of about 11% a year is flagged as Hyperliquid's neutral default, so the AI no longer reads it as crowded longs (it kept citing "funding 11%" as a signal).
+- "AI decisions" message: the regime is no longer repeated when the reason already says the same thing.
+
 ## v6.24 — 05/12/2026
 - Fewer empty answers: the 2nd try after an empty answer also turns thinking off on the server side (`chat_template_kwargs: enable_thinking false`); a model that refuses this option is asked again without it.
 - `/llm` shows the last empty answer: crypto, model, finish reason, tokens used out of the limit and length of the thinking, with a hint when the model thinks too long to answer in time.

@@ -495,3 +495,18 @@ test('réponse vide : 2e essai qui coupe la réflexion côté serveur (option re
   try { await L.runLlmTrader({ cfg: c2, store: s2 }, { now: NOW, candles, extras: async () => ({}) }); } finally { global.fetch = realFetch; }
   assert.ok(s2.loadJson('llm.json', {}).decisions[0].ok, 'thinking off on the 2nd try gives the answer');
 });
+
+test('données du modèle : la journée en cours entre dans les plus bas 7 j, variations en nombres, funding neutre signalé, régime et raison sans doublon', async () => {
+  const day = 86400, T = 1_800_000_000 - (1_800_000_000 % day) + 3600 * 10; // 10 h UTC
+  const d = Array.from({ length: 12 }, (_, i) => ({ t: T - (12 - i) * day + (T % day === 0 ? 0 : 0) - (T % day), o: 100, h: 110, l: 90, c: 100, v: 1 }));
+  d.push({ t: T - (T % day), o: 100, h: 101, l: 70, c: 75, v: 1 }); // aujourd'hui, incomplète, plus bas à 70
+  const c15 = mk(900, 130), c1h = mk(3600, 110);
+  const o = L.richer('BTC', c15, c1h, [], d, { positions: {}, closed: [], balance: 1, capital: 1 }, null, T);
+  assert.strictEqual(o.low_7d, 70); assert.strictEqual(o.low_14d, 70); assert.match(o.today_so_far_ohlc, /^100\/101\/70\/75$/); assert.strictEqual(o.last_14_daily_candles_ohlc.length, 12);
+  assert.strictEqual(typeof L.context('BTC', c15, c1h, null, { closed: [] }).change_1h_pct, 'number');
+  const ex = L.extrasOf('BTC', { BTC: { funding: 0.0000125, openInterest: 1, markPx: 1, premium: 0, dayNtlVlm: 1, prevDayPx: 1 } }, null, { loadJson: () => ({}) });
+  assert.match(ex.funding_note, /NEUTRAL default/);
+  const { store, cfg } = base(); const { out, channel } = sent();
+  await L.runLlmTrader({ cfg, store, channel }, { now: NOW, candles, extras: async () => ({}), ask: async () => '{"action":"flat","confidence":0.3,"regime":"Bearish trend all TF, price at 7d low","reasoning":"Bearish trend all TF, price at 7d low, RSI oversold"}' });
+  assert.ok(!/<i>Bearish/.test(out.join('')), 'regime not repeated when the reason already says it');
+});
