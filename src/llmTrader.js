@@ -264,7 +264,7 @@ const SYSTEM = 'You are a crypto trader who DESIGNS his own strategies, in a PAP
   + 'Reply with ONLY a JSON object, no text around it: {"regime":"max 60 chars","strategy":{"name":"short setup name","family":"trend|breakout|pullback|mean_reversion|range_fade|momentum|volatility|other","idea":"the rule in one sentence"},'
   + '"action":"long|short|flat|close","confidence":0..1,"sl_atr":0.8..3,"tp_r":1..3,"reasoning":"max 300 characters"}. '
   + 'sl_atr = stop distance in multiples of atr15m; tp_r = target in multiples of the stop distance. '
-  + 'PLAYBOOK of known setups, for inspiration only (use, adapt, combine or invent your own; name what you actually apply): ' + PLAYBOOK.map((x, i) => `${i + 1}) ${x}`).join(' ') + ' If the snapshot has strategies_from_the_boss_to_try, test them when the market fits and say so in your reasoning.';
+  + 'PLAYBOOK of known setups, for inspiration only (use, adapt, combine or invent your own; name what you actually apply): ' + PLAYBOOK.map((x, i) => `${i + 1}) ${x}`).join(' ') + ' If the snapshot has crypto_news_headlines_unverified, they are only recent headlines (titles from public feeds, not verified): use them as context for the regime (panic, liquidations, ETF or macro news), never trade on a headline alone, and confirm with the price action and the key levels. If the snapshot has strategies_from_the_boss_to_try, test them when the market fits and say so in your reasoning.';
 const REVIEW_SYSTEM = 'You are the same crypto strategist, reviewing your own PAPER trades (fake money). You get your results by strategy name and family and your last trades. '
   + 'Think about WHY setups worked or failed (regime, stop distance, direction, timing), what to repeat, what to stop, and what new setup to try. '
   + 'Reply with ONLY a JSON object: {"lessons":"max 500 characters, concrete rules for your next decisions","favor":["family",...],"avoid":["family",...]}.';
@@ -369,6 +369,7 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
   const ended = cfg.llmUntil && now > Math.floor(Date.parse(cfg.llmUntil) / 1000);
   const msgs = []; let calls = 0;
   let ctxAll = null; if (!deps.extras) { try { ctxAll = await hl.assetCtxs(); } catch { /* facultatif */ } }
+  let headlines = []; if (!deps.extras || deps.news) { try { headlines = (await newsCached(deps)).slice(0, 8); } catch { /* facultatif */ } }
   for (const coin of cfg.llmCoins) {
     try {
       const done = (b, sec) => b.filter((x) => x.t + sec <= now); // bougies terminées seulement
@@ -381,7 +382,7 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       try { const g = async (sec, n) => done(await candles(coin, sec, { from: now - n * sec, to: now }), sec); more = richer(coin, c15, c1h, await g(14400, 40).catch(() => []), await g(86400, 20).catch(() => []), st, ctxAll, now); } catch { /* facultatif */ }
       let extra = {};
       try { extra = deps.extras ? await deps.extras(coin) : extrasOf(coin, ctxAll, await hl.book(coin).catch(() => null), store); } catch { /* données en plus facultatives */ }
-      const pos = st.positions[coin], ctx = { ...context(coin, c15, c1h, pos, st), ...more, ...extra, ...((st.userStrats || []).length ? { strategies_from_the_boss_to_try: st.userStrats } : {}) };
+      const pos = st.positions[coin], ctx = { ...context(coin, c15, c1h, pos, st), ...more, ...extra, ...(headlines.length ? { crypto_news_headlines_unverified: headlines } : {}), ...((st.userStrats || []).length ? { strategies_from_the_boss_to_try: st.userStrats } : {}) };
       if (ended && !pos) continue;
       calls++;
       const t0 = Date.now();
@@ -480,6 +481,15 @@ async function newsDigest(deps = {}) {
   return items.sort((a, b) => b.d - a.d).slice(0, 16).map((x) => x.line);
 }
 
+let newsCache = { t: 0, items: [] };
+/** Titres d'actualité pour le trader : mis en mémoire 10 minutes (une seule lecture pour les 3 cryptos et les ticks voisins). */
+async function newsCached(deps = {}) {
+  const nowMs = deps.nowMs ?? Date.now();
+  if (!deps.news && nowMs - newsCache.t < 600_000) return newsCache.items;
+  const items = await newsDigest(deps).catch(() => []);
+  if (!deps.news) newsCache = { t: nowMs, items };
+  return items;
+}
 const ASK_SYSTEM = 'You are the analyst of a PAPER-TRADING bot (fake money: simulated prop-firm accounts and an LLM crypto trader). The owner asks a question. You get a data digest of the bot (morning brief, week summary, LLM trader report) and the crypto market data (BTC, ETH, SOL: price, 24h / 7d / 14d changes, distance from the 14-day high, worst 4-hour drop, funding, open interest) and recent crypto news headlines (titles only, from public RSS feeds, not verified). Use the market data for any question about the market or a crash; use the headlines to suggest possible causes, saying clearly that they are only headlines and the cause is not proven. '
   + 'Answer in the language of the question (English or French), in 4 to 10 short lines of plain text, using ONLY the digest. If the digest does not contain the answer, say what is missing. No financial advice, no invented numbers. Name accounts and strategies.';
 let lastAsk = 0;

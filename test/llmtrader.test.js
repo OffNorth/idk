@@ -297,3 +297,15 @@ test('actualité crypto : titres récents des flux RSS, ancien et panne ignorés
   await L.askAbout({ ...require('../src/config'), ...cfg }, store, 'why the crash?', { ask: async (x) => { seen = x; return 'some answer text here'; }, news, nowMs, candles: async () => [], assetCtxs: async () => ({}) });
   assert.match(seen.crypto_news_headlines[0], /ETF outflows/);
 });
+
+test('trader LLM : les titres d\'actualité arrivent dans la question du modèle (et leur panne ne bloque rien)', async () => {
+  const nowMs = Date.UTC(2026, 11, 5, 12);
+  const rss = `<rss><channel><item><title>Bitcoin falls below $42,000 as margin calls spread</title><pubDate>${new Date(nowMs - 3600e3).toUTCString()}</pubDate></item></channel></rss>`;
+  let seen;
+  { const { store, cfg } = base();
+    await L.runLlmTrader({ cfg, store }, { now: NOW, candles, extras: async () => ({}), news: async () => ({ ok: true, text: async () => rss }), nowMs, ask: async (c) => { seen = c; return '{"action":"flat"}'; } });
+    assert.match(seen.crypto_news_headlines_unverified[0], /margin calls spread/); }
+  { const { store, cfg } = base(); seen = null;
+    await L.runLlmTrader({ cfg, store }, { now: NOW, candles, extras: async () => ({}), news: async () => { throw new Error('down'); }, nowMs, ask: async (c) => { seen = c; return '{"action":"flat"}'; } });
+    assert.ok(seen && seen.crypto_news_headlines_unverified === undefined); }
+});
