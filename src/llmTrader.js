@@ -43,7 +43,7 @@ const KEYFILE = 'llm-key.json'; // clé saisie dans Telegram (/llmkey) : dossier
 /** Clé et interrupteur effectifs : le .env prime, sinon la clé enregistrée avec /llmkey. */
 function settings(cfg, store) {
   const f = store.loadJson(KEYFILE, {}) || {};
-  return { ...cfg, nvidiaKey: cfg.nvidiaKey || f.key || '', llmTrader: cfg.llmTrader || f.on === true, llmModel: f.model || cfg.llmModel, llmTimeoutSec: f.timeout || cfg.llmTimeoutSec };
+  return { ...cfg, nvidiaKey: cfg.nvidiaKey || f.key || '', llmTrader: cfg.llmTrader || f.on === true, llmModel: f.model || cfg.llmModel, llmTimeoutSec: f.timeout || cfg.llmTimeoutSec, llmFallbackModel: f.fallback !== undefined ? f.fallback : cfg.llmFallbackModel };
 }
 /** /llmkey : enregistre (après un essai réel auprès de NVIDIA), coupe ou efface la clé. Retourne le texte de réponse. */
 async function setKey(cfg, store, arg, fetcher = fetch) {
@@ -51,6 +51,7 @@ async function setKey(cfg, store, arg, fetcher = fetch) {
   const f = store.loadJson(KEYFILE, {}) || {};
   if (/^(off|stop)$/i.test(a)) { store.saveJson(KEYFILE, { ...f, on: false }); return '🧠 LLM trader <b>stopped</b> (open positions stay until their stop or target). /llmkey on to resume.'; }
   if (/^on$/i.test(a)) { if (!settings(cfg, store).nvidiaKey) return '🧠 No key saved yet: send <code>/llmkey nvapi-…</code>'; store.saveJson(KEYFILE, { ...f, on: true }); return '🧠 LLM trader <b>on</b>. /llm for the state.'; }
+  if (/^fallback\s+\S+/i.test(a)) { const m = a.split(/\s+/)[1]; store.saveJson(KEYFILE, { ...f, fallback: /^(off|none)$/i.test(m) ? '' : m }); return /^(off|none)$/i.test(m) ? '🧠 Backup model: off.' : `🧠 Backup model set to <code>${esc(m)}</code> (used when the main model is overloaded).`; }
   if (/^timeout\s+\d+$/i.test(a)) { const n = Math.min(900, Math.max(30, +a.split(/\s+/)[1])); store.saveJson(KEYFILE, { ...f, timeout: n }); return `🧠 Model timeout set to <b>${n} s</b> (30 to 900).`; }
   if (/^models?$/i.test(a)) {
     const key = settings(cfg, store).nvidiaKey; if (!key) return '🧠 No key saved yet: send <code>/llmkey nvapi-…</code>';
@@ -266,6 +267,16 @@ async function askModel(cfg, ctx, fetcher = fetch, { system = SYSTEM, maxTokens 
   return text;
 }
 
+const TRANSIENT = new Set([429, 500, 502, 503, 504]);
+/** Appel du modèle ; si le principal est surchargé (503, 429…), un essai avec le modèle de secours. */
+async function askWithFallback(cfg, ctx, opts) {
+  try { return await askModel(cfg, ctx, fetch, opts); }
+  catch (e) {
+    if (TRANSIENT.has(e.status) && cfg.llmFallbackModel && cfg.llmFallbackModel !== cfg.llmModel) return askModel({ ...cfg, llmModel: cfg.llmFallbackModel }, ctx, fetch, opts);
+    throw e;
+  }
+}
+
 /** Extrait et valide la décision ; null si inutilisable. */
 function parseDecision(text, hasPos) {
   const m = String(text).match(/\{[\s\S]*\}/);
@@ -335,7 +346,7 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
   if (now - st.lastTick < cfg.llmEveryMin * 60 - 20) return { skipped: 'not due' };
   st.lastTick = now;
   const candles = deps.candles || hl.candles;
-  const ask = deps.ask || ((ctx) => askModel(cfg, ctx));
+  const ask = deps.ask || ((ctx) => askWithFallback(cfg, ctx));
   const ended = cfg.llmUntil && now > Math.floor(Date.parse(cfg.llmUntil) / 1000);
   const msgs = []; let calls = 0;
   let ctxAll = null; if (!deps.extras) { try { ctxAll = await hl.assetCtxs(); } catch { /* facultatif */ } }
@@ -378,7 +389,10 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
     } catch (err) {
       const text = String(err.message).replace(cfg.nvidiaKey, '***').slice(0, 200);
       console.warn(`[llm] ${coin} : ${text}`);
-      if (st.lastError !== text) { st.lastError = text; msgs.push(`⚠️ <b>LLM trader</b>: ${esc(text)}`); }
+      // même panne = un seul message (les chiffres changent d'un essai à l'autre), et les pannes passagères du serveur (503, 429…) au plus toutes les 3 h
+      const same = String(st.lastError || '').replace(/\d+/g, '#') === text.replace(/\d+/g, '#'), transient = TRANSIENT.has(err.status);
+      if (!same) { if (!transient || now - (st.lastTransientAlert || 0) > 3 * 3600) { msgs.push(`⚠️ <b>LLM trader</b>: ${esc(text)}${transient ? ' (NVIDIA server busy, it keeps trying; set a backup model with /llmkey fallback <name>)' : ''}`); if (transient) st.lastTransientAlert = now; } }
+      st.lastError = text;
       if (err.status === 401 || err.status === 403) break; // clé refusée : inutile de réessayer les autres
     }
   }
@@ -406,8 +420,8 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
 /** Appel « texte libre » (résumé, question, 2e avis) : une seule nouvelle tentative avec plus de place si la réponse est vide. */
 async function askText(cfg, ctx, system, maxTokens, timeoutSec) {
   const c = { ...cfg, llmTimeoutSec: timeoutSec };
-  try { return await askModel(c, ctx, fetch, { system, maxTokens, strict: true }); }
-  catch (e) { if (!/no text/.test(String(e.message))) throw e; return askModel(c, ctx, fetch, { system, maxTokens: maxTokens * 3, strict: true }); }
+  try { return await askWithFallback(c, ctx, { system, maxTokens, strict: true }); }
+  catch (e) { if (!/no text/.test(String(e.message))) throw e; return askWithFallback(c, ctx, { system, maxTokens: maxTokens * 3, strict: true }); }
 }
 const ASK_SYSTEM = 'You are the analyst of a PAPER-TRADING bot (fake money: simulated prop-firm accounts and an LLM crypto trader). The owner asks a question. You get a data digest of the bot (morning brief, week summary, LLM trader report). '
   + 'Answer in the language of the question (English or French), in 4 to 10 short lines of plain text, using ONLY the digest. If the digest does not contain the answer, say what is missing. No financial advice, no invented numbers. Name accounts and strategies.';

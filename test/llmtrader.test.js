@@ -240,3 +240,20 @@ test('/llmkey timeout : délai du modèle réglable (30 à 900 s) et pris en com
   assert.match(await L.setKey(cfg, store, 'timeout 5'), /30 s/);
   assert.ok(require('../src/config').llmTimeoutSec >= 240);
 });
+
+test('trader LLM : modèle surchargé (503) → modèle de secours, et une seule alerte pour la même panne', async () => {
+  const { store, cfg } = base(); cfg.llmFallbackModel = 'backup/model'; const used = [];
+  const realFetch = global.fetch;
+  global.fetch = async (url, o) => { const m = JSON.parse(o.body).model; used.push(m); return m === 'backup/model' ? { ok: true, json: async () => ({ choices: [{ message: { content: '{"action":"flat"}' } }] }) } : { ok: false, status: 503, text: async () => 'overloaded' }; };
+  try {
+    await L.runLlmTrader({ cfg, store }, { now: NOW, candles, extras: async () => ({}) });
+    assert.ok(used.includes('backup/model') && used[0] !== 'backup/model', used.join());
+    assert.strictEqual(store.loadJson('llm.json', {}).lastError, null);
+    // sans secours : message d'alerte une fois, pas de répétition quand les chiffres changent
+    cfg.llmFallbackModel = ''; const msgs = [];
+    const channel = { sendText: async (t) => msgs.push(t) };
+    global.fetch = async () => ({ ok: false, status: 503, text: async () => `queue current=${Math.random() * 1e5 | 0}` });
+    for (let i = 1; i <= 3; i++) await L.runLlmTrader({ cfg, store, channel }, { now: NOW + i * 1000 });
+    assert.ok(msgs.filter((m) => /503/.test(m)).length <= 1, `${msgs.length} messages`);
+  } finally { global.fetch = realFetch; }
+});

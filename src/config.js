@@ -288,6 +288,7 @@ module.exports = {
   llmCapital: num('LLM_CAPITAL', 50000),
   llmMinConf: num('LLM_MIN_CONF', 0.55),
   llmUntil: (process.env.LLM_UNTIL || '').trim(),
+  llmFallbackModel: process.env.LLM_FALLBACK_MODEL ?? 'mistralai/mistral-large-4-1t-a52b', // modèle de secours si le principal est surchargé (503 / 429) ; vide = aucun
   llmTimeoutSec: num('LLM_TIMEOUT_SEC', 240),
   llmReviewHours: num('LLM_REVIEW_HOURS', 6),
   llmSecond: ['off', 'record', 'veto'].includes(String(process.env.LLM_SECOND || 'record').toLowerCase()) ? String(process.env.LLM_SECOND || 'record').toLowerCase() : 'record', // 2e avis du modèle (avocat du diable) avant d'ouvrir : record = noté seulement, veto = peut refuser

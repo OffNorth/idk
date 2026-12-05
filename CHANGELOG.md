@@ -16,6 +16,10 @@ number per commit since that step.
 | v5.0 → v5.84 | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 | v6.0 → | 04/12/2026 | prop-firm accounts tuned by Monte Carlo, live-vs-backtest tools, LLM strategist trading BTC / ETH / SOL (paper) |
 
+## v6.10 — 05/12/2026
+- NVIDIA server overloaded (503 / 429 / 502 / 504): the bot now retries with a backup model (`LLM_FALLBACK_MODEL`, default mistral-large-4; `/llmkey fallback <name|off>`), also for `/ask`, the daily summary and the second opinion.
+- No more alert spam: the same outage (numbers changing between attempts) is reported once, and passing server outages at most every 3 hours.
+
 ## v6.9 — 05/12/2026
 - More time for slow models (Kimi etc.): default model timeout 240 s (was 90), 2.5x more room for thinking models, same timeout for `/ask`, the daily summary and the second opinion. Adjust live with `/llmkey timeout <30-900 seconds>`.
 - `/ask` now answers in the background so a slow model never blocks the other commands.
