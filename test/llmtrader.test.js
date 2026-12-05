@@ -165,3 +165,11 @@ test('trader LLM : financement, carnet et stratégies classiques du bot arrivent
   await L.runLlmTrader({ cfg, store }, { now: NOW + 5000, candles, extras: async () => { throw new Error('down'); }, ask: async (ctx) => { seen = ctx; return '{"action":"flat"}'; } });
   assert.strictEqual(seen.funding_annualized_pct, undefined);
 });
+
+test('trader LLM : le contexte riche (4 h, jour, MACD, Bollinger, niveaux, autres cryptos, compte, heure) arrive au modèle', async () => {
+  const { store, cfg } = base(); let seen;
+  await L.runLlmTrader({ cfg, store }, { now: NOW, candles, extras: async () => ({}), ask: async (ctx) => { seen = ctx; return '{"action":"flat"}'; } });
+  for (const k of ['macd_15m', 'bollinger20_15m', 'atr1h', 'volume_last_candle_vs_24h_avg', 'vwap_24h', 'last_24_candles_1h_ohlc', 'last_12_candles_4h_ohlc', 'last_14_daily_candles_ohlc', 'high_7d', 'prev_day_high', 'your_account', 'time_utc']) assert.ok(seen[k] !== undefined, k);
+  assert.strictEqual(seen.your_account.start, cfg.llmCapital);
+  assert.ok(JSON.stringify(seen).length < 12000, 'taille raisonnable');
+});

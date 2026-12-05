@@ -16,6 +16,9 @@ number per commit since that step.
 | v5.0 → v5.84 | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 | v6.0 → | 04/12/2026 | prop-firm accounts tuned by Monte Carlo, live-vs-backtest tools, LLM strategist trading BTC / ETH / SOL (paper) |
 
+## v6.3 — 05/12/2026
+- LLM trader gets much more data: 1 h / 4 h / daily candles, MACD, Bollinger, ATR 1 h, volume vs 24 h average, VWAP, 7- and 14-day highs/lows, previous day levels, the other cryptos (day change, funding), its own account state and the UTC time.
+
 ## v6.2 — 05/12/2026
 - LLM trader now also sees funding rate, open interest, order-book imbalance/spread (Hyperliquid) and what the bot's classic strategies are doing (context only, never a validation).
 - Morning brief on Telegram (`MORNING_BRIEF=1`, `/brief`): accounts close to the target or to the max loss, LLM trader night.

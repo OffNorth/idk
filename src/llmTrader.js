@@ -114,11 +114,42 @@ function context(coin, c15, c1h, pos, st) {
   };
 }
 
+/** Beaucoup plus de données pour le modèle : bougies 1 h / 4 h / jour, MACD, Bollinger, volumes, niveaux clés, vue des autres cryptos, état du compte, heure. */
+function richer(coin, c15, c1h, c4h, c1d, st, ctxAll, now) {
+  const o = {}, r = (v, d = 6) => +Number(v).toPrecision(d), ohlc = (b) => b.map((x) => [x.o, x.h, x.l, x.c].map((v) => r(v)).join('/'));
+  const last = c15[c15.length - 1].c, cl = c15.map((x) => x.c), h1 = c1h.map((x) => x.c);
+  try {
+    const macd = (c) => { const line = emaOf(c.slice(-60), 12) - emaOf(c.slice(-80), 26); return line; };
+    o.macd_15m = r(macd(cl)); o.macd_1h = r(macd(h1));
+    const w = cl.slice(-20), m = w.reduce((a, b) => a + b, 0) / w.length, sd = Math.sqrt(w.reduce((a, b) => a + (b - m) ** 2, 0) / w.length);
+    o.bollinger20_15m = { mid: r(m), upper: r(m + 2 * sd), lower: r(m - 2 * sd), width_pct: +((4 * sd / m) * 100).toFixed(2), position_0_to_1: sd ? +((last - (m - 2 * sd)) / (4 * sd)).toFixed(2) : 0.5 };
+    o.atr1h = r(atrOf(c1h)); o.atr_pct_of_price_15m = +((atrOf(c15) / last) * 100).toFixed(3);
+    const v = c15.map((x) => x.v), vAvg = v.slice(-97, -1).reduce((a, b) => a + b, 0) / Math.max(1, v.slice(-97, -1).length);
+    o.volume_last_candle_vs_24h_avg = vAvg ? +(v[v.length - 1] / vAvg).toFixed(2) : null;
+    const day = c15.slice(-96), vw = day.reduce((a, x) => a + x.v, 0); o.vwap_24h = vw ? r(day.reduce((a, x) => a + ((x.h + x.l + x.c) / 3) * x.v, 0) / vw) : null;
+    o.last_24_candles_1h_ohlc = ohlc(c1h.slice(-24));
+    if (c4h.length) { o.last_12_candles_4h_ohlc = ohlc(c4h.slice(-12)); o.rsi_4h = +rsiOf(c4h.map((x) => x.c)).toFixed(1); o.ema20_4h = r(emaOf(c4h.map((x) => x.c).slice(-60), 20)); }
+    if (c1d.length) {
+      o.last_14_daily_candles_ohlc = ohlc(c1d.slice(-14)); const d7 = c1d.slice(-7), d14 = c1d.slice(-14);
+      Object.assign(o, { high_7d: r(Math.max(...d7.map((x) => x.h))), low_7d: r(Math.min(...d7.map((x) => x.l))), high_14d: r(Math.max(...d14.map((x) => x.h))), low_14d: r(Math.min(...d14.map((x) => x.l))), prev_day_high: r(c1d[c1d.length - 1].h), prev_day_low: r(c1d[c1d.length - 1].l), prev_day_close: r(c1d[c1d.length - 1].c) });
+      if (c1d.length > 7) o.change_7d_pct = +((last / c1d[c1d.length - 8].c - 1) * 100).toFixed(2);
+    }
+    o.swing_high_4h_of_15m = r(Math.max(...c15.slice(-16).map((x) => x.h))); o.swing_low_4h_of_15m = r(Math.min(...c15.slice(-16).map((x) => x.l)));
+  } catch { /* indicateurs facultatifs */ }
+  try {
+    if (ctxAll) o.other_cryptos_now = Object.fromEntries(['BTC', 'ETH', 'SOL'].filter((k) => ctxAll[k]).map((k) => [k, { change_vs_prev_day_pct: ctxAll[k].prevDayPx ? +((ctxAll[k].markPx / ctxAll[k].prevDayPx - 1) * 100).toFixed(2) : null, funding_annualized_pct: +(ctxAll[k].funding * 24 * 365 * 100).toFixed(1) }]));
+    const open = Object.entries(st.positions || {}).filter(([c]) => c !== coin).map(([c, p]) => `${c} ${p.side}`);
+    o.your_account = { balance: +st.balance.toFixed(0), start: st.capital, pnl_pct: +(((st.balance - st.capital) / st.capital) * 100).toFixed(2), trades_done: (st.closed || []).length, other_open_positions: open };
+    const dt = new Date(now * 1000); o.time_utc = dt.toISOString().slice(0, 16).replace('T', ' ') + ` (${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dt.getUTCDay()]})`;
+  } catch { /* facultatif */ }
+  return o;
+}
+
 const FAMILIES = ['trend', 'breakout', 'pullback', 'mean_reversion', 'range_fade', 'momentum', 'volatility', 'other'];
 // Le modèle n'est pas un filtre qui valide des signaux : il réfléchit lui-même aux stratégies (régime de marché, famille adaptée,
 // règle précise, stop et objectif), les nomme, puis décide. Ses résultats par stratégie lui sont renvoyés (notes de revue).
 const SYSTEM = 'You are a crypto trader who DESIGNS his own strategies, in a PAPER-TRADING test (fake money). You do not validate or reject signals made by someone else. '
-  + 'You get a JSON snapshot of one perpetual contract (indicators, last 24 candles, funding rate, open interest, order-book imbalance, your open position, your recent trades, your own notes from past reviews, and what the classic strategies of the bot are doing on this coin, given only as context: you are NOT asked to validate them). '
+  + 'You get a JSON snapshot of one perpetual contract (indicators, candles on 15m / 1h / 4h / daily, MACD, Bollinger, volume, key levels, the other cryptos, your account, funding rate, open interest, order-book imbalance, your open position, your recent trades, your own notes from past reviews, and what the classic strategies of the bot are doing on this coin, given only as context: you are NOT asked to validate them). '
   + 'Think like a strategist: (1) read the market regime (trend, range, breakout, volatility squeeze, exhaustion), (2) list which strategy families could fit (trend, breakout, pullback, mean_reversion, range_fade, momentum, volatility) and which would be a mistake here, '
   + '(3) pick or invent ONE concrete named setup with a precise rule, (4) set its stop and target. Use your notes: repeat what worked, drop what failed. '
   + 'Decide ONE action: "long", "short", "flat" (stay out) or "close" (only if a position is open). If "flat", say which strategies you considered and why none is good now. Trade only setups you can explain; a stop must make sense. '
@@ -221,9 +252,11 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       if (closed) msgs.push(msgClose(closed, st.balance));
       const c15 = done(await candles(coin, 900, { from: now - 130 * 900, to: now }), 900), c1h = done(await candles(coin, 3600, { from: now - 110 * 3600, to: now }), 3600);
       if (c15.length < 60 || c1h.length < 55) continue;
+      let more = {};
+      try { const g = async (sec, n) => done(await candles(coin, sec, { from: now - n * sec, to: now }), sec); more = richer(coin, c15, c1h, await g(14400, 40).catch(() => []), await g(86400, 20).catch(() => []), st, ctxAll, now); } catch { /* facultatif */ }
       let extra = {};
       try { extra = deps.extras ? await deps.extras(coin) : extrasOf(coin, ctxAll, await hl.book(coin).catch(() => null), store); } catch { /* données en plus facultatives */ }
-      const pos = st.positions[coin], ctx = { ...context(coin, c15, c1h, pos, st), ...extra };
+      const pos = st.positions[coin], ctx = { ...context(coin, c15, c1h, pos, st), ...more, ...extra };
       if (ended && !pos) continue;
       calls++;
       const t0 = Date.now();
@@ -290,4 +323,4 @@ function report(cfg0, store) {
   return lines.join('\n');
 }
 
-module.exports = { runLlmTrader, report, setKey, settings, stratStats, extrasOf, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };
+module.exports = { richer, runLlmTrader, report, setKey, settings, stratStats, extrasOf, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };
