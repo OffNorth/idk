@@ -262,7 +262,13 @@ bot.command('llmkey', async (ctx) => {
   await ctx.api.sendMessage(ctx.chat.id, out + (deleted ? '' : '\n⚠️ I could not delete your message: delete it yourself.'), { parse_mode: 'HTML', ...extra });
 });
 // /ask <question> : l'IA répond avec les vraies données du bot
-bot.command('ask', async (ctx) => { const q = (ctx.message?.text || '').replace(/^\/ask(@\w+)?\s*/i, ''); if (q) await ctx.api.sendChatAction(ctx.chat.id, 'typing').catch(() => {}); await ctx.reply(await require('./src/llmTrader').askAbout(cfg, store, q), HTML); });
+bot.command('ask', async (ctx) => {
+  const q = (ctx.message?.text || '').replace(/^\/ask(@\w+)?\s*/i, '');
+  const extra = ctx.message?.message_thread_id ? { message_thread_id: ctx.message.message_thread_id } : {};
+  if (q) ctx.api.sendChatAction(ctx.chat.id, 'typing', extra).catch(() => {});
+  // en arrière-plan : un modèle lent ne bloque pas les autres commandes du bot
+  require('./src/llmTrader').askAbout(cfg, store, q).then((t) => ctx.api.sendMessage(ctx.chat.id, t, { parse_mode: 'HTML', ...extra })).catch(() => {});
+});
 // /llmstrat : stratégies données au trader LLM
 bot.command('llmstrat', (ctx) => ctx.reply(require('./src/llmTrader').userStrat(cfg, store, (ctx.message?.text || '').replace(/^\/llmstrat(@\w+)?\s*/i, '')), HTML));
 // Statistiques du jour en image : /today (/stats, /aujourdhui)

@@ -232,3 +232,11 @@ test('/llmkey models : liste les modèles de discussion de la clé (sans embeddi
   const out = await L.setKey({ ...cfg, nvidiaKey: 'nvapi-' + 'x'.repeat(30) }, store, 'models', fetcher);
   assert.ok(out.includes('kimi-k3.1-pro') && out.includes('mistral-large-4') && !/rerank|embed|ising/.test(out), out);
 });
+
+test('/llmkey timeout : délai du modèle réglable (30 à 900 s) et pris en compte', async () => {
+  const { store, cfg } = base();
+  assert.match(await L.setKey(cfg, store, 'timeout 300'), /300 s/);
+  assert.strictEqual(L.settings(cfg, store).llmTimeoutSec, 300);
+  assert.match(await L.setKey(cfg, store, 'timeout 5'), /30 s/);
+  assert.ok(require('../src/config').llmTimeoutSec >= 240);
+});

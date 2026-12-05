@@ -43,7 +43,7 @@ const KEYFILE = 'llm-key.json'; // clé saisie dans Telegram (/llmkey) : dossier
 /** Clé et interrupteur effectifs : le .env prime, sinon la clé enregistrée avec /llmkey. */
 function settings(cfg, store) {
   const f = store.loadJson(KEYFILE, {}) || {};
-  return { ...cfg, nvidiaKey: cfg.nvidiaKey || f.key || '', llmTrader: cfg.llmTrader || f.on === true, llmModel: f.model || cfg.llmModel };
+  return { ...cfg, nvidiaKey: cfg.nvidiaKey || f.key || '', llmTrader: cfg.llmTrader || f.on === true, llmModel: f.model || cfg.llmModel, llmTimeoutSec: f.timeout || cfg.llmTimeoutSec };
 }
 /** /llmkey : enregistre (après un essai réel auprès de NVIDIA), coupe ou efface la clé. Retourne le texte de réponse. */
 async function setKey(cfg, store, arg, fetcher = fetch) {
@@ -51,6 +51,7 @@ async function setKey(cfg, store, arg, fetcher = fetch) {
   const f = store.loadJson(KEYFILE, {}) || {};
   if (/^(off|stop)$/i.test(a)) { store.saveJson(KEYFILE, { ...f, on: false }); return '🧠 LLM trader <b>stopped</b> (open positions stay until their stop or target). /llmkey on to resume.'; }
   if (/^on$/i.test(a)) { if (!settings(cfg, store).nvidiaKey) return '🧠 No key saved yet: send <code>/llmkey nvapi-…</code>'; store.saveJson(KEYFILE, { ...f, on: true }); return '🧠 LLM trader <b>on</b>. /llm for the state.'; }
+  if (/^timeout\s+\d+$/i.test(a)) { const n = Math.min(900, Math.max(30, +a.split(/\s+/)[1])); store.saveJson(KEYFILE, { ...f, timeout: n }); return `🧠 Model timeout set to <b>${n} s</b> (30 to 900).`; }
   if (/^models?$/i.test(a)) {
     const key = settings(cfg, store).nvidiaKey; if (!key) return '🧠 No key saved yet: send <code>/llmkey nvapi-…</code>';
     try {
@@ -128,7 +129,7 @@ async function aiDaySummary(cfg0, store, digest, deps = {}) {
     const L = store.loadJson(FILE, null), t1 = Math.floor(Date.now() / 1000);
     const llm = L && L.startedAt ? { balance: Math.round(L.balance), pnl_since_start: Math.round(L.balance - L.capital), trades_last_24h: (L.closed || []).filter((c) => c.exitT >= t1 - 86400).map((c) => `${c.coin} ${c.side} ${c.r >= 0 ? '+' : ''}${c.r.toFixed(2)}R (${c.strat?.name || 'setup'})`), open: Object.entries(L.positions || {}).map(([c, p]) => `${c} ${p.side}`) } : null;
     const ctx = { today_numbers: String(digest).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'), llm_trader: llm };
-    const ask = deps.ask || ((c) => askText(cfg, c, DAY_SYSTEM, 600, 45));
+    const ask = deps.ask || ((c) => askText(cfg, c, DAY_SYSTEM, 1200, cfg.llmTimeoutSec));
     const txt = String(await ask(ctx)).replace(/[*_`#]/g, '').replace(/\n{3,}/g, '\n\n').trim();
     return txt.length >= 40 ? esc(txt.slice(0, 850)) : null;
   } catch { return null; }
@@ -141,7 +142,7 @@ const SECOND_SYSTEM = 'You are the risk officer of a PAPER-TRADING desk (fake mo
 /** 2e avis du modèle sur un trade proposé : { verdict: 'agree'|'disagree', why } ; null si indisponible. */
 async function secondOpinion(cfg, ctx, d, deps = {}) {
   try {
-    const ask = deps.second || ((c) => askText(cfg, c, SECOND_SYSTEM, 400, 45));
+    const ask = deps.second || ((c) => askText(cfg, c, SECOND_SYSTEM, 1000, cfg.llmTimeoutSec));
     const txt = await ask({ snapshot: ctx, proposal: { action: d.action, confidence: d.confidence, sl_atr: d.sl_atr, tp_r: d.tp_r, strategy: d.strat?.name, idea: d.strat?.idea, reasoning: d.reason } });
     const m = String(txt).match(/\{[\s\S]*\}/); if (!m) return null;
     const j = JSON.parse(m[0]); const v = String(j.verdict || '').toLowerCase();
@@ -250,7 +251,7 @@ const REVIEW_SYSTEM = 'You are the same crypto strategist, reviewing your own PA
   + 'Reply with ONLY a JSON object: {"lessons":"max 500 characters, concrete rules for your next decisions","favor":["family",...],"avoid":["family",...]}.';
 
 /** Appel du modèle NVIDIA (compatible OpenAI). Retourne le texte de la réponse. */
-async function askModel(cfg, ctx, fetcher = fetch, { system = SYSTEM, maxTokens = 900, strict = false } = {}) {
+async function askModel(cfg, ctx, fetcher = fetch, { system = SYSTEM, maxTokens = 2500, strict = false } = {}) {
   const res = await fetcher(URL, {
     method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json', authorization: `Bearer ${cfg.nvidiaKey}` }, signal: AbortSignal.timeout(cfg.llmTimeoutSec ? cfg.llmTimeoutSec * 1000 : 90_000),
     body: JSON.stringify({ model: cfg.llmModel, temperature: 0.4, max_tokens: maxTokens, messages: [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(ctx) }] }),
@@ -421,7 +422,7 @@ async function askAbout(cfg0, store, question, deps = {}) {
   try {
     const W = require('./weekly'), strip = (t) => String(t).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
     const digest = { question: q.slice(0, 400), morning_brief: strip(W.morningBrief(cfg, store)), week: strip(W.weeklySummary(cfg, store)), llm_trader: strip(report(cfg, store)) };
-    const ask = deps.ask || ((c) => askText(cfg, c, ASK_SYSTEM, 700, 60));
+    const ask = deps.ask || ((c) => askText(cfg, c, ASK_SYSTEM, 1500, cfg.llmTimeoutSec));
     const txt = String(await ask(digest)).replace(/[*_`#]/g, '').trim();
     return txt ? `🧠 ${esc(txt.slice(0, 1500))}\n\n<i>Answer written by the AI from the bot data. Simulation.</i>` : '🧠 The model sent an empty answer twice. Try again, or switch model: /llmkey models (list)';
   } catch (err) { return `⚠️ ${esc(String(err.message).replace(cfg.nvidiaKey, '***').slice(0, 160))}`; }
