@@ -16,6 +16,9 @@ number per commit since that step.
 | v5.0 → v5.84 | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 | v6.0 → | 04/12/2026 | prop-firm accounts tuned by Monte Carlo, live-vs-backtest tools, LLM strategist trading BTC / ETH / SOL (paper) |
 
+## v6.8 — 05/12/2026
+- `/llmkey models` lists the chat-type models available on your NVIDIA key (embeddings, rerankers and science models filtered out). The gemma-3-12b-it suggestion is removed (retired by NVIDIA).
+
 ## v6.7 — 05/12/2026
 - Fix: `/ask`, the AI daily summary and the second opinion could get an empty answer from a thinking model (text used up by its reasoning). Now one retry with 3x more room, reasoning text and content parts accepted, and a clear error with the finish reason if it still fails.
 

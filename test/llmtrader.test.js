@@ -225,3 +225,10 @@ test('askModel strict : texte vide → erreur claire, texte de raisonnement ou p
   assert.strictEqual(await L.askModel(cfg, {}, mk({ content: null, reasoning_content: 'thinking answer' }), { strict: true }), 'thinking answer');
   assert.strictEqual(await L.askModel(cfg, {}, mk({ content: '' })), '');
 });
+
+test('/llmkey models : liste les modèles de discussion de la clé (sans embeddings ni rerank)', async () => {
+  const { store, cfg } = base();
+  const fetcher = async () => ({ ok: true, json: async () => ({ data: [{ id: 'moonshotai/kimi-k3.1-pro' }, { id: 'nvidia/nemotron-3.5-rerank-1b' }, { id: 'nvidia/ising-calibration-1.5-31b' }, { id: 'mistralai/mistral-large-4-1t-a52b' }, { id: 'nvidia/nv-embedqa-e5-v5' }] }) });
+  const out = await L.setKey({ ...cfg, nvidiaKey: 'nvapi-' + 'x'.repeat(30) }, store, 'models', fetcher);
+  assert.ok(out.includes('kimi-k3.1-pro') && out.includes('mistral-large-4') && !/rerank|embed|ising/.test(out), out);
+});

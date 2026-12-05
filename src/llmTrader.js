@@ -51,14 +51,23 @@ async function setKey(cfg, store, arg, fetcher = fetch) {
   const f = store.loadJson(KEYFILE, {}) || {};
   if (/^(off|stop)$/i.test(a)) { store.saveJson(KEYFILE, { ...f, on: false }); return '🧠 LLM trader <b>stopped</b> (open positions stay until their stop or target). /llmkey on to resume.'; }
   if (/^on$/i.test(a)) { if (!settings(cfg, store).nvidiaKey) return '🧠 No key saved yet: send <code>/llmkey nvapi-…</code>'; store.saveJson(KEYFILE, { ...f, on: true }); return '🧠 LLM trader <b>on</b>. /llm for the state.'; }
-  if (/^model\s+\S+/i.test(a)) { const m = a.split(/\s+/)[1]; store.saveJson(KEYFILE, { ...f, model: m }); return `🧠 Model set to <code>${esc(m)}</code>. Models available: build.nvidia.com/models`; }
+  if (/^models?$/i.test(a)) {
+    const key = settings(cfg, store).nvidiaKey; if (!key) return '🧠 No key saved yet: send <code>/llmkey nvapi-…</code>';
+    try {
+      const r = await fetcher('https://integrate.api.nvidia.com/v1/models', { headers: { authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(20_000) });
+      if (!r.ok) return `❌ NVIDIA ${r.status} while listing the models.`;
+      const ids = ((await r.json())?.data || []).map((m) => m.id).filter((id) => !/embed|rerank|clip|parse|guard|reward|retriev|safety|asr|tts|diffusion|stable|flux|vila|ising|riva|fuyu|paligemma|neva|kosmos|cosmos|segment|ocr|nv-|nemoretriever/i.test(id)).sort();
+      return `🧠 <b>${ids.length} chat-type models</b> on your key (a few may still be slow or unavailable). Current: <code>${esc(settings(cfg, store).llmModel)}</code>\n<code>${ids.slice(0, 60).map(esc).join('\n')}</code>\n\nPick: <code>/llmkey model &lt;name&gt;</code> then <code>/llmkey on</code>`;
+    } catch (e) { return `❌ Could not list the models: ${esc(String(e.message).slice(0, 120))}`; }
+  }
+  if (/^model\s+\S+/i.test(a)) { const m = a.split(/\s+/)[1]; store.saveJson(KEYFILE, { ...f, model: m }); return `🧠 Model set to <code>${esc(m)}</code>. Then <code>/llmkey on</code>. List of models: <code>/llmkey models</code>`; }
   if (/^(delete|remove|clear)$/i.test(a)) { store.saveJson(KEYFILE, { on: false, model: f.model }); return '🧠 Key deleted, LLM trader off.'; }
   if (!a) return `🧠 Key: ${settings(cfg, store).nvidiaKey ? 'saved ✅' : 'none'} · trader ${settings(cfg, store).llmTrader ? 'on' : 'off'}\nSend <code>/llmkey nvapi-…</code> to save it (your message is deleted right away), <code>/llmkey off</code>, <code>/llmkey on</code> or <code>/llmkey delete</code>.`;
   if (!/^nvapi-[\w-]{20,}$/.test(a)) return '❌ That does not look like an NVIDIA key (it starts with <code>nvapi-</code>). Nothing saved.';
   try { await askModel({ ...settings(cfg, store), nvidiaKey: a }, { ping: 'Reply with {"action":"flat","confidence":0}' }, fetcher); }
   catch (err) {
     // 404 / 410 : la clé passe mais le modèle n'existe plus → on garde la clé et on demande un autre modèle
-    if (err.status === 404 || err.status === 410) { store.saveJson(KEYFILE, { ...f, key: a, on: false }); return `⚠️ Key saved, but the model <code>${esc(settings(cfg, store).llmModel)}</code> is no longer available. Pick one with <code>/llmkey model &lt;name&gt;</code> (list: build.nvidia.com/models), then <code>/llmkey on</code>.`; }
+    if (err.status === 404 || err.status === 410) { store.saveJson(KEYFILE, { ...f, key: a, on: false }); return `⚠️ Key saved, but the model <code>${esc(settings(cfg, store).llmModel)}</code> is no longer available. Pick one with <code>/llmkey model &lt;name&gt;</code> (list: <code>/llmkey models</code>), then <code>/llmkey on</code>.`; }
     return `❌ NVIDIA refused the key: ${esc(String(err.message).replace(a, '***').slice(0, 160))}\nNothing saved.`;
   }
   store.saveJson(KEYFILE, { ...f, key: a, on: true });
@@ -414,7 +423,7 @@ async function askAbout(cfg0, store, question, deps = {}) {
     const digest = { question: q.slice(0, 400), morning_brief: strip(W.morningBrief(cfg, store)), week: strip(W.weeklySummary(cfg, store)), llm_trader: strip(report(cfg, store)) };
     const ask = deps.ask || ((c) => askText(cfg, c, ASK_SYSTEM, 700, 60));
     const txt = String(await ask(digest)).replace(/[*_`#]/g, '').trim();
-    return txt ? `🧠 ${esc(txt.slice(0, 1500))}\n\n<i>Answer written by the AI from the bot data. Simulation.</i>` : '🧠 The model sent an empty answer twice. Try again, or switch model: /llmkey model google/gemma-3-12b-it';
+    return txt ? `🧠 ${esc(txt.slice(0, 1500))}\n\n<i>Answer written by the AI from the bot data. Simulation.</i>` : '🧠 The model sent an empty answer twice. Try again, or switch model: /llmkey models (list)';
   } catch (err) { return `⚠️ ${esc(String(err.message).replace(cfg.nvidiaKey, '***').slice(0, 160))}`; }
 }
 
@@ -438,7 +447,7 @@ function report(cfg0, store) {
   if (last.length) lines.push('Last decisions: ' + last.map((d) => `${d.coin} ${d.action}${d.ok ? ` ${Math.round(d.conf * 100)}%` : ''}`).join(' · '));
   const bad = st.decisions.filter((d) => !d.ok).length;
   if (bad) lines.push(`<i>${bad} unusable answer(s) out of ${st.decisions.length}.</i>`);
-  if (st.lastMs) lines.push(`<i>Model answer time: ${(st.lastMs / 1000).toFixed(1)} s${st.lastMs > 40_000 ? ' — slow: try /llmkey model google/gemma-3-12b-it' : ''}</i>`);
+  if (st.lastMs) lines.push(`<i>Model answer time: ${(st.lastMs / 1000).toFixed(1)} s${st.lastMs > 40_000 ? ' — slow: pick a faster one with /llmkey models' : ''}</i>`);
   if (st.lastError) lines.push(`⚠️ ${esc(st.lastError)}`);
   lines.push('<i>Paper test, fake money. No real order.</i>');
   return lines.join('\n');
