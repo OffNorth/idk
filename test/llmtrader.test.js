@@ -221,8 +221,11 @@ test('askModel strict : texte vide → erreur claire, texte de raisonnement ou p
   const mk = (msg, finish = 'length') => async () => ({ ok: true, json: async () => ({ choices: [{ message: msg, finish_reason: finish }] }) });
   const cfg = { nvidiaKey: 'k', llmModel: 'm' };
   await assert.rejects(L.askModel(cfg, {}, mk({ content: '' }), { strict: true }), /no text \(finish: length\)/);
-  assert.strictEqual(await L.askModel(cfg, {}, mk({ content: [{ text: 'hello ' }, { text: 'world' }] }), { strict: true }), 'hello world');
-  assert.strictEqual(await L.askModel(cfg, {}, mk({ content: null, reasoning_content: 'thinking answer' }), { strict: true }), 'thinking answer');
+  assert.strictEqual(await L.askModel(cfg, {}, mk({ content: [{ text: 'hello ' }, { text: 'world' }] }, 'stop'), { strict: true }), 'hello world');
+  await assert.rejects(L.askModel(cfg, {}, mk({ content: null, reasoning_content: 'thinking answer' }), { strict: true }), /no text/, 'le texte de réflexion n est jamais pris pour la réponse');
+  await assert.rejects(L.askModel(cfg, {}, mk({ content: 'Here\'s a thinking process:\n1. Analyze User Input' }, 'stop'), { strict: true }), /no text/);
+  await assert.rejects(L.askModel(cfg, {}, mk({ content: 'half an answ' }, 'length'), { strict: true }), /no text/);
+  assert.strictEqual(await L.askModel(cfg, {}, mk({ content: '<think>hmm</think>Real answer' }, 'stop'), { strict: true }), 'Real answer');
   assert.strictEqual(await L.askModel(cfg, {}, mk({ content: '' })), '');
 });
 

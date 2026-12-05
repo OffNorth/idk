@@ -148,7 +148,7 @@ async function aiDaySummary(cfg0, store, digest, deps = {}) {
     const L = store.loadJson(FILE, null), t1 = Math.floor(Date.now() / 1000);
     const llm = L && L.startedAt ? { balance: Math.round(L.balance), pnl_since_start: Math.round(L.balance - L.capital), trades_last_24h: (L.closed || []).filter((c) => c.exitT >= t1 - 86400).map((c) => `${c.coin} ${c.side} ${c.r >= 0 ? '+' : ''}${c.r.toFixed(2)}R (${c.strat?.name || 'setup'})`), open: Object.entries(L.positions || {}).map(([c, p]) => `${c} ${p.side}`) } : null;
     const ctx = { today_numbers: String(digest).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'), llm_trader: llm };
-    const ask = deps.ask || ((c) => askText(cfg, c, DAY_SYSTEM, 1200, cfg.llmTimeoutSec));
+    const ask = deps.ask || ((c) => askText(cfg, c, DAY_SYSTEM, 2500, cfg.llmTimeoutSec));
     const txt = String(await ask(ctx)).replace(/[*_`#]/g, '').replace(/\n{3,}/g, '\n\n').trim();
     return txt.length >= 40 ? esc(txt.slice(0, 850)) : null;
   } catch { return null; }
@@ -161,7 +161,7 @@ const SECOND_SYSTEM = 'You are the risk officer of a PAPER-TRADING desk (fake mo
 /** 2e avis du modèle sur un trade proposé : { verdict: 'agree'|'disagree', why } ; null si indisponible. */
 async function secondOpinion(cfg, ctx, d, deps = {}) {
   try {
-    const ask = deps.second || ((c) => askText(cfg, c, SECOND_SYSTEM, 1000, cfg.llmTimeoutSec));
+    const ask = deps.second || ((c) => askText(cfg, c, SECOND_SYSTEM, 2000, cfg.llmTimeoutSec));
     const txt = await ask({ snapshot: ctx, proposal: { action: d.action, confidence: d.confidence, sl_atr: d.sl_atr, tp_r: d.tp_r, strategy: d.strat?.name, idea: d.strat?.idea, reasoning: d.reason } });
     const m = String(txt).match(/\{[\s\S]*\}/); if (!m) return null;
     const j = JSON.parse(m[0]); const v = String(j.verdict || '').toLowerCase();
@@ -279,8 +279,9 @@ async function askModel(cfg, ctx, fetcher = fetch, { system = SYSTEM, maxTokens 
   const j = await res.json();
   const ch = j?.choices?.[0], m = ch?.message || {};
   const part = (v) => (typeof v === 'string' ? v : Array.isArray(v) ? v.map((x) => (typeof x === 'string' ? x : x?.text || '')).join('') : '');
-  // Certains modèles « réfléchissent » et laissent content vide si la limite de mots est atteinte : on prend alors le texte de raisonnement, sinon erreur claire
-  const text = part(m.content).trim() || (strict ? part(m.reasoning_content || m.reasoning).trim() : '');
+  // Un modèle qui « réfléchit » peut épuiser sa limite avant la réponse : son texte de réflexion n'est JAMAIS pris pour la réponse (on réessaie plus large)
+  let text = part(m.content).replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/<think>[\s\S]*$/i, '').trim();
+  if (strict && (ch?.finish_reason === 'length' || /^(here'?s a thinking process|thinking process|let me think|okay,? let'?s|1\.\s+\*{0,2}analy[sz]e (the )?(user|request|input))/i.test(text))) text = '';
   if (!text && strict) throw new Error(`the model returned no text (finish: ${ch?.finish_reason || 'unknown'})`);
   return text;
 }
@@ -454,7 +455,7 @@ async function askAbout(cfg0, store, question, deps = {}) {
   try {
     const W = require('./weekly'), strip = (t) => String(t).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
     const digest = { question: q.slice(0, 400), morning_brief: strip(W.morningBrief(cfg, store)), week: strip(W.weeklySummary(cfg, store)), llm_trader: strip(report(cfg, store)) };
-    const ask = deps.ask || ((c) => askText(cfg, c, ASK_SYSTEM, 1500, cfg.llmTimeoutSec));
+    const ask = deps.ask || ((c) => askText(cfg, c, ASK_SYSTEM, 3000, cfg.llmTimeoutSec));
     const txt = String(await ask(digest)).replace(/[*_`#]/g, '').trim();
     return txt ? `🧠 ${esc(txt.slice(0, 1500))}\n\n<i>Answer written by the AI from the bot data. Simulation.</i>` : '🧠 The model sent an empty answer twice. Try again, or switch model: /llmkey models (list)';
   } catch (err) { return `⚠️ ${esc(String(err.message).replace(cfg.nvidiaKey, '***').slice(0, 160))}`; }
