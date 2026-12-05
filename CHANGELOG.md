@@ -16,6 +16,12 @@ number per commit since that step.
 | v5.0 → v5.84 | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 | v6.0 → | 04/12/2026 | prop-firm accounts tuned by Monte Carlo, live-vs-backtest tools, LLM strategist trading BTC / ETH / SOL (paper) |
 
+## v6.16 — 05/12/2026 (audit fixes)
+- LLM trader: a stop or target touched by the 5-minute candle in progress at the previous check is no longer missed.
+- A slow model no longer freezes the bot: the LLM trader runs in the background (accounts and site updates keep going), and `/today`, `/llmkey nvapi-…` answer in the background; the AI evening caption waits 90 s at most, then the classic one is sent.
+- Error alerts are per crypto and at most once per 3 h per identical failure (timeouts included). A timeout also tries the backup model.
+- A `/llmstrat` added while the trader is mid-tick is no longer overwritten. An unreadable review JSON no longer repeats the paid review call every tick.
+
 ## v6.15 — 05/12/2026
 - The LLM trader also gets the 8 latest crypto news headlines (CoinDesk / Cointelegraph RSS, read once every 10 minutes for all coins). Told to use them as regime context only, never to trade on a headline alone.
 

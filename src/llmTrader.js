@@ -291,7 +291,7 @@ const TRANSIENT = new Set([429, 500, 502, 503, 504]);
 async function askWithFallback(cfg, ctx, opts) {
   try { return await askModel(cfg, ctx, fetch, opts); }
   catch (e) {
-    if (TRANSIENT.has(e.status) && cfg.llmFallbackModel && cfg.llmFallbackModel !== cfg.llmModel) return askModel({ ...cfg, llmModel: cfg.llmFallbackModel }, ctx, fetch, opts);
+    if ((TRANSIENT.has(e.status) || /abort|timeout/i.test(String(e.message))) && cfg.llmFallbackModel && cfg.llmFallbackModel !== cfg.llmModel) return askModel({ ...cfg, llmModel: cfg.llmFallbackModel }, ctx, fetch, opts);
     throw e;
   }
 }
@@ -328,12 +328,13 @@ function closePos(st, coin, px, t, why) {
 /** Stop / objectif touchés dans les bougies 5 min depuis le dernier contrôle (stop d'abord si les deux dans la même bougie). */
 function checkStops(st, coin, c5, t) {
   const p = st.positions[coin]; if (!p) return null;
-  for (const b of c5.filter((x) => x.t >= (p.checkT || p.entryT))) {
+  const todo = c5.filter((x) => x.t >= (p.checkT || p.entryT));
+  for (const b of todo) {
     const hitSl = p.side === 'long' ? b.l <= p.sl : b.h >= p.sl, hitTp = p.side === 'long' ? b.h >= p.tp : b.l <= p.tp;
     if (hitSl) return closePos(st, coin, p.sl, b.t, 'stop');
     if (hitTp) return closePos(st, coin, p.tp, b.t, 'target');
   }
-  p.checkT = t;
+  if (todo.length) p.checkT = Math.max(p.checkT || 0, todo[todo.length - 1].t + 300); // fin de la dernière bougie contrôlée : celle en cours au contrôle précédent est lue au suivant
   return null;
 }
 
@@ -409,9 +410,11 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
     } catch (err) {
       const text = String(err.message).replace(cfg.nvidiaKey, '***').slice(0, 200);
       console.warn(`[llm] ${coin} : ${text}`);
-      // même panne = un seul message (les chiffres changent d'un essai à l'autre), et les pannes passagères du serveur (503, 429…) au plus toutes les 3 h
-      const same = String(st.lastError || '').replace(/\d+/g, '#') === text.replace(/\d+/g, '#'), transient = TRANSIENT.has(err.status);
-      if (!same) { if (!transient || now - (st.lastTransientAlert || 0) > 3 * 3600) { msgs.push(`⚠️ <b>LLM trader</b>: ${esc(text)}${transient ? ' (NVIDIA server busy, it keeps trying; set a backup model with /llmkey fallback <name>)' : ''}`); if (transient) st.lastTransientAlert = now; } }
+      // même panne sur la même crypto = un seul message par 3 h (les chiffres changent d'un essai à l'autre, timeouts compris)
+      const transient = TRANSIENT.has(err.status) || /abort|timeout/i.test(String(err.message)), key = `${coin}:${text.replace(/\d+/g, '#').slice(0, 80)}`;
+      st.errAlerts = st.errAlerts || {};
+      if (now - (st.errAlerts[key] || 0) > 3 * 3600) { msgs.push(`⚠️ <b>LLM trader</b> ${coin}: ${esc(text)}${transient ? ' (NVIDIA server busy or slow, it keeps trying; set a backup model with /llmkey fallback <name>)' : ''}`); st.errAlerts[key] = now; }
+      for (const k of Object.keys(st.errAlerts)) if (now - st.errAlerts[k] > 86400) delete st.errAlerts[k];
       st.lastError = text;
       if (err.status === 401 || err.status === 403) break; // clé refusée : inutile de réessayer les autres
     }
@@ -423,7 +426,7 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       const payload = { results_by_strategy: stratStats(st).map((x) => ({ name: x.name, family: x.family, trades: x.n, avg_R: +x.avgR.toFixed(2), pnl_usd: Math.round(x.pnl) })),
         last_trades: st.closed.slice(-15).map((t) => ({ coin: t.coin, side: t.side, strategy: t.strat?.name, family: t.strat?.family, R: +t.r.toFixed(2), exit: t.why, minutes: Math.round((t.exitT - t.entryT) / 60) })), previous_notes: (st.notes || []).slice(-1)[0]?.lessons || null, confidence_calibration: calibration(st) };
       const txt = deps.review ? await deps.review(payload) : await askModel(cfg, payload, fetch, { system: REVIEW_SYSTEM, maxTokens: 700 });
-      const m = String(txt).match(/\{[\s\S]*\}/); const j = m ? JSON.parse(m[0]) : null;
+      let j = null; try { const m = String(txt).match(/\{[\s\S]*\}/); j = m ? JSON.parse(m[0]) : null; } catch { /* JSON illisible : on n'insiste pas à chaque tick */ }
       if (j && j.lessons) {
         const note = { t: now, lessons: String(j.lessons).slice(0, 500), favor: [].concat(j.favor || []).slice(0, 4).map(String), avoid: [].concat(j.avoid || []).slice(0, 4).map(String) };
         st.notes = [...(st.notes || []), note].slice(-8); st.lastReview = now;
@@ -431,6 +434,7 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       } else st.lastReview = now;
     }
   } catch (err) { console.warn(`[llm] revue : ${String(err.message).slice(0, 120)}`); }
+  { const fresh = store.loadJson(FILE, null); if (fresh && Array.isArray(fresh.userStrats)) st.userStrats = fresh.userStrats; } // /llmstrat ajouté pendant le tick : on le garde
   store.saveJson(FILE, st);
   if (publish && channel) for (const m of msgs) await channel.sendText(m).catch(() => {});
   return { calls, messages: msgs.length };

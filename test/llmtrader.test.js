@@ -309,3 +309,25 @@ test('trader LLM : les titres d\'actualité arrivent dans la question du modèle
     await L.runLlmTrader({ cfg, store }, { now: NOW, candles, extras: async () => ({}), news: async () => { throw new Error('down'); }, nowMs, ask: async (c) => { seen = c; return '{"action":"flat"}'; } });
     assert.ok(seen && seen.crypto_news_headlines_unverified === undefined); }
 });
+
+test('correctif audit : stop touché dans la bougie 5 min en cours au contrôle précédent, alertes par crypto, stratégie ajoutée pendant un tick conservée', async () => {
+  // 1) tick à 12:07:30 (bougie 12:05 non terminée), puis la bougie 12:05 casse le stop : vue au contrôle de 12:22
+  const st = { balance: 50000, positions: { BTC: { side: 'long', entry: 100, sl: 95, tp: 110, qty: 10, risk: 50, fees: 0, entryT: 1000, checkT: 1000 } }, closed: [] };
+  const T = (h, m, s = 0) => 1_000_000 + h * 3600 + m * 60 + s;
+  st.positions.BTC.entryT = st.positions.BTC.checkT = T(12, 0);
+  const bars = [{ t: T(12, 0), o: 100, h: 101, l: 99, c: 100 }, { t: T(12, 5), o: 100, h: 101, l: 94, c: 96 }, { t: T(12, 10), o: 96, h: 97, l: 95.5, c: 96 }];
+  assert.strictEqual(L.checkStops(st, 'BTC', bars.slice(0, 1), T(12, 7, 30)), null); // seule 12:00 est terminée
+  assert.ok(st.positions.BTC.checkT <= T(12, 5), 'la bougie 12:05 reste à contrôler');
+  const closed = L.checkStops(st, 'BTC', bars, T(12, 22));
+  assert.ok(closed && closed.why === 'stop', 'stop vu');
+  // 2) la même panne sur la même crypto n'est signalée qu'une fois, même si une autre crypto réussit entre-temps
+  const { store, cfg } = base(); cfg.llmFallbackModel = ''; const msgs = []; const channel = { sendText: async (m) => msgs.push(m) };
+  const realFetch = global.fetch;
+  global.fetch = async (u, o) => { const j = JSON.parse(o.body); if (/BTC/.test(j.messages[1].content)) throw new Error(`The operation was aborted due to timeout ${Math.random()}`); return { ok: true, json: async () => ({ choices: [{ message: { content: '{"action":"flat"}' }, finish_reason: 'stop' }] }) }; };
+  try { for (let i = 0; i < 3; i++) await L.runLlmTrader({ cfg, store, channel }, { now: NOW + i * 1000 + 100 * 900 * i }); } finally { global.fetch = realFetch; }
+  assert.ok(msgs.filter((m) => /timeout/.test(m)).length <= 1, `${msgs.length} messages`);
+  // 3) /llmstrat ajouté pendant le tick n'est pas écrasé
+  const t2 = base(); let injected = false;
+  await L.runLlmTrader({ cfg: t2.cfg, store: t2.store }, { now: NOW, candles, extras: async () => ({}), ask: async () => { if (!injected) { injected = true; L.userStrat(t2.cfg, t2.store, 'buy the first pullback after a breakout'); } return '{"action":"flat"}'; } });
+  assert.deepStrictEqual(t2.store.loadJson('llm.json', {}).userStrats, ['buy the first pullback after a breakout']);
+});

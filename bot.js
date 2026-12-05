@@ -58,13 +58,17 @@ let running = null; // évite deux passages simultanés
 /* Passage périodique                                                  */
 /* ------------------------------------------------------------------ */
 
+let llmBusy = false;
 function tick() {
   if (!running) {
     running = runCycle({ cfg, store, channel, publish: !paused, buttons: true })
       .then(async (out) => {
         console.log(`[${new Date().toISOString()}] événements : ${Object.entries(out.byMarket).map(([m, n]) => `${m} ${n}`).join(' · ') || 'aucun marché actif'}`);
         if (!paused) await game.tick();
-        await require('./src/llmTrader').runLlmTrader({ cfg, store, channel, publish: !paused }).catch((err) => console.error('[llm] échec :', err.message));
+        if (!llmBusy) { // en arrière-plan : un modèle lent ne retarde ni les comptes simulés ni la mise à jour du site
+          llmBusy = true;
+          require('./src/llmTrader').runLlmTrader({ cfg, store, channel, publish: !paused }).catch((err) => console.error('[llm] échec :', err.message)).finally(() => { llmBusy = false; });
+        }
         return out;
       })
       .catch((err) => {
@@ -263,8 +267,7 @@ bot.command('llmkey', async (ctx) => {
     require('./src/llmTrader').setKey(cfg, store, arg).then((t) => ctx.api.sendMessage(ctx.chat.id, t, { parse_mode: 'HTML', ...extra })).catch((e) => ctx.api.sendMessage(ctx.chat.id, `❌ ${esc(String(e.message).slice(0, 150))}`, extra).catch(() => {}));
     return;
   }
-  const out = await require('./src/llmTrader').setKey(cfg, store, arg);
-  await ctx.api.sendMessage(ctx.chat.id, out + (deleted ? '' : '\n⚠️ I could not delete your message: delete it yourself.'), { parse_mode: 'HTML', ...extra });
+  require('./src/llmTrader').setKey(cfg, store, arg).then((out) => ctx.api.sendMessage(ctx.chat.id, out + (deleted ? '' : '\n⚠️ I could not delete your message: delete it yourself.'), { parse_mode: 'HTML', ...extra })).catch(() => {});
 });
 // /ask <question> : l'IA répond avec les vraies données du bot
 bot.command('ask', async (ctx) => {
@@ -277,7 +280,8 @@ bot.command('ask', async (ctx) => {
 // /llmstrat : stratégies données au trader LLM
 bot.command('llmstrat', (ctx) => ctx.reply(require('./src/llmTrader').userStrat(cfg, store, (ctx.message?.text || '').replace(/^\/llmstrat(@\w+)?\s*/i, '')), HTML));
 // Statistiques du jour en image : /today (/stats, /aujourdhui)
-bot.command(['today', 'stats', 'aujourdhui'], async (ctx) => {
+bot.command(['today', 'stats', 'aujourdhui'], (ctx) => { // en arrière-plan : le texte de l'IA peut être lent
+  (async () => {
   try {
     const { todayReport } = require('./src/todayReport');
     const { fitCaption } = require('./src/interactive');
@@ -291,6 +295,7 @@ bot.command(['today', 'stats', 'aujourdhui'], async (ctx) => {
   } catch (err) {
     await ctx.reply(`❌ ${esc(err.message)}`);
   }
+  })().catch(() => {});
 });
 
 // PnL du jour des comptes simulés : /pnl [ftmo|lucid] [jours]
