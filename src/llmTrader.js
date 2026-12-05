@@ -258,7 +258,7 @@ const FAMILIES = ['trend', 'breakout', 'pullback', 'mean_reversion', 'range_fade
 // règle précise, stop et objectif), les nomme, puis décide. Ses résultats par stratégie lui sont renvoyés (notes de revue).
 const SYSTEM = 'You are a crypto trader who DESIGNS his own strategies, in a PAPER-TRADING test (fake money). You do not validate or reject signals made by someone else. '
   + 'You get a JSON snapshot of one perpetual contract (indicators, candles on 15m / 1h / 4h / daily, MACD, Bollinger, volume, key levels, the other cryptos, your account, funding rate, open interest, order-book imbalance, your open position, your recent trades, your own notes from past reviews, and what the classic strategies of the bot are doing on this coin, given only as context: you are NOT asked to validate them). '
-  + 'Think like a strategist: (1) read the market regime (trend, range, breakout, volatility squeeze, exhaustion), (2) list which strategy families could fit (trend, breakout, pullback, mean_reversion, range_fade, momentum, volatility) and which would be a mistake here, '
+  + 'Keep your own thinking SHORT (a few lines) and always finish with the JSON answer: a long reflection that runs out of space gives no answer at all. Think like a strategist: (1) read the market regime (trend, range, breakout, volatility squeeze, exhaustion), (2) list which strategy families could fit (trend, breakout, pullback, mean_reversion, range_fade, momentum, volatility) and which would be a mistake here, '
   + '(3) pick or invent ONE concrete named setup with a precise rule, (4) set its stop and target. Use your notes: repeat what worked, drop what failed. '
   + 'Decide ONE action: "long", "short", "flat" (stay out) or "close" (only if a position is open). If "flat", say which strategies you considered and why none is good now. Trade only setups you can explain; a stop must make sense. '
   + 'Reply with ONLY a JSON object, no text around it: {"regime":"max 60 chars","strategy":{"name":"short setup name","family":"trend|breakout|pullback|mean_reversion|range_fade|momentum|volatility|other","idea":"the rule in one sentence"},'
@@ -309,7 +309,7 @@ function parseDecision(text, hasPos) {
   const family = FAMILIES.includes(String(sg.family).toLowerCase()) ? String(sg.family).toLowerCase() : 'other';
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 24);
   return { action: action === 'close' && !hasPos ? 'flat' : action, confidence: clamp(d.confidence, 0, 1, 0), sl_atr: clamp(d.sl_atr, 0.8, 3, 1.5), tp_r: clamp(d.tp_r, 1, 3, 1.5),
-    reason: String(d.reasoning || d.reason || '').slice(0, 320), regime: String(d.regime || '').slice(0, 80), strat: { name: name || 'unnamed setup', slug: slug || 'unnamed', family, idea: String(sg.idea || '').slice(0, 200) } };
+    reason: (() => { const r = String(d.reasoning || d.reason || ''); return r.length > 360 ? r.slice(0, 360).replace(/\s+\S*$/, '') + '…' : r; })(), regime: String(d.regime || '').slice(0, 80), strat: { name: name || 'unnamed setup', slug: slug || 'unnamed', family, idea: String(sg.idea || '').slice(0, 200) } };
 }
 
 /** Ferme la position au prix donné ; retourne le trade fermé. */
@@ -377,7 +377,7 @@ function openPos(cfg, st, coin, d, ctx, t) {
   return pos;
 }
 
-const msgOpen = (coin, p) => `🧠 <b>LLM ${coin}</b> ${p.side === 'long' ? '🟢 LONG' : '🔴 SHORT'} @ ${fmtPx(p.entry)} · stop ${fmtPx(p.sl)} · target ${fmtPx(p.tp)} · risk ${usd(p.risk)} · confidence ${Math.round(p.conf * 100)}%\n💡 <b>${esc(p.strat?.name || 'setup')}</b> (${esc((p.strat?.family || 'other').replace('_', ' '))})${p.strat?.idea ? `: ${esc(p.strat.idea)}` : ''}\n<i>${esc(p.reason)}</i>`;
+const msgOpen = (coin, p) => `🧠 <b>LLM ${coin}</b> ${p.side === 'long' ? '🟢 LONG' : '🔴 SHORT'} @ ${fmtPx(p.entry)} · stop ${fmtPx(p.sl)} · target ${fmtPx(p.tp)} · risk $${Math.round(p.risk).toLocaleString('en-US')} · confidence ${Math.round(p.conf * 100)}%\n💡 <b>${esc(p.strat?.name || 'setup')}</b> (${esc((p.strat?.family || 'other').replace('_', ' '))})${p.strat?.idea ? `: ${esc(p.strat.idea)}` : ''}\n<i>${esc(p.reason)}</i>`;
 const msgClose = (t, bal) => `🧠 <b>LLM ${t.coin}</b> closed ${t.side}${t.strat?.name ? ` “${esc(t.strat.name)}”` : ''} (${esc(t.why)}): <b>${usd(t.pnl)}</b> (${t.r >= 0 ? '+' : ''}${t.r.toFixed(2)} R) · balance ${usd(bal).replace('+', '')}`;
 
 /**

@@ -16,6 +16,9 @@ number per commit since that step.
 | v5.0 → v5.84 | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 | v6.0 → | 04/12/2026 | prop-firm accounts tuned by Monte Carlo, live-vs-backtest tools, LLM strategist trading BTC / ETH / SOL (paper) |
 
+## v6.19 — 05/12/2026
+- LLM trader: the open message shows the risk as `$500` (not `+$500`); long reasons are cut at a word with "…". The prompt asks the model to keep its own thinking short and always end with the JSON, to reduce "no text (finish: length)" failures of thinking models.
+
 ## v6.18 — 05/12/2026
 - LLM trader: decisions now use the strict path too. A thinking model (Nemotron) that returns an empty or cut answer gets a second try with more room, and its reasoning text is never taken for a decision. Before, those cases showed as "invalid" (63 of 72 in the first hours).
 - `/llm` shows the last unusable answer (first 160 characters) to see what the model really sends, and counts unusable answers over the last 20 decisions only.
