@@ -168,6 +168,12 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
     try { const W = require('./weekly'), all = [...(cfg.smartAlerts ? W.smartAlerts(cfg, store) : []), ...W.driftGuard(cfg, store)]; if (all.length) await channel.sendText(all.join('\n\n')); } catch (err) { console.error(`[alertes] ${explainTelegramError(err)}`); } // un seul message groupé
   }
 
+  // Alerte de forte volatilité crypto (VOL_ALERTS=0 pour couper) : en arrière-plan, au plus une vérification toutes les 10 minutes
+  if (publish && cfg.volAlerts && cfg.channelId && Date.now() - (+store.getMeta('lastVolCheck') || 0) > 600_000) {
+    store.setMeta('lastVolCheck', Date.now());
+    require('./llmTrader').volAlerts(cfg, store).then(async (t) => { if (t.length) await channel.sendText(t.join('\n\n')); }).catch((err) => console.error(`[volatilité] ${String(err.message).slice(0, 120)}`));
+  }
+
   // Bilan du matin (tous les jours, week-end compris : le trader LLM trade aussi la nuit) : MORNING_BRIEF=0 pour couper, MORNING_HOUR_UTC (6)
   if (publish && cfg.morningBrief && cfg.ftmoEnabled && cfg.channelId) {
     const now = new Date(), today = now.toISOString().slice(0, 10);

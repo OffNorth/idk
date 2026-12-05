@@ -86,7 +86,7 @@ function tick() {
 /* Accès                                                               */
 /* ------------------------------------------------------------------ */
 
-const ADMIN = new Set(['llmkey', 'llmstrat', 'ask', 'backup', 'bilan', 'testcanal', 'settings', 'pause', 'resume', 'backtest', 'pronostic', 'verif', 'adapt', 'video', 'fonds', 'signature', 'financer', 'fund', 'reset']);
+const ADMIN = new Set(['llmkey', 'llmstrat', 'llmreplay', 'ask', 'backup', 'bilan', 'testcanal', 'settings', 'pause', 'resume', 'backtest', 'pronostic', 'verif', 'adapt', 'video', 'fonds', 'signature', 'financer', 'fund', 'reset']);
 const isAdmin = (ctx) => !cfg.allowedUserIds.size || (ctx.from && cfg.allowedUserIds.has(String(ctx.from.id)));
 
 // Les boutons et les commandes de consultation sont ouverts à tout le groupe ; les réglages sont réservés.
@@ -268,6 +268,12 @@ bot.command('llmkey', async (ctx) => {
     return;
   }
   require('./src/llmTrader').setKey(cfg, store, arg).then((out) => ctx.api.sendMessage(ctx.chat.id, out + (deleted ? '' : '\n⚠️ I could not delete your message: delete it yourself.'), { parse_mode: 'HTML', ...extra })).catch(() => {});
+});
+// /llmreplay [jours] : rejoue l'IA sur le passé (admin, en arrière-plan)
+bot.command('llmreplay', (ctx) => {
+  const extra = ctx.message?.message_thread_id ? { message_thread_id: ctx.message.message_thread_id } : {};
+  ctx.api.sendMessage(ctx.chat.id, '⏳ Replaying the AI on the past… this can take several minutes. I will post the result here.', extra).catch(() => {});
+  require('./src/llmTrader').replay(cfg, store, parseInt(ctx.match, 10) || 2).then((t) => ctx.api.sendMessage(ctx.chat.id, t, { parse_mode: 'HTML', ...extra })).catch((e) => ctx.api.sendMessage(ctx.chat.id, `❌ ${esc(String(e.message).slice(0, 150))}`, extra).catch(() => {}));
 });
 // /plan : où en est chaque compte et quoi faire
 bot.command('plan', (ctx) => ctx.reply(require('./src/weekly').planText(cfg, store), HTML));
@@ -492,6 +498,7 @@ console.log(`Démarrage du bot (version ${version()}, commit ${require('./src/ve
     { command: 'video', description: '🎬 PnL video of a trade (background of your choice)' },
     { command: 'brief', description: '☀️ Morning brief: accounts needing attention' },
     { command: 'llm', description: '🧠 LLM trader test (BTC/ETH/SOL, NVIDIA)' },
+    { command: 'llmreplay', description: '⏪ Replay the AI on the past: /llmreplay 2' },
     { command: 'plan', description: '🧭 Plan: what to do with each account' },
     { command: 'ask', description: '🧠 Ask the AI about the bot: /ask why is Bulenox losing?' },
     { command: 'llmstrat', description: '🧠 Give the LLM trader a strategy to test' },

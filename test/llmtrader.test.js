@@ -345,3 +345,52 @@ test('décision d\'un modèle qui réfléchit : réponse vide ou coupée → nou
   assert.ok(st2.decisions[0].raw.includes('risky'));
   assert.match(L.report(c2, s2), /Last unusable answer: “I think the market is risky/);
 });
+
+test('contrôle de cohérence (record / block), taille selon la confiance mesurée, leçons après une perte', async () => {
+  assert.deepStrictEqual(L.coherence({ action: 'short' }, { rsi15m: 18.7, bollinger20_15m: { position_0_to_1: 0.5 } }).length, 1);
+  assert.deepStrictEqual(L.coherence({ action: 'long' }, { rsi15m: 50, bollinger20_15m: { position_0_to_1: 0.5 } }), []);
+  assert.ok(L.coherence({ action: 'long' }, { rsi15m: 85 }).length === 1);
+  // taille : désactivée par défaut ; ×0,5 dans une tranche qui perd (8 trades), ×1,25 dans une tranche qui gagne
+  const losing = { closed: Array.from({ length: 8 }, () => ({ conf: 0.65, pnl: -1, r: -0.5 })) }, winning = { closed: Array.from({ length: 8 }, () => ({ conf: 0.85, pnl: 1, r: 1 })) };
+  assert.strictEqual(L.sizeMult({ llmSizeByConf: false }, losing, 0.65), 1);
+  assert.strictEqual(L.sizeMult({ llmSizeByConf: true }, losing, 0.65), 0.5);
+  assert.strictEqual(L.sizeMult({ llmSizeByConf: true }, winning, 0.85), 1.25);
+  assert.strictEqual(L.sizeMult({ llmSizeByConf: true }, losing, 0.85), 1, 'tranche sans historique');
+  // décision incohérente : notée en record, refusée en block
+  const dec = '{"action":"short","confidence":0.9,"sl_atr":1.5,"tp_r":2,"strategy":{"name":"X","family":"trend","idea":"i"},"reasoning":"r"}';
+  for (const [mode, open] of [['record', true], ['block', false]]) {
+    const { store, cfg } = base(); cfg.llmGuard = mode; cfg.llmSecond = 'off';
+    const rsiLow = async () => ({});
+    const cndl = async (coin, sec, o) => { const b = await candles(coin, sec, o); return b.map((x, i) => ({ ...x, c: 100 - i * 0.6, o: 100 - i * 0.6, h: 100 - i * 0.6 + 0.1, l: 100 - i * 0.6 - 0.1 })); };
+    await L.runLlmTrader({ cfg: { ...cfg, llmCoins: ['BTC'] }, store }, { now: NOW, candles: cndl, extras: rsiLow, ask: async () => dec });
+    const s2 = store.loadJson('llm.json', {});
+    const flagged = Object.values(s2.positions)[0]?.guard;
+    assert.strictEqual(Object.keys(s2.positions).length > 0, open, mode);
+    if (open) assert.ok(flagged && flagged.length > 0, 'trade noté avec ses alertes'); else assert.ok(s2.vetoed.length > 0);
+  }
+  // leçon après une perte nette, renvoyée au modèle ensuite
+  const { store, cfg } = base(); const stt = { mistakes: [] };
+  await L.noteMistake(cfg, stt, { coin: 'ETH', side: 'short', r: -1, entry: 1, exit: 2, why: 'stop', exitT: 1, entryT: 0, strat: { name: 'Pullback' } }, { mistake: async () => '**Short** was against nothing but too early; wait for the RSI reset.' });
+  assert.match(stt.mistakes[0].lesson, /wait for the RSI reset/); assert.ok(!stt.mistakes[0].lesson.includes('*'));
+  assert.match(L.context('BTC', Array.from({ length: 100 }, (_, i) => ({ t: i, o: 1, h: 1, l: 1, c: 1 + i * 0.01, v: 1 })), Array.from({ length: 100 }, (_, i) => ({ t: i, o: 1, h: 1, l: 1, c: 1 + i * 0.01, v: 1 })), null, { closed: [], mistakes: stt.mistakes }).your_recent_mistakes_to_avoid[0], /Pullback ETH: /);
+});
+
+test('alerte de forte volatilité (une fois par crypto toutes les 6 h) et replay de l\'IA sur le passé', async () => {
+  const { store, cfg } = base(); cfg.volAlerts = true; cfg.volAlertPct = 8;
+  const hourly = (drop) => Array.from({ length: 9 }, (_, i) => ({ t: NOW - (9 - i) * 3600, o: 100, h: 100, l: 100, c: i >= 4 ? 100 * (1 - drop * (i - 3) / 5) : 100, v: 1 }));
+  const daily = Array.from({ length: 10 }, (_, i) => ({ t: NOW - (10 - i) * 86400, o: 100, h: 101, l: 99, c: 100, v: 1 }));
+  const cnd = async (coin, sec) => (sec === 3600 ? hourly(coin === 'BTC' ? 0.12 : 0.01) : daily);
+  const out = await L.volAlerts(cfg, store, { now: NOW, candles: cnd, news: async () => ({ ok: false }), summarize: async () => 'BTC fell fast; no proven cause.' });
+  assert.strictEqual(out.length, 1); assert.match(out[0], /BTC/); assert.ok(!/ETH|SOL/.test(out[0].split('\n').slice(0, 3).join('')));
+  assert.match(out[0], /no proven cause/);
+  assert.deepStrictEqual(await L.volAlerts(cfg, store, { now: NOW + 3600, candles: cnd, news: async () => ({ ok: false }) }), [], 'pas deux fois en 6 h');
+  assert.deepStrictEqual(await L.volAlerts({ ...cfg, volAlerts: false }, store, { now: NOW + 99999, candles: cnd }), []);
+  // replay : 1 jour = 7 questions par crypto ; un short à la baisse gagne, comparé à « garder »
+  const down = async (coin, sec, o) => { const n = Math.max(2, Math.ceil((o.to - o.from) / sec)); return Array.from({ length: n }, (_, i) => { const t = o.from + i * sec, c = 1000 - (t - o.from) / 600; return { t, o: c, h: c + 0.2, l: c - 0.2, c, v: 1 }; }); };
+  const dec = '{"action":"short","confidence":0.8,"sl_atr":2,"tp_r":1.5,"strategy":{"name":"Trend short","family":"trend","idea":"i"},"reasoning":"down"}';
+  const { store: s2, cfg: c2 } = base();
+  const txt = await L.replay({ ...c2, llmCoins: ['BTC'] }, s2, 1, { now: NOW, candles: down, ask: async () => dec });
+  assert.match(txt, /Replay[\s\S]*1 day/);
+  const r = s2.loadJson('llm-replay.json', {});
+  assert.ok(r.asked >= 6 && r.trades >= 1 && r.hold < 0, JSON.stringify(r));
+});

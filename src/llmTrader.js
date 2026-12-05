@@ -170,8 +170,9 @@ async function secondOpinion(cfg, ctx, d, deps = {}) {
 }
 
 /** La confiance annoncée prédit-elle le résultat ? Par tranche de confiance : trades, % gagnants, R moyen. Idem selon le 2e avis. */
+const confBand = (c) => (c == null ? null : c >= 0.8 ? '≥ 80%' : c >= 0.7 ? '70-79%' : c >= 0.6 ? '60-69%' : '< 60%');
 function calibration(st) {
-  const bucket = (t) => (t.conf == null ? null : t.conf >= 0.8 ? '≥ 80%' : t.conf >= 0.7 ? '70-79%' : t.conf >= 0.6 ? '60-69%' : '< 60%');
+  const bucket = (t) => confBand(t.conf);
   const agg = (key) => {
     const m = new Map();
     for (const t of st.closed || []) { const k = key(t); if (!k) continue; const x = m.get(k) || { n: 0, w: 0, r: 0 }; x.n++; x.w += t.pnl > 0 ? 1 : 0; x.r += t.r; m.set(k, x); }
@@ -182,7 +183,37 @@ function calibration(st) {
   return {
     confidence: [...agg(bucket)].map(row).sort((a, b) => order.indexOf(a.label) - order.indexOf(b.label)),
     second: [...agg((t) => (t.second ? (t.second === 'agree' ? '2nd opinion agreed' : '2nd opinion disagreed') : null))].map(row),
+    guard: [...agg((t) => (Array.isArray(t.guard) ? (t.guard.length ? 'guard flagged' : 'guard clean') : null))].map(row),
   };
+}
+
+/** Contrôle de cohérence d'une décision avec les chiffres qu'elle a sous les yeux (mode LLM_GUARD : record = noté seulement, block = refuse, off). */
+function coherence(d, ctx) {
+  const out = [], b = ctx.bollinger20_15m;
+  if (d.action === 'short' && ctx.rsi15m < 22) out.push(`short with 15m RSI at ${ctx.rsi15m} (extremely oversold)`);
+  if (d.action === 'long' && ctx.rsi15m > 78) out.push(`long with 15m RSI at ${ctx.rsi15m} (extremely overbought)`);
+  if (b && d.action === 'short' && b.position_0_to_1 < 0.03) out.push('short below the lower Bollinger band (chasing the move)');
+  if (b && d.action === 'long' && b.position_0_to_1 > 0.97) out.push('long above the upper Bollinger band (chasing the move)');
+  if (ctx.low24h && d.action === 'short' && ctx.price < ctx.low24h * 0.995 && ctx.rsi1h < 25) out.push('short after a flush below the 24 h low with 1h RSI under 25');
+  return out;
+}
+
+/** Taille du risque selon la confiance mesurée (LLM_SIZE_BY_CONF=1) : moitié si la tranche perd (8 trades ou plus), +25 % si elle gagne nettement. */
+function sizeMult(cfg, st, conf) {
+  if (!cfg.llmSizeByConf) return 1;
+  const row = calibration(st).confidence.find((x) => x.label === confBand(conf));
+  if (!row || row.n < 8) return 1;
+  return row.avgR < 0 ? 0.5 : row.avgR > 0.3 ? 1.25 : 1;
+}
+
+const MISTAKE_SYSTEM = 'You are a crypto trader reviewing ONE of your own losing PAPER trades (fake money). Reply with ONE plain sentence (max 140 characters, no markdown) naming the concrete mistake and the rule you will follow next time (for example the entry was against the 4h trend, or the stop was inside normal noise).';
+/** Après une perte nette : le modèle écrit en une phrase ce qu'il a raté ; les dernières leçons lui sont renvoyées avant chaque décision. */
+async function noteMistake(cfg, st, tr, deps = {}) {
+  try {
+    const ask = deps.mistake || ((c) => askText(cfg, c, MISTAKE_SYSTEM, 1200, Math.min(cfg.llmTimeoutSec || 90, 90)));
+    const txt = String(await ask({ trade: { coin: tr.coin, side: tr.side, strategy: tr.strat?.name, family: tr.strat?.family, entry: tr.entry, exit: tr.exit, R: +tr.r.toFixed(2), exit_reason: tr.why, minutes_open: Math.round((tr.exitT - tr.entryT) / 60), your_reasoning_at_entry: tr.reason, guard_flags: tr.guard || [] } })).replace(/[*_`#<>]/g, '').replace(/\s+/g, ' ').trim();
+    if (txt.length >= 15) st.mistakes = [...(st.mistakes || []), { t: tr.exitT, coin: tr.coin, strat: tr.strat?.name || 'setup', lesson: txt.slice(0, 160) }].slice(-12);
+  } catch { /* facultatif */ }
 }
 
 /** Résumé chiffré d'un marché pour le modèle (pas de donnée personnelle). */
@@ -200,6 +231,7 @@ function context(coin, c15, c1h, pos, st) {
     open_position: pos ? { side: pos.side, entry: pos.entry, stop: pos.sl, target: pos.tp, since_min: Math.round((Date.now() / 1000 - pos.entryT) / 60) } : null,
     your_last_trades_on_this_coin: recent,
     your_notes_from_past_reviews: (st.notes || []).slice(-1)[0]?.lessons || null,
+    your_recent_mistakes_to_avoid: (st.mistakes || []).slice(-5).map((m) => `${m.strat} ${m.coin}: ${m.lesson}`),
     your_results_by_strategy: stratStats(st).slice(0, 6).map((x) => `${x.name} (${x.family}): ${x.n} trades, avg ${x.avgR >= 0 ? '+' : ''}${x.avgR.toFixed(2)} R`),
   };
 }
@@ -320,7 +352,7 @@ function closePos(st, coin, px, t, why) {
   const fees = p.fees + exit * p.qty * FEE;
   const pnl = gross - fees;
   st.balance += pnl;
-  const tr = { coin, side: p.side, entry: p.entry, exit, qty: p.qty, entryT: p.entryT, exitT: t, pnl, r: pnl / p.risk, why, reason: p.reason, strat: p.strat, conf: p.conf, risk: p.risk, second: p.second };
+  const tr = { coin, side: p.side, entry: p.entry, exit, qty: p.qty, entryT: p.entryT, exitT: t, pnl, r: pnl / p.risk, why, reason: p.reason, strat: p.strat, conf: p.conf, risk: p.risk, second: p.second, guard: p.guard };
   st.closed = [...st.closed, tr].slice(-300);
   return tr;
 }
@@ -369,10 +401,10 @@ function benchSummary(st) {
 function openPos(cfg, st, coin, d, ctx, t) {
   const atr = ctx.atr15m, entry = d.action === 'long' ? ctx.price * (1 + SLIP) : ctx.price * (1 - SLIP);
   const dist = d.sl_atr * atr; if (!(dist > 0)) return null;
-  const risk = st.balance * (cfg.llmRiskPct / 100);
+  const risk = st.balance * (cfg.llmRiskPct / 100) * (d.sizeMult ?? 1);
   let qty = risk / dist; if ((qty * entry) > st.balance * MAX_LEV) qty = (st.balance * MAX_LEV) / entry;
   const realRisk = qty * dist;
-  const pos = { side: d.action, entry, sl: d.action === 'long' ? entry - dist : entry + dist, tp: d.action === 'long' ? entry + dist * d.tp_r : entry - dist * d.tp_r, qty, risk: realRisk, entryT: t, checkT: t, fees: entry * qty * FEE, conf: d.confidence, reason: d.reason, strat: d.strat, second: d.second };
+  const pos = { side: d.action, entry, sl: d.action === 'long' ? entry - dist : entry + dist, tp: d.action === 'long' ? entry + dist * d.tp_r : entry - dist * d.tp_r, qty, risk: realRisk, entryT: t, checkT: t, fees: entry * qty * FEE, conf: d.confidence, reason: d.reason, strat: d.strat, second: d.second, guard: d.guard, sizeMult: d.sizeMult };
   st.positions[coin] = pos;
   return pos;
 }
@@ -404,7 +436,7 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       const done = (b, sec) => b.filter((x) => x.t + sec <= now); // bougies terminées seulement
       const c5 = st.positions[coin] ? done(await candles(coin, 300, { from: Math.min(st.positions[coin].checkT, now - 3600) - 300, to: now }), 300) : [];
       const closed = checkStops(st, coin, c5, now);
-      if (closed) msgs.push(msgClose(closed, st.balance));
+      if (closed) { msgs.push(msgClose(closed, st.balance)); if (closed.r <= -0.5) await noteMistake(cfg, st, closed, deps); }
       const c15 = done(await candles(coin, 900, { from: now - 130 * 900, to: now }), 900), c1h = done(await candles(coin, 3600, { from: now - 110 * 3600, to: now }), 3600);
       if (c15.length < 60 || c1h.length < 55) continue;
       try { benchStep(cfg, st, coin, c15, c1h, now); } catch { /* repères facultatifs */ }
@@ -425,15 +457,18 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       let px = ctx.price; const tNow = deps.now ?? Math.floor(Date.now() / 1000);
       if (Date.now() - t0 > 5000 || deps.now) { try { const c1 = await candles(coin, 60, { from: tNow - 600, to: tNow }); const lp = c1.length ? c1[c1.length - 1].c : null; if (lp > 0) px = lp; } catch { /* on garde le prix de la question */ } }
       ctx.price = px;
-      if (pos && d.action === 'close') { const tr = closePos(st, coin, px, tNow, 'closed by the model'); msgs.push(msgClose(tr, st.balance)); }
+      if (pos && d.action === 'close') { const tr = closePos(st, coin, px, tNow, 'closed by the model'); msgs.push(msgClose(tr, st.balance)); if (tr.r <= -0.5) await noteMistake(cfg, st, tr, deps); }
       else if (!pos && !ended && (d.action === 'long' || d.action === 'short') && d.confidence >= cfg.llmMinConf && st.balance > 0) {
         let veto = null;
         if (cfg.llmSecond !== 'off') {
           const so = await secondOpinion(cfg, ctx, d, deps);
           if (so) { d.second = so.verdict; if (so.verdict === 'disagree' && cfg.llmSecond === 'veto') veto = so; }
         }
-        if (veto) { st.vetoed = [...(st.vetoed || []), { t: tNow, coin, side: d.action, strat: d.strat?.name, why: veto.why }].slice(-50); msgs.push(`🧠 <b>LLM ${coin}</b> wanted a ${d.action} but the second opinion refused: ${esc(veto.why)}`); }
-        else { const p = openPos(cfg, st, coin, d, ctx, tNow); if (p) msgs.push(msgOpen(coin, p) + (d.second === 'disagree' ? ' · ⚠️ 2nd opinion disagrees' : d.second === 'agree' ? ' · ✅ 2nd opinion agrees' : '')); }
+        d.guard = cfg.llmGuard === 'off' ? undefined : coherence(d, ctx);
+        if (d.guard && d.guard.length && cfg.llmGuard === 'block') { veto = { why: `coherence guard: ${d.guard.join('; ')}` }; }
+        d.sizeMult = sizeMult(cfg, st, d.confidence);
+        if (veto) { st.vetoed = [...(st.vetoed || []), { t: tNow, coin, side: d.action, strat: d.strat?.name, why: veto.why }].slice(-50); msgs.push(`🧠 <b>LLM ${coin}</b> wanted a ${d.action} but it was refused: ${esc(veto.why)}`); }
+        else { const p = openPos(cfg, st, coin, d, ctx, tNow); if (p) msgs.push(msgOpen(coin, p) + (d.second === 'disagree' ? ' · ⚠️ 2nd opinion disagrees' : d.second === 'agree' ? ' · ✅ 2nd opinion agrees' : '') + (d.guard && d.guard.length ? `\n🚩 guard: ${esc(d.guard.join('; '))}` : '') + (d.sizeMult && d.sizeMult !== 1 ? ` · size ×${d.sizeMult}` : '')); }
       }
       st.lastError = null;
     } catch (err) {
@@ -544,6 +579,85 @@ async function askAbout(cfg0, store, question, deps = {}) {
   } catch (err) { return `⚠️ ${esc(String(err.message).replace(cfg.nvidiaKey, '***').slice(0, 160))}`; }
 }
 
+let volBusy = false;
+const VOL_SYSTEM = 'You are a crypto market analyst for a PAPER-TRADING owner. You get the fast moves just detected on BTC, ETH, SOL (numbers) and the latest news headlines (titles only, unverified). Write 2 to 4 short plain-text lines: what moved and by how much, a possible cause only if a headline plausibly fits (say it is not proven), and what to watch next. No advice, no invented numbers.';
+/** Alerte de forte volatilité : variation sur 4 h au-dessus du seuil (VOL_ALERT_PCT, 8 %) ou cassure du plus bas de 7 jours ; une fois par crypto toutes les 6 h. Retourne les textes à envoyer. */
+async function volAlerts(cfg0, store, deps = {}) {
+  const cfg = settings(cfg0, store);
+  if (!cfg.volAlerts || volBusy) return [];
+  volBusy = true;
+  try {
+    const now = deps.now ?? Math.floor(Date.now() / 1000), candles = deps.candles || hl.candles, hits = [];
+    for (const coin of ['BTC', 'ETH', 'SOL']) {
+      try {
+        const h = (await candles(coin, 3600, { from: now - 8 * 3600, to: now })), d = (await candles(coin, 86400, { from: now - 9 * 86400, to: now }));
+        if (h.length < 6 || d.length < 8) continue;
+        const last = h[h.length - 1].c, ch4 = (last / h[h.length - 5].c - 1) * 100, low7 = Math.min(...d.slice(-8, -1).map((x) => x.l));
+        const why = []; if (Math.abs(ch4) >= (cfg.volAlertPct || 8)) why.push(`${ch4 >= 0 ? '+' : ''}${ch4.toFixed(1)}% in 4 h`); if (last < low7) why.push(`below its 7-day low (${+low7.toPrecision(6)})`);
+        if (!why.length) continue;
+        const key = `va:${coin}`; if (now - (+store.getMeta(key) || 0) < 6 * 3600) continue;
+        store.setMeta(key, now); hits.push({ coin, last: +last.toPrecision(6), ch4: +ch4.toFixed(1), why: why.join(' · ') });
+      } catch { /* une crypto indisponible ne bloque pas les autres */ }
+    }
+    if (!hits.length) return [];
+    let ai = '';
+    if (cfg.nvidiaKey && cfg.llmTrader || deps.summarize) {
+      try {
+        const heads = (await newsCached(deps)).slice(0, 6);
+        const ask = deps.summarize || ((c) => askText(cfg, c, VOL_SYSTEM, 1500, Math.min(cfg.llmTimeoutSec || 60, 60)));
+        ai = String(await ask({ moves: hits, headlines: heads })).replace(/[*_`#<>]/g, '').trim().slice(0, 600);
+      } catch { /* sans texte de l'IA : chiffres seuls */ }
+    }
+    return [`🚨 <b>Fast crypto move</b>\n${hits.map((x) => `• <b>${x.coin}</b> ${x.last}: ${esc(x.why)}`).join('\n')}${ai ? `\n\n🧠 ${esc(ai)}` : ''}`];
+  } finally { volBusy = false; }
+}
+
+/**
+ * Rejoue l'IA sur le passé (/llmreplay [jours]) : une décision toutes les 4 h sur les N derniers jours (1 à 5), mêmes règles de risque, frais et stops que le test réel,
+ * comparée au simple fait de garder les 3 cryptos. Sans actualités ni livre d'ordres (non disponibles pour le passé). Résultat enregistré dans llm-replay.json.
+ */
+async function replay(cfg0, store, daysIn = 2, deps = {}) {
+  const cfg = settings(cfg0, store);
+  if (!cfg.nvidiaKey && !deps.ask) return '🧠 No NVIDIA key yet: <code>/llmkey nvapi-…</code>';
+  const days = Math.min(5, Math.max(1, Math.round(+daysIn) || 2)), now = deps.now ?? Math.floor(Date.now() / 1000), candles = deps.candles || hl.candles, STEP = 4 * 3600;
+  const ask = deps.ask || ((c) => askText(cfg, c, SYSTEM, 3000, cfg.llmTimeoutSec));
+  const data = {};
+  for (const coin of cfg.llmCoins) {
+    const g = async (sec, back) => (await candles(coin, sec, { from: now - days * 86400 - back, to: now }));
+    data[coin] = { c15: await g(900, 130 * 900), c1h: await g(3600, 110 * 3600), c4h: await g(14400, 40 * 14400), c1d: await g(86400, 20 * 86400) };
+  }
+  const sim = { capital: cfg.llmCapital, balance: cfg.llmCapital, positions: {}, closed: [], notes: [], mistakes: [] }, firstPx = {};
+  let asked = 0, failed = 0;
+  for (let T = now - days * 86400; T <= now; T += STEP) {
+    const cut = (b, sec) => b.filter((x) => x.t + sec <= T);
+    const jobs = [];
+    for (const coin of cfg.llmCoins) {
+      const D = data[coin], c15 = cut(D.c15, 900), c1h = cut(D.c1h, 3600);
+      if (c15.length < 60 || c1h.length < 55) continue;
+      firstPx[coin] = firstPx[coin] || c15[c15.length - 1].c;
+      checkStops(sim, coin, c15, T, 900);
+      const ctx = { ...context(coin, c15, c1h, sim.positions[coin], sim), ...richer(coin, c15, c1h, cut(D.c4h, 14400), cut(D.c1d, 86400), sim, null, T) };
+      jobs.push({ coin, ctx, p: Promise.resolve().then(() => ask(ctx)).catch(() => null) });
+    }
+    const answers = await Promise.all(jobs.map((j) => j.p));
+    jobs.forEach((j, i) => {
+      asked++; const d = answers[i] == null ? null : parseDecision(answers[i], !!sim.positions[j.coin]);
+      if (!d) { failed++; return; }
+      const px = j.ctx.price;
+      if (sim.positions[j.coin] && d.action === 'close') closePos(sim, j.coin, px, T, 'closed by the model');
+      else if (!sim.positions[j.coin] && (d.action === 'long' || d.action === 'short') && d.confidence >= cfg.llmMinConf && sim.balance > 0) { d.guard = coherence(d, j.ctx); openPos({ llmRiskPct: cfg.llmRiskPct }, sim, j.coin, d, j.ctx, T); }
+    });
+  }
+  for (const coin of Object.keys(sim.positions)) closePos(sim, coin, data[coin].c15[data[coin].c15.length - 1].c, now, 'end of replay');
+  const coins = Object.keys(firstPx), hold = coins.length ? (coins.reduce((x, c) => x + (data[c].c15[data[c].c15.length - 1].c / firstPx[c] - 1), 0) / coins.length) * 100 : 0;
+  const tr = sim.closed, wins = tr.filter((t) => t.pnl > 0).length, pct = ((sim.balance - sim.capital) / sim.capital) * 100;
+  const flagged = tr.filter((t) => t.guard && t.guard.length);
+  const res = { at: now, days, asked, failed, trades: tr.length, wins, pct: +pct.toFixed(2), hold: +hold.toFixed(2), flagged: flagged.length, flaggedWins: flagged.filter((t) => t.pnl > 0).length };
+  try { store.saveJson('llm-replay.json', res); } catch { /* facultatif */ }
+  const sg = (v) => `${v >= 0 ? '+' : ''}${v}%`;
+  return `⏪ <b>Replay</b> of the last ${days} day(s), one decision every 4 h (${asked} questions, ${failed} unusable)\n${tr.length} trade(s), ${wins} winner(s) · AI <b>${sg(res.pct)}</b> vs holding BTC/ETH/SOL <b>${sg(res.hold)}</b>${res.pct > res.hold ? ' — ahead' : ' — not ahead'}\n${flagged.length ? `🚩 ${flagged.length} trade(s) had a coherence flag, ${res.flaggedWins} won.\n` : ''}<i>Replay uses the same costs and stops, but no news or order book. A few days prove little: use it as a first look, not a verdict.</i>`;
+}
+
 function report(cfg0, store) {
   const cfg = settings(cfg0, store);
   if (!cfg.nvidiaKey) return '🧠 <b>LLM trader</b>: no NVIDIA key yet. Send <code>/llmkey nvapi-…</code> here (your message is deleted right away) or set <code>NVIDIA_API_KEY</code> in the server .env.';
@@ -558,6 +672,8 @@ function report(cfg0, store) {
   const bm = benchSummary(st), sg = (v) => `${v >= 0 ? '+' : ''}${v}%`;
   if (bm) lines.push(`📏 <b>Is the AI better than a dumb benchmark?</b> since ${new Date(bm.since * 1000).toISOString().slice(0, 10)}: AI ${sg(bm.llm)} · just holding BTC/ETH/SOL ${sg(bm.hold)} · EMA-cross bot ${sg(bm.ema)} (${bm.emaTrades} trades)${bm.llm <= Math.max(bm.hold, bm.ema) ? ' — not ahead yet' : ' — ahead'}`);
   const cal = calibration(st);
+  if (cal.guard.length) lines.push('Coherence guard: ' + cal.guard.map((x) => `${x.label} → ${x.n} tr, ${x.win}% won, ${x.avgR >= 0 ? '+' : ''}${x.avgR} R`).join(' · '));
+  if ((st.mistakes || []).length) lines.push(`<i>Last lesson from a loss: ${esc(st.mistakes[st.mistakes.length - 1].lesson)}</i>`);
   if (cal.confidence.length) lines.push('Confidence check: ' + cal.confidence.map((x) => `${x.label} → ${x.n} tr, ${x.win}% won, ${x.avgR >= 0 ? '+' : ''}${x.avgR} R`).join(' · '));
   if (cal.second.length) lines.push('Second opinion: ' + cal.second.map((x) => `${x.label} → ${x.n} tr, ${x.win}% won, ${x.avgR >= 0 ? '+' : ''}${x.avgR} R`).join(' · ') + (st.vetoed?.length ? ` · ${st.vetoed.length} vetoed` : ''));
   const note = (st.notes || []).slice(-1)[0];
@@ -574,4 +690,4 @@ function report(cfg0, store) {
   return lines.join('\n');
 }
 
-module.exports = { benchSummary, benchStep, newsDigest, cryptoDigest, askAbout, calibration, secondOpinion, aiDaySummary, userStrat, richer, runLlmTrader, report, setKey, settings, stratStats, extrasOf, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };
+module.exports = { replay, volAlerts, coherence, sizeMult, noteMistake, benchSummary, benchStep, newsDigest, cryptoDigest, askAbout, calibration, secondOpinion, aiDaySummary, userStrat, richer, runLlmTrader, report, setKey, settings, stratStats, extrasOf, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };

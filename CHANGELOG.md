@@ -16,6 +16,13 @@ number per commit since that step.
 | v5.0 → v5.84 | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 | v6.0 → | 04/12/2026 | prop-firm accounts tuned by Monte Carlo, live-vs-backtest tools, LLM strategist trading BTC / ETH / SOL (paper) |
 
+## v6.20 — 05/12/2026
+- Coherence guard (`LLM_GUARD=record` default / `block` / `off`): flags a trade that contradicts its own numbers (short with 15m RSI under 22, long over 78, chasing outside the Bollinger band, short after a flush with 1h RSI under 25). In `record` the trade opens with a 🚩 and `/llm` compares flagged vs clean trades; in `block` it is refused.
+- `/llmreplay [days]` (admin): replays the AI on the last 1-5 days (one decision every 4 h, same costs and stops) and compares with holding BTC/ETH/SOL. No news or order book in the past; a first look only.
+- Lessons from losses: after a trade lost at 0.5 R or more, the AI writes one sentence about the mistake; the last 5 are sent back before each decision.
+- Risk sized by measured confidence (`LLM_SIZE_BY_CONF=1`, off by default): halved in a confidence band that loses, +25 % in one that wins clearly (8 trades minimum).
+- Fast crypto move alert (`VOL_ALERTS=1`, `VOL_ALERT_PCT=8`): 8 % in 4 h or a break under the 7-day low, once per coin every 6 h, with figures, headlines and a short AI comment.
+
 ## v6.19 — 05/12/2026
 - LLM trader: the open message shows the risk as `$500` (not `+$500`); long reasons are cut at a word with "…". The prompt asks the model to keep its own thinking short and always end with the JSON, to reduce "no text (finish: length)" failures of thinking models.
 

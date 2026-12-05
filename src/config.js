@@ -291,6 +291,9 @@ module.exports = {
   llmFallbackModel: process.env.LLM_FALLBACK_MODEL ?? 'mistralai/mistral-large-4-1t-a52b', // modèle de secours si le principal est surchargé (503 / 429) ; vide = aucun
   llmTimeoutSec: num('LLM_TIMEOUT_SEC', 240),
   llmReviewHours: num('LLM_REVIEW_HOURS', 6),
+  llmGuard: ['off', 'record', 'block'].includes(String(process.env.LLM_GUARD || 'record').toLowerCase()) ? String(process.env.LLM_GUARD || 'record').toLowerCase() : 'record', // contrôle de cohérence avant d'ouvrir : record = noté, block = refuse
+  llmSizeByConf: num('LLM_SIZE_BY_CONF', 0) === 1, // risque ajusté selon la confiance mesurée (désactivé par défaut)
+  volAlerts: num('VOL_ALERTS', 1) === 1, volAlertPct: num('VOL_ALERT_PCT', 8),
   llmSecond: ['off', 'record', 'veto'].includes(String(process.env.LLM_SECOND || 'record').toLowerCase()) ? String(process.env.LLM_SECOND || 'record').toLowerCase() : 'record', // 2e avis du modèle (avocat du diable) avant d'ouvrir : record = noté seulement, veto = peut refuser
   smartAlerts: num('SMART_ALERTS', 1) === 1, // alertes seulement quand une décision est utile (objectif proche, perte max proche, trader LLM en baisse)
   morningBrief: num('MORNING_BRIEF', 1) === 1,
