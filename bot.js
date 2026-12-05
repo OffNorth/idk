@@ -257,8 +257,13 @@ bot.command('llmkey', async (ctx) => {
   const arg = (ctx.message?.text || '').replace(/^\/llmkey(@\w+)?\s*/i, '');
   let deleted = !arg;
   if (arg) { try { await ctx.deleteMessage(); deleted = true; } catch { /* pas le droit de supprimer dans ce groupe */ } }
-  const out = await require('./src/llmTrader').setKey(cfg, store, arg);
   const extra = ctx.message?.message_thread_id ? { message_thread_id: ctx.message.message_thread_id } : {};
+  if (/^(test|speed|speedtest|models?)$/i.test(arg.trim())) { // longs : réponse immédiate puis résultat en arrière-plan (ne bloque pas les autres commandes)
+    ctx.api.sendMessage(ctx.chat.id, '⏳ Working on it… (up to about 40 seconds)', extra).catch(() => {});
+    require('./src/llmTrader').setKey(cfg, store, arg).then((t) => ctx.api.sendMessage(ctx.chat.id, t, { parse_mode: 'HTML', ...extra })).catch((e) => ctx.api.sendMessage(ctx.chat.id, `❌ ${esc(String(e.message).slice(0, 150))}`, extra).catch(() => {}));
+    return;
+  }
+  const out = await require('./src/llmTrader').setKey(cfg, store, arg);
   await ctx.api.sendMessage(ctx.chat.id, out + (deleted ? '' : '\n⚠️ I could not delete your message: delete it yourself.'), { parse_mode: 'HTML', ...extra });
 });
 // /ask <question> : l'IA répond avec les vraies données du bot
