@@ -38,6 +38,7 @@ function atrOf(b, n = 14) {
   return emaOf(tr.slice(-n * 3), n);
 }
 
+const EN = require('./strategies.en.json');
 const KEYFILE = 'llm-key.json'; // clé saisie dans Telegram (/llmkey) : dossier data du serveur, exclue de la sauvegarde
 /** Clé et interrupteur effectifs : le .env prime, sinon la clé enregistrée avec /llmkey. */
 function settings(cfg, store) {
@@ -89,10 +90,21 @@ function extrasOf(coin, ctxAll, bk, store) {
   try {
     const classic = [];
     const accs = store.loadJson(`${coin.toLowerCase()}.json`, {})?.accounts || {};
-    for (const [sid, a] of Object.entries(accs)) classic.push({ strategy: sid, open_position: a.position ? `${a.position.side} @ ${a.position.entry}` : null, last_trades_pct: (a.closed || []).slice(-3).map((t) => +(t.pnlPct ?? 0).toFixed(2)) });
+    for (const [sid, a] of Object.entries(accs)) classic.push({ strategy: sid, ...(EN[sid] ? { name: EN[sid][0], rule: EN[sid][1] } : {}), open_position: a.position ? `${a.position.side} @ ${a.position.entry}` : null, last_trades_pct: (a.closed || []).slice(-3).map((t) => +(t.pnlPct ?? 0).toFixed(2)) });
     if (classic.length) out.bot_classic_strategies_for_context_only = classic;
   } catch { /* pas de stratégie classique sur cette crypto */ }
   return out;
+}
+
+/** /llmstrat : le patron donne une stratégie à tester au modèle (liste, ajout, effacement). */
+function userStrat(cfg, store, arg) {
+  const a = String(arg || '').trim(), st = loadState(cfg, store); st.userStrats = st.userStrats || [];
+  const list = () => (st.userStrats.length ? st.userStrats.map((x, i) => `${i + 1}. ${esc(x)}`).join('\n') : 'none yet');
+  if (/^(clear|delete|reset)$/i.test(a)) { st.userStrats = []; store.saveJson(FILE, st); return '🧠 Your strategies for the LLM trader: cleared.'; }
+  if (!a) return `🧠 <b>Strategies you gave the LLM trader</b>\n${list()}\n\nAdd one: <code>/llmstrat buy the first pullback to EMA20 after a 4h breakout</code> · <code>/llmstrat clear</code>`;
+  if (a.length < 12) return '❌ Describe the rule in a full sentence (entry, when to avoid, stop idea).';
+  st.userStrats.push(a.replace(/[<>]/g, '').slice(0, 300)); st.userStrats = st.userStrats.slice(-10); store.saveJson(FILE, st);
+  return `✅ Strategy added (${st.userStrats.length}/10). The model will test it when the market fits and say so in its reasoning.\n${list()}`;
 }
 
 /** Résumé chiffré d'un marché pour le modèle (pas de donnée personnelle). */
@@ -145,6 +157,24 @@ function richer(coin, c15, c1h, c4h, c1d, st, ctxAll, now) {
   return o;
 }
 
+// Bibliothèque de stratégies connues, donnée au modèle comme inspiration (il peut les utiliser, les adapter, les combiner ou en inventer d'autres).
+const PLAYBOOK = [
+  'Trend pullback: in a clear trend (EMA20 > EMA50 on 1h, price above), buy the dip to the 15m EMA20 when RSI 15m resets to 40-50 and the last candle closes back up; mirror for shorts. Stop under the pullback low.',
+  'Donchian breakout: price closes above the 20-candle high (1h) with volume > 1.5x average and ATR rising: go long, stop under the breakout candle; mirror for shorts. Skip if the range is already > 4 ATR wide.',
+  'Bollinger squeeze breakout: Bollinger width in the lowest part of its range, then a close outside the band with volume: trade the direction of the break, target 2R.',
+  'Bollinger mean reversion: in a flat 1h (EMA20 and EMA50 close together), fade a close outside the 15m band back toward the middle; stop beyond the extreme. Never against a strong trend.',
+  'RSI exhaustion fade: RSI 15m > 80 (or < 20) after a +3 ATR move in a few hours, with funding stretched the same way: fade it with a tight stop.',
+  'Range fade: price inside a clear 4h range, sell near the top / buy near the bottom of the range, stop just outside it, target the middle.',
+  'Opening-range / session breakout: after the 00:00 UTC, 08:00 UTC (Europe) or 13:30 UTC (US) open, trade the break of the first hour range in the direction of the 4h trend.',
+  'Liquidity sweep reversal: price spikes beyond the previous day high/low (or the 7d level) then closes back inside within 1-2 candles: trade the reversal, stop beyond the wick.',
+  'Funding squeeze: funding strongly positive + open interest rising + price stalling = longs crowded, look for a short on the first lower high; strongly negative funding = the mirror long.',
+  'VWAP reclaim: price loses then retakes the 24h VWAP with volume: trade the side of the reclaim, stop beyond VWAP.',
+  'Daily level bounce: first touch of the previous day high/low or the 7d high/low, reversal candle on 15m: trade the bounce with a small stop; if it breaks with volume, flip to a breakout.',
+  'Momentum continuation: a strong 4h candle closing near its high with MACD 1h rising: buy the first 15m pullback of less than 0.5 ATR; mirror for shorts.',
+  'Relative strength: if BTC is flat and one coin outperforms strongly with rising order-book imbalance, follow it; if BTC dumps, avoid longs on the others.',
+  'Stand aside: very low volume, tiny ATR, mid-range price with no level nearby, or conflicting 15m/1h/4h trends. A flat decision is a valid, often best, decision.',
+];
+
 const FAMILIES = ['trend', 'breakout', 'pullback', 'mean_reversion', 'range_fade', 'momentum', 'volatility', 'other'];
 // Le modèle n'est pas un filtre qui valide des signaux : il réfléchit lui-même aux stratégies (régime de marché, famille adaptée,
 // règle précise, stop et objectif), les nomme, puis décide. Ses résultats par stratégie lui sont renvoyés (notes de revue).
@@ -155,7 +185,8 @@ const SYSTEM = 'You are a crypto trader who DESIGNS his own strategies, in a PAP
   + 'Decide ONE action: "long", "short", "flat" (stay out) or "close" (only if a position is open). If "flat", say which strategies you considered and why none is good now. Trade only setups you can explain; a stop must make sense. '
   + 'Reply with ONLY a JSON object, no text around it: {"regime":"max 60 chars","strategy":{"name":"short setup name","family":"trend|breakout|pullback|mean_reversion|range_fade|momentum|volatility|other","idea":"the rule in one sentence"},'
   + '"action":"long|short|flat|close","confidence":0..1,"sl_atr":0.8..3,"tp_r":1..3,"reasoning":"max 300 characters"}. '
-  + 'sl_atr = stop distance in multiples of atr15m; tp_r = target in multiples of the stop distance.';
+  + 'sl_atr = stop distance in multiples of atr15m; tp_r = target in multiples of the stop distance. '
+  + 'PLAYBOOK of known setups, for inspiration only (use, adapt, combine or invent your own; name what you actually apply): ' + PLAYBOOK.map((x, i) => `${i + 1}) ${x}`).join(' ') + ' If the snapshot has strategies_from_the_boss_to_try, test them when the market fits and say so in your reasoning.';
 const REVIEW_SYSTEM = 'You are the same crypto strategist, reviewing your own PAPER trades (fake money). You get your results by strategy name and family and your last trades. '
   + 'Think about WHY setups worked or failed (regime, stop distance, direction, timing), what to repeat, what to stop, and what new setup to try. '
   + 'Reply with ONLY a JSON object: {"lessons":"max 500 characters, concrete rules for your next decisions","favor":["family",...],"avoid":["family",...]}.';
@@ -256,7 +287,7 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       try { const g = async (sec, n) => done(await candles(coin, sec, { from: now - n * sec, to: now }), sec); more = richer(coin, c15, c1h, await g(14400, 40).catch(() => []), await g(86400, 20).catch(() => []), st, ctxAll, now); } catch { /* facultatif */ }
       let extra = {};
       try { extra = deps.extras ? await deps.extras(coin) : extrasOf(coin, ctxAll, await hl.book(coin).catch(() => null), store); } catch { /* données en plus facultatives */ }
-      const pos = st.positions[coin], ctx = { ...context(coin, c15, c1h, pos, st), ...more, ...extra };
+      const pos = st.positions[coin], ctx = { ...context(coin, c15, c1h, pos, st), ...more, ...extra, ...((st.userStrats || []).length ? { strategies_from_the_boss_to_try: st.userStrats } : {}) };
       if (ended && !pos) continue;
       calls++;
       const t0 = Date.now();
@@ -323,4 +354,4 @@ function report(cfg0, store) {
   return lines.join('\n');
 }
 
-module.exports = { richer, runLlmTrader, report, setKey, settings, stratStats, extrasOf, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };
+module.exports = { userStrat, richer, runLlmTrader, report, setKey, settings, stratStats, extrasOf, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };

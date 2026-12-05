@@ -16,6 +16,10 @@ number per commit since that step.
 | v5.0 → v5.84 | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 | v6.0 → | 04/12/2026 | prop-firm accounts tuned by Monte Carlo, live-vs-backtest tools, LLM strategist trading BTC / ETH / SOL (paper) |
 
+## v6.4 — 05/12/2026
+- LLM trader gets a playbook of 14 known setups in its prompt (inspiration only: use, adapt, combine or invent), and the rule of each classic bot strategy active on the coin.
+- `/llmstrat <rule>` (admin): give the model your own strategy to test (up to 10, `/llmstrat` lists, `/llmstrat clear`); it appears in its snapshot and it says in its reasoning when it applies it.
+
 ## v6.3 — 05/12/2026
 - LLM trader gets much more data: 1 h / 4 h / daily candles, MACD, Bollinger, ATR 1 h, volume vs 24 h average, VWAP, 7- and 14-day highs/lows, previous day levels, the other cryptos (day change, funding), its own account state and the UTC time.
 

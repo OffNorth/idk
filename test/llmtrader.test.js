@@ -173,3 +173,15 @@ test('trader LLM : le contexte riche (4 h, jour, MACD, Bollinger, niveaux, autre
   assert.strictEqual(seen.your_account.start, cfg.llmCapital);
   assert.ok(JSON.stringify(seen).length < 12000, 'taille raisonnable');
 });
+
+test('trader LLM : playbook dans le prompt, stratégies du patron (/llmstrat) et règles des stratégies classiques envoyées au modèle', async () => {
+  const { store, cfg } = base(); let seen;
+  assert.match(L.userStrat(cfg, store, ''), /none yet/);
+  assert.match(L.userStrat(cfg, store, 'short'), /full sentence/);
+  assert.match(L.userStrat(cfg, store, 'buy the first pullback to EMA20 after a 4h breakout'), /added \(1\/10\)/);
+  await L.runLlmTrader({ cfg, store }, { now: NOW, candles, extras: async () => ({}), ask: async (ctx) => { seen = ctx; return '{"action":"flat"}'; } });
+  assert.deepStrictEqual(seen.strategies_from_the_boss_to_try, ['buy the first pullback to EMA20 after a 4h breakout']);
+  assert.match(L.userStrat(cfg, store, 'clear'), /cleared/);
+  store.saveJson('btc.json', { accounts: { ema: { closed: [] } } });
+  assert.ok(L.extrasOf('BTC', null, null, store).bot_classic_strategies_for_context_only[0].rule.includes('EMA 20'));
+});
