@@ -62,4 +62,37 @@ function weeklySummary(cfg, store, now = Date.now()) {
   return lines.join('\n');
 }
 
-module.exports = { weekStats, weeklySummary };
+
+/** Bilan du matin : où en est chaque compte (objectif, marge avant la perte max), ce qui demande attention, et la nuit du trader LLM. */
+function morningBrief(cfg, store, now = Date.now()) {
+  const t1 = Math.floor(now / 1000), prices = {};
+  for (const m of allMarkets(cfg)) { const px = store.loadJson(m.file, {})?.lastPrice; if (px) prices[m.id] = px; }
+  const rows = [];
+  for (const a of ftmoAccounts(cfg)) {
+    const book = createFtmo({ cfg, store, account: a.id });
+    if (book.asleep()) continue;
+    const st = book.status(prices), s = st.s;
+    rows.push({ a, phase: s.phase, attempt: s.attempt, gain: st.equity - s.capital, progress: s.phase === 'funded' ? null : st.progress, used: st.maxUsed ?? null, open: Object.keys(s.open || {}).length });
+  }
+  if (!rows.length) return '';
+  const lines = ['☀️ <b>Morning brief</b>'];
+  const close = rows.filter((r) => r.progress != null && r.progress >= 0.7).sort((p, q) => q.progress - p.progress);
+  const risky = rows.filter((r) => r.used != null && r.used > 0.65).sort((p, q) => q.used - p.used);
+  if (close.length) lines.push('🎯 Close to the target: ' + close.slice(0, 5).map((r) => `${esc(nameOf(r.a))} ${Math.round(r.progress * 100)}%`).join(' · '));
+  if (risky.length) lines.push('🛟 Close to the max loss: ' + risky.slice(0, 5).map((r) => `${esc(nameOf(r.a))} ${Math.round(r.used * 100)}% used`).join(' · '));
+  if (!close.length && !risky.length) lines.push('Nothing urgent: no account near its target or its max loss.');
+  const funded = rows.filter((r) => r.phase === 'funded').length;
+  lines.push(`${rows.length} active accounts (${funded} funded) · ${rows.reduce((n, r) => n + r.open, 0)} position(s) open · total ${usd(rows.reduce((x, r) => x + r.gain, 0))} since the start of their current attempt`);
+  try {
+    const L = store.loadJson('llm.json', null);
+    if (L && L.startedAt) {
+      const night = (L.closed || []).filter((c) => c.exitT >= t1 - 12 * 3600);
+      const pnl = night.reduce((x, c) => x + c.pnl, 0);
+      const open = Object.entries(L.positions || {}).map(([c, p]) => `${c} ${p.side}`).join(', ');
+      lines.push(`🧠 LLM trader: balance ${usd(L.balance).replace('+', '')} (${usd(L.balance - L.capital)}) · last 12 h: ${night.length} trade(s) ${usd(pnl)}${open ? ` · open: ${open}` : ''}`);
+    }
+  } catch { /* pas de trader LLM */ }
+  return lines.join('\n');
+}
+
+module.exports = { weekStats, weeklySummary, morningBrief };

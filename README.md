@@ -166,6 +166,7 @@ The most useful ones:
 | `TOP6` / `TOP6_STRATEGIES` | 1 / 6 strategies | FTMO and Lucid "Top 6" accounts: only the 6 strategies that made the most in paper (19/11 → 30/11) |
 | `TOP6_FTMO_EXTRA` | tsla:n_gapgo | Extra strategies for the FTMO Top 6 account only (Tesla gap-and-go; no Tesla futures at Lucid / Bulenox) |
 | `LLM_TRADER` / `NVIDIA_API_KEY` | 0 / empty | LLM trader test (paper): a NVIDIA-hosted model trades BTC/ETH/SOL on a separate fake account. Key: `/llmkey nvapi-…` in Telegram (admin only, message deleted, key tested) or the server .env. Also `LLM_MODEL`, `LLM_COINS`, `LLM_EVERY_MIN` (15), `LLM_RISK_PCT` (1), `LLM_CAPITAL` (50000), `LLM_MIN_CONF` (0.55), `LLM_UNTIL`; `/llm` shows the state |
+| `MORNING_BRIEF` / `MORNING_HOUR_UTC` | 0 / 6 | Daily morning brief on Telegram (accounts close to target or to the max loss, LLM trader night); `/brief` sends it now |
 | `DAILY_SUMMARY` | 1 | Evening summary of all simulated accounts (image + text, like `/today`) once per weekday at `DIGEST_HOUR_UTC` (21 UTC) |
 | `LUCID_INTRADAY_EVAL` / `LUCID_AGGRESSIVE` / `LUCID_COMBINED` | 0 / 0 / 0 | Lucid intraday, intraday ×5 and combined evaluations (stopped on 01/12/2026) |
 | `SOL` | 1 | separate €100 Solana paper account (opening-range breakout, tight stop / far target), followed by no prop account |

@@ -2322,7 +2322,10 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
       // DROPI / KEEPI (04/12/2026) : stratégies d'évaluation retirées / seules gardées (sous-chaînes de sid)
       const IVF = IV.filter((t) => !(process.env.DROPI && process.env.DROPI.split(',').some((k) => t.sid.includes(k))) && (!process.env.KEEPI || process.env.KEEPI.split(',').some((k) => t.sid.includes(k))));
       if (process.env.DROPI || process.env.KEEPI) console.log(`   (évaluation avec ${[...new Set(IVF.map((t) => t.sid))].join(', ')})`);
-      mc('stratégies actuelles', scale(IVF, k0 / 3), o, F);
+      // SLIPBPS (04/12/2026) : glissement par côté en points de base du prix (entrée + sortie = 2 fois) retiré du rendement de chaque trade ; simule aussi le délai d'exécution
+      const SLIPBPS = Number(process.env.SLIPBPS || 0); const slipL = (l) => (SLIPBPS ? l.map((t) => ({ ...t, pnlPct: t.pnlPct - (2 * SLIPBPS) / 100 })) : l);
+      if (SLIPBPS) console.log(`   (glissement ${SLIPBPS} point(s) de base par côté)`);
+      mc('stratégies actuelles', slipL(scale(IVF, k0 / 3)), o, F);
       if (fn === 'Bulenox') mc('Bulenox top 6', scale(LTOP, 1), { ...o, maxLossesPerDay: 2 }, F);
       // TOPK=1,1.111,1.333 (04/12/2026) : risque Nasdaq du top 6 (1,35 % = × 1) ; l'or reste à 0,2 %
       if (fn === 'Bulenox' && process.env.TOPK) for (const k of process.env.TOPK.split(',').map(Number)) {
@@ -2539,7 +2542,7 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
     const FR = { ...FR0, lucid: { maxUsd: 2000, lockAt: 100, maxContracts: 40, split: 90, payout: { rule: 'lucid', cycleDays: 5, minDay: 150, share: 0.5, cap: 2000, min: 500, max: 5 } } };
     const FKEY = { Lucid: 'lucid', Bulenox: 'bulenox', Topstep: 'topstep', Apex: 'apex', Tradeify: 'tradeify', MFFU: 'mffu' };
     const afterMul = require('./src/ftmoAccount').lucidAfterPayoutMul(cfg);
-    const FUNDED_LIST = L.filter((t) => !t.intraday && (!process.env.KEEP || process.env.KEEP.split(',').some((k) => t.sid.includes(k))) && !(process.env.DROP && process.env.DROP.split(',').some((k) => t.sid.includes(k)))).map((t) => ({ ...t, riskPct: accts.lucid.A.riskOf(...strat(t.sid), 'funded') })).filter((t) => t.riskPct > 0).sort((x, y) => x.entryT - y.entryT);
+    const FUNDED_LIST = L.filter((t) => !t.intraday && (!process.env.KEEP || process.env.KEEP.split(',').some((k) => t.sid.includes(k))) && !(process.env.DROP && process.env.DROP.split(',').some((k) => t.sid.includes(k)))).map((t) => ({ ...t, riskPct: accts.lucid.A.riskOf(...strat(t.sid), 'funded') })).filter((t) => t.riskPct > 0).sort((x, y) => x.entryT - y.entryT).map((t) => (Number(process.env.SLIPBPS) ? { ...t, pnlPct: t.pnlPct - (2 * Number(process.env.SLIPBPS)) / 100 } : t));
     const payFn = (R) => { let good = 0, nPay = 0, cycleStart = -Infinity;
       return ({ day, balance, capital, dayPnl }) => {
         if ((dayPnl.get(day) || 0) >= R.minDay) good++;

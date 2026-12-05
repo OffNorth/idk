@@ -163,6 +163,15 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
     }
   }
 
+  // Bilan du matin (tous les jours, week-end compris : le trader LLM trade aussi la nuit) : MORNING_BRIEF=0 pour couper, MORNING_HOUR_UTC (6)
+  if (publish && cfg.morningBrief && cfg.ftmoEnabled && cfg.channelId) {
+    const now = new Date(), today = now.toISOString().slice(0, 10);
+    if (now.getUTCHours() >= cfg.morningHourUtc && now.getUTCHours() < cfg.morningHourUtc + 6 && store.getMeta('lastMorningBrief') !== today) {
+      store.setMeta('lastMorningBrief', today);
+      try { const text = require('./weekly').morningBrief(cfg, store); if (text) await channel.sendText(text); } catch (err) { console.error(`[bilan du matin] ${explainTelegramError(err)}`); }
+    }
+  }
+
   // Résumé du soir des comptes simulés (comme /today) : une fois par jour ouvré, après la clôture de New York (DAILY_SUMMARY=0 pour couper)
   if (publish && cfg.dailySummary && cfg.ftmoEnabled && cfg.channelId) {
     const now = new Date();

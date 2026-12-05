@@ -23,4 +23,27 @@ async function candles(coin, sec, { from, to = Math.floor(Date.now() / 1000), ti
   } finally { clearTimeout(timer); }
 }
 
-module.exports = { candles, INTERVAL };
+const post = async (body, fetcher = fetch, timeoutMs = 15_000) => {
+  const res = await fetcher(URL, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(timeoutMs), body: JSON.stringify(body) });
+  if (!res.ok) throw new Error(`Hyperliquid ${body.type} : HTTP ${res.status}`);
+  return res.json();
+};
+
+/** Financement, intérêt ouvert, prime, volume du jour de tous les contrats (un seul appel) : { BTC: { funding, openInterest, premium, dayNtlVlm, markPx, prevDayPx } }. */
+async function assetCtxs(fetcher = fetch) {
+  const [meta, ctxs] = await post({ type: 'metaAndAssetCtxs' }, fetcher);
+  const out = {};
+  (meta?.universe || []).forEach((u, i) => { const c = ctxs?.[i]; if (c) out[u.name] = { funding: +c.funding, openInterest: +c.openInterest, premium: +c.premium, dayNtlVlm: +c.dayNtlVlm, markPx: +c.markPx, prevDayPx: +c.prevDayPx }; });
+  return out;
+}
+
+/** Carnet d'ordres : déséquilibre des 10 premiers niveaux (-1 = que des ventes, +1 = que des achats) et écart bid/ask en points de base. */
+async function book(coin, fetcher = fetch) {
+  const d = await post({ type: 'l2Book', coin }, fetcher);
+  const [bids, asks] = (d?.levels || [[], []]).map((side) => side.slice(0, 10).map((l) => ({ px: +l.px, sz: +l.sz })));
+  if (!bids?.length || !asks?.length) return null;
+  const b = bids.reduce((s, l) => s + l.px * l.sz, 0), a = asks.reduce((s, l) => s + l.px * l.sz, 0);
+  return { imbalance: (b - a) / (b + a), spreadBps: ((asks[0].px - bids[0].px) / bids[0].px) * 1e4 };
+}
+
+module.exports = { candles, assetCtxs, book, INTERVAL };

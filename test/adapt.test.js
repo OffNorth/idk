@@ -145,3 +145,17 @@ test('bilan de la semaine : chiffres, stratégies qui dérivent, comptes proches
   assert.strictEqual(w.trades, 0);
   assert.match(weeklySummary(cfg, store, Date.UTC(2026, 11, 6, 12)), /The week in numbers[\s\S]*No simulated payout/);
 });
+
+test('bilan du matin : comptes proches de l\'objectif ou de la perte max, nuit du trader LLM', () => {
+  const { morningBrief } = require('../src/weekly');
+  const os = require('os'), fs = require('fs'), path = require('path');
+  const { Store } = require('../src/store');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mb-'));
+  const cfg = { ...require('../src/config'), dataDir: dir, ftmoEnabled: true };
+  const store = new Store(dir);
+  const now = Date.UTC(2026, 11, 6, 7);
+  const txt = morningBrief(cfg, store, now);
+  assert.match(txt, /Morning brief[\s\S]*Nothing urgent[\s\S]*active accounts/);
+  store.saveJson('llm.json', { capital: 50000, balance: 50300, startedAt: 1, positions: { BTC: { side: 'long' } }, closed: [{ exitT: Math.floor(now / 1000) - 3600, pnl: 300 }, { exitT: Math.floor(now / 1000) - 99999, pnl: -50 }] });
+  assert.match(morningBrief(cfg, store, now), /LLM trader: balance \$50,300 \(\+\$300\) · last 12 h: 1 trade\(s\) \+\$300 · open: BTC long/);
+});

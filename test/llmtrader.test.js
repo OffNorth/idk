@@ -151,3 +151,17 @@ test('trader LLM : réponse tardive → le trade est quand même ouvert, au prix
   assert.ok(Math.abs(p.entry - 120 * 1.0002) < 0.01, `entrée au prix de la réponse (${p.entry})`);
   assert.ok(p.sl < p.entry && p.tp > p.entry);
 });
+
+test('trader LLM : financement, carnet et stratégies classiques du bot arrivent dans la question du modèle', async () => {
+  const { store, cfg } = base(); let seen;
+  store.saveJson('btc.json', { accounts: { x_brk4h: { position: { side: 'long', entry: 47000 }, closed: [{ pnlPct: 1.5 }, { pnlPct: -0.8 }] } } });
+  const ctxAll = { BTC: { funding: 0.0000125, openInterest: 50000, premium: -0.0003, dayNtlVlm: 1.2e10, markPx: 47000, prevDayPx: 46000 } };
+  const e = L.extrasOf('BTC', ctxAll, { imbalance: 0.31, spreadBps: 0.2 }, store);
+  assert.deepStrictEqual([e.funding_rate_per_hour_pct, e.order_book_imbalance_top10, e.change_vs_prev_day_pct], [0.00125, 0.31, 2.17]);
+  assert.deepStrictEqual(e.bot_classic_strategies_for_context_only, [{ strategy: 'x_brk4h', open_position: 'long @ 47000', last_trades_pct: [1.5, -0.8] }]);
+  await L.runLlmTrader({ cfg, store }, { now: NOW, candles, extras: async (coin) => L.extrasOf(coin, ctxAll, { imbalance: 0.31, spreadBps: 0.2 }, store), ask: async (ctx) => { seen = ctx; return '{"action":"flat"}'; } });
+  assert.ok(seen.funding_annualized_pct > 0 && seen.bot_classic_strategies_for_context_only[0].strategy === 'x_brk4h');
+  // données en plus indisponibles : le modèle est quand même interrogé
+  await L.runLlmTrader({ cfg, store }, { now: NOW + 5000, candles, extras: async () => { throw new Error('down'); }, ask: async (ctx) => { seen = ctx; return '{"action":"flat"}'; } });
+  assert.strictEqual(seen.funding_annualized_pct, undefined);
+});

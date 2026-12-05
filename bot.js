@@ -248,6 +248,8 @@ bot.command(['comptes', 'accounts', 'tiroir'], async (ctx) => {
 bot.command(['financer', 'fund'], (ctx) => ctx.reply(require('./src/ftmoAccount').financerReport(cfg, store, ctx.match), HTML));
 // Portefeuille perso simulé (50 % monde, 10 % or, 40 % stratégies du bot)
 bot.command(['portefeuille', 'myportfolio'], (ctx) => ctx.reply(require('./src/personalPortfolio').report(cfg, store), HTML));
+// Bilan du matin à la demande : /brief
+bot.command(['brief', 'matin'], (ctx) => ctx.reply(require('./src/weekly').morningBrief(cfg, store) || 'No active account.', HTML));
 // Test paper du trader LLM (NVIDIA) : /llm
 bot.command('llm', (ctx) => ctx.reply(require('./src/llmTrader').report(cfg, store), HTML));
 // /llmkey nvapi-… : enregistre la clé NVIDIA (message effacé aussitôt), /llmkey off|on|delete
@@ -465,6 +467,7 @@ console.log(`Démarrage du bot (version ${version()}, commit ${require('./src/ve
     { command: 'reset', description: '♻️ Reset the simulated accounts, stats kept (admin)' },
     { command: 'interface', description: '🖥 Live interface (charts, FTMO / Lucid accounts)' },
     { command: 'video', description: '🎬 PnL video of a trade (background of your choice)' },
+    { command: 'brief', description: '☀️ Morning brief: accounts needing attention' },
     { command: 'llm', description: '🧠 LLM trader test (BTC/ETH/SOL, NVIDIA)' },
     { command: 'llmkey', description: '🔑 Set the NVIDIA API key: /llmkey nvapi-…' },
     { command: 'version', description: '🔖 Bot version in service' },
