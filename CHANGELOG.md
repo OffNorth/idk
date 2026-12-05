@@ -16,6 +16,10 @@ number per commit since that step.
 | v5.0 → v5.84 | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 | v6.0 → | 04/12/2026 | prop-firm accounts tuned by Monte Carlo, live-vs-backtest tools, LLM strategist trading BTC / ETH / SOL (paper) |
 
+## v6.24 — 05/12/2026
+- Fewer empty answers: the 2nd try after an empty answer also turns thinking off on the server side (`chat_template_kwargs: enable_thinking false`); a model that refuses this option is asked again without it.
+- `/llm` shows the last empty answer: crypto, model, finish reason, tokens used out of the limit and length of the thinking, with a hint when the model thinks too long to answer in time.
+
 ## v6.23 — 05/12/2026
 - "AI decisions" message: a crypto whose answer failed (empty answer, NVIDIA slow or busy, missing market data) now gets its own ⚠️ line instead of disappearing from the message (the full error alert is still limited to once per 3 h). Long reasons are cut at a word with "…".
 

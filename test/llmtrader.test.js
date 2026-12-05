@@ -480,3 +480,18 @@ test('message de décision : une crypto en erreur a quand même sa ligne (plus d
   assert.match(m, /ETH: ⚠️ no decision this time — the model gave an empty answer/);
   assert.match(m, /SOL: ⚠️ no decision this time — NVIDIA too slow or busy/);
 });
+
+test('réponse vide : 2e essai qui coupe la réflexion côté serveur (option refusée → sans), diagnostic dans /llm', async () => {
+  const { store, cfg } = base(); const realFetch = global.fetch; const bodies = [];
+  global.fetch = async (u, o) => { const j = JSON.parse(o.body); bodies.push(j);
+    if (j.chat_template_kwargs) return { ok: false, status: 400, text: async () => 'unknown field' };
+    const direct = /^\/no_think/.test(j.messages[0].content);
+    return { ok: true, json: async () => ({ usage: { completion_tokens: 3000 }, choices: [{ message: { content: '', reasoning_content: 'x'.repeat(5000) }, finish_reason: direct ? 'stop' : 'length' }] }) }; };
+  try { await L.runLlmTrader({ cfg, store }, { now: NOW, candles, extras: async () => ({}) }); } finally { global.fetch = realFetch; }
+  assert.deepStrictEqual(bodies.map((b) => !!b.chat_template_kwargs), [false, true, false]);
+  assert.match(L.report(cfg, store), /Last empty answer \(BTC.*3000 of 9000 tokens used, 5000 characters of thinking/);
+  const { store: s2, cfg: c2 } = base();
+  global.fetch = async (u, o) => { const j = JSON.parse(o.body); return { ok: true, json: async () => ({ choices: [{ message: { content: j.chat_template_kwargs ? '{"action":"flat","confidence":0.2}' : '' }, finish_reason: j.chat_template_kwargs ? 'stop' : 'length' }] }) }; };
+  try { await L.runLlmTrader({ cfg: c2, store: s2 }, { now: NOW, candles, extras: async () => ({}) }); } finally { global.fetch = realFetch; }
+  assert.ok(s2.loadJson('llm.json', {}).decisions[0].ok, 'thinking off on the 2nd try gives the answer');
+});

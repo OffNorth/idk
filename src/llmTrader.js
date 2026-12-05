@@ -313,10 +313,13 @@ const REVIEW_SYSTEM = 'You are the same crypto strategist, reviewing your own PA
 /** Appel du modèle NVIDIA (compatible OpenAI). Retourne le texte de la réponse. */
 async function askModel(cfg, ctx, fetcher = fetch, { system = SYSTEM, maxTokens = 2500, strict = false, direct = false } = {}) {
   if (direct) system = `/no_think\n${system}\nAnswer DIRECTLY now: no thinking out loud, no text before or after the answer.`; // 2e essai après une réponse vide : on demande de répondre sans réfléchir à voix haute
-  const res = await fetcher(URL, {
+  const call = (noThink) => fetcher(URL, {
     method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json', authorization: `Bearer ${cfg.nvidiaKey}` }, signal: AbortSignal.timeout(cfg.llmTimeoutSec ? cfg.llmTimeoutSec * 1000 : 90_000),
-    body: JSON.stringify({ model: cfg.llmModel, temperature: 0.4, max_tokens: maxTokens, messages: [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(ctx) }] }),
+    body: JSON.stringify({ model: cfg.llmModel, temperature: 0.4, max_tokens: maxTokens, messages: [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(ctx) }], ...(noThink ? { chat_template_kwargs: { enable_thinking: false, thinking: false } } : {}) }),
   });
+  // 2e essai : on coupe aussi la réflexion côté serveur (option des modèles qui « réfléchissent ») ; un modèle qui refuse l'option (400 / 422) est réinterrogé sans
+  let res = await call(direct);
+  if (direct && (res.status === 400 || res.status === 422)) res = await call(false);
   if (!res.ok) { const body = await res.text().catch(() => ''); throw Object.assign(new Error(`NVIDIA API ${res.status}${res.status === 401 || res.status === 403 ? ' (invalid or unauthorized key)' : ''} ${body.slice(0, 120)}`.trim()), { status: res.status }); }
   const j = await res.json();
   const ch = j?.choices?.[0], m = ch?.message || {};
@@ -324,7 +327,7 @@ async function askModel(cfg, ctx, fetcher = fetch, { system = SYSTEM, maxTokens 
   // Un modèle qui « réfléchit » peut épuiser sa limite avant la réponse : son texte de réflexion n'est JAMAIS pris pour la réponse (on réessaie plus large)
   let text = part(m.content).replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/<think>[\s\S]*$/i, '').trim();
   if (strict && (ch?.finish_reason === 'length' || /^(here'?s a thinking process|thinking process|let me think|okay,? let'?s|1\.\s+\*{0,2}analy[sz]e (the )?(user|request|input))/i.test(text))) text = '';
-  if (!text && strict) throw new Error(`the model returned no text (finish: ${ch?.finish_reason || 'unknown'})`);
+  if (!text && strict) throw Object.assign(new Error(`the model returned no text (finish: ${ch?.finish_reason || 'unknown'})`), { empty: { finish: ch?.finish_reason || 'unknown', thinkChars: part(m.reasoning_content || m.reasoning).length + (part(m.content).match(/<think>[\s\S]*/i)?.[0].length || 0), tokens: j?.usage?.completion_tokens ?? null, max: maxTokens, model: cfg.llmModel, direct } });
   return text;
 }
 
@@ -502,6 +505,7 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       if (now - (st.errAlerts[key] || 0) > 3 * 3600) { msgs.push(`⚠️ <b>LLM trader</b> ${coin}: ${esc(text)}${transient ? ' (NVIDIA server busy or slow, it keeps trying; set a backup model with /llmkey fallback <name>)' : ''}`); st.errAlerts[key] = now; }
       for (const k of Object.keys(st.errAlerts)) if (now - st.errAlerts[k] > 86400) delete st.errAlerts[k];
       if (err.status !== 401 && err.status !== 403) decLines.push(`${coin}: ⚠️ no decision this time — ${transient ? 'NVIDIA too slow or busy' : /no text/.test(text) ? 'the model gave an empty answer' : esc(text.slice(0, 90))}`);
+      if (err.empty) st.lastEmpty = { t: now, coin, ...err.empty };
       st.lastError = text;
       if (err.status === 401 || err.status === 403) break; // clé refusée : inutile de réessayer les autres
     }
@@ -817,6 +821,7 @@ function report(cfg0, store) {
   const recent = st.decisions.slice(-20), bad = recent.filter((d) => !d.ok).length;
   if (bad) lines.push(`<i>${bad} unusable answer(s) out of the last ${recent.length}.</i>`);
   const lastBad = [...st.decisions].reverse().find((d) => !d.ok && d.raw);
+  if (st.lastEmpty) { const e = st.lastEmpty; lines.push(`<i>Last empty answer (${e.coin}, ${new Date(e.t * 1000).toISOString().slice(11, 16)} UTC, <code>${esc(String(e.model).split('/').pop())}</code>): finish “${esc(e.finish)}”, ${e.tokens ?? '?'} of ${e.max} tokens used, ${e.thinkChars} characters of thinking${e.finish === 'length' && e.thinkChars > 2000 ? ' → it thinks too long before answering: a non-thinking model fits better' : ''}.</i>`); }
   if (lastBad) lines.push(`<i>Last unusable answer: “${esc(lastBad.raw.slice(0, 160))}”</i>`);
   const ms = modelStats(st, Math.floor(Date.now() / 1000) - 3 * 86400);
   if (ms.length) lines.push('🤖 Usable answers (3 days): ' + ms.map(statLine).join(' · '));
