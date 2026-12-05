@@ -272,3 +272,28 @@ test('/llmkey test : mesure la vitesse des petits modèles de discussion et clas
   const out = await L.setKey({ ...cfg, nvidiaKey: 'nvapi-' + 'x'.repeat(30) }, store, 'test', fetcher);
   assert.ok(out.includes('✅ <code>meta/llama-3.1-8b-instruct') && out.includes('❌ <code>mistralai/mistral-small-24b-instruct') && !/kimi|405b|rerank/.test(out), out);
 });
+
+test('données du marché crypto pour /ask et le résumé du jour', async () => {
+  const mkDay = (n, f) => Array.from({ length: n }, (_, i) => { const c = f(i); return { t: 1e9 + i * 86400, o: c, h: c * 1.02, l: c * 0.97, c, v: 1 }; });
+  const candles = async (coin, sec) => (sec === 86400 ? mkDay(16, (i) => 100000 - i * 2500) : mkDay(168, (i) => 70000 - i * 100));
+  const d = await L.cryptoDigest({}, { now: 1e9 + 16 * 86400, candles, assetCtxs: async () => ({ BTC: { funding: 0.00001, openInterest: 1000, markPx: 60000, dayNtlVlm: 5e9 } }) });
+  assert.deepStrictEqual(Object.keys(d), ['BTC', 'ETH', 'SOL']);
+  assert.ok(d.BTC.change_7d_pct < 0 && d.BTC.below_14d_high_pct < 0 && d.BTC.funding_annualized_pct > 0 && d.BTC.daily_closes_last_8.length === 8 && d.BTC.worst_4h_drop_last_7d);
+  assert.strictEqual(d.ETH.funding_annualized_pct, undefined);
+  const { store, cfg } = base(); let seen;
+  await L.askAbout({ ...require('../src/config'), ...cfg }, store, 'what about the crypto crash?', { ask: async (x) => { seen = x; return 'ok answer text'; }, now: 1e9 + 16 * 86400, candles, assetCtxs: async () => ({}) });
+  assert.ok(seen.crypto_market.BTC.price > 0);
+  assert.deepStrictEqual(await L.cryptoDigest({}, { candles: async () => { throw new Error('down'); }, assetCtxs: async () => { throw new Error('down'); } }), {});
+});
+
+test('actualité crypto : titres récents des flux RSS, ancien et panne ignorés, transmis à /ask', async () => {
+  const nowMs = Date.UTC(2026, 11, 5, 12);
+  const rss = (items) => `<rss><channel>${items.map(([t, d]) => `<item><title><![CDATA[${t}]]></title><pubDate>${new Date(d).toUTCString()}</pubDate></item>`).join('')}</channel></rss>`;
+  const news = async (url) => (/coindesk/.test(url) ? { ok: true, text: async () => rss([['Bitcoin falls below $45,000 as ETF outflows grow', nowMs - 3600e3], ['Old story', nowMs - 20 * 86400e3]]) } : { ok: false });
+  const n = await L.newsDigest({ news, nowMs });
+  assert.strictEqual(n.length, 1); assert.match(n[0], /CoinDesk · Bitcoin falls below \$45,000 as ETF outflows grow/);
+  assert.deepStrictEqual(await L.newsDigest({ news: async () => { throw new Error('down'); }, nowMs }), []);
+  const { store, cfg } = base(); let seen;
+  await L.askAbout({ ...require('../src/config'), ...cfg }, store, 'why the crash?', { ask: async (x) => { seen = x; return 'some answer text here'; }, news, nowMs, candles: async () => [], assetCtxs: async () => ({}) });
+  assert.match(seen.crypto_news_headlines[0], /ETF outflows/);
+});

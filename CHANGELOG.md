@@ -16,6 +16,9 @@ number per commit since that step.
 | v5.0 → v5.84 | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 | v6.0 → | 04/12/2026 | prop-firm accounts tuned by Monte Carlo, live-vs-backtest tools, LLM strategist trading BTC / ETH / SOL (paper) |
 
+## v6.14 — 05/12/2026
+- `/ask` and the AI daily summary now get the crypto market: BTC / ETH / SOL price, 24 h / 7 d / 14 d changes, distance from the 14-day high, worst 4-hour drop of the week, funding, open interest (Hyperliquid), plus the latest crypto news headlines (CoinDesk and Cointelegraph public RSS, titles only, not verified; the AI must say a cause is not proven).
+
 ## v6.13 — 05/12/2026
 - Fix: a thinking model's reasoning ("Here's a thinking process…") could be sent as the answer of `/ask` or the daily summary. Reasoning text is never used as an answer any more (including truncated answers and <think> blocks): the bot retries with 3x more room, then shows a clear error. More room by default (3000 tokens for `/ask`).
 

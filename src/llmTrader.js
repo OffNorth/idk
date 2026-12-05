@@ -136,7 +136,7 @@ function userStrat(cfg, store, arg) {
   return `✅ Strategy added (${st.userStrats.length}/10). The model will test it when the market fits and say so in its reasoning.\n${list()}`;
 }
 
-const DAY_SYSTEM = 'You write the end-of-day summary of a PAPER-TRADING bot (fake money) for its owner, in English, for a Telegram message. You get the numbers of the day (simulated prop-firm accounts: result, trades, open positions, progress to target) and the night/day of an LLM crypto trader. '
+const DAY_SYSTEM = 'You write the end-of-day summary of a PAPER-TRADING bot (fake money) for its owner, in English, for a Telegram message. You get the numbers of the day (simulated prop-firm accounts: result, trades, open positions, progress to target) and the night/day of an LLM crypto trader, plus BTC/ETH/SOL market data (mention a big crypto move if there is one). '
   + 'Write 5 to 9 short lines of plain text (no markdown, no HTML, no tables): the headline (total and mood), what carried or hurt the day (name accounts), what to watch tomorrow (accounts near target or near the max loss, open positions), and one honest sentence on the LLM trader. '
   + 'Use only the numbers you are given, never invent data, never give financial advice, say it is a simulation if results look lucky. Start with an emoji that matches the day.';
 
@@ -147,7 +147,7 @@ async function aiDaySummary(cfg0, store, digest, deps = {}) {
   try {
     const L = store.loadJson(FILE, null), t1 = Math.floor(Date.now() / 1000);
     const llm = L && L.startedAt ? { balance: Math.round(L.balance), pnl_since_start: Math.round(L.balance - L.capital), trades_last_24h: (L.closed || []).filter((c) => c.exitT >= t1 - 86400).map((c) => `${c.coin} ${c.side} ${c.r >= 0 ? '+' : ''}${c.r.toFixed(2)}R (${c.strat?.name || 'setup'})`), open: Object.entries(L.positions || {}).map(([c, p]) => `${c} ${p.side}`) } : null;
-    const ctx = { today_numbers: String(digest).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'), llm_trader: llm };
+    const ctx = { today_numbers: String(digest).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'), llm_trader: llm, crypto_market: await cryptoDigest(cfg, deps).catch(() => ({})), crypto_news_headlines: await newsDigest(deps).catch(() => []) };
     const ask = deps.ask || ((c) => askText(cfg, c, DAY_SYSTEM, 2500, cfg.llmTimeoutSec));
     const txt = String(await ask(ctx)).replace(/[*_`#]/g, '').replace(/\n{3,}/g, '\n\n').trim();
     return txt.length >= 40 ? esc(txt.slice(0, 850)) : null;
@@ -442,7 +442,45 @@ async function askText(cfg, ctx, system, maxTokens, timeoutSec) {
   try { return await askWithFallback(c, ctx, { system, maxTokens, strict: true }); }
   catch (e) { if (!/no text/.test(String(e.message))) throw e; return askWithFallback(c, ctx, { system, maxTokens: maxTokens * 3, strict: true }); }
 }
-const ASK_SYSTEM = 'You are the analyst of a PAPER-TRADING bot (fake money: simulated prop-firm accounts and an LLM crypto trader). The owner asks a question. You get a data digest of the bot (morning brief, week summary, LLM trader report). '
+/** Résumé chiffré du marché crypto (BTC / ETH / SOL, Hyperliquid) pour /ask et le résumé du jour : prix, variations, plus haut récent, pire chute, funding, intérêt ouvert. */
+async function cryptoDigest(cfg, deps = {}) {
+  const now = deps.now ?? Math.floor(Date.now() / 1000), candles = deps.candles || hl.candles, out = {};
+  let ctxAll = null; try { ctxAll = deps.assetCtxs ? await deps.assetCtxs() : await hl.assetCtxs(); } catch { /* facultatif */ }
+  for (const coin of ['BTC', 'ETH', 'SOL']) {
+    try {
+      const d = (await candles(coin, 86400, { from: now - 16 * 86400, to: now })).slice(-15), h = (await candles(coin, 3600, { from: now - 7 * 86400, to: now })).slice(-168);
+      if (d.length < 8 || !h.length) continue;
+      const last = h[h.length - 1].c, pct = (a, b) => +(((a / b) - 1) * 100).toFixed(1);
+      const hi14 = Math.max(...d.map((x) => x.h)), lo7 = Math.min(...d.slice(-7).map((x) => x.l)), hi7 = Math.max(...d.slice(-7).map((x) => x.h));
+      let worst = { pct: 0, t: 0 }; for (let i = 4; i < h.length; i++) { const c = pct(h[i].c, h[i - 4].c); if (c < worst.pct) worst = { pct: c, t: h[i].t }; } // pire chute en 4 h
+      const x = { price: +last.toPrecision(6), change_24h_pct: h.length > 24 ? pct(last, h[h.length - 25].c) : null, change_7d_pct: pct(last, d[d.length - 8].c), change_14d_pct: pct(last, d[0].o), high_7d: +hi7.toPrecision(6), low_7d: +lo7.toPrecision(6), below_14d_high_pct: pct(last, hi14),
+        worst_4h_drop_last_7d: worst.t ? `${worst.pct}% around ${new Date(worst.t * 1000).toISOString().slice(0, 13).replace('T', ' ')} UTC` : null, daily_closes_last_8: d.slice(-8).map((c) => +c.c.toPrecision(6)) };
+      const c = ctxAll?.[coin]; if (c) Object.assign(x, { funding_annualized_pct: +(c.funding * 24 * 365 * 100).toFixed(1), open_interest_usd_m: +((c.openInterest * c.markPx) / 1e6).toFixed(0), day_volume_usd_m: +(c.dayNtlVlm / 1e6).toFixed(0) });
+      out[coin] = x;
+    } catch { /* un marché indisponible ne bloque pas les autres */ }
+  }
+  return out;
+}
+
+const NEWS_FEEDS = [['CoinDesk', 'https://www.coindesk.com/arc/outboundfeeds/rss/'], ['Cointelegraph', 'https://cointelegraph.com/rss']];
+/** Titres récents de l'actualité crypto (flux RSS publics, sans clé) : seulement les titres, jamais vérifiés. */
+async function newsDigest(deps = {}) {
+  const fetcher = deps.news || fetch, now = deps.nowMs ?? Date.now(), items = [];
+  await Promise.all(NEWS_FEEDS.map(async ([src, url]) => {
+    try {
+      const r = await fetcher(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; paper-bot)' }, signal: AbortSignal.timeout(8000) });
+      if (!r.ok) return;
+      const xml = await r.text(), clean = (x) => String(x || '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#8217;|&rsquo;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
+      for (const m of xml.matchAll(/<item[\s\S]*?<\/item>/g)) {
+        const t = clean((m[0].match(/<title[^>]*>([\s\S]*?)<\/title>/) || [])[1]), d = Date.parse(clean((m[0].match(/<pubDate[^>]*>([\s\S]*?)<\/pubDate>/) || [])[1]));
+        if (t && d && now - d < 7 * 86400e3) items.push({ d, line: `${new Date(d).toISOString().slice(0, 16).replace('T', ' ')} UTC · ${src} · ${t.slice(0, 140)}` });
+      }
+    } catch { /* un flux indisponible ne bloque pas */ }
+  }));
+  return items.sort((a, b) => b.d - a.d).slice(0, 16).map((x) => x.line);
+}
+
+const ASK_SYSTEM = 'You are the analyst of a PAPER-TRADING bot (fake money: simulated prop-firm accounts and an LLM crypto trader). The owner asks a question. You get a data digest of the bot (morning brief, week summary, LLM trader report) and the crypto market data (BTC, ETH, SOL: price, 24h / 7d / 14d changes, distance from the 14-day high, worst 4-hour drop, funding, open interest) and recent crypto news headlines (titles only, from public RSS feeds, not verified). Use the market data for any question about the market or a crash; use the headlines to suggest possible causes, saying clearly that they are only headlines and the cause is not proven. '
   + 'Answer in the language of the question (English or French), in 4 to 10 short lines of plain text, using ONLY the digest. If the digest does not contain the answer, say what is missing. No financial advice, no invented numbers. Name accounts and strategies.';
 let lastAsk = 0;
 /** /ask <question> : le modèle répond à partir des vraies données du bot. Retourne le texte HTML sûr. */
@@ -454,7 +492,7 @@ async function askAbout(cfg0, store, question, deps = {}) {
   lastAsk = Date.now();
   try {
     const W = require('./weekly'), strip = (t) => String(t).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-    const digest = { question: q.slice(0, 400), morning_brief: strip(W.morningBrief(cfg, store)), week: strip(W.weeklySummary(cfg, store)), llm_trader: strip(report(cfg, store)) };
+    const digest = { question: q.slice(0, 400), morning_brief: strip(W.morningBrief(cfg, store)), week: strip(W.weeklySummary(cfg, store)), llm_trader: strip(report(cfg, store)), crypto_market: await cryptoDigest(cfg, deps), crypto_news_headlines: await newsDigest(deps) };
     const ask = deps.ask || ((c) => askText(cfg, c, ASK_SYSTEM, 3000, cfg.llmTimeoutSec));
     const txt = String(await ask(digest)).replace(/[*_`#]/g, '').trim();
     return txt ? `🧠 ${esc(txt.slice(0, 1500))}\n\n<i>Answer written by the AI from the bot data. Simulation.</i>` : '🧠 The model sent an empty answer twice. Try again, or switch model: /llmkey models (list)';
@@ -487,4 +525,4 @@ function report(cfg0, store) {
   return lines.join('\n');
 }
 
-module.exports = { askAbout, calibration, secondOpinion, aiDaySummary, userStrat, richer, runLlmTrader, report, setKey, settings, stratStats, extrasOf, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };
+module.exports = { newsDigest, cryptoDigest, askAbout, calibration, secondOpinion, aiDaySummary, userStrat, richer, runLlmTrader, report, setKey, settings, stratStats, extrasOf, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };
