@@ -46,4 +46,11 @@ async function book(coin, fetcher = fetch) {
   return { imbalance: (b - a) / (b + a), spreadBps: ((asks[0].px - bids[0].px) / bids[0].px) * 1e4 };
 }
 
-module.exports = { candles, assetCtxs, book, INTERVAL };
+/** Prix du moment de tous les contrats (un seul appel léger) : { BTC: 42203.5, ... }. */
+async function mids(fetcher = fetch) {
+  const d = await post({ type: 'allMids' }, fetcher), out = {};
+  for (const [k, v] of Object.entries(d || {})) if (Number.isFinite(+v) && +v > 0) out[k] = +v;
+  return out;
+}
+
+module.exports = { candles, assetCtxs, book, mids, INTERVAL };

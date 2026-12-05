@@ -16,6 +16,10 @@ number per commit since that step.
 | v5.0 → v5.84 | 26/11/2026 | bot in English, Binance real-time gold / silver, Lucid optimizations |
 | v6.0 → | 04/12/2026 | prop-firm accounts tuned by Monte Carlo, live-vs-backtest tools, LLM strategist trading BTC / ETH / SOL (paper) |
 
+## v6.26 — 05/12/2026
+- Open P&L of the AI account fixed: its positions were valued with the Binance spot price used by the site's other accounts, while the AI enters, exits and sets its stops on Hyperliquid prices. The gap (about 2 % on SOL) made a short look like −$406 instead of about −$60. They are now valued with the Hyperliquid price of the moment (refreshed with every site update, falls back to the last known price).
+- `/llm` shows each open position with the current price, its P&L in $ and in R.
+
 ## v6.25 — 05/12/2026
 - Data given to the AI, fixed after a check against live Hyperliquid numbers: (1) the day in progress now counts in the 7-day / 14-day highs and lows and is sent as `today_so_far_ohlc` (before, a crash happening today was missing from "7d low"); (2) changes in % (1 h, 4 h, 24 h) are numbers, not text; (3) a funding of about 11% a year is flagged as Hyperliquid's neutral default, so the AI no longer reads it as crowded longs (it kept citing "funding 11%" as a signal).
 - "AI decisions" message: the regime is no longer repeated when the reason already says the same thing.

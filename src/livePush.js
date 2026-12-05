@@ -140,14 +140,14 @@ function toChartScale(list, off, open = false) {
 }
 
 /** Compte « trader LLM » (test paper BTC / ETH / SOL, src/llmTrader.js) au même format que les comptes simulés ; null si le test n'a jamais tourné. */
-function llmAccountView(cfg, store, prices) {
+function llmAccountView(cfg, store, prices, marks = {}) {
   const L = require('./llmTrader');
   const c = L.settings(cfg, store);
   const st = store.loadJson('llm.json', null);
   if (!st || !st.startedAt) return null;
   const mid = (coin) => coin.toLowerCase();
   const open = Object.entries(st.positions || {}).map(([coin, p]) => {
-    const px = prices[mid(coin)] || p.entry;
+    const px = marks[coin] || prices[mid(coin)] || p.entry; // prix Hyperliquid (celui des entrées, sorties et stops de l'IA), pas le prix spot Binance des autres comptes
     const pnl = (p.side === 'long' ? px - p.entry : p.entry - px) * p.qty;
     return { market: mid(coin), sid: p.strat?.slug || 'llm', name: p.strat?.name || 'LLM trader', side: p.side, entry: r6(p.entry), sl: r6(p.sl), sl0: r6(p.sl), tp: r6(p.tp), entryT: p.entryT, signal: null, notional: Math.round(p.qty * p.entry), n: null, contract: null, risk: Math.round(p.risk), pnl: r6(pnl), ai: p.conf ? Math.round(p.conf * 100) : null };
   });
@@ -163,11 +163,11 @@ function llmAccountView(cfg, store, prices) {
 }
 
 /** État complet envoyé au site. */
-function buildLive(cfg, store, version = '', { withArchive = false } = {}) {
+function buildLive(cfg, store, version = '', { withArchive = false, marks = null } = {}) {
   const markets = activeMarkets(cfg);
   const prices = Object.fromEntries(markets.map((m) => [m.id, store.loadJson(m.file, {}).lastPrice || null]));
   const accounts = ['gold', 'ftmo6', 'lucid', 'lucid4', 'lucid5', 'lucid6', 'lucid2', 'lucid3', 'lucidf', ...require('./ftmoAccount').PROP_IDS].map((id) => accountView(cfg, store, id, prices)).filter(Boolean);
-  { const la = llmAccountView(cfg, store, prices); if (la) accounts.push(la); } // test paper du trader LLM (BTC / ETH / SOL)
+  { const la = llmAccountView(cfg, store, prices, marks || freshMarks(store)); if (la) accounts.push(la); } // test paper du trader LLM (BTC / ETH / SOL)
   const adapt = cfg.autoAdapt ? require('./adapt').summary(cfg, store) : '';
   // Trades paper des stratégies suivies (tous marchés, depuis le démarrage), 500 les plus récents
   // (comptes FTMO et Lucid : l'analyse du dimanche lit aussi les stratégies propres à Lucid)
@@ -238,13 +238,19 @@ function keyOf(store) {
   return k;
 }
 
+/** Prix Hyperliquid enregistrés par pushLive (moins de 3 min), pour valoriser les positions de l'IA au même prix que ses entrées. */
+function freshMarks(store) {
+  try { const m = store.loadJson('llm-marks.json', null); return m && Date.now() - m.at < 180_000 ? m.px : {}; } catch { return {}; }
+}
 /** Envoie l'état (au plus toutes les 15 s) ; ne lève jamais d'erreur. Retourne true si envoyé. */
 async function pushLive(cfg, store, { now = Date.now(), version = '', fetchImpl = globalThis.fetch } = {}) {
   if (!cfg.livePush || !fetchImpl) return false;
   if (now - lastPush < 15_000) return false;
   lastPush = now;
   try {
-    const live = buildLive(cfg, store, version);
+    let marks = null;
+    try { if (cfg.llmTrader || store.loadJson('llm.json', null)) { marks = await require('./hyperliquid').mids(); store.saveJson('llm-marks.json', { at: Date.now(), px: marks }); } } catch { /* repli : dernier prix connu */ }
+    const live = buildLive(cfg, store, version, { marks });
     live.events = trackEvents(store, live.accounts, now);
     // diagnostic de l'envoi de l'archive (lisible sur le site, sans accès à la console du serveur)
     live.diag.archive = { ok: lastArchive > 0 && !lastArchiveError, at: lastArchive || null, error: lastArchiveError || null };

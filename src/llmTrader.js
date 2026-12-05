@@ -806,7 +806,8 @@ function report(cfg0, store) {
   const tr = st.closed, wins = tr.filter((t) => t.pnl > 0).length, tot = tr.reduce((s, t) => s + t.pnl, 0), r = tr.reduce((s, t) => s + t.r, 0);
   const lines = [`🧠 <b>LLM trader</b> · ${esc(cfg.llmModel)} · ${cfg.llmCoins.join(', ')} · every ${cfg.llmEveryMin} min · risk ${cfg.llmRiskPct}% per trade${cfg.llmUntil ? ` · until ${esc(cfg.llmUntil.slice(0, 16))}` : ''}`,
     `Balance <b>${usd(st.balance).replace('+', '')}</b> (start ${usd(st.capital).replace('+', '')}) · ${usd(st.balance - st.capital)} · ${tr.length} trade(s), ${wins} winner(s) · ${usd(tot)} · ${r >= 0 ? '+' : ''}${r.toFixed(2)} R`];
-  for (const [coin, p] of Object.entries(st.positions)) lines.push(`${p.side === 'long' ? '🟢' : '🔴'} ${coin} ${p.side} @ ${fmtPx(p.entry)} · stop ${fmtPx(p.sl)} · target ${fmtPx(p.tp)}`);
+  let marks = {}; try { const m = store.loadJson('llm-marks.json', null); if (m && Date.now() - m.at < 300_000) marks = m.px; } catch { /* facultatif */ }
+  for (const [coin, p] of Object.entries(st.positions)) { const px = marks[coin], pl = px ? (p.side === 'long' ? px - p.entry : p.entry - px) * p.qty : null; lines.push(`${p.side === 'long' ? '🟢' : '🔴'} ${coin} ${p.side} @ ${fmtPx(p.entry)} · stop ${fmtPx(p.sl)} · target ${fmtPx(p.tp)}${pl != null ? ` · now ${fmtPx(px)} → <b>${usd(pl)}</b> (${(pl / p.risk >= 0 ? '+' : '')}${(pl / p.risk).toFixed(2)} R)` : ''}`); }
   const top = stratStats(st).slice(0, 4);
   if (top.length) lines.push('Its strategies: ' + top.map((x) => `${esc(x.name)} ${x.n}× ${x.avgR >= 0 ? '+' : ''}${x.avgR.toFixed(2)} R`).join(' · '));
   const bm = benchSummary(st), sg = (v) => `${v >= 0 ? '+' : ''}${v}%`;

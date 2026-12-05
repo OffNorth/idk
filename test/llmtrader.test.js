@@ -510,3 +510,16 @@ test('données du modèle : la journée en cours entre dans les plus bas 7 j, va
   await L.runLlmTrader({ cfg, store, channel }, { now: NOW, candles, extras: async () => ({}), ask: async () => '{"action":"flat","confidence":0.3,"regime":"Bearish trend all TF, price at 7d low","reasoning":"Bearish trend all TF, price at 7d low, RSI oversold"}' });
   assert.ok(!/<i>Bearish/.test(out.join('')), 'regime not repeated when the reason already says it');
 });
+
+test('P&L en cours du compte IA : valorisé au prix Hyperliquid (pas au spot Binance du site), visible dans /llm', async () => {
+  const { store, cfg } = base();
+  const st = L.loadState(cfg, store); st.startedAt = NOW;
+  st.positions.BTC = { side: 'short', entry: 100, sl: 105, tp: 90, qty: 10, risk: 50, entryT: NOW, strat: { name: 'x', slug: 'x' }, conf: 0.7, reason: 'r' };
+  store.saveJson('llm.json', st); store.saveJson('llm-marks.json', { at: Date.now(), px: { BTC: 98 } });
+  const { buildLive } = require('../src/livePush');
+  const live = buildLive({ ...require('../src/config'), ...cfg, llmTrader: true }, store, 'v', { marks: { BTC: 98 } });
+  const acc = (live.accounts || []).find((a) => a.id === 'llm');
+  assert.ok(acc, 'compte IA présent');
+  assert.strictEqual(acc.open[0].pnl, 20, 'short de 10 unités de 100 à 98 = +20 $ (prix HL), et non le prix spot du site');
+  assert.match(L.report(cfg, store), /BTC short @ 100.*now 98\.00 → <b>\+\$20<\/b> \(\+0\.40 R\)/);
+});
