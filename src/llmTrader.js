@@ -503,6 +503,23 @@ function openPos(cfg, st, coin, d, ctx, t) {
 }
 
 const msgOpen = (coin, p) => `🧠 <b>LLM ${coin}</b> ${p.side === 'long' ? '🟢 LONG' : '🔴 SHORT'} @ ${fmtPx(p.entry)} · stop ${fmtPx(p.sl)} · target ${fmtPx(p.tp)} · risk $${Math.round(p.risk).toLocaleString('en-US')} · confidence ${Math.round(p.conf * 100)}%\n💡 <b>${esc(p.strat?.name || 'setup')}</b> (${esc((p.strat?.family || 'other').replace('_', ' '))})${p.strat?.idea ? `: ${esc(p.strat.idea)}` : ''}\n<i>${esc(p.reason)}</i>`;
+/** /llmclose [BTC|ETH|SOL] : ferme à la main, au cours du marché, les positions papier de l'IA (toutes, ou une seule crypto). */
+async function closeManual(cfg, store, arg = '', deps = {}) {
+  const s0 = settings(cfg, store), st = loadState(s0, store), want = String(arg || '').trim().toUpperCase();
+  const open = Object.keys(st.positions || {});
+  if (!open.length) return '🧠 No open AI position to close.';
+  const coins = !want || want === 'ALL' ? open : open.filter((c) => c.toUpperCase() === want);
+  if (!coins.length) return `🧠 No open AI position on ${esc(want)}. Open: ${open.map(esc).join(', ')}.`;
+  let px;
+  try { px = await (deps.mids || hl.mids)(); } catch (e) { return `❌ Could not get the market price (${esc(e.message)}). Nothing closed.`; }
+  const t = deps.now ?? Math.floor(Date.now() / 1000), out = [];
+  for (const c of coins) {
+    if (!(px[c] > 0)) { out.push(`❌ ${esc(c)}: no price, left open.`); continue; }
+    out.push(msgClose(closePos(st, c, px[c], t, 'closed by hand'), st.balance));
+  }
+  store.saveJson(FILE, st);
+  return out.join('\n');
+}
 const msgClose = (t, bal) => `🧠 <b>LLM ${t.coin}</b> closed ${t.side}${t.strat?.name ? ` “${esc(t.strat.name)}”` : ''} (${esc(t.why)}): <b>${usd(t.pnl)}</b> (${t.r >= 0 ? '+' : ''}${t.r.toFixed(2)} R) · balance ${usd(bal).replace('+', '')}`;
 
 /**
@@ -935,4 +952,4 @@ function report(cfg0, store) {
   return lines.join('\n');
 }
 
-module.exports = { judgeLessons, similarTrades, sitOf, volRatio, volMult, oiTrack, positioning, dayReport, dayReportNow, modelStats, modelAdvice, runCompare, logModel, replay, volAlerts, coherence, sizeMult, noteMistake, benchSummary, benchStep, newsDigest, cryptoDigest, askAbout, calibration, secondOpinion, aiDaySummary, userStrat, richer, runLlmTrader, report, setKey, settings, stratStats, extrasOf, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };
+module.exports = { closeManual, judgeLessons, similarTrades, sitOf, volRatio, volMult, oiTrack, positioning, dayReport, dayReportNow, modelStats, modelAdvice, runCompare, logModel, replay, volAlerts, coherence, sizeMult, noteMistake, benchSummary, benchStep, newsDigest, cryptoDigest, askAbout, calibration, secondOpinion, aiDaySummary, userStrat, richer, runLlmTrader, report, setKey, settings, stratStats, extrasOf, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };
