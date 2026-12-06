@@ -1,0 +1,14 @@
+Combinaisons n_noise / g_orb30 pour les comptes Lucid top 6 et Bulenox top 6, 06/12/2026
+Historique en cache 18/12/2024 -> 17/11/2026, Monte Carlo 2 000 années, évaluation depuis zéro, risque Nasdaq 500 $ / or 200 $.
+Les 4 autres stratégies du top 6 (g_mom8, n_or60_t05, n_orb15, n_crabel4_t05) restent identiques.
+
+A actuel (n_noise 1R + g_orb30 1R)                         lucid6 23.6% (méd. 23 j) | bulenox6 34.8% (méd. 23 j) | 2588 trades 52% gag. 0.022R/tr
+B n_noise 14j/60min/stop×1,5/sans cible + g_orb30 d'origine lucid6 17.0% (méd. 24 j) | bulenox6 30.2% (méd. 19 j) | 2101 trades 44% gag. 0.049R/tr
+C n_noise 14j/30min/cible 2R + g_orb30 d'origine           lucid6 20.4% (méd. 23 j) | bulenox6 34.9% (méd. 18 j) | 2431 trades 44% gag. 0.046R/tr
+D n_noise 14j/60min/stop×1,5/sans cible, sans g_orb30      lucid6 22.3% (méd. 29 j) | bulenox6 34.5% (méd. 23 j) | 1510 trades 51% gag. 0.066R/tr
+E n_noise 1R actuel, sans g_orb30  <-- retenue             lucid6 27.7% (méd. 23 j) | bulenox6 37.9% (méd. 22 j) | 1997 trades 53% gag. 0.045R/tr
+F n_noise 14j/30min/cible 2R, sans g_orb30                 lucid6 24.4% (méd. 23 j) | bulenox6 35.4% (méd. 18 j) | 1840 trades 49% gag. 0.058R/tr
+G n_noise 1R + g_orb30 d'origine                           lucid6 23.4% (méd. 23 j) | bulenox6 37.8% (méd. 22 j) | 2588 trades 47% gag. 0.036R/tr
+
+Balayage g_orb30 (105 réglages, or 2009-2026, calibrage 2009-2017 / vérification 2018-2026) : 2 positifs aux deux périodes, gain ≈ 0 R par trade.
+Balayage n_noise (60 réglages, Nasdaq 2 ans) : 37 positifs aux deux périodes, +0,03 à +0,17 R par trade, aucun au-dessus de 58 % de gagnants.
