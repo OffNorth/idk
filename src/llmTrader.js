@@ -52,6 +52,11 @@ async function setKey(cfg, store, arg, fetcher = fetch) {
   const f = store.loadJson(KEYFILE, {}) || {};
   if (/^(off|stop)$/i.test(a)) { store.saveJson(KEYFILE, { ...f, on: false }); return '🧠 LLM trader <b>stopped</b> (open positions stay until their stop or target). /llmkey on to resume.'; }
   if (/^on$/i.test(a)) { if (!settings(cfg, store).nvidiaKey) return '🧠 No key saved yet: send <code>/llmkey nvapi-…</code>'; store.saveJson(KEYFILE, { ...f, on: true }); return '🧠 LLM trader <b>on</b>. /llm for the state.'; }
+  if (/^reset$/i.test(a)) { // 06/12/2026 : compte IA remis à zéro (capital de départ, test archivé, stratégies de l'utilisateur gardées)
+    const s0 = settings(cfg, store), old = loadState(s0, store); store.saveJson(`llm-archive-${Math.floor(Date.now() / 1000)}.json`, old);
+    store.saveJson(FILE, { capital: s0.llmCapital, balance: s0.llmCapital, startedAt: 0, positions: {}, closed: [], decisions: [], lastTick: 0, lastError: null, userStrats: old.userStrats || [] });
+    return `🧠 AI account reset: $${Math.round(s0.llmCapital)} again, no position, safety stop cleared, risk ${s0.llmRiskPct}% per trade (about $${Math.round(s0.llmCapital * s0.llmRiskPct / 100)}). Old results archived on the server (${old.closed?.length || 0} trades).`;
+  }
   if (/^notify\s+(all|trades|off)$/i.test(a)) { const m = a.split(/\s+/)[1].toLowerCase(); store.saveJson(KEYFILE, { ...f, notify: m }); return `🧠 AI messages: <b>${m}</b> (${m === 'all' ? 'every decision with its reason, trade or not' : m === 'trades' ? 'only trades opened and closed' : 'no message from the AI trader except errors'}).`; }
   if (/^safety(\s+(on|off|resume))?$/i.test(a)) {
     const m = (a.split(/\s+/)[1] || '').toLowerCase(), s0 = settings(cfg, store);

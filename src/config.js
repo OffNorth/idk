@@ -285,7 +285,7 @@ module.exports = {
   llmModel: (process.env.LLM_MODEL || 'mistralai/mistral-large-4-1t-a52b').trim(),
   llmCoins: list('LLM_COINS', 'BTC,ETH,SOL').map((x) => x.toUpperCase()),
   llmEveryMin: Math.max(5, num('LLM_EVERY_MIN', 15)),
-  llmRiskPct: num('LLM_RISK_PCT', 1),
+  llmRiskPct: num('LLM_RISK_PCT', 0.4), // 06/12/2026 : 200 $ par trade sur 50 000 $ (avant 1 % = 500 $)
   llmCapital: num('LLM_CAPITAL', 50000),
   llmMinConf: num('LLM_MIN_CONF', 0.55),
   llmUntil: (process.env.LLM_UNTIL || '').trim(),
