@@ -1,0 +1,11 @@
+Variantes de stop et d'objectif sur n_noise et g_orb30 (top 6), 06/12/2026
+Backtests refaits sur l'historique en cache (18/12/2024 -> 17/11/2026), puis Monte Carlo (2 000 années, évaluation depuis zéro, risque actuel Nasdaq 500 $ / or 200 $). Stop = stop d'origine x k ; TP = objectif en multiple du (nouveau) stop. Sorties partielles (objectifs progressifs) NON simulées.
+
+base               | n_noise 527 tr 34% gag. 0.06R/tr série max 9 | g_orb30 591 tr 26% gag. 0.01R/tr série max 27 | Lucid6 11.3% (méd. 22 j) | Bulenox6 27.1% (méd. 15 j)
+SL×0.75            | n_noise 580 tr 29% gag. 0.05R/tr série max 11 | g_orb30 591 tr 20% gag. 0.01R/tr série max 27 | Lucid6 6.8% (méd. 24 j) | Bulenox6 22.7% (méd. 10 j)
+SL×0.5             | n_noise 677 tr 23% gag. 0.04R/tr série max 16 | g_orb30 591 tr 14% gag. -0.10R/tr série max 41 | Lucid6 3.8% (méd. 24 j) | Bulenox6 21.2% (méd. 8 j)
+TP 1R              | n_noise 827 tr 51% gag. 0.04R/tr série max 8 | g_orb30 591 tr 50% gag. -0.06R/tr série max 14 | Lucid6 25.8% (méd. 23 j) | Bulenox6 36.2% (méd. 18 j)
+TP 2R              | n_noise 670 tr 40% gag. 0.07R/tr série max 10 | g_orb30 591 tr 36% gag. 0.00R/tr série max 17 | Lucid6 21.4% (méd. 22 j) | Bulenox6 34.6% (méd. 18 j)
+SL×0.75 TP 1.5R    | n_noise 863 tr 43% gag. 0.04R/tr série max 10 | g_orb30 591 tr 41% gag. -0.04R/tr série max 17 | Lucid6 17.8% (méd. 19 j) | Bulenox6 28.2% (méd. 18 j)
+SL×0.5 TP 1R       | n_noise 1232 tr 51% gag. -0.03R/tr série max 9 | g_orb30 591 tr 49% gag. -0.11R/tr série max 10 | Lucid6 9.8% (méd. 18 j) | Bulenox6 15.6% (méd. 15 j)
+SL×0.5 TP 2R       | n_noise 1017 tr 38% gag. 0.04R/tr série max 12 | g_orb30 591 tr 32% gag. -0.14R/tr série max 14 | Lucid6 12.3% (méd. 17 j) | Bulenox6 23.6% (méd. 12 j)

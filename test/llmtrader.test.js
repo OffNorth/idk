@@ -604,3 +604,14 @@ test('positionnement : variation de l\'intérêt ouvert sur 1 h et 4 h, financem
   global.fetch = async (u, op) => { const j = JSON.parse(op.body); return { ok: true, json: async () => (j.type === 'predictedFundings' ? [['BTC', [['HlPerp', { fundingRate: '0.0000125', fundingIntervalHours: 1 }], ['BinPerp', { fundingRate: '0.00003', fundingIntervalHours: 4 }]]]] : [{ fundingRate: '0.0000125' }, { fundingRate: '0.0000125' }, { fundingRate: '0.00005' }, { fundingRate: '0.00005' }]) }; };
   try { const p = await L.positioning('BTC', all(1210), store, NOW + 10); assert.strictEqual(p.funding_other_venues_annualized_pct.binance, 6.6); assert.strictEqual(p.funding_last_24h.trend, 'rising'); } finally { global.fetch = realFetch; hl.resetCache(); }
 });
+
+test("06/12/2026 : l'objectif des trades de l'IA est fixé à 1 R (LLM_TP_R), 0 = celui du modèle", () => {
+  const ctx = { atr15m: 2, price: 100 };
+  const d = { action: 'long', sl_atr: 1.5, tp_r: 3, confidence: 0.8 };
+  const run = (llmTpR) => L.openPos({ llmRiskPct: 0.4, llmTpR }, { balance: 50000, positions: {} }, 'BTC', d, ctx, NOW);
+  const a = run(1), b = run(0), c = run(undefined);
+  assert.ok(Math.abs((a.tp - a.entry) - (a.entry - a.sl)) < 1e-9, 'objectif à 1 R : même distance que le stop');
+  assert.ok(Math.abs((b.tp - b.entry) - 3 * (b.entry - b.sl)) < 1e-9, 'LLM_TP_R=0 : objectif du modèle (3 R)');
+  assert.ok(Math.abs((c.tp - c.entry) - 3 * (c.entry - c.sl)) < 1e-9, 'sans réglage : objectif du modèle');
+  const cfg = require('../src/config'); assert.strictEqual(cfg.llmTpR, 1, 'par défaut 1 R');
+});

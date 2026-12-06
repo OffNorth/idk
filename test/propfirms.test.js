@@ -145,7 +145,7 @@ test('Bulenox top 6 : règles Bulenox, 6 meilleures stratégies au risque du com
   assert.ok(PROP_IDS.includes('bulenox6') && ACCOUNT_FILES.includes('pf-bulenox6.json'));
   assert.ok(ftmoAccounts(cfg).some((x) => x.id === 'bulenox6'));
   assert.strictEqual(a.firm, 'Bulenox'); assert.strictEqual(a.program.maxUsd, b.program.maxUsd); assert.strictEqual(a.program.dayStopUsd, 1100);
-  assert.deepStrictEqual(a.strategies, cfg.top6Strategies);
+  assert.deepStrictEqual(a.strategies, cfg.top6LucidStrategies);
   const st = require('../src/strategies').selectStrategies(['n_noise'])[0];
   assert.strictEqual(a.riskOf('nas100', st, 1), l6.riskOf('nas100', st, 1));
   assert.ok(!ftmoAccounts({ ...cfg, bulenoxTop6: false }).some((x) => x.id === 'bulenox6'), 'BULENOX_TOP6=0 : coupé');

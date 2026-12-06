@@ -493,10 +493,11 @@ function benchSummary(st) {
 function openPos(cfg, st, coin, d, ctx, t) {
   const atr = ctx.atr15m, entry = d.action === 'long' ? ctx.price * (1 + SLIP) : ctx.price * (1 - SLIP);
   const dist = d.sl_atr * atr; if (!(dist > 0)) return null;
+  const tpR = cfg.llmTpR > 0 ? cfg.llmTpR : d.tp_r; // 06/12/2026 : objectif fixe à 1 R (LLM_TP_R, 0 = celui choisi par le modèle)
   const risk = st.balance * (cfg.llmRiskPct / 100) * (d.sizeMult ?? 1);
   let qty = risk / dist; if ((qty * entry) > st.balance * MAX_LEV) qty = (st.balance * MAX_LEV) / entry;
   const realRisk = qty * dist;
-  const pos = { side: d.action, entry, sl: d.action === 'long' ? entry - dist : entry + dist, tp: d.action === 'long' ? entry + dist * d.tp_r : entry - dist * d.tp_r, qty, risk: realRisk, entryT: t, checkT: t, fees: entry * qty * FEE, conf: d.confidence, reason: d.reason, strat: d.strat, second: d.second, guard: d.guard, sizeMult: d.sizeMult, sit: d.sit, volMult: d.volMult };
+  const pos = { side: d.action, entry, sl: d.action === 'long' ? entry - dist : entry + dist, tp: d.action === 'long' ? entry + dist * tpR : entry - dist * tpR, qty, risk: realRisk, entryT: t, checkT: t, fees: entry * qty * FEE, conf: d.confidence, reason: d.reason, strat: d.strat, second: d.second, guard: d.guard, sizeMult: d.sizeMult, sit: d.sit, volMult: d.volMult };
   st.positions[coin] = pos;
   return pos;
 }
@@ -775,7 +776,7 @@ async function replay(cfg0, store, daysIn = 2, deps = {}) {
       if (!d) { failed++; return; }
       const px = j.ctx.price;
       if (sim.positions[j.coin] && d.action === 'close') closePos(sim, j.coin, px, T, 'closed by the model');
-      else if (!sim.positions[j.coin] && (d.action === 'long' || d.action === 'short') && d.confidence >= cfg.llmMinConf && sim.balance > 0) { d.guard = coherence(d, j.ctx); openPos({ llmRiskPct: cfg.llmRiskPct }, sim, j.coin, d, j.ctx, T); }
+      else if (!sim.positions[j.coin] && (d.action === 'long' || d.action === 'short') && d.confidence >= cfg.llmMinConf && sim.balance > 0) { d.guard = coherence(d, j.ctx); openPos({ llmRiskPct: cfg.llmRiskPct, llmTpR: cfg.llmTpR }, sim, j.coin, d, j.ctx, T); }
     });
   }
   for (const coin of Object.keys(sim.positions)) closePos(sim, coin, data[coin].c15[data[coin].c15.length - 1].c, now, 'end of replay');
@@ -829,7 +830,7 @@ async function runCompare(cfg, st, jobs, now, deps = {}) {
         if (!d) return;
         sh.decisions++;
         if (sh.positions[j.coin] && d.action === 'close') closePos(sh, j.coin, ctx.price, now, 'closed by the model');
-        else if (!sh.positions[j.coin] && (d.action === 'long' || d.action === 'short') && d.confidence >= cfg.llmMinConf && sh.balance > 0) openPos({ llmRiskPct: cfg.llmRiskPct }, sh, j.coin, d, ctx, now);
+        else if (!sh.positions[j.coin] && (d.action === 'long' || d.action === 'short') && d.confidence >= cfg.llmMinConf && sh.balance > 0) openPos({ llmRiskPct: cfg.llmRiskPct, llmTpR: cfg.llmTpR }, sh, j.coin, d, ctx, now);
       }).catch((e) => logModel(st, model, now, /no text/.test(String(e.message)) ? 'notext' : 'err', Date.now() - t0, meta.retried)));
     }
   }

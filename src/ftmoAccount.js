@@ -146,7 +146,7 @@ function accountOf(cfg, id = 'gold') {
     // « Top 6 » (demande de l'utilisateur, 01/12/2026) : un compte FTMO et une évaluation Lucid qui ne tradent que les
     // 6 stratégies qui ont le plus rapporté en paper depuis le démarrage (19/11 → 30/11, 1 000 $ par trade) : TOP6_STRATEGIES.
     // Mêmes règles et mêmes risques que les autres comptes de la même société ; sur Lucid, l'or à LUCID_EVAL_GOLD_RISK_PCT.
-    const top = cfg.top6Strategies || [];
+    const top = (id === 'lucid6' ? cfg.top6LucidStrategies : null) || cfg.top6Strategies || [];
     const intra = (st) => !!(st && st.tf && st.tf !== '1d');
     if (id === 'ftmo6') {
       const G = accountOf({ ...cfg, ftmoSpeedMul: 1 }, 'gold');

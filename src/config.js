@@ -289,6 +289,7 @@ module.exports = {
   llmEveryMin: Math.max(5, num('LLM_EVERY_MIN', 15)),
   llmRiskPct: num('LLM_RISK_PCT', 0.4), // 06/12/2026 : 200 $ par trade sur 50 000 $ (avant 1 % = 500 $)
   llmCapital: num('LLM_CAPITAL', 50000),
+  llmTpR: num('LLM_TP_R', 1), // 06/12/2026 : objectif des trades de l'IA fixé à 1 × le risque (0 = objectif choisi par le modèle, 1 à 3 R)
   llmMinConf: num('LLM_MIN_CONF', 0.55),
   llmUntil: (process.env.LLM_UNTIL || '').trim(),
   llmFallbackModel: process.env.LLM_FALLBACK_MODEL ?? 'mistralai/mistral-large-4-1t-a52b', // modèle de secours si le principal est surchargé (503 / 429) ; vide = aucun
@@ -460,10 +461,12 @@ module.exports = {
   // (n_noise et g_orb30, d'abord à l'essai, sont passées sur le compte FTMO avec les autres stratégies intraday)
   // (g_asiabrk et g_nypdl, d'abord à l'essai, sont passées sur le compte FTMO le 24/11/2026 ; n_pdlbrk retirée le 25/11 :
   // négative sur la séance seule de New York, comme en direct)
+  // Top 6 Lucid / Bulenox : n_noise et g_orb30 avec objectif 1 R (TOP6_TP1=0 : originales ; TOP6_LUCID_STRATEGIES : liste complète)
+  cfg.top6LucidStrategies = process.env.TOP6_LUCID_STRATEGIES ? list('TOP6_LUCID_STRATEGIES', '') : cfg.top6Strategies.map((k) => (num('TOP6_TP1', 1) === 1 && /:(n_noise|g_orb30)$/.test(k) ? `${k}_t1` : k));
   cfg.trialStrategies = list('TRIAL_STRATEGIES', 'tsla:n_gapgo,ung:n_gapgo');
   if (cfg.ftmoOnly) {
     const all = [...(cfg.ftmoEnabled ? cfg.ftmoStrategies : []), ...(cfg.ftmoEnabled && (cfg.ftmoNasEnabled || cfg.ftmoCombined) ? cfg.ftmoNasStrategies : []),
-      ...(cfg.ftmoEnabled && cfg.lucidEnabled ? [...cfg.lucidIntradayStrategies, ...cfg.lucidDailyStrategies, ...cfg.lucidFundedStrategies] : []), ...(cfg.cryptoEnabled ? cfg.ftmoCryptoStrategies : []), ...(cfg.nasxEnabled ? cfg.ftmoNasxStrategies : []), ...(cfg.top6 ? cfg.top6Strategies : [])]; // stratégies propres au compte Lucid
+      ...(cfg.ftmoEnabled && cfg.lucidEnabled ? [...cfg.lucidIntradayStrategies, ...cfg.lucidDailyStrategies, ...cfg.lucidFundedStrategies] : []), ...(cfg.cryptoEnabled ? cfg.ftmoCryptoStrategies : []), ...(cfg.nasxEnabled ? cfg.ftmoNasxStrategies : []), ...(cfg.top6 ? [...cfg.top6Strategies, ...cfg.top6LucidStrategies] : [])]; // stratégies propres au compte Lucid
     // + candidates de l'adaptation automatique (suivies en paper sans être publiées, promues si elles font mieux)
     const cand = cfg.autoAdapt && cfg.adaptStrategies ? cfg.adaptCandidates : [];
     const of = (m) => [...new Set([...all, ...cfg.trialStrategies, ...cand].filter((x) => x.startsWith(`${m}:`)).map((x) => x.slice(m.length + 1))), 'hold'];

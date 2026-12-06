@@ -1179,6 +1179,21 @@ for (const id of ['n_noise', 'n_orb5s', 'n_mom10', 'n_orb15']) {
   });
 }
 /**
+ * Variantes « objectif 1 R » de n_noise et g_orb30 pour les comptes Lucid top 6 et Bulenox top 6 (06/12/2026, Monte Carlo
+ * du top 6, 2 000 années, 2024-12 → 2026-11) : même entrée et même stop, gain pris à 1 × le risque. Gagnants 34 → 51 % et
+ * 26 → 50 %, réussite de l'évaluation 11 → 26 % (Lucid) et 27 → 36 % (Bulenox) ; en contrepartie g_orb30 perd ses gros
+ * gains (+0,01 → −0,06 R par trade). Le compte FTMO Top 6 garde les originales. TOP6_TP1=0 pour revenir aux originales.
+ */
+for (const id of ['n_noise', 'g_orb30']) {
+  const s = STRATEGIES.find((x) => x.id === id);
+  if (!s) continue;
+  STRATEGIES.push({
+    ...s, id: `${id}_t1`, name: `${s.name} (objectif 1 R, top 6 Lucid / Bulenox)`,
+    desc: `${s.desc || ''} Variante des comptes Lucid et Bulenox top 6 : gain pris à 1 × le risque.`.trim(),
+    evaluate: (x, i) => { const r = s.evaluate(x, i); return r.entry && r.sl > 0 ? { ...r, tp: r.sl } : r; },
+  });
+}
+/**
  * Break-even (npm run lucid-research4, 25/11/2026) : stop remonté au prix d'entrée dès que la clôture a fait +k × le
  * risque, objectif à tp × le risque. Sur le Dow (compte Lucid), n_mom10 avec break-even à 0,5 R et objectif 1 R :
  * +0,10 / +0,05 R par trade (contre +0,07 / +0,05 R avec l'objectif 0,5 R), évaluation 30 j au lieu de 34 j.
