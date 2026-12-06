@@ -86,7 +86,7 @@ function tick() {
 /* Accès                                                               */
 /* ------------------------------------------------------------------ */
 
-const ADMIN = new Set(['llmkey', 'llmstrat', 'llmreplay', 'ask', 'backup', 'bilan', 'testcanal', 'settings', 'pause', 'resume', 'backtest', 'pronostic', 'verif', 'adapt', 'video', 'fonds', 'signature', 'financer', 'fund', 'reset']);
+const ADMIN = new Set(['llmkey', 'llmclose', 'llmstrat', 'llmreplay', 'ask', 'backup', 'bilan', 'testcanal', 'settings', 'pause', 'resume', 'backtest', 'pronostic', 'verif', 'adapt', 'video', 'fonds', 'signature', 'financer', 'fund', 'reset']);
 const isAdmin = (ctx) => !cfg.allowedUserIds.size || (ctx.from && cfg.allowedUserIds.has(String(ctx.from.id)));
 
 // Les boutons et les commandes de consultation sont ouverts à tout le groupe ; les réglages sont réservés.
@@ -270,6 +270,14 @@ bot.command('llmkey', async (ctx) => {
     return;
   }
   require('./src/llmTrader').setKey(cfg, store, arg).then((out) => ctx.api.sendMessage(ctx.chat.id, out + (deleted ? '' : '\n⚠️ I could not delete your message: delete it yourself.'), { parse_mode: 'HTML', ...extra })).catch(() => {});
+});
+// /llmclose [BTC|ETH|SOL] : ferme à la main les positions papier de l'IA, au cours du marché (admin)
+bot.command('llmclose', async (ctx) => {
+  if (llmBusy) return ctx.reply('⏳ The AI is in the middle of a pass: try again in a few seconds.');
+  llmBusy = true;
+  try { await ctx.reply(await require('./src/llmTrader').closeManual(cfg, store, ctx.match), HTML); }
+  catch (e) { await ctx.reply(`❌ ${String(e.message || e)}`); }
+  finally { llmBusy = false; }
 });
 // /llmreplay [jours] : rejoue l'IA sur le passé (admin, en arrière-plan)
 bot.command('llmreplay', (ctx) => {

@@ -615,3 +615,22 @@ test("06/12/2026 : l'objectif des trades de l'IA est fixé à 1 R (LLM_TP_R), 0 
   assert.ok(Math.abs((c.tp - c.entry) - 3 * (c.entry - c.sl)) < 1e-9, 'sans réglage : objectif du modèle');
   const cfg = require('../src/config'); assert.strictEqual(cfg.llmTpR, 1, 'par défaut 1 R');
 });
+
+test('/llmclose : ferme à la main les positions de l\'IA au cours du marché (toutes, ou une crypto)', async () => {
+  const { dir, store, cfg } = base();
+  const pos = (side, entry) => ({ side, entry, sl: side === 'long' ? entry * 0.99 : entry * 1.01, tp: side === 'long' ? entry * 1.01 : entry * 0.99, qty: 10, risk: 100, entryT: NOW - 600, checkT: NOW - 600, fees: 1 });
+  store.saveJson('llm.json', { capital: 10000, balance: 10000, startedAt: 0, positions: { ETH: pos('long', 1000), SOL: pos('short', 60) }, closed: [], decisions: [], lastTick: 0, lastError: null });
+  const deps = { mids: async () => ({ ETH: 1010, SOL: 59 }), now: NOW };
+  assert.match(await L.closeManual(cfg, store, 'DOGE', deps), /No open AI position on DOGE/);
+  const one = await L.closeManual(cfg, store, 'eth', deps);
+  assert.match(one, /closed long/); assert.match(one, /closed by hand/);
+  let st = store.loadJson('llm.json', null);
+  assert.deepStrictEqual(Object.keys(st.positions), ['SOL']); assert.strictEqual(st.closed.length, 1);
+  assert.ok(st.closed[0].pnl > 90 && st.closed[0].pnl < 100, 'gain 10 x 10 moins les frais'); assert.ok(st.balance > 10090);
+  await L.closeManual(cfg, store, '', deps);
+  st = store.loadJson('llm.json', null);
+  assert.deepStrictEqual(Object.keys(st.positions), []); assert.strictEqual(st.closed.length, 2);
+  assert.match(await L.closeManual(cfg, store, '', deps), /No open AI position to close/);
+  assert.match(await L.closeManual(cfg, store, '', { mids: async () => { throw new Error('boom'); }, now: NOW }), /No open AI position/);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
