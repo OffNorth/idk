@@ -289,6 +289,7 @@ module.exports = {
   llmEveryMin: Math.max(5, num('LLM_EVERY_MIN', 15)),
   llmRiskPct: num('LLM_RISK_PCT', 0.4), // 06/12/2026 : 200 $ par trade sur 50 000 $ (avant 1 % = 500 $)
   llmCapital: num('LLM_CAPITAL', 50000),
+  llmTpR: num('LLM_TP_R', 1), // 06/12/2026 : objectif des trades de l'IA fixé à 1 × le risque (0 = objectif choisi par le modèle, 1 à 3 R)
   llmMinConf: num('LLM_MIN_CONF', 0.55),
   llmUntil: (process.env.LLM_UNTIL || '').trim(),
   llmFallbackModel: process.env.LLM_FALLBACK_MODEL ?? 'mistralai/mistral-large-4-1t-a52b', // modèle de secours si le principal est surchargé (503 / 429) ; vide = aucun
