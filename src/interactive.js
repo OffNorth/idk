@@ -238,7 +238,7 @@ async function render(cfg, store, view, marketId, args = []) {
     // « Tiroir » des comptes : tous les comptes simulés en un coup d'œil, un bouton par compte pour ouvrir son panneau
     const { createFtmo, ftmoAccounts } = require('./ftmoAccount');
     const prices = Object.fromEntries(activeMarkets(cfg).map((m) => [m.id, store.loadJson(m.file, {}).lastPrice || null]));
-    const KEY = { gold: '', nas100: '', ftmo6: 'f6', lucid: 'l', lucid2: 'l2', lucid3: 'l3', lucid4: 'l4', lucid5: 'l5', lucid6: 'l6', lucidf: 'lf', bulenox: 'pb', topstep: 'pt', apex: 'pa', tradeify: 'pr', mffu: 'pm', bulenox6: 'p6' };
+    const KEY = { gold: '', nas100: '', ftmo6: 'f6', lucid: 'l', lucid2: 'l2', lucid3: 'l3', lucid4: 'l4', lucid5: 'l5', lucid6: 'l6', lucidf: 'lf', bulenox: 'pb', topstep: 'pt', apex: 'pa', tradeify: 'pr', mffu: 'pm', bulenox6: 'p6', lucid10: 'x1', bulenox10: 'x2' };
     const list = [];
     for (const a of ftmoAccounts(cfg)) {
       const f = createFtmo({ cfg, store, account: a.id });
@@ -289,8 +289,8 @@ async function render(cfg, store, view, marketId, args = []) {
   if (view === 'f') {
     const { createFtmo } = require('./ftmoAccount');
     const prices = Object.fromEntries(activeMarkets(cfg).map((m) => [m.id, store.loadJson(m.file, {}).lastPrice || null]));
-    const isLucid = ['l', 'l2', 'l3', 'l4', 'l5', 'l6', 'lf', 'pb', 'pt', 'pa', 'pr', 'pm', 'p6'].includes(args[0]); const isF6 = args[0] === 'f6';
-    const lucidId = { l2: 'lucid2', l3: 'lucid3', l4: 'lucid4', l5: 'lucid5', l6: 'lucid6', lf: 'lucidf', pb: 'bulenox', pt: 'topstep', pa: 'apex', pr: 'tradeify', pm: 'mffu', p6: 'bulenox6' }[args[0]] || 'lucid';
+    const isLucid = ['l', 'l2', 'l3', 'l4', 'l5', 'l6', 'lf', 'pb', 'pt', 'pa', 'pr', 'pm', 'p6', 'x1', 'x2'].includes(args[0]); const isF6 = args[0] === 'f6';
+    const lucidId = { l2: 'lucid2', l3: 'lucid3', l4: 'lucid4', l5: 'lucid5', l6: 'lucid6', lf: 'lucidf', pb: 'bulenox', pt: 'topstep', pa: 'apex', pr: 'tradeify', pm: 'mffu', p6: 'bulenox6', x1: 'lucid10', x2: 'bulenox10' }[args[0]] || 'lucid';
     const acct = require('./ftmoAccount').accountOf(cfg, isLucid ? lucidId : marketId);
     const fobj = createFtmo({ cfg, store, account: isLucid ? lucidId : isF6 ? 'ftmo6' : acct.enabled ? marketId : 'gold' });
     const fst = fobj.status(prices);
@@ -336,7 +336,7 @@ async function render(cfg, store, view, marketId, args = []) {
       ...(lucid5On && lucidId !== 'lucid5' ? [btn('🟣 Lucid safe', `m:f:${KM[marketId]}:l5`)] : []),
       ...(isLucid && lucidId !== 'lucidf' && !require('./ftmoAccount').createFtmo({ cfg, store, account: 'lucidf' }).asleep() ? [btn('🟣 Lucid funded', `m:f:${KM[marketId]}:lf`)] : [])]);
     // autres prop firms futures (Bulenox, Topstep, Apex, Tradeify, MyFundedFutures)
-    const FK = { bulenox: 'pb', topstep: 'pt', apex: 'pa', tradeify: 'pr', mffu: 'pm', bulenox6: 'p6' };
+    const FK = { bulenox: 'pb', topstep: 'pt', apex: 'pa', tradeify: 'pr', mffu: 'pm', bulenox6: 'p6', lucid10: 'x1', bulenox10: 'x2' };
     const firmBtns = Object.entries(FK).filter(([id]) => AO(id) && id !== lucidId).map(([id, k]) => btn(`🟠 ${require('./ftmoAccount').accountOf(cfg, id).label.replace(/ 50K/, '')}`, `m:f:${KM[marketId]}:${k}`));
     for (let i = 0; i < firmBtns.length; i += 3) rows.push(firmBtns.slice(i, i + 3));
     if (cfg.siteUrl) rows.push([{ text: '🖥 Live interface', url: `${cfg.siteUrl}/#bot` }]);
@@ -408,8 +408,8 @@ async function render(cfg, store, view, marketId, args = []) {
   if (view === 'z') {
     // Trades du compte FTMO simulé
     const { createFtmo } = require('./ftmoAccount');
-    const isLucid = ['l', 'l2', 'l3', 'l4', 'l5', 'l6', 'lf', 'pb', 'pt', 'pa', 'pr', 'pm', 'p6'].includes(args[1]); const isF6 = args[1] === 'f6';
-    const lucidId = { l2: 'lucid2', l3: 'lucid3', l4: 'lucid4', l5: 'lucid5', l6: 'lucid6', lf: 'lucidf', pb: 'bulenox', pt: 'topstep', pa: 'apex', pr: 'tradeify', pm: 'mffu', p6: 'bulenox6' }[args[1]] || 'lucid';
+    const isLucid = ['l', 'l2', 'l3', 'l4', 'l5', 'l6', 'lf', 'pb', 'pt', 'pa', 'pr', 'pm', 'p6', 'x1', 'x2'].includes(args[1]); const isF6 = args[1] === 'f6';
+    const lucidId = { l2: 'lucid2', l3: 'lucid3', l4: 'lucid4', l5: 'lucid5', l6: 'lucid6', lf: 'lucidf', pb: 'bulenox', pt: 'topstep', pa: 'apex', pr: 'tradeify', pm: 'mffu', p6: 'bulenox6', x1: 'lucid10', x2: 'bulenox10' }[args[1]] || 'lucid';
     const sfx = isLucid || isF6 ? `:${args[1]}` : '';
     const acct = require('./ftmoAccount').accountOf(cfg, marketId);
     const s = createFtmo({ cfg, store, account: isLucid ? lucidId : isF6 ? 'ftmo6' : acct.enabled ? marketId : 'gold' }).load();
@@ -425,8 +425,8 @@ async function render(cfg, store, view, marketId, args = []) {
   if (view === 'i') {
     // Signaux refusés par l'IA validatrice : ce qu'ils auraient fait sur le compte FTMO
     const { createFtmo } = require('./ftmoAccount');
-    const isLucid = ['l', 'l2', 'l3', 'l4', 'l5', 'l6', 'lf', 'pb', 'pt', 'pa', 'pr', 'pm', 'p6'].includes(args[1]); const isF6 = args[1] === 'f6';
-    const lucidId = { l2: 'lucid2', l3: 'lucid3', l4: 'lucid4', l5: 'lucid5', l6: 'lucid6', lf: 'lucidf', pb: 'bulenox', pt: 'topstep', pa: 'apex', pr: 'tradeify', pm: 'mffu', p6: 'bulenox6' }[args[1]] || 'lucid';
+    const isLucid = ['l', 'l2', 'l3', 'l4', 'l5', 'l6', 'lf', 'pb', 'pt', 'pa', 'pr', 'pm', 'p6', 'x1', 'x2'].includes(args[1]); const isF6 = args[1] === 'f6';
+    const lucidId = { l2: 'lucid2', l3: 'lucid3', l4: 'lucid4', l5: 'lucid5', l6: 'lucid6', lf: 'lucidf', pb: 'bulenox', pt: 'topstep', pa: 'apex', pr: 'tradeify', pm: 'mffu', p6: 'bulenox6', x1: 'lucid10', x2: 'bulenox10' }[args[1]] || 'lucid';
     const sfx = isLucid || isF6 ? `:${args[1]}` : '';
     const acct = require('./ftmoAccount').accountOf(cfg, marketId);
     const f = createFtmo({ cfg, store, account: isLucid ? lucidId : isF6 ? 'ftmo6' : acct.enabled ? marketId : 'gold' });

@@ -238,3 +238,21 @@ test('01/12/2026 : évaluations intraday, ×5 et combinée arrêtées ; comptes 
   assert.strictEqual(accountOf({ ...cfg, top6RiskGoldPct: null, top6RiskNasPct: null }, 'lucid6').riskOf('gold', st('g_mom8'), 1), cfg.lucidEvalGoldRisk, 'TOP6_RISK_*=0 : ancien risque de l\'or');
   assert.strictEqual(l6.file, 'lucid6.json'); assert.strictEqual(f6.file, 'ftmo6.json');
 });
+
+test('comptes de comparaison top 6+4 : Lucid et Bulenox avec 4 stratégies Nasdaq de plus, mêmes risques', () => {
+  const cfg = require('../src/config');
+  const { accountOf, ftmoAccounts, PROP_IDS, ACCOUNT_FILES } = require('../src/ftmoAccount');
+  const { selectStrategies } = require('../src/strategies');
+  const st = (s) => selectStrategies([s])[0];
+  for (const [id, base] of [['lucid10', 'lucid6'], ['bulenox10', 'bulenox6']]) {
+    const a = accountOf(cfg, id), b = accountOf(cfg, base);
+    assert.deepStrictEqual(a.strategies, [...new Set([...b.strategies, ...cfg.top10Extra])], `${id} = ${base} + extras`);
+    assert.strictEqual(a.strategies.length, b.strategies.length + 4);
+    assert.ok(a.enabled && PROP_IDS.includes(id) && ACCOUNT_FILES.includes(`pf-${id}.json`));
+    assert.strictEqual(a.riskOf('nas100', st('n_noise_t1'), 1), b.riskOf('nas100', st('n_noise_t1'), 1), 'même risque que le top 6');
+    assert.strictEqual(a.riskOf('nas100', st('n_orb10l_t075'), 1), 1, 'extras : Nasdaq 1 %');
+    assert.strictEqual(b.riskOf('nas100', st('n_orb10l_t075'), 1), 0, 'le top 6 ne prend pas les extras');
+    assert.ok(ftmoAccounts(cfg).some((x) => x.id === id));
+  }
+  assert.ok(!accountOf({ ...cfg, top10: false }, 'lucid10').enabled, 'TOP10=0 coupe les comptes');
+});
