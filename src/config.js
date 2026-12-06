@@ -232,6 +232,7 @@ module.exports = {
   bulenoxTop6: num('BULENOX_TOP6', 1) === 1, // compte Bulenox « top 6 » (règles Bulenox, 6 meilleures stratégies)
   // Autres prop firms futures 50K simulées (01/12/2026) : PROP_FIRMS=bulenox,topstep,apex,tradeify,mffu (vide pour couper)
   propFirms: list('PROP_FIRMS', 'bulenox,topstep,apex,tradeify,mffu'),
+  top6RiskPct: num('TOP6_RISK_PCT', 0.8) > 0 ? num('TOP6_RISK_PCT', 0.8) : null, // % du compte par trade intraday, Lucid top 6 et Bulenox top 6 (0,8 % de 50 000 $ = 400 $)
   top6EvalRisk: num('TOP6_EVAL_RISK_PCT', 1.5), // % du compte par trade Nasdaq en évaluation, Lucid top 6 et Bulenox top 6
   top6FtmoExtra: list('TOP6_FTMO_EXTRA', 'tsla:n_gapgo'), // en plus pour le compte FTMO Top 6 seulement
   top6Strategies: list('TOP6_STRATEGIES', 'nas100:n_noise,gold:g_mom8,gold:g_orb30,nas100:n_or60_t05,nas100:n_orb15,nas100:n_crabel4_t05'),
@@ -284,7 +285,7 @@ module.exports = {
   llmModel: (process.env.LLM_MODEL || 'mistralai/mistral-large-4-1t-a52b').trim(),
   llmCoins: list('LLM_COINS', 'BTC,ETH,SOL').map((x) => x.toUpperCase()),
   llmEveryMin: Math.max(5, num('LLM_EVERY_MIN', 15)),
-  llmRiskPct: num('LLM_RISK_PCT', 1),
+  llmRiskPct: num('LLM_RISK_PCT', 0.4), // 06/12/2026 : 200 $ par trade sur 50 000 $ (avant 1 % = 500 $)
   llmCapital: num('LLM_CAPITAL', 50000),
   llmMinConf: num('LLM_MIN_CONF', 0.55),
   llmUntil: (process.env.LLM_UNTIL || '').trim(),
