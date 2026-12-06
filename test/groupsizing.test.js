@@ -229,8 +229,8 @@ test('01/12/2026 : évaluations intraday, ×5 et combinée arrêtées ; comptes 
   const st = (s) => selectStrategies([s])[0];
   assert.strictEqual(f6.riskOf('nas100', st('n_noise'), 1), accountOf(cfg, 'gold').riskOf('nas100', st('n_noise'), 1), 'même risque que le compte FTMO');
   assert.strictEqual(f6.riskOf('nas100', st('n_mom10'), 1), 0, 'hors du top 6');
-  assert.strictEqual(l6.riskOf('gold', st('g_orb30'), 1), 0.8, 'or à 0,8 % (400 $ sur 50 000 $) sur Lucid top 6');
-  assert.strictEqual(l6.riskOf('nas100', st('n_noise'), 1), 0.8, 'Nasdaq à 0,8 % (400 $) sur Lucid top 6');
-  assert.strictEqual(accountOf({ ...cfg, top6RiskPct: null }, 'lucid6').riskOf('gold', st('g_orb30'), 1), cfg.lucidEvalGoldRisk, 'TOP6_RISK_PCT=0 : ancien risque de l\'or');
+  assert.strictEqual(l6.riskOf('gold', st('g_orb30'), 1), 0.4, 'or à 0,4 % (200 $ sur 50 000 $) sur Lucid top 6');
+  assert.strictEqual(l6.riskOf('nas100', st('n_noise'), 1), 1, 'Nasdaq à 1 % (500 $ sur 50 000 $) sur Lucid top 6');
+  assert.strictEqual(accountOf({ ...cfg, top6RiskGoldPct: null, top6RiskNasPct: null }, 'lucid6').riskOf('gold', st('g_orb30'), 1), cfg.lucidEvalGoldRisk, 'TOP6_RISK_*=0 : ancien risque de l\'or');
   assert.strictEqual(l6.file, 'lucid6.json'); assert.strictEqual(f6.file, 'ftmo6.json');
 });
