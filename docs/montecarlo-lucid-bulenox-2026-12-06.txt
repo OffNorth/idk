@@ -1,0 +1,26 @@
+Monte Carlo 06/12/2026 - comptes Lucid / Bulenox / Topstep / Apex (moteur src/timeMachine.js, 2 000 années simulées, journées tirées au hasard dans src/mcDays.json 18/12/2024 -> 17/11/2026, départ d'un compte neuf, sans l'IA validatrice ni les positions ouvertes)
+Scénarios top 6 : actuel = Nasdaq 500 $ / or 200 $ ; ancien = Nasdaq 750 $ (1,5 %) / or 100 $ (0,2 %) ; u400 = 400 $ partout
+
+== actuel
+lucid5    évaluation : réussite 47.7 % | échec 52.3 % | médiane 44 j | compte financé en vie après 3/6/12 mois : 26.1 / 23.8 / 22.9 %
+lucid6    évaluation : réussite 13.4 % | échec 86.7 % | médiane 23 j | compte financé en vie après 3/6/12 mois : 6.8 / 3.8 / 1.8 %
+bulenox   évaluation : réussite 47.7 % | échec 52.3 % | médiane 8 j | compte financé en vie après 3/6/12 mois : 99.8 / 99.5 / 99.5 %
+bulenox6  évaluation : réussite 27.3 % | échec 72.7 % | médiane 16 j | compte financé en vie après 3/6/12 mois : 8.9 / 4.8 / 2.3 %
+topstep   évaluation : réussite 38.8 % | échec 61.2 % | médiane 8 j | compte financé en vie après 3/6/12 mois : 99 / 98.5 / 98.3 %
+apex      évaluation : réussite 40.8 % | échec 59.2 % | médiane 5 j | compte financé en vie après 3/6/12 mois : 99 / 98.5 / 98.3 %
+
+== ancien
+lucid5    évaluation : réussite 47.7 % | échec 52.3 % | médiane 44 j | compte financé en vie après 3/6/12 mois : 26.1 / 23.8 / 22.9 %
+lucid6    évaluation : réussite 8.9 % | échec 90.6 % | médiane 26 j | compte financé en vie après 3/6/12 mois : 19.2 / 10.4 / 6.2 %
+bulenox   évaluation : réussite 47.7 % | échec 52.3 % | médiane 8 j | compte financé en vie après 3/6/12 mois : 99.8 / 99.5 / 99.5 %
+bulenox6  évaluation : réussite 30.6 % | échec 69.3 % | médiane 9 j | compte financé en vie après 3/6/12 mois : 27.8 / 13.5 / 7.7 %
+topstep   évaluation : réussite 38.8 % | échec 61.2 % | médiane 8 j | compte financé en vie après 3/6/12 mois : 99 / 98.5 / 98.3 %
+apex      évaluation : réussite 40.8 % | échec 59.2 % | médiane 5 j | compte financé en vie après 3/6/12 mois : 99 / 98.5 / 98.3 %
+
+== u400
+lucid5    évaluation : réussite 47.7 % | échec 52.3 % | médiane 44 j | compte financé en vie après 3/6/12 mois : 26.1 / 23.8 / 22.9 %
+lucid6    évaluation : réussite 10.3 % | échec 89.7 % | médiane 20 j | compte financé en vie après 3/6/12 mois : 6.7 / 3.8 / 2.5 %
+bulenox   évaluation : réussite 47.7 % | échec 52.3 % | médiane 8 j | compte financé en vie après 3/6/12 mois : 99.8 / 99.5 / 99.5 %
+bulenox6  évaluation : réussite 27.4 % | échec 72.7 % | médiane 8 j | compte financé en vie après 3/6/12 mois : 8.3 / 4.7 / 3 %
+topstep   évaluation : réussite 38.8 % | échec 61.2 % | médiane 8 j | compte financé en vie après 3/6/12 mois : 99 / 98.5 / 98.3 %
+apex      évaluation : réussite 40.8 % | échec 59.2 % | médiane 5 j | compte financé en vie après 3/6/12 mois : 99 / 98.5 / 98.3 %
