@@ -161,7 +161,8 @@ function accountOf(cfg, id = 'gold') {
       maxLosses: cfg.lucidIntradayMaxLossesDay ?? cfg.lucidMaxLossesDay,
       riskOf: (m, st, phase) => (!top.includes(`${m}:${st?.id}`) ? 0
         : !intra(st) ? L.riskOf(m, st, phase)
-          : cfg.top6RiskPct != null ? cfg.top6RiskPct // 05/12/2026 : 400 $ par trade intraday (0,8 % de 50 000 $), Nasdaq et or, évaluation et financé ; TOP6_RISK_PCT=0 pour revenir aux anciens risques
+          : m === 'gold' && cfg.top6RiskGoldPct != null ? cfg.top6RiskGoldPct // 06/12/2026 : or 200 $ par trade (0,4 % de 50 000 $) ; TOP6_RISK_GOLD_PCT=0 pour l'ancien risque
+          : m !== 'gold' && cfg.top6RiskNasPct != null ? cfg.top6RiskNasPct // 06/12/2026 : Nasdaq 500 $ par trade (1 %) ; TOP6_RISK_NAS_PCT=0 pour l'ancien risque
             : m === 'gold' ? (phase === 'funded' ? cfg.lucidEvalGoldRisk ?? 0.2 : cfg.lucidEvalGoldRisk ?? 0.2)
             : phase === 'funded' ? cfg.lucidIntradayRisk ?? 0.45
               : cfg.top6EvalRisk ?? (cfg.lucidIntradayRisk ?? 0.45) * evalMul) }; // évaluation : 1,5 % (04/12/2026, ONLY=47 TOPK : financé ≤ 30 j 46 → 52 %, médiane 31 → 26 j)
