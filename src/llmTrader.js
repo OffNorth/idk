@@ -929,10 +929,10 @@ function report(cfg0, store) {
   { const jl = judgeLessons(st), all = [...jl.mistakes, ...jl.notes], c = (k) => all.filter((x) => x.status === k).length; if (all.length) lines.push(`🧪 Lessons check: ${c('kept')} proven useful, ${c('dropped')} dropped (trades after them did worse), ${c('neutral')} no effect, ${c('waiting')} too early to tell.`); }
   if (cfg.llmSafety) lines.push(st.pausedUntil > Math.floor(Date.now() / 1000) ? `⏸ <b>Safety stop active</b> until 00:00 UTC: ${esc(st.pauseWhy || '')} (/llmkey safety resume)` : `🛡 Safety stop on (${cfg.llmDayLossPct}% daily loss or ${cfg.llmMaxLosses} losses in a row)${(st.pauses || []).length ? ` · ${st.pauses.length} pause(s) so far` : ''}`);
   const cal = calibration(st);
-  if (cal.guard.length) lines.push('Coherence guard: ' + cal.guard.map((x) => `${x.label} → ${x.n} tr, ${x.win}% won, ${x.avgR >= 0 ? '+' : ''}${x.avgR} R`).join(' · '));
+  if (cal.guard.length) lines.push('Coherence guard: ' + cal.guard.map((x) => `${esc(x.label)} → ${x.n} tr, ${x.win}% won, ${x.avgR >= 0 ? '+' : ''}${x.avgR} R`).join(' · '));
   if ((st.mistakes || []).length) lines.push(`<i>Last lesson from a loss: ${esc(st.mistakes[st.mistakes.length - 1].lesson)}</i>`);
-  if (cal.confidence.length) lines.push('Confidence check: ' + cal.confidence.map((x) => `${x.label} → ${x.n} tr, ${x.win}% won, ${x.avgR >= 0 ? '+' : ''}${x.avgR} R`).join(' · '));
-  if (cal.second.length) lines.push('Second opinion: ' + cal.second.map((x) => `${x.label} → ${x.n} tr, ${x.win}% won, ${x.avgR >= 0 ? '+' : ''}${x.avgR} R`).join(' · ') + (st.vetoed?.length ? ` · ${st.vetoed.length} vetoed` : ''));
+  if (cal.confidence.length) lines.push('Confidence check: ' + cal.confidence.map((x) => `${esc(x.label)} → ${x.n} tr, ${x.win}% won, ${x.avgR >= 0 ? '+' : ''}${x.avgR} R`).join(' · '));
+  if (cal.second.length) lines.push('Second opinion: ' + cal.second.map((x) => `${esc(x.label)} → ${x.n} tr, ${x.win}% won, ${x.avgR >= 0 ? '+' : ''}${x.avgR} R`).join(' · ') + (st.vetoed?.length ? ` · ${st.vetoed.length} vetoed` : ''));
   const note = (st.notes || []).slice(-1)[0];
   if (note) lines.push(`<i>Last review: ${esc(note.lessons.slice(0, 220))}</i>`);
   const last = st.decisions.slice(-cfg.llmCoins.length);
