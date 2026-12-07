@@ -634,3 +634,13 @@ test('/llmclose : ferme à la main les positions de l\'IA au cours du marché (t
   assert.match(await L.closeManual(cfg, store, '', { mids: async () => { throw new Error('boom'); }, now: NOW }), /No open AI position/);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('rapport : « Confidence check » avec la tranche « < 60% » ne casse pas le HTML de Telegram', () => {
+  const { store, cfg } = base();
+  const st = L.loadState(cfg, store);
+  st.closed.push({ coin: 'BTC', side: 'long', pnl: -10, r: -1, conf: 0.5, t: NOW, strat: { name: 'x', family: 'range_fade' }, second: 'disagree', guard: ['x'] });
+  store.saveJson('llm.json', st);
+  const rep = L.report(cfg, store);
+  assert.match(rep, /Confidence check: &lt; 60%/);
+  assert.ok(!/<(?!\/?(b|i|code)>)/.test(rep), 'aucun « < » brut en dehors des balises autorisées');
+});
