@@ -168,7 +168,7 @@ function accountOf(cfg, id = 'gold') {
       maxLosses: cfg.lucidIntradayMaxLossesDay ?? cfg.lucidMaxLossesDay,
       riskOf: (m, st, phase) => (!top.includes(`${m}:${st?.id}`) ? 0
         : !intra(st) ? L.riskOf(m, st, phase)
-          : m === 'gold' && cfg.top6RiskGoldPct != null ? cfg.top6RiskGoldPct // 06/12/2026 : or 200 $ par trade (0,4 % de 50 000 $) ; TOP6_RISK_GOLD_PCT=0 pour l'ancien risque
+          : m === 'gold' && cfg.top6RiskGoldPct != null ? cfg.top6RiskGoldPct // or 300 $ par trade (0,6 % de 50 000 $) depuis le 08/12/2026 ; TOP6_RISK_GOLD_PCT=0 pour l'ancien risque
           : m !== 'gold' && cfg.top6RiskNasPct != null ? cfg.top6RiskNasPct // 06/12/2026 : Nasdaq 500 $ par trade (1 %) ; TOP6_RISK_NAS_PCT=0 pour l'ancien risque
             : m === 'gold' ? (phase === 'funded' ? cfg.lucidEvalGoldRisk ?? 0.2 : cfg.lucidEvalGoldRisk ?? 0.2)
             : phase === 'funded' ? cfg.lucidIntradayRisk ?? 0.45
