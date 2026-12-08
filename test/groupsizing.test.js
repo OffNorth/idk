@@ -223,10 +223,10 @@ test('01/12/2026 : évaluations intraday, ×5 et combinée arrêtées ; comptes 
   for (const id of ['lucid', 'lucid3', 'lucid4', 'lucid2']) assert.ok(!ids.includes(id), `${id} arrêtée`);
   for (const id of ['gold', 'ftmo6', 'lucid5', 'lucid6', 'lucidf']) assert.ok(ids.includes(id), `${id} active`);
   const f6 = accountOf(cfg, 'ftmo6'), l6 = accountOf(cfg, 'lucid6');
-  assert.deepStrictEqual(f6.strategies, [...cfg.top6Strategies, 'tsla:n_gapgo'], 'Top 6 FTMO + Tesla');
+  assert.deepStrictEqual(f6.strategies, [...cfg.top6Strategies.map((k) => k.replace(/:g_orb30$/, ':g_orb30_t3')), 'tsla:n_gapgo'], 'Top 6 FTMO + Tesla');
   assert.deepStrictEqual(l6.strategies, cfg.top6LucidStrategies, 'Lucid : pas de Tesla');
   assert.ok(l6.strategies.includes('nas100:n_noise_t1'), 'Lucid top 6 : n_noise avec objectif 1 R');
-  assert.ok(!l6.strategies.some((k) => /g_orb30/.test(k)) && f6.strategies.includes('gold:g_orb30'), 'g_orb30 retirée de Lucid/Bulenox top 6, gardée sur FTMO top 6');
+  assert.ok(!l6.strategies.some((k) => /g_orb30/.test(k)) && f6.strategies.includes('gold:g_orb30_t3'), 'g_orb30 retirée de Lucid/Bulenox top 6, gardée sur FTMO top 6 (objectif 3 R)');
   assert.ok(accountOf({ ...cfg, top6LucidStrategies: [...cfg.top6LucidStrategies, 'gold:g_orb30_t1'] }, 'lucid6').strategies.includes('gold:g_orb30_t1'), 'liste modifiable');
   assert.ok(f6.strategies.includes('nas100:n_noise') && !f6.strategies.includes('nas100:n_noise_t1'), 'FTMO top 6 : originales');
   assert.ok(f6.riskOf('tsla', selectStrategies(['n_gapgo'])[0], 1) > 0, 'Tesla tradé sur le Top 6 FTMO');
