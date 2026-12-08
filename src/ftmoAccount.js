@@ -158,9 +158,9 @@ function accountOf(cfg, id = 'gold') {
     if (id === 'ftmo6') {
       const G = accountOf({ ...cfg, ftmoSpeedMul: 1 }, 'gold');
       // + Tesla gap-and-go (03/12/2026, demande de l'utilisateur) : FTMO seulement (pas de futures Tesla chez Lucid / Bulenox)
-      const topF = [...top, ...(cfg.top6FtmoExtra || [])].map((k) => (cfg.top6Gorb30Tp3 ? k.replace(/:g_orb30$/, ':g_orb30_t3') : k)); // g_orb30 avec objectif 3 R (08/12/2026)
+      const topF = [...top, ...(cfg.top6FtmoExtra || [])].map((k) => (cfg.top6Gorb30Tp3 ? k.replace(/:g_orb30$/, ':g_orb30_t2') : k)); // g_orb30 avec objectif 2 R (08/12/2026)
       return { ...G, id: 'ftmo6', label: 'Top 6', emoji: '🏆', file: 'ftmo6.json', tag: 'top6', maxSameDir: 0, enabled: G.enabled && !!cfg.top6, strategies: topF,
-        riskOf: (m, st, phase) => (topF.includes(`${m}:${st?.id}`) ? G.riskOf(m, st?.id === 'g_orb30_t3' ? { ...st, id: 'g_orb30' } : st, phase) : 0) };
+        riskOf: (m, st, phase) => (topF.includes(`${m}:${st?.id}`) ? G.riskOf(m, st?.id === 'g_orb30_t2' ? { ...st, id: 'g_orb30' } : st, phase) : 0) };
     }
     const L = accountOf({ ...cfg, lucidSplit: false }, 'lucid');
     const evalMul = cfg.lucidEvalIntradayMul ?? 3;
