@@ -261,10 +261,10 @@ test('08/12/2026 : compte « Claude » (Lucid 50K, stratégies choisies par Clau
   const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true };
   const { accountOf, ftmoAccounts } = require('../src/ftmoAccount');
   const c = accountOf(cfg, 'lucidc');
-  assert.deepStrictEqual(c.strategies, ['nas100:n_orb10l_t075', 'spx:rsi2', 'russell:rsi2']);
+  assert.deepStrictEqual(c.strategies, ['nas100:n_orb10l_t075', 'nas100:n_wvb05_t075', 'russell:rsi2', 'spx:rsi2']);
   assert.strictEqual(c.file, 'pf-lucidc.json');
   assert.ok(ftmoAccounts(cfg).some((a) => a.id === 'lucidc'), 'actif par défaut');
-  assert.strictEqual(c.riskOf('nas100', { id: 'n_orb10l_t075', tf: '5m' }, 'eval'), 0.5, 'Nasdaq intraday 0,5 %');
+  assert.strictEqual(c.riskOf('nas100', { id: 'n_orb10l_t075', tf: '5m' }, 'eval'), 1.75, 'Nasdaq intraday 1,75 %');
   assert.strictEqual(c.riskOf('nas100', { id: 'n_noise_t1', tf: '5m' }, 'eval'), 0, 'stratégie hors liste : pas prise');
   assert.ok(!ftmoAccounts({ ...cfg, claudeAcct: false }).some((a) => a.id === 'lucidc'), 'CLAUDE_ACCT=0 le coupe');
 });

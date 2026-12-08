@@ -22,3 +22,22 @@ Limites : 2 ans de données Nasdaq seulement (biais de sélection probable, la v
 l'annuler) ; évaluation lente (≈ 4 mois médians, donc des mois d'abonnement Lucid) ; tirage de journées au hasard
 (les séries de pertes réelles peuvent être plus longues) ; positions ouvertes et IA de validation non simulées.
 Suivi : contrôle automatique planifié (dérive des résultats en direct par rapport à cette simulation).
+
+=== Mise à jour du 08/12/2026 : nouvel objectif de l'utilisateur, réussir en MOINS D'UN MOIS ===
+Critère : part des évaluations réussies en 30 jours ou moins (Monte Carlo, horizon 30 jours). Même méthode (sélection pas à pas
+sur les 300 premiers jours, vérification sur les 200 derniers), pour 5 couples de risques.
+
+Sélection Nasdaq 2 % / or 0,8 % : n_orb10l_t075 41,3 / 26,3 % → + n_wvb05_t075 48,8 / 36,5 → + russell:rsi2 49,8 / 37,5 → + spx:rsi2 51,2 / 39,8
+(les autres couples choisissent aussi n_orb10l_t075 et n_wvb05_t075 ; avec n_noise_t1 ou l'or, la vérification est moins bonne)
+
+Réussite ≤ 30 j                        calibrage   vérification   tout    échec ≤ 30 j   réussite sur 1 an (médiane)
+Top 6 actuel                           29,2 %      15,2 %         21,6 %  62 %           29,0 % (22 j)
+Claude v6.41 (3 strat., 0,5 %)          1,0 %       0,3 %          0,8 %   0 %           90,7 % (118 j)
+4 strat., Nasdaq 1,5 %                 51,0 %      39,7 %         44,3 %  39 %           53,9 % (21 j)
+4 strat., Nasdaq 1,75 % (RETENU)       53,7 %      41,2 %         47,7 %  45 %           49,2 % (15 j)
+4 strat., Nasdaq 2 %                   52,3 %      39,0 %         46,9 %  50 %           44,8 % (13 j)
+4 strat., Nasdaq 2,5 %                 46,7 %      36,8 %         41,5 %  58 %           41,7 % (10 j)
+Journalières × 1,75 au lieu de × 1,25 : pas mieux (47,0 % à 1,75 %).
+
+Compromis : réussir vite oblige à risquer plus ; la réussite sur 1 an tombe de ≈ 91 % à ≈ 49 %. Environ 1 évaluation sur 2
+réussit en moins d'un mois, l'autre échoue le plus souvent (45 %) avant 30 jours.

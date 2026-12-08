@@ -121,10 +121,10 @@ function accountOf(cfg, id = 'gold') {
       riskOf: (m, st, phase) => (cfg.lucidFundedDailyOnly !== false && intra(st) ? 0 : L.riskOf(m, st, phase)) };
   }
   if (id === 'lucidc') {
-    // Compte « Claude » (carte blanche de l'utilisateur, 08/12/2026, objectif : réussir une évaluation Lucid) : règles et
-    // machinerie du compte Lucid top 6, stratégies et risque choisis par Claude (CLAUDE_STRATEGIES, CLAUDE_RISK_NAS_PCT).
+    // Compte « Claude » (carte blanche de l'utilisateur, 08/12/2026, objectif : réussir une évaluation Lucid en moins d'un mois) :
+    // règles et machinerie du compte Lucid top 6, stratégies et risque choisis par Claude (CLAUDE_STRATEGIES, CLAUDE_RISK_NAS_PCT).
     // Sélection pas à pas sur 21 candidates, calibrée sur les 300 premiers jours (déc. 2024 → fév. 2026) et vérifiée sur les
-    // 200 derniers : réussite de l'évaluation 96 % / 79 % (tout 91 %, médiane 118 j) contre 33 % / 28 % pour le top 6.
+    // 200 derniers : réussite en 30 jours ou moins 53,7 % / 41,2 % (tout 47,7 %) contre 29,2 % / 15,2 % (21,6 %) pour le top 6.
     const list = cfg.claudeStrategies || [];
     const C = accountOf({ ...cfg, top6: true, top6LucidStrategies: list, top6RiskNasPct: cfg.claudeRiskNasPct ?? 0.5, top6RiskGoldPct: cfg.claudeRiskGoldPct ?? 0.4, top6FundedMul: 1 }, 'lucid6');
     return { ...C, id, label: 'LucidFlex 50K Claude', emoji: '🤖', file: 'pf-lucidc.json', tag: 'claude', enabled: C.enabled && cfg.claudeAcct !== false, strategies: list };
