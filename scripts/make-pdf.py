@@ -294,6 +294,24 @@ story += [Spacer(1, 3), small_table([
     'Aiming for “2% per day” is not realistic: the account earns +0.1 to +0.25% per session on average; a +2.7% day happens about 1 session in 6, '
     'but −2% days are almost as frequent. Doubling the risk makes almost every challenge fail on the daily loss.', body)]
 
+_t6 = json.loads(subprocess.run(['node', '-e', "const c=require('./src/config');console.log(JSON.stringify({a:c.top6LucidStrategies,b:c.top10Extra}))"],
+                                cwd=ROOT, capture_output=True, text=True, check=True).stdout)
+story.append(Paragraph('Lucid and Bulenox: top 6 vs top 6+4 (December 2026)', h2))
+story.append(Paragraph(
+    f'<b>Top 6 accounts</b> (Lucid, Bulenox): {esc(ids(_t6["a"]))}. g_orb30 was removed on 2026-12-06: a sweep of 105 settings on gold 2009–2026 '
+    '(calibration 2009–2017, check 2018–2026) found only 2 settings positive in both periods, with a gain of about 0 R per trade, so no lasting edge. '
+    'Win rate and profitability trade off: a closer target gives more winners but R ≤ 0, so a 60% win rate with a positive edge is not reachable by tuning.', body))
+story.append(Paragraph(
+    f'<b>Top 6+4 comparison accounts</b> (Lucid and Bulenox, own colour on the site): the same strategies plus {esc(ids(_t6["b"]))}. '
+    'They run next to the top 6 accounts so the two can be compared live.', body))
+story += [Spacer(1, 3), small_table([
+    ('Monte Carlo, evaluation from zero (2,000 years)', 'Lucid', 'Bulenox'),
+    ('Top 6 (current)', '27.7%', '37.9%'),
+    ('<b>Top 6+4</b>', '<b>32.6%</b>', '<b>45.0%</b>'),
+], [90 * mm, 45 * mm, 45 * mm]), Spacer(1, 2), Paragraph(
+    'Estimated profit after fees (backtest): top 6 ≈ +233 $/week, top 6+4 ≈ +695 $/week. These are optimistic: the extra strategies were selected on only '
+    '2 years of Nasdaq data (selection bias). Survival of the funded account was not simulated. Live results of the two accounts decide.', note)]
+
 story.append(Paragraph('Trade validator AI', h2))
 story.append(Paragraph(
     'For each signal, a model (logistic regression trained on ≈ 20,000 past trades) estimates the chance that the trade wins, using '
