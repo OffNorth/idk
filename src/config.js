@@ -235,6 +235,7 @@ module.exports = {
   // 06/12/2026 : risque par trade intraday des comptes Lucid top 6 et Bulenox top 6 (% de 50 000 $) : Nasdaq 1 % = 500 $, or 0,4 % = 200 $ ; 0 = anciens risques
   top6RiskNasPct: num('TOP6_RISK_NAS_PCT', 1) > 0 ? num('TOP6_RISK_NAS_PCT', 1) : null,
   top6RiskGoldPct: num('TOP6_RISK_GOLD_PCT', 0.6) > 0 ? num('TOP6_RISK_GOLD_PCT', 0.6) : null, // 08/12/2026 : or 300 $ par trade (0,6 % de 50 000 $), demande de l utilisateur (avant 200 $)
+  top6FundedMul: num('TOP6_FUNDED_MUL', 1), // 08/12/2026 : × le risque des comptes top 6 (Lucid, Bulenox) une fois financés ; 1 = inchangé (Monte Carlo : × 0,5 → survie à 12 mois 10 → 16 % Lucid, 13 → 21 % Bulenox)
   top6EvalRisk: num('TOP6_EVAL_RISK_PCT', 1.5), // % du compte par trade Nasdaq en évaluation, Lucid top 6 et Bulenox top 6
   top6FtmoExtra: list('TOP6_FTMO_EXTRA', 'tsla:n_gapgo'), // en plus pour le compte FTMO Top 6 seulement
   top6Strategies: list('TOP6_STRATEGIES', 'nas100:n_noise,gold:g_mom8,gold:g_orb30,nas100:n_or60_t05,nas100:n_orb15,nas100:n_crabel4_t05'),
@@ -468,12 +469,18 @@ module.exports = {
   cfg.top6LucidStrategies = process.env.TOP6_LUCID_STRATEGIES ? list('TOP6_LUCID_STRATEGIES', '') : cfg.top6Strategies.filter((k) => num('TOP6_GORB30', 0) === 1 || !/:g_orb30$/.test(k)).map((k) => (num('TOP6_TP1', 1) === 1 && /:(n_noise|g_orb30)$/.test(k) ? `${k}_t1` : k));
   // 06/12/2026 : comptes de comparaison « top 10 » (Lucid et Bulenox) = top 6 + les 4 stratégies Nasdaq les plus rentables des autres (TOP10=0 pour les couper)
   cfg.top6Gorb30Tp3 = num('TOP6_GORB30_TP', 2) === 2; // 08/12/2026 : g_orb30 du compte FTMO Top 6 avec objectif 2 R (0 = originale)
+  // 08/12/2026 : compte « Claude » (Lucid 50K, carte blanche, objectif : réussir l'évaluation en moins d'un mois) : n_orb10l_t075 et
+  // n_wvb05_t075 à 1,75 %, spx:rsi2 et russell:rsi2 au risque des journalières Lucid (docs/claude-account-2026-12-08.txt)
+  cfg.claudeAcct = num('CLAUDE_ACCT', 1) === 1;
+  cfg.claudeStrategies = list('CLAUDE_STRATEGIES', 'nas100:n_orb10l_t075,nas100:n_wvb05_t075,russell:rsi2,spx:rsi2');
+  cfg.claudeRiskNasPct = num('CLAUDE_RISK_NAS_PCT', 1.75);
+  cfg.claudeRiskGoldPct = num('CLAUDE_RISK_GOLD_PCT', 0.4);
   cfg.top10 = num('TOP10', 1) === 1;
   cfg.top10Extra = list('TOP10_EXTRA', 'nas100:n_orb10l_t075,nas100:n_wvb05_t075,nas100:n_orb30l_t075,nas100:n_wvb07_t05');
   cfg.trialStrategies = list('TRIAL_STRATEGIES', 'tsla:n_gapgo,ung:n_gapgo');
   if (cfg.ftmoOnly) {
     const all = [...(cfg.ftmoEnabled ? cfg.ftmoStrategies : []), ...(cfg.ftmoEnabled && (cfg.ftmoNasEnabled || cfg.ftmoCombined) ? cfg.ftmoNasStrategies : []),
-      ...(cfg.ftmoEnabled && cfg.lucidEnabled ? [...cfg.lucidIntradayStrategies, ...cfg.lucidDailyStrategies, ...cfg.lucidFundedStrategies] : []), ...(cfg.cryptoEnabled ? cfg.ftmoCryptoStrategies : []), ...(cfg.nasxEnabled ? cfg.ftmoNasxStrategies : []), ...(cfg.top6 ? [...cfg.top6Strategies, ...(cfg.top6Gorb30Tp3 ? ['gold:g_orb30_t2'] : []), ...cfg.top6LucidStrategies, ...(cfg.top10 ? cfg.top10Extra : [])] : [])]; // stratégies propres au compte Lucid
+      ...(cfg.ftmoEnabled && cfg.lucidEnabled ? [...cfg.lucidIntradayStrategies, ...cfg.lucidDailyStrategies, ...cfg.lucidFundedStrategies] : []), ...(cfg.cryptoEnabled ? cfg.ftmoCryptoStrategies : []), ...(cfg.nasxEnabled ? cfg.ftmoNasxStrategies : []), ...(cfg.top6 ? [...cfg.top6Strategies, ...(cfg.top6Gorb30Tp3 ? ['gold:g_orb30_t2'] : []), ...cfg.top6LucidStrategies, ...(cfg.top10 ? cfg.top10Extra : [])] : []), ...(cfg.claudeAcct ? cfg.claudeStrategies : [])]; // stratégies propres au compte Lucid
     // + candidates de l'adaptation automatique (suivies en paper sans être publiées, promues si elles font mieux)
     const cand = cfg.autoAdapt && cfg.adaptStrategies ? cfg.adaptCandidates : [];
     const of = (m) => [...new Set([...all, ...cfg.trialStrategies, ...cand].filter((x) => x.startsWith(`${m}:`)).map((x) => x.slice(m.length + 1))), 'hold'];
