@@ -234,7 +234,7 @@ module.exports = {
   propFirms: list('PROP_FIRMS', 'bulenox,topstep,apex,tradeify,mffu'),
   // 06/12/2026 : risque par trade intraday des comptes Lucid top 6 et Bulenox top 6 (% de 50 000 $) : Nasdaq 1 % = 500 $, or 0,4 % = 200 $ ; 0 = anciens risques
   top6RiskNasPct: num('TOP6_RISK_NAS_PCT', 1) > 0 ? num('TOP6_RISK_NAS_PCT', 1) : null,
-  top6RiskGoldPct: num('TOP6_RISK_GOLD_PCT', 0.4) > 0 ? num('TOP6_RISK_GOLD_PCT', 0.4) : null,
+  top6RiskGoldPct: num('TOP6_RISK_GOLD_PCT', 0.6) > 0 ? num('TOP6_RISK_GOLD_PCT', 0.6) : null, // 08/12/2026 : or 300 $ par trade (0,6 % de 50 000 $), demande de l utilisateur (avant 200 $)
   top6EvalRisk: num('TOP6_EVAL_RISK_PCT', 1.5), // % du compte par trade Nasdaq en évaluation, Lucid top 6 et Bulenox top 6
   top6FtmoExtra: list('TOP6_FTMO_EXTRA', 'tsla:n_gapgo'), // en plus pour le compte FTMO Top 6 seulement
   top6Strategies: list('TOP6_STRATEGIES', 'nas100:n_noise,gold:g_mom8,gold:g_orb30,nas100:n_or60_t05,nas100:n_orb15,nas100:n_crabel4_t05'),
