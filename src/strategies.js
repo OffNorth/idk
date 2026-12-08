@@ -1194,17 +1194,17 @@ for (const id of ['n_noise', 'g_orb30']) {
   });
 }
 /**
- * g_orb30 avec objectif 3 R (08/12/2026, demande de l'utilisateur) pour le compte FTMO Top 6 : même entrée et même stop, gain pris à
- * 3 × le risque (TOP6_GORB30_TP=0 pour garder l'originale, sans objectif). Balayage or 2009-2026 : 28 % de gagnants, −0,005 R par trade
- * (2009-2017) et −0,040 R (2018-2026), contre +0,098 / +0,003 R sans objectif : demandé, mais sans gain mesuré.
+ * g_orb30 avec objectif 2 R (08/12/2026, demande de l'utilisateur) pour le compte FTMO Top 6 : même entrée et même stop, gain pris à
+ * 2 × le risque (TOP6_GORB30_TP=0 pour garder l'originale, sans objectif). Balayage or 2009-2026 : 36 % de gagnants, +0,012 R par trade
+ * (2009-2017) et −0,036 R (2018-2026), contre +0,098 / +0,003 R sans objectif : demandé, mais sans gain mesuré.
  */
 {
   const s = STRATEGIES.find((x) => x.id === 'g_orb30');
   if (s) {
     STRATEGIES.push({
-      ...s, id: 'g_orb30_t3', name: `${s.name} (objectif 3 R, FTMO top 6)`,
-      desc: `${s.desc || ''} Variante du compte FTMO Top 6 : gain pris à 3 × le risque.`.trim(),
-      evaluate: (x, i) => { const r = s.evaluate(x, i); return r.entry && r.sl > 0 ? { ...r, tp: 3 * r.sl } : r; },
+      ...s, id: 'g_orb30_t2', name: `${s.name} (objectif 2 R, FTMO top 6)`,
+      desc: `${s.desc || ''} Variante du compte FTMO Top 6 : gain pris à 2 × le risque.`.trim(),
+      evaluate: (x, i) => { const r = s.evaluate(x, i); return r.entry && r.sl > 0 ? { ...r, tp: 2 * r.sl } : r; },
     });
   }
 }
