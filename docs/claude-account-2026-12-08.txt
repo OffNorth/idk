@@ -1,0 +1,24 @@
+Compte « Claude » (LucidFlex 50K), carte blanche de l'utilisateur, 08/12/2026. Objectif : réussir une évaluation Lucid.
+Méthode : 21 stratégies candidates (toutes celles des comptes Lucid, top 6, top 6+4, or Lucid), sélection pas à pas
+qui ajoute la stratégie qui fait le plus monter la réussite, Monte Carlo du moteur Time Machine (règles Lucid 50K, contrats).
+Calibrage : 300 premiers jours ouvrés (déc. 2024 → fév. 2026) ; vérification : 200 derniers (fév. → nov. 2026).
+
+Sélection (Nasdaq 1 %)    : n_orb10l_t075 67,5 / 50,5 % → + russell:rsi2 75,8 / 56,8 → + spx:rsi2 82,3 / 64,0 → + russell:n_low10 83,8 / 60,5 (rejetée en vérification)
+Sélection (Nasdaq 0,75 %) : n_orb10l_t075 74,0 / 46,0 → + spx:rsi2 86,5 / 60,8 → + russell:rsi2 92,0 / 72,3
+Retenue : nas100:n_orb10l_t075 + spx:rsi2 + russell:rsi2, journalières au risque Lucid (× 1,25 = 2,5 %).
+
+Risque Nasdaq   calibrage           vérification        tout (1 000 années)   financé en vie 12 m
+0,5 % (retenu)  96,0 % méd 114 j    79,0 % méd 136 j    90,7 % méd 118 j      53 %
+0,75 %          93,2 % méd 80 j     72,2 % méd 94 j     83,0 % méd 83 j       53 %
+1 %             83,3 % méd 55 j     63,3 % méd 71 j     75,3 % méd 60 j       52 %
+1,25 %          73,2 % méd 41 j     52,2 % méd 45 j     62,0 % méd 43 j       49 %
+Top 6 actuel    32,8 % méd 23 j     27,8 % méd 23 j     29,3 % méd 23 j       10 %
+
+Ajouts testés (Nasdaq 0,75 %, tout) : + russell:n_low10 84,4 % · + n_noise_t1 50,6 % · + n_wvb05_t075 73,9 % · + n_orb30l_t075 70,8 % · + spx:double7 83,0 %
+Sans n_orb10l_t075 (journalières seules) : 87,0 % mais médiane 213 j et 13 % pas fini en 1 an.
+Journalières × 0,75 / 1 / 1,25 / 1,5 (Nasdaq 0,5 %) : tout 74,2 / 86,1 / 90,7 / 89,7 %.
+
+Limites : 2 ans de données Nasdaq seulement (biais de sélection probable, la vérification sur 200 jours le réduit sans
+l'annuler) ; évaluation lente (≈ 4 mois médians, donc des mois d'abonnement Lucid) ; tirage de journées au hasard
+(les séries de pertes réelles peuvent être plus longues) ; positions ouvertes et IA de validation non simulées.
+Suivi : contrôle automatique planifié (dérive des résultats en direct par rapport à cette simulation).

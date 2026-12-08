@@ -79,7 +79,7 @@ const FIRM_RULES = {
 };
 const FIRM_IDS = Object.keys(FIRM_RULES);
 // Comptes de prop firms futures suivis par le bot : les 5 firmes + Bulenox « top 6 » (règles Bulenox, 6 meilleures stratégies)
-const PROP_IDS = [...FIRM_IDS, 'bulenox6', 'lucid10', 'bulenox10'];
+const PROP_IDS = [...FIRM_IDS, 'bulenox6', 'lucid10', 'bulenox10', 'lucidc'];
 const firmProgram = (id) => {
   const F = FIRM_RULES[id];
   return {
@@ -119,6 +119,15 @@ function accountOf(cfg, id = 'gold') {
     return { ...L, id: 'lucidf', label: `${L.label} funded`, file: LUCID_FUNDED_FILE, fundedOnly: true, tag: 'funded', enabled: L.enabled && !!cfg.lucidParallel,
       strategies: [...new Set([...L.strategies, ...(cfg.lucidFundedStrategies || [])])],
       riskOf: (m, st, phase) => (cfg.lucidFundedDailyOnly !== false && intra(st) ? 0 : L.riskOf(m, st, phase)) };
+  }
+  if (id === 'lucidc') {
+    // Compte « Claude » (carte blanche de l'utilisateur, 08/12/2026, objectif : réussir une évaluation Lucid) : règles et
+    // machinerie du compte Lucid top 6, stratégies et risque choisis par Claude (CLAUDE_STRATEGIES, CLAUDE_RISK_NAS_PCT).
+    // Sélection pas à pas sur 21 candidates, calibrée sur les 300 premiers jours (déc. 2024 → fév. 2026) et vérifiée sur les
+    // 200 derniers : réussite de l'évaluation 96 % / 79 % (tout 91 %, médiane 118 j) contre 33 % / 28 % pour le top 6.
+    const list = cfg.claudeStrategies || [];
+    const C = accountOf({ ...cfg, top6: true, top6LucidStrategies: list, top6RiskNasPct: cfg.claudeRiskNasPct ?? 0.5, top6RiskGoldPct: cfg.claudeRiskGoldPct ?? 0.4, top6FundedMul: 1 }, 'lucid6');
+    return { ...C, id, label: 'LucidFlex 50K Claude', emoji: '🤖', file: 'pf-lucidc.json', tag: 'claude', enabled: C.enabled && cfg.claudeAcct !== false, strategies: list };
   }
   if (id === 'lucid10' || id === 'bulenox10') {
     // « Top 10 » (demande de l'utilisateur, 06/12/2026) : mêmes comptes que Lucid top 6 / Bulenox top 6 (règles, risques, évaluation)
