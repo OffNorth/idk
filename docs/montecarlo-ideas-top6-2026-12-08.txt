@@ -1,0 +1,28 @@
+Idées de rendement, top 6 / top 6+4 — Monte Carlo 1 000 années, 08/12/2026 (historique 2024-12 → 2026-11, mêmes tirages pour toutes les lignes)
+Marge d'erreur ≈ ±1,5 point sur une réussite. Survie financé = comptes encore en vie à 6 / 12 mois.
+
+L0 actuel (5 strat.)           lucid6 éval 28.8% (méd 22 j) financé vivant 6m 13% 12m 10% | bulenox6 éval 39.7% (méd 21 j) financé vivant 6m 17% 12m 13% | 1997 tr 0.045R
+L1 sans g_mom8                 lucid6 éval 27.7% (méd 22 j) financé vivant 6m 14% 12m 11% | bulenox6 éval 38.3% (méd 20 j) financé vivant 6m 18% 12m 14% | 1637 tr 0.038R
+L2 sans n_or60_t05             lucid6 éval 30.6% (méd 27 j) financé vivant 6m 15% 12m 11% | bulenox6 éval 40.8% (méd 23 j) financé vivant 6m 18% 12m 15% | 1516 tr 0.051R
+L3 sans g_mom8 ni n_or60       lucid6 éval 29.8% (méd 27 j) financé vivant 6m 17% 12m 14% | bulenox6 éval 41.5% (méd 23 j) financé vivant 6m 21% 12m 17% | 1156 tr 0.043R
+L4 + g_orb30 (obj. 1R)         lucid6 éval 22.0% (méd 20 j) financé vivant 6m 8% 12m 5% | bulenox6 éval 32.9% (méd 20 j) financé vivant 6m 10% 12m 6% | 2588 tr 0.022R
+L5 actuel, or 0,2 %            lucid6 éval 25.4% (méd 22 j) financé vivant 6m 13% 12m 10% | bulenox6 éval 37.1% (méd 20 j) financé vivant 6m 17% 12m 12% | 1997 tr 0.045R
+L6 actuel, or 0,4 %            lucid6 éval 29.7% (méd 23 j) financé vivant 6m 13% 12m 9% | bulenox6 éval 39.9% (méd 22 j) financé vivant 6m 17% 12m 13% | 1997 tr 0.045R
+L7 actuel, or 0,6 % (nouveau)  lucid6 éval 28.8% (méd 22 j) financé vivant 6m 13% 12m 10% | bulenox6 éval 39.7% (méd 21 j) financé vivant 6m 17% 12m 13% | 1997 tr 0.045R
+L8 Nasdaq 0,5 %                lucid6 éval 33.1% (méd 44 j) financé vivant 6m 21% 12m 16% | bulenox6 éval 39.8% (méd 49 j) financé vivant 6m 28% 12m 21% | 1997 tr 0.045R
+L9 Nasdaq 1,5 %                lucid6 éval 21.7% (méd 16 j) financé vivant 6m 9% 12m 7% | bulenox6 éval 36.6% (méd 13 j) financé vivant 6m 11% 12m 8% | 1997 tr 0.045R
+L10 éval Nasdaq 1 %            lucid6 éval 28.8% (méd 22 j) financé vivant 6m 13% 12m 10% | bulenox6 éval 39.7% (méd 21 j) financé vivant 6m 17% 12m 13% | 1997 tr 0.045R
+L11 éval Nasdaq 2 %            lucid6 éval 28.8% (méd 22 j) financé vivant 6m 13% 12m 10% | bulenox6 éval 39.7% (méd 21 j) financé vivant 6m 17% 12m 13% | 1997 tr 0.045R
+F0 g_orb30 sans objectif       ftmo6 éval 33.7% (méd 107 j) financé vivant 6m 100% 12m 100% | 2288 tr 0.042R
+F1 g_orb30 objectif 2R         ftmo6 éval 50.2% (méd 178 j) financé vivant 6m 100% 12m 100% | 2288 tr 0.041R
+F2 sans g_orb30                ftmo6 éval 42.6% (méd 175 j) financé vivant 6m 100% 12m 100% | 1697 tr 0.054R
+F3 sans g_orb30 ni g_mom8      ftmo6 éval 21.4% (méd 195 j) financé vivant 6m 100% 12m 100% | 1337 tr 0.048R
+F4 sans g_orb30 ni n_or60      ftmo6 éval 41.7% (méd 175 j) financé vivant 6m 100% 12m 100% | 1216 tr 0.064R
+M1 financé × 1 (actuel)        lucid6 éval 28.8% (méd 22 j) financé vivant 6m 13% 12m 10% | bulenox6 éval 39.7% (méd 21 j) financé vivant 6m 17% 12m 13% | 1997 tr 0.045R
+M2 financé × 0,75              lucid6 éval 28.8% (méd 22 j) financé vivant 6m 17% 12m 14% | bulenox6 éval 39.7% (méd 21 j) financé vivant 6m 22% 12m 18% | 1997 tr 0.045R
+M3 financé × 0,5               lucid6 éval 28.8% (méd 22 j) financé vivant 6m 22% 12m 16% | bulenox6 éval 39.7% (méd 21 j) financé vivant 6m 29% 12m 21% | 1997 tr 0.045R
+M4 financé × 0,35              lucid6 éval 28.8% (méd 22 j) financé vivant 6m 31% 12m 20% | bulenox6 éval 39.7% (méd 21 j) financé vivant 6m 45% 12m 25% | 1997 tr 0.045R
+M5 financé × 0,25              lucid6 éval 28.8% (méd 22 j) financé vivant 6m 60% 12m 33% | bulenox6 éval 39.7% (méd 21 j) financé vivant 6m 78% 12m 50% | 1997 tr 0.045R
+M6 sans n_or60, financé × 0,5  lucid6 éval 30.6% (méd 27 j) financé vivant 6m 25% 12m 18% | bulenox6 éval 40.8% (méd 23 j) financé vivant 6m 32% 12m 22% | 1516 tr 0.051R
+
+Notes : L10/L11 (top6EvalRisk) sans effet, top6RiskNasPct prend la priorité ; L7 = réglage actuel (or 0,6 %). FTMO financé : pas de perte max simulée (100 % en vie), non informatif.
