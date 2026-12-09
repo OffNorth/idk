@@ -1561,4 +1561,4 @@ Monte Carlo 2000 trajectoires sur 500 journées réelles (déc. 2024 → nov. 20
 - 3. arrêt sur gain du jour 500 / 1000 / 1200 $ / aucun : ≈ identique au 750 $ actuel (vérif 38 % à 500 $).
 - 4. Nasdaq 1 % près du plancher : ≤ 30 j −1 à −2 points, 1 an +0,6 à +2,6 points.
 - 5. financé 12 mois : risque ×1 → 40 % en vie ; ×0,5 → 61 % (médiane +15 406 $) ; ×0,33 → 76 % (+10 965 $). Sans retraits simulés.
-Résultat complet : `docs/claude-ideas-2026-12-09.txt`. Rien appliqué.
+Résultat complet : `docs/claude-ideas-2026-12-09.txt`. Appliqué (v6.49) : idée 1 (CLAUDE_STRATEGIES + gold:g_usdlead) et idée 5 (CLAUDE_FUNDED_MUL=0.33).
