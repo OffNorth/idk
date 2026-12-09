@@ -16,6 +16,9 @@ const hl = require('./hyperliquid');
 
 const URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
 const FILE = 'llm.json';
+const fileOf = (cfg) => cfg.llmFile || FILE; // compte « bourse » : llm-stocks.json (src/llmStocks.js)
+/** Nom lisible d'un marché : 'xyz:NVDA' → 'NVDA' (profil bourse : cfg.llmName). */
+const nameOf = (cfg, coin) => (cfg && cfg.llmName ? cfg.llmName(coin) : coin);
 const FEE = 0.00045; // taker Hyperliquid, à l'entrée et à la sortie
 const SLIP = 0.0002;
 const MAX_LEV = 3;
@@ -116,7 +119,7 @@ async function setKey(cfg, store, arg, fetcher = fetch) {
 }
 
 const loadState = (cfg, store) => {
-  const st = store.loadJson(FILE, null) || { capital: cfg.llmCapital, balance: cfg.llmCapital, startedAt: 0, positions: {}, closed: [], decisions: [], lastTick: 0, lastError: null };
+  const st = store.loadJson(fileOf(cfg), null) || { capital: cfg.llmCapital, balance: cfg.llmCapital, startedAt: 0, positions: {}, closed: [], decisions: [], lastTick: 0, lastError: null };
   // capital changé dans la configuration : le solde suit (historique gardé)
   if (cfg.llmCapital && st.capital !== cfg.llmCapital) { st.balance += cfg.llmCapital - st.capital; st.capital = cfg.llmCapital; }
   return st;
@@ -168,10 +171,10 @@ function extrasOf(coin, ctxAll, bk, store) {
 function userStrat(cfg, store, arg) {
   const a = String(arg || '').trim(), st = loadState(cfg, store); st.userStrats = st.userStrats || [];
   const list = () => (st.userStrats.length ? st.userStrats.map((x, i) => `${i + 1}. ${esc(x)}`).join('\n') : 'none yet');
-  if (/^(clear|delete|reset)$/i.test(a)) { st.userStrats = []; store.saveJson(FILE, st); return '🧠 Your strategies for the LLM trader: cleared.'; }
+  if (/^(clear|delete|reset)$/i.test(a)) { st.userStrats = []; store.saveJson(fileOf(cfg), st); return '🧠 Your strategies for the LLM trader: cleared.'; }
   if (!a) return `🧠 <b>Strategies you gave the LLM trader</b>\n${list()}\n\nAdd one: <code>/llmstrat buy the first pullback to EMA20 after a 4h breakout</code> · <code>/llmstrat clear</code>`;
   if (a.length < 12) return '❌ Describe the rule in a full sentence (entry, when to avoid, stop idea).';
-  st.userStrats.push(a.replace(/[<>]/g, '').slice(0, 300)); st.userStrats = st.userStrats.slice(-10); store.saveJson(FILE, st);
+  st.userStrats.push(a.replace(/[<>]/g, '').slice(0, 300)); st.userStrats = st.userStrats.slice(-10); store.saveJson(fileOf(cfg), st);
   return `✅ Strategy added (${st.userStrats.length}/10). The model will test it when the market fits and say so in its reasoning.\n${list()}`;
 }
 
@@ -200,7 +203,7 @@ const SECOND_SYSTEM = 'You are the risk officer of a PAPER-TRADING desk (fake mo
 /** 2e avis du modèle sur un trade proposé : { verdict: 'agree'|'disagree', why } ; null si indisponible. */
 async function secondOpinion(cfg, ctx, d, deps = {}) {
   try {
-    const ask = deps.second || ((c) => askText(cfg, c, SECOND_SYSTEM, 2000, cfg.llmTimeoutSec));
+    const ask = deps.second || ((c) => askText(cfg, c, cfg.llmAsset ? SECOND_SYSTEM.replace('a crypto perpetual', cfg.llmAsset) : SECOND_SYSTEM, 2000, cfg.llmTimeoutSec));
     const txt = await ask({ snapshot: ctx, proposal: { action: d.action, confidence: d.confidence, sl_atr: d.sl_atr, tp_r: d.tp_r, strategy: d.strat?.name, idea: d.strat?.idea, reasoning: d.reason } });
     const m = String(txt).match(/\{[\s\S]*\}/); if (!m) return null;
     const j = JSON.parse(m[0]); const v = String(j.verdict || '').toLowerCase();
@@ -249,7 +252,7 @@ const MISTAKE_SYSTEM = 'You are a crypto trader reviewing ONE of your own losing
 /** Après une perte nette : le modèle écrit en une phrase ce qu'il a raté ; les dernières leçons lui sont renvoyées avant chaque décision. */
 async function noteMistake(cfg, st, tr, deps = {}) {
   try {
-    const ask = deps.mistake || ((c) => askText(cfg, c, MISTAKE_SYSTEM, 1200, Math.min(cfg.llmTimeoutSec || 90, 90)));
+    const ask = deps.mistake || ((c) => askText(cfg, c, cfg.llmAsset ? MISTAKE_SYSTEM.replace('a crypto trader', 'a stock, index and gold trader') : MISTAKE_SYSTEM, 1200, Math.min(cfg.llmTimeoutSec || 90, 90)));
     const txt = String(await ask({ trade: { coin: tr.coin, side: tr.side, strategy: tr.strat?.name, family: tr.strat?.family, entry: tr.entry, exit: tr.exit, R: +tr.r.toFixed(2), exit_reason: tr.why, minutes_open: Math.round((tr.exitT - tr.entryT) / 60), your_reasoning_at_entry: tr.reason, guard_flags: tr.guard || [] } })).replace(/[*_`#<>]/g, '').replace(/\s+/g, ' ').trim();
     if (txt.length >= 15) st.mistakes = [...(st.mistakes || []), { t: tr.exitT, coin: tr.coin, strat: tr.strat?.name || 'setup', lesson: txt.slice(0, 160) }].slice(-12);
   } catch { /* facultatif */ }
@@ -322,7 +325,7 @@ function context(coin, c15, c1h, pos, st) {
 }
 
 /** Beaucoup plus de données pour le modèle : bougies 1 h / 4 h / jour, MACD, Bollinger, volumes, niveaux clés, vue des autres cryptos, état du compte, heure. */
-function richer(coin, c15, c1h, c4h, c1d, st, ctxAll, now) {
+function richer(coin, c15, c1h, c4h, c1d, st, ctxAll, now, peers = null, nm = null) {
   const o = {}, r = (v, d = 6) => +Number(v).toPrecision(d), ohlc = (b) => b.map((x) => [x.o, x.h, x.l, x.c].map((v) => r(v)).join('/'));
   const last = c15[c15.length - 1].c, cl = c15.map((x) => x.c), h1 = c1h.map((x) => x.c);
   try {
@@ -346,8 +349,8 @@ function richer(coin, c15, c1h, c4h, c1d, st, ctxAll, now) {
     o.swing_high_4h_of_15m = r(Math.max(...c15.slice(-16).map((x) => x.h))); o.swing_low_4h_of_15m = r(Math.min(...c15.slice(-16).map((x) => x.l)));
   } catch { /* indicateurs facultatifs */ }
   try {
-    if (ctxAll) o.other_cryptos_now = Object.fromEntries(['BTC', 'ETH', 'SOL'].filter((k) => ctxAll[k]).map((k) => [k, { change_vs_prev_day_pct: ctxAll[k].prevDayPx ? +((ctxAll[k].markPx / ctxAll[k].prevDayPx - 1) * 100).toFixed(2) : null, funding_annualized_pct: +(ctxAll[k].funding * 24 * 365 * 100).toFixed(1) }]));
-    const open = Object.entries(st.positions || {}).filter(([c]) => c !== coin).map(([c, p]) => `${c} ${p.side}`);
+    if (ctxAll) o[peers ? 'other_markets_now' : 'other_cryptos_now'] = Object.fromEntries((peers || ['BTC', 'ETH', 'SOL']).filter((k) => ctxAll[k] && (!peers || k !== coin)).map((k) => [nm ? nm(k) : k, { change_vs_prev_day_pct: ctxAll[k].prevDayPx ? +((ctxAll[k].markPx / ctxAll[k].prevDayPx - 1) * 100).toFixed(2) : null, funding_annualized_pct: +(ctxAll[k].funding * 24 * 365 * 100).toFixed(1) }]));
+    const open = Object.entries(st.positions || {}).filter(([c]) => c !== coin).map(([c, p]) => `${nm ? nm(c) : c} ${p.side}`);
     o.your_account = { balance: +st.balance.toFixed(0), start: st.capital, pnl_pct: +(((st.balance - st.capital) / st.capital) * 100).toFixed(2), trades_done: (st.closed || []).length, other_open_positions: open };
     const dt = new Date(now * 1000); o.time_utc = dt.toISOString().slice(0, 16).replace('T', ' ') + ` (${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dt.getUTCDay()]})`;
   } catch { /* facultatif */ }
@@ -441,7 +444,7 @@ function closePos(st, coin, px, t, why) {
   const p = st.positions[coin]; delete st.positions[coin];
   const exit = p.side === 'long' ? px * (1 - SLIP) : px * (1 + SLIP);
   const gross = (p.side === 'long' ? exit - p.entry : p.entry - exit) * p.qty;
-  const fees = p.fees + exit * p.qty * FEE;
+  const fees = p.fees + exit * p.qty * (p.feeRate ?? FEE);
   const pnl = gross - fees;
   st.balance += pnl;
   const tr = { coin, side: p.side, entry: p.entry, exit, qty: p.qty, entryT: p.entryT, exitT: t, pnl, r: pnl / p.risk, why, reason: p.reason, strat: p.strat, conf: p.conf, risk: p.risk, second: p.second, guard: p.guard, sit: p.sit, volMult: p.volMult };
@@ -476,7 +479,7 @@ function benchStep(cfg, st, coin, c15, c1h, t) {
   const closes = c1h.map((x) => x.c), e20 = emaOf(closes.slice(-60), 20), e50 = emaOf(closes.slice(-100), 50);
   const want = e20 > e50 && price > e20 ? 'long' : e20 < e50 && price < e20 ? 'short' : null, p = e.positions[coin];
   if (p && !hit && want && want !== p.side) closePos(e, coin, price, t, 'signal flip');
-  if (!e.positions[coin] && want && e.balance > 0) openPos({ llmRiskPct: cfg.llmRiskPct }, e, coin, { action: want, sl_atr: 1.5, tp_r: 2, confidence: 1, reason: 'EMA20/50 cross (benchmark)', strat: { name: 'EMA cross benchmark', slug: 'ema_cross', family: 'trend', idea: '' } }, { price, atr15m: atrOf(c15) }, t);
+  if (!e.positions[coin] && want && e.balance > 0) openPos({ llmRiskPct: cfg.llmRiskPct, llmFee: cfg.llmFee }, e, coin, { action: want, sl_atr: 1.5, tp_r: 2, confidence: 1, reason: 'EMA20/50 cross (benchmark)', strat: { name: 'EMA cross benchmark', slug: 'ema_cross', family: 'trend', idea: '' } }, { price, atr15m: atrOf(c15) }, t);
 }
 /** Résultats comparés depuis le début du suivi, en % du capital : { llm, hold, ema, since } ; null sans repère. */
 function benchSummary(st) {
@@ -497,37 +500,37 @@ function openPos(cfg, st, coin, d, ctx, t) {
   const risk = st.balance * (cfg.llmRiskPct / 100) * (d.sizeMult ?? 1);
   let qty = risk / dist; if ((qty * entry) > st.balance * MAX_LEV) qty = (st.balance * MAX_LEV) / entry;
   const realRisk = qty * dist;
-  const pos = { side: d.action, entry, sl: d.action === 'long' ? entry - dist : entry + dist, tp: d.action === 'long' ? entry + dist * tpR : entry - dist * tpR, qty, risk: realRisk, entryT: t, checkT: t, fees: entry * qty * FEE, conf: d.confidence, reason: d.reason, strat: d.strat, second: d.second, guard: d.guard, sizeMult: d.sizeMult, sit: d.sit, volMult: d.volMult };
+  const pos = { side: d.action, entry, sl: d.action === 'long' ? entry - dist : entry + dist, tp: d.action === 'long' ? entry + dist * tpR : entry - dist * tpR, qty, risk: realRisk, entryT: t, checkT: t, fees: entry * qty * (cfg.llmFee ?? FEE), feeRate: cfg.llmFee ?? FEE, conf: d.confidence, reason: d.reason, strat: d.strat, second: d.second, guard: d.guard, sizeMult: d.sizeMult, sit: d.sit, volMult: d.volMult };
   st.positions[coin] = pos;
   return pos;
 }
 
-const msgOpen = (coin, p) => `🧠 <b>LLM ${coin}</b> ${p.side === 'long' ? '🟢 LONG' : '🔴 SHORT'} @ ${fmtPx(p.entry)} · stop ${fmtPx(p.sl)} · target ${fmtPx(p.tp)} · risk $${Math.round(p.risk).toLocaleString('en-US')} · confidence ${Math.round(p.conf * 100)}%\n💡 <b>${esc(p.strat?.name || 'setup')}</b> (${esc((p.strat?.family || 'other').replace('_', ' '))})${p.strat?.idea ? `: ${esc(p.strat.idea)}` : ''}\n<i>${esc(p.reason)}</i>`;
+const msgOpen = (coin, p, cfg) => `${cfg?.llmTag || '🧠 <b>LLM'} ${esc(nameOf(cfg, coin))}</b> ${p.side === 'long' ? '🟢 LONG' : '🔴 SHORT'} @ ${fmtPx(p.entry)} · stop ${fmtPx(p.sl)} · target ${fmtPx(p.tp)} · risk $${Math.round(p.risk).toLocaleString('en-US')} · confidence ${Math.round(p.conf * 100)}%\n💡 <b>${esc(p.strat?.name || 'setup')}</b> (${esc((p.strat?.family || 'other').replace('_', ' '))})${p.strat?.idea ? `: ${esc(p.strat.idea)}` : ''}\n<i>${esc(p.reason)}</i>`;
 /** /llmclose [BTC|ETH|SOL] : ferme à la main, au cours du marché, les positions papier de l'IA (toutes, ou une seule crypto). */
 async function closeManual(cfg, store, arg = '', deps = {}) {
-  const s0 = settings(cfg, store), st = loadState(s0, store), want = String(arg || '').trim().toUpperCase();
+  const s0 = { ...settings(cfg, store), ...(cfg.llmAfter || {}) }, st = loadState(s0, store), want = String(arg || '').trim().toUpperCase();
   const open = Object.keys(st.positions || {});
   if (!open.length) return '🧠 No open AI position to close.';
-  const coins = !want || want === 'ALL' ? open : open.filter((c) => c.toUpperCase() === want);
+  const coins = !want || want === 'ALL' ? open : open.filter((c) => c.toUpperCase() === want || String(nameOf(s0, c)).toUpperCase() === want || c.toUpperCase() === `XYZ:${want}`);
   if (!coins.length) return `🧠 No open AI position on ${esc(want)}. Open: ${open.map(esc).join(', ')}.`;
   let px;
-  try { px = await (deps.mids || hl.mids)(); } catch (e) { return `❌ Could not get the market price (${esc(e.message)}). Nothing closed.`; }
+  try { px = await (deps.mids || ((f) => hl.mids(f, s0.llmDex)))(); } catch (e) { return `❌ Could not get the market price (${esc(e.message)}). Nothing closed.`; }
   const t = deps.now ?? Math.floor(Date.now() / 1000), out = [];
   for (const c of coins) {
     if (!(px[c] > 0)) { out.push(`❌ ${esc(c)}: no price, left open.`); continue; }
-    out.push(msgClose(closePos(st, c, px[c], t, 'closed by hand'), st.balance));
+    out.push(msgClose(closePos(st, c, px[c], t, 'closed by hand'), st.balance, s0));
   }
-  store.saveJson(FILE, st);
+  store.saveJson(fileOf(s0), st);
   return out.join('\n');
 }
-const msgClose = (t, bal) => `🧠 <b>LLM ${t.coin}</b> closed ${t.side}${t.strat?.name ? ` “${esc(t.strat.name)}”` : ''} (${esc(t.why)}): <b>${usd(t.pnl)}</b> (${t.r >= 0 ? '+' : ''}${t.r.toFixed(2)} R) · balance ${usd(bal).replace('+', '')}`;
+const msgClose = (t, bal, cfg) => `${cfg?.llmTag || '🧠 <b>LLM'} ${esc(nameOf(cfg, t.coin))}</b> closed ${t.side}${t.strat?.name ? ` “${esc(t.strat.name)}”` : ''} (${esc(t.why)}): <b>${usd(t.pnl)}</b> (${t.r >= 0 ? '+' : ''}${t.r.toFixed(2)} R) · balance ${usd(bal).replace('+', '')}`;
 
 /**
  * Un passage : à appeler à chaque tick du bot ; ne fait quelque chose que toutes les LLM_EVERY_MIN minutes.
  * `deps` (tests) : { candles, ask, now }.
  */
 async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps = {}) {
-  const cfg = settings(cfg0, store);
+  const cfg = { ...settings(cfg0, store), ...(cfg0.llmAfter || {}) }; // llmAfter : réglages du profil (bourse) qui passent après /llmkey
   if (!cfg.llmTrader) return { skipped: 'off' };
   if (!cfg.nvidiaKey) return { skipped: 'no NVIDIA_API_KEY' };
   const now = deps.now ?? Math.floor(Date.now() / 1000);
@@ -550,27 +553,33 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
     msgs.push(`⏸ <b>AI safety stop</b>: ${esc(why)}. No new trade until 00:00 UTC (open positions keep their stops). Lift it with /llmkey safety resume.`);
   };
   const candles = deps.candles || hl.candles;
-  const ask = deps.ask || ((ctx, meta) => askText(cfg, ctx, SYSTEM, 3000, cfg.llmTimeoutSec, meta)); // strict : jamais de texte de réflexion pris pour la décision, nouvel essai plus large si la réponse est vide ou coupée
+  const ask = deps.ask || ((ctx, meta) => askText(cfg, ctx, cfg.llmSystem || SYSTEM, 3000, cfg.llmTimeoutSec, meta)); // strict : jamais de texte de réflexion pris pour la décision, nouvel essai plus large si la réponse est vide ou coupée
   const ended = cfg.llmUntil && now > Math.floor(Date.parse(cfg.llmUntil) / 1000);
   const msgs = [], decLines = [], cmpJobs = []; let calls = 0;
   if (st.resumedMsg) { st.resumedMsg = false; msgs.push('▶️ <b>AI trading resumed</b>: the safety pause is over.'); }
-  let ctxAll = null; if (!deps.extras) { try { ctxAll = await hl.assetCtxs(); } catch { /* facultatif */ } }
-  let headlines = []; if (!deps.extras || deps.news) { try { headlines = (await newsCached(deps)).slice(0, 8); } catch { /* facultatif */ } }
+  let ctxAll = null; if (!deps.extras) { try { ctxAll = await hl.assetCtxs(undefined, cfg.llmDex); } catch { /* facultatif */ } }
+  let headlines = []; if (!deps.extras || deps.news) { try { headlines = (await newsCached(deps, cfg.llmNewsFeeds)).slice(0, 8); } catch { /* facultatif */ } }
   for (const coin of cfg.llmCoins) {
     try {
       safety();
       const done = (b, sec) => b.filter((x) => x.t + sec <= now); // bougies terminées seulement
       const c5 = st.positions[coin] ? done(await candles(coin, 300, { from: Math.min(st.positions[coin].checkT, now - 3600) - 300, to: now }), 300) : [];
       const closed = checkStops(st, coin, c5, now);
-      if (closed) { msgs.push(msgClose(closed, st.balance)); if (closed.r <= -0.5) await noteMistake(cfg, st, closed, deps); }
+      if (closed) { msgs.push(msgClose(closed, st.balance, cfg)); if (closed.r <= -0.5) await noteMistake(cfg, st, closed, deps); }
+      // profil bourse : fermeture forcée avant la clôture du vrai marché (le contrat Hyperliquid cote 24 h / 24, le marché non)
+      if (st.positions[coin] && cfg.llmForceClose && cfg.llmForceClose(coin, now)) {
+        const c1 = c5.length ? c5 : await candles(coin, 300, { from: now - 1800, to: now }).catch(() => []), lp = c1.length ? c1[c1.length - 1].c : null;
+        if (lp > 0) { const tr = closePos(st, coin, lp, now, cfg.llmCloseWhy || 'session close'); msgs.push(msgClose(tr, st.balance, cfg)); decLines.push(`${esc(nameOf(cfg, coin))}: 🔔 closed before the market close`); }
+      }
+      if (cfg.llmIsOpen && !cfg.llmIsOpen(coin, now)) continue; // marché fermé : aucun appel au modèle
       const c15 = done(await candles(coin, 900, { from: now - 130 * 900, to: now }), 900), c1h = done(await candles(coin, 3600, { from: now - 110 * 3600, to: now }), 3600);
-      if (c15.length < 60 || c1h.length < 55) { decLines.push(`${coin}: ⚠️ not enough market data this time (Hyperliquid)`); continue; }
+      if (c15.length < 60 || c1h.length < 55) { decLines.push(`${esc(nameOf(cfg, coin))}: ⚠️ not enough market data this time (Hyperliquid)`); continue; }
       try { benchStep(cfg, st, coin, c15, c1h, now); } catch { /* repères facultatifs */ }
       let more = {};
-      try { const g = async (sec, n) => done(await candles(coin, sec, { from: now - n * sec, to: now }), sec); more = richer(coin, c15, c1h, await g(14400, 40).catch(() => []), await candles(coin, 86400, { from: now - 20 * 86400, to: now }).catch(() => []), st, ctxAll, now); } catch { /* facultatif */ }
+      try { const g = async (sec, n) => done(await candles(coin, sec, { from: now - n * sec, to: now }), sec); more = richer(coin, c15, c1h, await g(14400, 40).catch(() => []), await candles(coin, 86400, { from: now - 20 * 86400, to: now }).catch(() => []), st, ctxAll, now, cfg.llmPeers, cfg.llmName); } catch { /* facultatif */ }
       let extra = {};
       try { extra = deps.extras ? await deps.extras(coin) : { ...extrasOf(coin, ctxAll, await hl.book(coin).catch(() => null), store), ...(await positioning(coin, ctxAll, store, now)) }; } catch { /* données en plus facultatives */ }
-      const pos = st.positions[coin], ctx = { ...context(coin, c15, c1h, pos, st), ...more, ...extra, ...(headlines.length ? { crypto_news_headlines_unverified: headlines } : {}), ...((st.userStrats || []).length ? { strategies_from_the_boss_to_try: st.userStrats } : {}) };
+      const pos = st.positions[coin], ctx = { ...context(coin, c15, c1h, pos, st), ...more, ...extra, ...(headlines.length ? { [cfg.llmNewsKey || 'crypto_news_headlines_unverified']: headlines } : {}), ...(cfg.llmExtraCtx ? cfg.llmExtraCtx(coin, now) : {}), ...((st.userStrats || []).length ? { strategies_from_the_boss_to_try: st.userStrats } : {}) };
       { const sim = similarTrades(st, sitOf(ctx)); if (sim) ctx.similar_past_trades_in_the_same_situation = sim; }
       if (!ended && cfg.llmCompare.length) cmpJobs.push({ coin, ctx, c15, c1h });
       if (ended && !pos) continue;
@@ -583,13 +592,13 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       const d = parseDecision(txt, !!pos);
       logModel(st, meta.model || cfg.llmModel, now, d ? 'ok' : 'bad', st.lastMs, meta.retried);
       st.decisions = [...st.decisions, { t: now, coin, ok: !!d, action: d?.action || 'invalid', conf: d?.confidence ?? 0, reason: d?.reason || '', strat: d?.strat?.name || '', regime: d?.regime || '', ...(d ? {} : { raw: String(txt).replace(/\s+/g, ' ').slice(0, 200) }) }].slice(-90);
-      if (!d) { decLines.push(`${coin}: ⚠️ answer unusable, no decision this time`); continue; }
+      if (!d) { decLines.push(`${esc(nameOf(cfg, coin))}: ⚠️ answer unusable, no decision this time`); continue; }
       const sayWhy = (r) => { const x = String(r || '').replace(/\s+/g, ' ').trim(); return x.length > 230 ? x.slice(0, 230).replace(/\s+\S*$/, '') + '…' : x; };
       // Réponse tardive (modèle lent) : la décision est exécutée quand même, au prix du moment de la réponse (dernière bougie 1 min), pas à celui de la question
       let px = ctx.price; const tNow = deps.now ?? Math.floor(Date.now() / 1000);
       if (Date.now() - t0 > 5000 || deps.now) { try { const c1 = await candles(coin, 60, { from: tNow - 600, to: tNow }); const lp = c1.length ? c1[c1.length - 1].c : null; if (lp > 0) px = lp; } catch { /* on garde le prix de la question */ } }
       ctx.price = px;
-      if (pos && d.action === 'close') { decLines.push(`${coin}: 🔚 closes its ${pos.side} — ${esc(sayWhy(d.reason))}`); const tr = closePos(st, coin, px, tNow, 'closed by the model'); msgs.push(msgClose(tr, st.balance)); if (tr.r <= -0.5) await noteMistake(cfg, st, tr, deps); }
+      if (pos && d.action === 'close') { decLines.push(`${esc(nameOf(cfg, coin))}: 🔚 closes its ${pos.side} — ${esc(sayWhy(d.reason))}`); const tr = closePos(st, coin, px, tNow, 'closed by the model'); msgs.push(msgClose(tr, st.balance, cfg)); if (tr.r <= -0.5) await noteMistake(cfg, st, tr, deps); }
       else if (!pos && !ended && (d.action === 'long' || d.action === 'short') && d.confidence >= cfg.llmMinConf && st.balance > 0) {
         let veto = null;
         if (cfg.llmSecond !== 'off') {
@@ -600,15 +609,15 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
         if (d.guard && d.guard.length && cfg.llmGuard === 'block') { veto = { why: `coherence guard: ${d.guard.join('; ')}` }; }
         d.volMult = volMult(cfg, ctx.volatility_ratio_vs_recent_median); d.sit = sitOf(ctx);
         d.sizeMult = +(sizeMult(cfg, st, d.confidence) * d.volMult).toFixed(2);
-        if (veto) { st.vetoed = [...(st.vetoed || []), { t: tNow, coin, side: d.action, strat: d.strat?.name, why: veto.why }].slice(-50); msgs.push(`🧠 <b>LLM ${coin}</b> wanted a ${d.action} but it was refused: ${esc(veto.why)}`); decLines.push(`${coin}: ⛔ wanted a ${d.action} (${Math.round(d.confidence * 100)}%) but it was refused — ${esc(veto.why)}`); }
-        else { const p = openPos(cfg, st, coin, d, ctx, tNow); if (p) decLines.push(`${coin}: ✅ takes a ${d.action} (${Math.round(d.confidence * 100)}%) — ${esc(sayWhy(d.reason))}`); if (p) msgs.push(msgOpen(coin, p) + (d.second === 'disagree' ? ' · ⚠️ 2nd opinion disagrees' : d.second === 'agree' ? ' · ✅ 2nd opinion agrees' : '') + (d.guard && d.guard.length ? `\n🚩 guard: ${esc(d.guard.join('; '))}` : '') + (d.sizeMult && d.sizeMult !== 1 ? ` · size ×${d.sizeMult}${d.volMult && d.volMult !== 1 ? ` (volatility ×${ctx.volatility_ratio_vs_recent_median})` : ''}` : '')); }
+        if (veto) { st.vetoed = [...(st.vetoed || []), { t: tNow, coin, side: d.action, strat: d.strat?.name, why: veto.why }].slice(-50); msgs.push(`${cfg.llmTag || '🧠 <b>LLM'} ${esc(nameOf(cfg, coin))}</b> wanted a ${d.action} but it was refused: ${esc(veto.why)}`); decLines.push(`${esc(nameOf(cfg, coin))}: ⛔ wanted a ${d.action} (${Math.round(d.confidence * 100)}%) but it was refused — ${esc(veto.why)}`); }
+        else { const p = openPos(cfg, st, coin, d, ctx, tNow); if (p) decLines.push(`${esc(nameOf(cfg, coin))}: ✅ takes a ${d.action} (${Math.round(d.confidence * 100)}%) — ${esc(sayWhy(d.reason))}`); if (p) msgs.push(msgOpen(coin, p, cfg) + (d.second === 'disagree' ? ' · ⚠️ 2nd opinion disagrees' : d.second === 'agree' ? ' · ✅ 2nd opinion agrees' : '') + (d.guard && d.guard.length ? `\n🚩 guard: ${esc(d.guard.join('; '))}` : '') + (d.sizeMult && d.sizeMult !== 1 ? ` · size ×${d.sizeMult}${d.volMult && d.volMult !== 1 ? ` (volatility ×${ctx.volatility_ratio_vs_recent_median})` : ''}` : '')); }
       }
       if (!(pos && d.action === 'close') && !(!pos && !ended && (d.action === 'long' || d.action === 'short') && d.confidence >= cfg.llmMinConf && st.balance > 0)) {
         const conf = Math.round(d.confidence * 100);
-        if (pos) decLines.push(`${coin}: ➡️ keeps its ${pos.side} open (${d.action === 'flat' || d.action === 'close' ? 'no reason to change' : `answered ${d.action}`}) — ${esc(sayWhy(d.reason))}`);
-        else if (d.action === 'flat') { const rg = d.regime && !String(d.reason).toLowerCase().includes(String(d.regime).toLowerCase().slice(0, 18)) && !String(d.regime).toLowerCase().includes(String(d.reason).toLowerCase().slice(0, 18)); decLines.push(`${coin}: ⚪ no trade — ${rg ? `<i>${esc(d.regime)}</i> · ` : ''}${esc(sayWhy(d.reason || d.regime))}`); }
-        else if (ended) decLines.push(`${coin}: ⏹ wanted a ${d.action} but the test period is over`);
-        else decLines.push(`${coin}: 🔸 wanted a ${d.action} but confidence ${conf}% is under the ${Math.round(cfg.llmMinConf * 100)}% minimum — ${esc(sayWhy(d.reason))}`);
+        if (pos) decLines.push(`${esc(nameOf(cfg, coin))}: ➡️ keeps its ${pos.side} open (${d.action === 'flat' || d.action === 'close' ? 'no reason to change' : `answered ${d.action}`}) — ${esc(sayWhy(d.reason))}`);
+        else if (d.action === 'flat') { const rg = d.regime && !String(d.reason).toLowerCase().includes(String(d.regime).toLowerCase().slice(0, 18)) && !String(d.regime).toLowerCase().includes(String(d.reason).toLowerCase().slice(0, 18)); decLines.push(`${esc(nameOf(cfg, coin))}: ⚪ no trade — ${rg ? `<i>${esc(d.regime)}</i> · ` : ''}${esc(sayWhy(d.reason || d.regime))}`); }
+        else if (ended) decLines.push(`${esc(nameOf(cfg, coin))}: ⏹ wanted a ${d.action} but the test period is over`);
+        else decLines.push(`${esc(nameOf(cfg, coin))}: 🔸 wanted a ${d.action} but confidence ${conf}% is under the ${Math.round(cfg.llmMinConf * 100)}% minimum — ${esc(sayWhy(d.reason))}`);
       }
       st.lastError = null;
     } catch (err) {
@@ -617,9 +626,9 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       // même panne sur la même crypto = un seul message par 3 h (les chiffres changent d'un essai à l'autre, timeouts compris)
       const transient = TRANSIENT.has(err.status) || /abort|timeout/i.test(String(err.message)), key = `${coin}:${text.replace(/\d+/g, '#').slice(0, 80)}`;
       st.errAlerts = st.errAlerts || {};
-      if (now - (st.errAlerts[key] || 0) > 3 * 3600) { msgs.push(`⚠️ <b>LLM trader</b> ${coin}: ${esc(text)}${transient ? ' (NVIDIA server busy or slow, it keeps trying; set a backup model with /llmkey fallback <name>)' : ''}`); st.errAlerts[key] = now; }
+      if (now - (st.errAlerts[key] || 0) > 3 * 3600) { msgs.push(`⚠️ <b>${cfg.llmTitle ? 'AI stocks' : 'LLM trader'}</b> ${esc(nameOf(cfg, coin))}: ${esc(text)}${transient ? ' (NVIDIA server busy or slow, it keeps trying; set a backup model with /llmkey fallback <name>)' : ''}`); st.errAlerts[key] = now; }
       for (const k of Object.keys(st.errAlerts)) if (now - st.errAlerts[k] > 86400) delete st.errAlerts[k];
-      if (err.status !== 401 && err.status !== 403) decLines.push(`${coin}: ⚠️ no decision this time — ${transient ? 'NVIDIA too slow or busy' : /no text/.test(text) ? 'the model gave an empty answer' : esc(text.slice(0, 90))}`);
+      if (err.status !== 401 && err.status !== 403) decLines.push(`${esc(nameOf(cfg, coin))}: ⚠️ no decision this time — ${transient ? 'NVIDIA too slow or busy' : /no text/.test(text) ? 'the model gave an empty answer' : esc(text.slice(0, 90))}`);
       if (err.empty) st.lastEmpty = { t: now, coin, ...err.empty };
       st.lastError = text;
       if (err.status === 401 || err.status === 403) break; // clé refusée : inutile de réessayer les autres
@@ -631,22 +640,22 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
     if (!msgs.some((m) => /not valid key/.test(m)) && now - (st.lastReview || st.startedAt) >= cfg.llmReviewHours * 3600 && fresh.length >= 3) {
       const payload = { results_by_strategy: stratStats(st).map((x) => ({ name: x.name, family: x.family, trades: x.n, avg_R: +x.avgR.toFixed(2), pnl_usd: Math.round(x.pnl) })),
         last_trades: st.closed.slice(-15).map((t) => ({ coin: t.coin, side: t.side, strategy: t.strat?.name, family: t.strat?.family, R: +t.r.toFixed(2), exit: t.why, minutes: Math.round((t.exitT - t.entryT) / 60) })), previous_notes: (st.notes || []).slice(-1)[0]?.lessons || null, confidence_calibration: calibration(st) };
-      const txt = deps.review ? await deps.review(payload) : await askModel(cfg, payload, fetch, { system: REVIEW_SYSTEM, maxTokens: 700 });
+      const txt = deps.review ? await deps.review(payload) : await askModel(cfg, payload, fetch, { system: cfg.llmReviewSystem || REVIEW_SYSTEM, maxTokens: 700 });
       let j = null; try { const m = String(txt).match(/\{[\s\S]*\}/); j = m ? JSON.parse(m[0]) : null; } catch { /* JSON illisible : on n'insiste pas à chaque tick */ }
       if (j && j.lessons) {
         const note = { t: now, lessons: String(j.lessons).slice(0, 500), favor: [].concat(j.favor || []).slice(0, 4).map(String), avoid: [].concat(j.avoid || []).slice(0, 4).map(String) };
         st.notes = [...(st.notes || []), note].slice(-8); st.lastReview = now;
-        msgs.push(`🧠 <b>LLM review</b> (${fresh.length} new trades): ${esc(note.lessons)}${note.favor.length ? `\n✅ favor: ${esc(note.favor.join(', '))}` : ''}${note.avoid.length ? `\n🚫 avoid: ${esc(note.avoid.join(', '))}` : ''}`);
+        msgs.push(`${cfg.llmTag || '🧠 <b>LLM'} review</b> (${fresh.length} new trades): ${esc(note.lessons)}${note.favor.length ? `\n✅ favor: ${esc(note.favor.join(', '))}` : ''}${note.avoid.length ? `\n🚫 avoid: ${esc(note.avoid.join(', '))}` : ''}`);
       } else st.lastReview = now;
     }
   } catch (err) { console.warn(`[llm] revue : ${String(err.message).slice(0, 120)}`); }
   if (cmpJobs.length) { try { await runCompare(cfg, st, cmpJobs, now, deps); } catch (e) { console.warn(`[llm] comparaison : ${String(e.message).slice(0, 120)}`); } }
   // Rapport du soir de l'IA (preuves chiffrées) : une fois par jour à LLM_DAILY_HOUR_UTC
   { const day = new Date(now * 1000).toISOString().slice(0, 10); if (cfg.llmDailyHourUtc >= 0 && new Date(now * 1000).getUTCHours() >= cfg.llmDailyHourUtc && st.lastDaily !== day && now - st.startedAt > 3 * 3600) { st.lastDaily = day; try { daySnap(st, now); msgs.push(dayReport(cfg, st, now)); } catch (e) { console.warn(`[llm] rapport du jour : ${String(e.message).slice(0, 120)}`); } } }
-  { const fresh = store.loadJson(FILE, null); if (fresh && Array.isArray(fresh.userStrats)) st.userStrats = fresh.userStrats; } // /llmstrat ajouté pendant le tick : on le garde
-  store.saveJson(FILE, st);
+  { const fresh = store.loadJson(fileOf(cfg), null); if (fresh && Array.isArray(fresh.userStrats)) st.userStrats = fresh.userStrats; } // /llmstrat ajouté pendant le tick : on le garde
+  store.saveJson(fileOf(cfg), st);
   const mode = cfg.llmNotify || 'all';
-  const head = mode === 'all' && decLines.length ? [`🧠 <b>AI decisions</b> · ${new Date(now * 1000).toISOString().slice(11, 16)} UTC\n${decLines.join('\n')}`] : [];
+  const head = mode === 'all' && decLines.length ? [`${cfg.llmTitle || '🧠 <b>AI decisions'}</b> · ${new Date(now * 1000).toISOString().slice(11, 16)} UTC\n${decLines.join('\n')}`] : [];
   const out = mode === 'off' ? msgs.filter((m) => /^(⚠️|📋)/.test(m)) : [...head, ...msgs];
   if (publish && channel && out.length) { // un seul message par passage (moins de bruit dans le groupe)
     const text = out.join('\n\n'); await channel.sendText(text.length > 3800 ? text.slice(0, 3800) + '…' : text).catch(() => {});
@@ -683,13 +692,13 @@ async function cryptoDigest(cfg, deps = {}) {
 
 const NEWS_FEEDS = [['CoinDesk', 'https://www.coindesk.com/arc/outboundfeeds/rss/'], ['Cointelegraph', 'https://cointelegraph.com/rss']];
 /** Titres récents de l'actualité crypto (flux RSS publics, sans clé) : seulement les titres, jamais vérifiés. */
-async function newsDigest(deps = {}) {
+async function newsDigest(deps = {}, feeds = NEWS_FEEDS) {
   const fetcher = deps.news || fetch, now = deps.nowMs ?? Date.now(), items = [];
-  await Promise.all(NEWS_FEEDS.map(async ([src, url]) => {
+  await Promise.all(feeds.map(async ([src, url]) => {
     try {
       const r = await fetcher(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; paper-bot)' }, signal: AbortSignal.timeout(8000) });
       if (!r.ok) return;
-      const xml = await r.text(), clean = (x) => String(x || '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#8217;|&rsquo;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
+      const xml = await r.text(), clean = (x) => String(x || '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#8217;|&rsquo;/g, "'").replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d)).replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
       for (const m of xml.matchAll(/<item[\s\S]*?<\/item>/g)) {
         const t = clean((m[0].match(/<title[^>]*>([\s\S]*?)<\/title>/) || [])[1]), d = Date.parse(clean((m[0].match(/<pubDate[^>]*>([\s\S]*?)<\/pubDate>/) || [])[1]));
         if (t && d && now - d < 7 * 86400e3) items.push({ d, line: `${new Date(d).toISOString().slice(0, 16).replace('T', ' ')} UTC · ${src} · ${t.slice(0, 140)}` });
@@ -699,13 +708,13 @@ async function newsDigest(deps = {}) {
   return items.sort((a, b) => b.d - a.d).slice(0, 16).map((x) => x.line);
 }
 
-let newsCache = { t: 0, items: [] };
+const newsCache = new Map(); // par liste de flux (crypto, bourse)
 /** Titres d'actualité pour le trader : mis en mémoire 10 minutes (une seule lecture pour les 3 cryptos et les ticks voisins). */
-async function newsCached(deps = {}) {
-  const nowMs = deps.nowMs ?? Date.now();
-  if (!deps.news && nowMs - newsCache.t < 600_000) return newsCache.items;
-  const items = await newsDigest(deps).catch(() => []);
-  if (!deps.news) newsCache = { t: nowMs, items };
+async function newsCached(deps = {}, feeds = NEWS_FEEDS) {
+  const nowMs = deps.nowMs ?? Date.now(), key = feeds.map((f) => f[1]).join('|'), hit = newsCache.get(key);
+  if (!deps.news && hit && nowMs - hit.t < 600_000) return hit.items;
+  const items = await newsDigest(deps, feeds).catch(() => []);
+  if (!deps.news) newsCache.set(key, { t: nowMs, items });
   return items;
 }
 const ASK_SYSTEM = 'You are the analyst of a PAPER-TRADING bot (fake money: simulated prop-firm accounts and an LLM crypto trader). The owner asks a question. You get a data digest of the bot (morning brief, week summary, LLM trader report) and the crypto market data (BTC, ETH, SOL: price, 24h / 7d / 14d changes, distance from the 14-day high, worst 4-hour drop, funding, open interest) and recent crypto news headlines (titles only, from public RSS feeds, not verified). Use the market data for any question about the market or a crash; use the headlines to suggest possible causes, saying clearly that they are only headlines and the cause is not proven. '
@@ -875,7 +884,7 @@ function dayReport(cfg0, st, now) {
   const since = now - 86400, sg = (v) => `${v >= 0 ? '+' : ''}${(+v).toFixed(2)}%`;
   const tr = (st.closed || []).filter((t) => t.exitT >= since), wins = tr.filter((t) => t.pnl > 0).length, pnl = tr.reduce((x, t) => x + t.pnl, 0), r = tr.reduce((x, t) => x + t.r, 0);
   const dec = (st.decisions || []).filter((d) => d.t >= since), cnt = (f) => dec.filter(f).length;
-  const L = [`📋 <b>AI daily report</b> · ${new Date(now * 1000).toISOString().slice(0, 10)} · ${esc(cfg.llmModel)}`,
+  const L = [`📋 <b>${cfg.llmTitle ? 'AI stocks' : 'AI'} daily report</b> · ${new Date(now * 1000).toISOString().slice(0, 10)} · ${esc(cfg.llmModel)}`,
     `Today: ${tr.length} trade(s) closed, ${wins} won · <b>${usd(pnl)}</b> (${r >= 0 ? '+' : ''}${r.toFixed(2)} R) · open now: ${Object.keys(st.positions || {}).length} · balance ${usd(st.balance).replace('+', '')}`,
     `Decisions: ${dec.length} (${cnt((d) => d.action === 'long' || d.action === 'short')} long/short, ${cnt((d) => d.action === 'flat')} no trade, ${cnt((d) => d.action === 'close')} close, ${cnt((d) => !d.ok)} unusable)`];
   for (const t of tr.slice(-6)) L.push(` ${t.pnl > 0 ? '✅' : '❌'} ${t.coin} ${t.side} “${esc(t.strat?.name || 'setup')}” ${t.r >= 0 ? '+' : ''}${t.r.toFixed(2)} R · ${esc(t.why)}${t.conf != null ? ` · conf ${Math.round(t.conf * 100)}%` : ''}${t.guard?.length ? ' · 🚩' : ''}`);
@@ -907,25 +916,25 @@ function dayReport(cfg0, st, now) {
 }
 /** /llmday : le rapport du jour à la demande. */
 function dayReportNow(cfg0, store) {
-  const cfg = settings(cfg0, store);
+  const cfg = { ...settings(cfg0, store), ...(cfg0.llmAfter || {}) };
   if (!cfg.nvidiaKey) return '🧠 No NVIDIA key yet: <code>/llmkey nvapi-…</code>';
   return dayReport(cfg, loadState(cfg, store), Math.floor(Date.now() / 1000));
 }
 
 function report(cfg0, store) {
-  const cfg = settings(cfg0, store);
+  const cfg = { ...settings(cfg0, store), ...(cfg0.llmAfter || {}) };
   if (!cfg.nvidiaKey) return '🧠 <b>LLM trader</b>: no NVIDIA key yet. Send <code>/llmkey nvapi-…</code> here (your message is deleted right away) or set <code>NVIDIA_API_KEY</code> in the server .env.';
   if (!cfg.llmTrader) return '🧠 <b>LLM trader</b> is off. <code>/llmkey on</code> to start it.';
   const st = loadState(cfg, store);
   const tr = st.closed, wins = tr.filter((t) => t.pnl > 0).length, tot = tr.reduce((s, t) => s + t.pnl, 0), r = tr.reduce((s, t) => s + t.r, 0);
-  const lines = [`🧠 <b>LLM trader</b> · ${esc(cfg.llmModel)} · ${cfg.llmCoins.join(', ')} · every ${cfg.llmEveryMin} min · risk ${cfg.llmRiskPct}% per trade${cfg.llmUntil ? ` · until ${esc(cfg.llmUntil.slice(0, 16))}` : ''}`,
+  const lines = [`${cfg.llmTitle ? cfg.llmTag + '</b>' : '🧠 <b>LLM trader</b>'} · ${esc(cfg.llmModel)} · ${cfg.llmCoins.map((c) => nameOf(cfg, c)).join(', ')} · every ${cfg.llmEveryMin} min · risk ${cfg.llmRiskPct}% per trade${cfg.llmUntil ? ` · until ${esc(cfg.llmUntil.slice(0, 16))}` : ''}`,
     `Balance <b>${usd(st.balance).replace('+', '')}</b> (start ${usd(st.capital).replace('+', '')}) · ${usd(st.balance - st.capital)} · ${tr.length} trade(s), ${wins} winner(s) · ${usd(tot)} · ${r >= 0 ? '+' : ''}${r.toFixed(2)} R`];
-  let marks = {}; try { const m = store.loadJson('llm-marks.json', null); if (m && Date.now() - m.at < 300_000) marks = m.px; } catch { /* facultatif */ }
+  let marks = {}; try { const m = store.loadJson(cfg.llmMarksFile || 'llm-marks.json', null); if (m && Date.now() - m.at < 300_000) marks = m.px; } catch { /* facultatif */ }
   for (const [coin, p] of Object.entries(st.positions)) { const px = marks[coin], pl = px ? (p.side === 'long' ? px - p.entry : p.entry - px) * p.qty : null; lines.push(`${p.side === 'long' ? '🟢' : '🔴'} ${coin} ${p.side} @ ${fmtPx(p.entry)} · stop ${fmtPx(p.sl)} · target ${fmtPx(p.tp)}${pl != null ? ` · now ${fmtPx(px)} → <b>${usd(pl)}</b> (${(pl / p.risk >= 0 ? '+' : '')}${(pl / p.risk).toFixed(2)} R)` : ''}`); }
   const top = stratStats(st).slice(0, 4);
   if (top.length) lines.push('Its strategies: ' + top.map((x) => `${esc(x.name)} ${x.n}× ${x.avgR >= 0 ? '+' : ''}${x.avgR.toFixed(2)} R`).join(' · '));
   const bm = benchSummary(st), sg = (v) => `${v >= 0 ? '+' : ''}${v}%`;
-  if (bm) lines.push(`📏 <b>Is the AI better than a dumb benchmark?</b> since ${new Date(bm.since * 1000).toISOString().slice(0, 10)}: AI ${sg(bm.llm)} · just holding BTC/ETH/SOL ${sg(bm.hold)} · EMA-cross bot ${sg(bm.ema)} (${bm.emaTrades} trades)${bm.llm <= Math.max(bm.hold, bm.ema) ? ' — not ahead yet' : ' — ahead'}`);
+  if (bm) lines.push(`📏 <b>Is the AI better than a dumb benchmark?</b> since ${new Date(bm.since * 1000).toISOString().slice(0, 10)}: AI ${sg(bm.llm)} · just holding ${cfg.llmCoins.map((c) => nameOf(cfg, c)).join('/')} ${sg(bm.hold)} · EMA-cross bot ${sg(bm.ema)} (${bm.emaTrades} trades)${bm.llm <= Math.max(bm.hold, bm.ema) ? ' — not ahead yet' : ' — ahead'}`);
   { const jl = judgeLessons(st), all = [...jl.mistakes, ...jl.notes], c = (k) => all.filter((x) => x.status === k).length; if (all.length) lines.push(`🧪 Lessons check: ${c('kept')} proven useful, ${c('dropped')} dropped (trades after them did worse), ${c('neutral')} no effect, ${c('waiting')} too early to tell.`); }
   if (cfg.llmSafety) lines.push(st.pausedUntil > Math.floor(Date.now() / 1000) ? `⏸ <b>Safety stop active</b> until 00:00 UTC: ${esc(st.pauseWhy || '')} (/llmkey safety resume)` : `🛡 Safety stop on (${cfg.llmDayLossPct}% daily loss or ${cfg.llmMaxLosses} losses in a row)${(st.pauses || []).length ? ` · ${st.pauses.length} pause(s) so far` : ''}`);
   const cal = calibration(st);
@@ -952,4 +961,4 @@ function report(cfg0, store) {
   return lines.join('\n');
 }
 
-module.exports = { closeManual, judgeLessons, similarTrades, sitOf, volRatio, volMult, oiTrack, positioning, dayReport, dayReportNow, modelStats, modelAdvice, runCompare, logModel, replay, volAlerts, coherence, sizeMult, noteMistake, benchSummary, benchStep, newsDigest, cryptoDigest, askAbout, calibration, secondOpinion, aiDaySummary, userStrat, richer, runLlmTrader, report, setKey, settings, stratStats, extrasOf, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };
+module.exports = { SYSTEM, REVIEW_SYSTEM, NEWS_FEEDS, newsDigest, closeManual, judgeLessons, similarTrades, sitOf, volRatio, volMult, oiTrack, positioning, dayReport, dayReportNow, modelStats, modelAdvice, runCompare, logModel, replay, volAlerts, coherence, sizeMult, noteMistake, benchSummary, benchStep, newsDigest, cryptoDigest, askAbout, calibration, secondOpinion, aiDaySummary, userStrat, richer, runLlmTrader, report, setKey, settings, stratStats, extrasOf, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };

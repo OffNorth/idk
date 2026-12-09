@@ -30,8 +30,8 @@ const post = async (body, fetcher = fetch, timeoutMs = 15_000) => {
 };
 
 /** Financement, intérêt ouvert, prime, volume du jour de tous les contrats (un seul appel) : { BTC: { funding, openInterest, premium, dayNtlVlm, markPx, prevDayPx } }. */
-async function assetCtxs(fetcher = fetch) {
-  const [meta, ctxs] = await post({ type: 'metaAndAssetCtxs' }, fetcher);
+async function assetCtxs(fetcher = fetch, dex = '') {
+  const [meta, ctxs] = await post({ type: 'metaAndAssetCtxs', ...(dex ? { dex } : {}) }, fetcher);
   const out = {};
   (meta?.universe || []).forEach((u, i) => { const c = ctxs?.[i]; if (c) out[u.name] = { funding: +c.funding, openInterest: +c.openInterest, premium: +c.premium, dayNtlVlm: +c.dayNtlVlm, markPx: +c.markPx, prevDayPx: +c.prevDayPx }; });
   return out;
@@ -47,8 +47,8 @@ async function book(coin, fetcher = fetch) {
 }
 
 /** Prix du moment de tous les contrats (un seul appel léger) : { BTC: 42203.5, ... }. */
-async function mids(fetcher = fetch) {
-  const d = await post({ type: 'allMids' }, fetcher), out = {};
+async function mids(fetcher = fetch, dex = '') {
+  const d = await post({ type: 'allMids', ...(dex ? { dex } : {}) }, fetcher), out = {};
   for (const [k, v] of Object.entries(d || {})) if (Number.isFinite(+v) && +v > 0) out[k] = +v;
   return out;
 }

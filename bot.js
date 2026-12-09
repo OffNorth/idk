@@ -59,6 +59,8 @@ let running = null; // évite deux passages simultanés
 /* ------------------------------------------------------------------ */
 
 let llmBusy = false;
+/** IA bourse : LLM_STOCKS (défaut 1), et /llmstocks off|on (llm-stocks-on.json) l'emporte. */
+const stocksOn = () => { const f = store.loadJson('llm-stocks-on.json', null); return f && typeof f.on === 'boolean' ? f.on : cfg.llmStocks; };
 function tick() {
   if (!running) {
     running = runCycle({ cfg, store, channel, publish: !paused, buttons: true })
@@ -67,7 +69,10 @@ function tick() {
         if (!paused) await game.tick();
         if (!llmBusy) { // en arrière-plan : un modèle lent ne retarde ni les comptes simulés ni la mise à jour du site
           llmBusy = true;
-          require('./src/llmTrader').runLlmTrader({ cfg, store, channel, publish: !paused }).catch((err) => console.error('[llm] échec :', err.message)).finally(() => { llmBusy = false; });
+          const L = require('./src/llmTrader');
+          L.runLlmTrader({ cfg, store, channel, publish: !paused }).catch((err) => console.error('[llm] échec :', err.message))
+            .then(() => (stocksOn() ? L.runLlmTrader({ cfg: require('./src/llmStocks').stocksCfg(cfg), store, channel, publish: !paused }) : null)).catch((err) => console.error('[llm bourse] échec :', err.message)) // IA bourse juste après (même clé NVIDIA)
+            .finally(() => { llmBusy = false; });
         }
         return out;
       })
@@ -296,6 +301,15 @@ bot.command('ask', async (ctx) => {
   require('./src/llmTrader').askAbout(cfg, store, q).then((t) => ctx.api.sendMessage(ctx.chat.id, t, { parse_mode: 'HTML', ...extra })).catch(() => {});
 });
 // /llmstrat : stratégies données au trader LLM
+// IA bourse (or, Nasdaq 100, S&P 500, NVDA, TSLA, AAPL) : /llmstocks (état), /llmstocks off|on, /llmstocks close [NVDA|all], /llmstocks day
+bot.command('llmstocks', async (ctx) => {
+  const L = require('./src/llmTrader'), S = require('./src/llmStocks'), arg = String(ctx.match || '').trim();
+  const sc = { ...S.stocksCfg(cfg) }; sc.llmAfter = { ...sc.llmAfter, llmTrader: stocksOn() };
+  if (/^(off|on)$/i.test(arg)) { store.saveJson('llm-stocks-on.json', { on: /^on$/i.test(arg) }); return ctx.reply(/^on$/i.test(arg) ? '📈 AI stocks <b>on</b> (asks the model only while the market is open).' : '📈 AI stocks <b>stopped</b> (open positions keep their stops and are still closed before the market close).', HTML); }
+  if (/^close/i.test(arg)) { try { return ctx.reply(await L.closeManual(sc, store, arg.replace(/^close\s*/i, '')), HTML); } catch (e) { return ctx.reply(`❌ ${esc(String(e.message).slice(0, 150))}`); } }
+  if (/^day$/i.test(arg)) return ctx.reply(L.dayReportNow(sc, store), HTML);
+  return ctx.reply(L.report(sc, store), HTML);
+});
 bot.command('llmstrat', (ctx) => ctx.reply(require('./src/llmTrader').userStrat(cfg, store, (ctx.message?.text || '').replace(/^\/llmstrat(@\w+)?\s*/i, '')), HTML));
 // Statistiques du jour en image : /today (/stats, /aujourdhui)
 bot.command(['today', 'stats', 'aujourdhui'], (ctx) => { // en arrière-plan : le texte de l'IA peut être lent
@@ -508,6 +522,7 @@ console.log(`Démarrage du bot (version ${version()}, commit ${require('./src/ve
     { command: 'video', description: '🎬 PnL video of a trade (background of your choice)' },
     { command: 'brief', description: '☀️ Morning brief: accounts needing attention' },
     { command: 'llm', description: '🧠 LLM trader test (BTC/ETH/SOL, NVIDIA)' },
+    { command: 'llmstocks', description: '📈 AI stocks test (gold, indices, NVDA/TSLA/AAPL)' },
     { command: 'llmday', description: '📋 AI daily report: results vs benchmarks, models' },
     { command: 'llmreplay', description: '⏪ Replay the AI on the past: /llmreplay 2' },
     { command: 'plan', description: '🧭 Plan: what to do with each account' },
