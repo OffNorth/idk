@@ -1545,3 +1545,10 @@ Conclusion : ne nuit nulle part au risque × 1, aide un peu ; le bot n'a pas enc
 **→ À l'essai en paper trading (`gold:g_usdlead`, bot v6.47, `src/usdlead.js`)** : EUR/USD 1 h de Binance (EURUSDT au comptant, data-api.binance.vision,
 sans clé ; Yahoo EURUSD=X en secours), entrée à 10 h NY, stop 0,6 %, sortie 15 h 55. Rejouée par le moteur du bot sur janv. 2025 → oct. 2026 :
 134 trades, 60 % gagnants, +0,31 R par trade (recherche : +0,36 R). Pas sur les comptes. `TRIAL_STRATEGIES` pour la retirer.
+
+### 🧯 Limite de perte du jour plus faible sur tous les comptes (`ONLY=51 npm run lucid-ideas3`, 09/12/2026) : rien d'appliqué
+Réglages actuels : FTMO et Lucid −1 % et 1 perte max par jour ; prop firms : 2 ou 3 pertes max par jour + la limite de la firme (Bulenox 1 100 $, Apex 1 000 $, Tradeify 1 250 $).
+- FTMO et Lucid : 1,5 / 1 / 0,75 / 0,5 % → résultats identiques : « 1 perte max par jour » arrête déjà la journée avant (une perte = 0,2 à 0,5 % du compte).
+- Prop firms, limite 1 000 / 750 / 500 / 400 $ : 1re évaluation réussie à ± 2 points, financé ≤ 30 j inchangé ou 1–3 points de moins (Topstep, MFFU), médiane +1 à +2 j sur Topstep et MFFU. Rien de mieux.
+- IA crypto (80 trades, 6 → 9 déc.) : une limite plus basse fait perdre moins en tradant moins, mais chaque trade restant perd autant ou plus (−58 $ → −74 à −95 $ par trade).
+Résultat complet : `docs/daystop-accounts-2026-12-09.txt`.

@@ -1,0 +1,50 @@
+=== 51. Limite de perte du jour plus faible (plus de nouveau trade dans la journée après −X %) ===
+   actuel : FTMO et Lucid 1 % + 1 perte max par jour ; prop firms : limite de la firme seulement (Bulenox 1 100 $, Apex 1 000 $, Tradeify 1 250 $, Topstep et MFFU aucune) + 2 ou 3 pertes max par jour
+   ftmo  actuel (1 %)                                     7 % | 16 % | 27 %
+   ftmo  limite du jour 1.5 %                             7 % | 16 % | 27 %
+   ftmo  limite du jour 1 %                               7 % | 16 % | 27 %
+   ftmo  limite du jour 0.75 %                            7 % | 16 % | 27 %
+   ftmo  limite du jour 0.5 %                             7 % | 16 % | 27 %
+   lucid actuel (1 %)                                    32 % | 31 % | 69 % || ≤14 j 11 % · ≤30 j 37 % · échec ≤14 j 29 %
+   lucid limite du jour 1.5 %                            32 % | 31 % | 69 % || ≤14 j 11 % · ≤30 j 37 % · échec ≤14 j 29 %
+   lucid limite du jour 1 %                              32 % | 31 % | 69 % || ≤14 j 11 % · ≤30 j 37 % · échec ≤14 j 29 %
+   lucid limite du jour 0.75 %                           32 % | 31 % | 69 % || ≤14 j 11 % · ≤30 j 37 % · échec ≤14 j 29 %
+   lucid limite du jour 0.5 %                            32 % | 31 % | 69 % || ≤14 j 11 % · ≤30 j 37 % · échec ≤14 j 29 %
+
+-- Bulenox
+   actuel                             1re éval réussie  54 % · financé ≤ 30 j  99 % · médiane   6 j · 1.96 éval. achetées
+   limite du jour 1000 $              1re éval réussie  52 % · financé ≤ 30 j  99 % · médiane   6 j · 2.00 éval. achetées
+   limite du jour 750 $               1re éval réussie  54 % · financé ≤ 30 j  99 % · médiane   6 j · 1.98 éval. achetées
+   limite du jour 500 $               1re éval réussie  54 % · financé ≤ 30 j  99 % · médiane   6 j · 1.98 éval. achetées
+   limite du jour 400 $               1re éval réussie  54 % · financé ≤ 30 j  99 % · médiane   6 j · 1.98 éval. achetées
+
+-- Topstep
+   actuel                             1re éval réussie  39 % · financé ≤ 30 j  96 % · médiane   8 j · 2.65 éval. achetées
+   limite du jour 1000 $              1re éval réussie  37 % · financé ≤ 30 j  95 % · médiane  10 j · 2.66 éval. achetées
+   limite du jour 750 $               1re éval réussie  37 % · financé ≤ 30 j  95 % · médiane  10 j · 2.65 éval. achetées
+   limite du jour 500 $               1re éval réussie  39 % · financé ≤ 30 j  95 % · médiane   9 j · 2.56 éval. achetées
+   limite du jour 400 $               1re éval réussie  39 % · financé ≤ 30 j  95 % · médiane   9 j · 2.56 éval. achetées
+
+-- Apex
+   actuel                             1re éval réussie  45 % · financé ≤ 30 j  99 % · médiane   6 j · 2.30 éval. achetées
+   limite du jour 1000 $              1re éval réussie  45 % · financé ≤ 30 j  99 % · médiane   6 j · 2.30 éval. achetées
+   limite du jour 750 $               1re éval réussie  46 % · financé ≤ 30 j  99 % · médiane   6 j · 2.29 éval. achetées
+   limite du jour 500 $               1re éval réussie  46 % · financé ≤ 30 j  99 % · médiane   6 j · 2.26 éval. achetées
+   limite du jour 400 $               1re éval réussie  46 % · financé ≤ 30 j  99 % · médiane   6 j · 2.26 éval. achetées
+
+-- Tradeify
+   actuel                             1re éval réussie  46 % · financé ≤ 30 j  99 % · médiane   6 j · 2.40 éval. achetées
+   limite du jour 1000 $              1re éval réussie  45 % · financé ≤ 30 j  99 % · médiane   6 j · 2.32 éval. achetées
+   limite du jour 750 $               1re éval réussie  46 % · financé ≤ 30 j  99 % · médiane   6 j · 2.31 éval. achetées
+   limite du jour 500 $               1re éval réussie  46 % · financé ≤ 30 j  99 % · médiane   6 j · 2.27 éval. achetées
+   limite du jour 400 $               1re éval réussie  46 % · financé ≤ 30 j  99 % · médiane   6 j · 2.27 éval. achetées
+
+-- MFFU
+   actuel                             1re éval réussie  43 % · financé ≤ 30 j  96 % · médiane   8 j · 2.29 éval. achetées
+   limite du jour 1000 $              1re éval réussie  45 % · financé ≤ 30 j  96 % · médiane   9 j · 2.25 éval. achetées
+   limite du jour 750 $               1re éval réussie  43 % · financé ≤ 30 j  94 % · médiane  10 j · 2.22 éval. achetées
+   limite du jour 500 $               1re éval réussie  44 % · financé ≤ 30 j  93 % · médiane  10 j · 2.29 éval. achetées
+   limite du jour 400 $               1re éval réussie  44 % · financé ≤ 30 j  93 % · médiane  10 j · 2.24 éval. achetées
+
+
+✅ = rien ne baisse et au moins un chiffre monte (évaluations : réussite, ≤ 14 j, ≤ 30 j, échecs ≤ 14 j ; financé : retraits, comptes perdus)
