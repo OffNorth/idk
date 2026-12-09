@@ -1552,3 +1552,13 @@ Réglages actuels : FTMO et Lucid −1 % et 1 perte max par jour ; prop firms : 
 - Prop firms, limite 1 000 / 750 / 500 / 400 $ : 1re évaluation réussie à ± 2 points, financé ≤ 30 j inchangé ou 1–3 points de moins (Topstep, MFFU), médiane +1 à +2 j sur Topstep et MFFU. Rien de mieux.
 - IA crypto (80 trades, 6 → 9 déc.) : une limite plus basse fait perdre moins en tradant moins, mais chaque trade restant perd autant ou plus (−58 $ → −74 à −95 $ par trade).
 Résultat complet : `docs/daystop-accounts-2026-12-09.txt`.
+
+## 2026-12-09 — 5 idées pour le compte « Claude » (LucidFlex 50K)
+Monte Carlo 2000 trajectoires sur 500 journées réelles (déc. 2024 → nov. 2026), `scripts/claude-ideas.js`.
+- Actuel : réussite ≤ 30 j 45,3 % (calib 49,7 / vérif 41,1), sur 1 an 51,2 %.
+- 1. + g_usdlead (or 0,4 %) : 47,5 % (vérif 43,6 %), 1 an 52,6 % → petit gain partout.
+- 2. une seule position Nasdaq : ≤ 30 j 23,3 %, 1 an 56,6 % (médiane 37 j) → plus lent, contraire à l'objectif < 1 mois.
+- 3. arrêt sur gain du jour 500 / 1000 / 1200 $ / aucun : ≈ identique au 750 $ actuel (vérif 38 % à 500 $).
+- 4. Nasdaq 1 % près du plancher : ≤ 30 j −1 à −2 points, 1 an +0,6 à +2,6 points.
+- 5. financé 12 mois : risque ×1 → 40 % en vie ; ×0,5 → 61 % (médiane +15 406 $) ; ×0,33 → 76 % (+10 965 $). Sans retraits simulés.
+Résultat complet : `docs/claude-ideas-2026-12-09.txt`. Rien appliqué.

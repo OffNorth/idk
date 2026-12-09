@@ -1,0 +1,19 @@
+Compte Claude : nas100:n_orb10l_t075, nas100:n_wvb05_t075, russell:rsi2, spx:rsi2 · Nasdaq 1.75 % · 500 journées 2024-12-18 → 2026-11-17 · 2000 trajectoires
+g_usdlead : 150 trades sur la période (dernier 2026-10-30 ; EUR/USDT jusqu'à oct. 2026)
+
+--- Évaluation ---
+actuel                                       réussite ≤ 30 j : tout 45.3 % · échec ≤ 30 j 47 % · calib 49.7 % · verif 41.1 % | sur 1 an 51.2 % (méd. 16 j)
+1. + le dollar mène l'or (0,4 %)             réussite ≤ 30 j : tout 47.5 % · échec ≤ 30 j 46 % · calib 51.9 % · verif 43.6 % | sur 1 an 52.6 % (méd. 16 j)
+2. une seule position Nasdaq à la fois       réussite ≤ 30 j : tout 23.3 % · échec ≤ 30 j 26 % · calib 27.4 % · verif 22.5 % | sur 1 an 56.6 % (méd. 37 j)
+3. arrêt après un gain du jour de 500 $      réussite ≤ 30 j : tout 46.0 % · échec ≤ 30 j 47 % · calib 52.6 % · verif 38.0 % | sur 1 an 51.5 % (méd. 17 j)
+3. arrêt après un gain du jour de 1000 $     réussite ≤ 30 j : tout 45.1 % · échec ≤ 30 j 47 % · calib 49.5 % · verif 41.1 % | sur 1 an 51.3 % (méd. 16 j)
+3. arrêt après un gain du jour de 1200 $     réussite ≤ 30 j : tout 44.6 % · échec ≤ 30 j 47 % · calib 49.4 % · verif 40.7 % | sur 1 an 51.1 % (méd. 16 j)
+3. arrêt après un gain du jour : aucun       réussite ≤ 30 j : tout 44.3 % · échec ≤ 30 j 47 % · calib 49.2 % · verif 40.5 % | sur 1 an 51.0 % (méd. 16 j)
+4. Nasdaq 1 % si marge < 700 $               réussite ≤ 30 j : tout 44.0 % · échec ≤ 30 j 47 % · calib 48.7 % · verif 39.9 % | sur 1 an 51.8 % (méd. 16 j)
+4. Nasdaq 1 % si marge < 1000 $              réussite ≤ 30 j : tout 43.0 % · échec ≤ 30 j 44 % · calib 48.0 % · verif 39.7 % | sur 1 an 53.8 % (méd. 17 j)
+1 + 2                                        réussite ≤ 30 j : tout 31.5 % · échec ≤ 30 j 25 % · calib 35.4 % · verif 35.0 % | sur 1 an 62.6 % (méd. 31 j)
+
+--- Compte financé (12 mois, intraday et journalières × k) ---
+5. risque financé × 1                        financé : en vie après 12 mois 40 % · gain médian compte perdu · gagnant 40 %
+5. risque financé × 0.5                      financé : en vie après 12 mois 61 % · gain médian 15406 $ · gagnant 61 %
+5. risque financé × 0.33                     financé : en vie après 12 mois 76 % · gain médian 10965 $ · gagnant 76 %
