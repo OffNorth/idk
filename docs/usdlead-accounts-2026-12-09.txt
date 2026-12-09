@@ -1,0 +1,85 @@
+=== 50. Le dollar mène l'or : EUR/USD de la 1re heure de New York → or jusqu'à 15 h 55 ===
+   stop 0,6 %, sortie 15 h 55           374 trades (2020-09 → 2026-10), 59 % gagnants, +0.25 R par trade
+   stop 0,6 %, objectif 1 R             374 trades (2020-09 → 2026-10), 64 % gagnants, +0.23 R par trade
+   stop 0,4 %, objectif 1 R             374 trades (2020-09 → 2026-10), 66 % gagnants, +0.28 R par trade
+   |z| ≥ 1,5, stop 0,6 %, objectif 1 R  173 trades (2020-09 → 2026-10), 66 % gagnants, +0.27 R par trade
+
+   ftmo : risque de l'or 0.94 % par trade
+   ftmo  actuel                                           7 % | 16 % | 27 %
+✅ ftmo  + stop 0,6 %, sortie 15 h 55 (risque × 1)        8 % | 18 % | 33 %
+✅ ftmo  + stop 0,6 %, sortie 15 h 55 (risque × 2)        8 % | 18 % | 33 %
+✅ ftmo  + stop 0,6 %, objectif 1 R (risque × 1)          8 % | 18 % | 33 %
+✅ ftmo  + stop 0,6 %, objectif 1 R (risque × 2)          8 % | 18 % | 33 %
+✅ ftmo  + stop 0,4 %, objectif 1 R (risque × 1)          8 % | 18 % | 33 %
+✅ ftmo  + stop 0,4 %, objectif 1 R (risque × 2)          8 % | 18 % | 33 %
+✅ ftmo  + |z| ≥ 1,5, stop 0,6 %, objectif 1 R (risque × 1)   8 % | 17 % | 33 %
+✅ ftmo  + |z| ≥ 1,5, stop 0,6 %, objectif 1 R (risque × 2)   8 % | 18 % | 33 %
+
+   lucid : risque de l'or 0.20 % par trade
+   lucid actuel                                          32 % | 31 % | 69 % || ≤14 j 11 % · ≤30 j 37 % · échec ≤14 j 29 %
+✅ lucid + stop 0,6 %, sortie 15 h 55 (risque × 1)       32 % | 34 % | 69 % || ≤14 j 11 % · ≤30 j 37 % · échec ≤14 j 29 %
+   lucid + stop 0,6 %, sortie 15 h 55 (risque × 2)       32 % | 35 % | 65 % || ≤14 j 11 % · ≤30 j 35 % · échec ≤14 j 30 %
+✅ lucid + stop 0,6 %, objectif 1 R (risque × 1)         32 % | 34 % | 69 % || ≤14 j 11 % · ≤30 j 37 % · échec ≤14 j 29 %
+   lucid + stop 0,6 %, objectif 1 R (risque × 2)         32 % | 32 % | 67 % || ≤14 j 11 % · ≤30 j 36 % · échec ≤14 j 29 %
+   lucid + stop 0,4 %, objectif 1 R (risque × 1)         32 % | 34 % | 67 % || ≤14 j 11 % · ≤30 j 37 % · échec ≤14 j 29 %
+   lucid + stop 0,4 %, objectif 1 R (risque × 2)         32 % | 35 % | 71 % || ≤14 j 10 % · ≤30 j 37 % · échec ≤14 j 28 %
+✅ lucid + |z| ≥ 1,5, stop 0,6 %, objectif 1 R (risque × 1)  32 % | 33 % | 69 % || ≤14 j 11 % · ≤30 j 37 % · échec ≤14 j 29 %
+✅ lucid + |z| ≥ 1,5, stop 0,6 %, objectif 1 R (risque × 2)  32 % | 33 % | 69 % || ≤14 j 11 % · ≤30 j 36 % · échec ≤14 j 29 %
+
+-- Bulenox (risque de l'or 0.33 %)
+   actuel                                         1re éval réussie  54 % · financé ≤ 30 j  99 % · médiane   6 j · 1.96 éval. achetées
+   + stop 0,6 %, sortie 15 h 55 (× 1)             1re éval réussie  55 % · financé ≤ 30 j  99 % · médiane   6 j · 1.91 éval. achetées
+   + stop 0,6 %, sortie 15 h 55 (× 2)             1re éval réussie  54 % · financé ≤ 30 j  99 % · médiane   6 j · 1.96 éval. achetées
+   + stop 0,6 %, objectif 1 R (× 1)               1re éval réussie  54 % · financé ≤ 30 j  99 % · médiane   6 j · 1.92 éval. achetées
+   + stop 0,6 %, objectif 1 R (× 2)               1re éval réussie  55 % · financé ≤ 30 j  99 % · médiane   6 j · 1.91 éval. achetées
+   + stop 0,4 %, objectif 1 R (× 1)               1re éval réussie  53 % · financé ≤ 30 j  99 % · médiane   6 j · 1.94 éval. achetées
+   + stop 0,4 %, objectif 1 R (× 2)               1re éval réussie  53 % · financé ≤ 30 j  99 % · médiane   6 j · 1.94 éval. achetées
+   + |z| ≥ 1,5, stop 0,6 %, objectif 1 R (× 1)    1re éval réussie  55 % · financé ≤ 30 j  99 % · médiane   6 j · 1.91 éval. achetées
+   + |z| ≥ 1,5, stop 0,6 %, objectif 1 R (× 2)    1re éval réussie  55 % · financé ≤ 30 j  99 % · médiane   6 j · 1.91 éval. achetées
+
+-- Topstep (risque de l'or 0.33 %)
+   actuel                                         1re éval réussie  39 % · financé ≤ 30 j  96 % · médiane   8 j · 2.65 éval. achetées
+   + stop 0,6 %, sortie 15 h 55 (× 1)             1re éval réussie  42 % · financé ≤ 30 j  97 % · médiane   8 j · 2.56 éval. achetées
+   + stop 0,6 %, sortie 15 h 55 (× 2)             1re éval réussie  42 % · financé ≤ 30 j  96 % · médiane   8 j · 2.55 éval. achetées
+   + stop 0,6 %, objectif 1 R (× 1)               1re éval réussie  42 % · financé ≤ 30 j  97 % · médiane   8 j · 2.57 éval. achetées
+   + stop 0,6 %, objectif 1 R (× 2)               1re éval réussie  41 % · financé ≤ 30 j  96 % · médiane   8 j · 2.56 éval. achetées
+   + stop 0,4 %, objectif 1 R (× 1)               1re éval réussie  41 % · financé ≤ 30 j  96 % · médiane   8 j · 2.55 éval. achetées
+   + stop 0,4 %, objectif 1 R (× 2)               1re éval réussie  42 % · financé ≤ 30 j  96 % · médiane   8 j · 2.52 éval. achetées
+   + |z| ≥ 1,5, stop 0,6 %, objectif 1 R (× 1)    1re éval réussie  40 % · financé ≤ 30 j  97 % · médiane   8 j · 2.60 éval. achetées
+   + |z| ≥ 1,5, stop 0,6 %, objectif 1 R (× 2)    1re éval réussie  40 % · financé ≤ 30 j  96 % · médiane   8 j · 2.62 éval. achetées
+
+-- Apex (risque de l'or 0.33 %)
+   actuel                                         1re éval réussie  45 % · financé ≤ 30 j  99 % · médiane   6 j · 2.30 éval. achetées
+   + stop 0,6 %, sortie 15 h 55 (× 1)             1re éval réussie  47 % · financé ≤ 30 j  99 % · médiane   6 j · 2.25 éval. achetées
+   + stop 0,6 %, sortie 15 h 55 (× 2)             1re éval réussie  46 % · financé ≤ 30 j  99 % · médiane   6 j · 2.31 éval. achetées
+   + stop 0,6 %, objectif 1 R (× 1)               1re éval réussie  47 % · financé ≤ 30 j  99 % · médiane   6 j · 2.27 éval. achetées
+   + stop 0,6 %, objectif 1 R (× 2)               1re éval réussie  48 % · financé ≤ 30 j  99 % · médiane   6 j · 2.25 éval. achetées
+   + stop 0,4 %, objectif 1 R (× 1)               1re éval réussie  45 % · financé ≤ 30 j  99 % · médiane   6 j · 2.31 éval. achetées
+   + stop 0,4 %, objectif 1 R (× 2)               1re éval réussie  46 % · financé ≤ 30 j  99 % · médiane   6 j · 2.26 éval. achetées
+   + |z| ≥ 1,5, stop 0,6 %, objectif 1 R (× 1)    1re éval réussie  46 % · financé ≤ 30 j  99 % · médiane   6 j · 2.29 éval. achetées
+   + |z| ≥ 1,5, stop 0,6 %, objectif 1 R (× 2)    1re éval réussie  46 % · financé ≤ 30 j  99 % · médiane   6 j · 2.30 éval. achetées
+
+-- Tradeify (risque de l'or 0.33 %)
+   actuel                                         1re éval réussie  46 % · financé ≤ 30 j  99 % · médiane   6 j · 2.40 éval. achetées
+   + stop 0,6 %, sortie 15 h 55 (× 1)             1re éval réussie  48 % · financé ≤ 30 j  99 % · médiane   6 j · 2.36 éval. achetées
+   + stop 0,6 %, sortie 15 h 55 (× 2)             1re éval réussie  46 % · financé ≤ 30 j  99 % · médiane   6 j · 2.38 éval. achetées
+   + stop 0,6 %, objectif 1 R (× 1)               1re éval réussie  47 % · financé ≤ 30 j  99 % · médiane   6 j · 2.38 éval. achetées
+   + stop 0,6 %, objectif 1 R (× 2)               1re éval réussie  47 % · financé ≤ 30 j  99 % · médiane   6 j · 2.35 éval. achetées
+   + stop 0,4 %, objectif 1 R (× 1)               1re éval réussie  45 % · financé ≤ 30 j  99 % · médiane   6 j · 2.39 éval. achetées
+   + stop 0,4 %, objectif 1 R (× 2)               1re éval réussie  45 % · financé ≤ 30 j  99 % · médiane   6 j · 2.34 éval. achetées
+   + |z| ≥ 1,5, stop 0,6 %, objectif 1 R (× 1)    1re éval réussie  46 % · financé ≤ 30 j  99 % · médiane   6 j · 2.41 éval. achetées
+   + |z| ≥ 1,5, stop 0,6 %, objectif 1 R (× 2)    1re éval réussie  45 % · financé ≤ 30 j  99 % · médiane   6 j · 2.39 éval. achetées
+
+-- MFFU (risque de l'or 0.27 %)
+   actuel                                         1re éval réussie  43 % · financé ≤ 30 j  96 % · médiane   8 j · 2.29 éval. achetées
+   + stop 0,6 %, sortie 15 h 55 (× 1)             1re éval réussie  44 % · financé ≤ 30 j  96 % · médiane   8 j · 2.28 éval. achetées
+   + stop 0,6 %, sortie 15 h 55 (× 2)             1re éval réussie  44 % · financé ≤ 30 j  95 % · médiane   9 j · 2.22 éval. achetées
+   + stop 0,6 %, objectif 1 R (× 1)               1re éval réussie  44 % · financé ≤ 30 j  96 % · médiane   8 j · 2.28 éval. achetées
+   + stop 0,6 %, objectif 1 R (× 2)               1re éval réussie  44 % · financé ≤ 30 j  95 % · médiane   9 j · 2.22 éval. achetées
+   + stop 0,4 %, objectif 1 R (× 1)               1re éval réussie  43 % · financé ≤ 30 j  95 % · médiane   9 j · 2.26 éval. achetées
+   + stop 0,4 %, objectif 1 R (× 2)               1re éval réussie  44 % · financé ≤ 30 j  95 % · médiane   9 j · 2.21 éval. achetées
+   + |z| ≥ 1,5, stop 0,6 %, objectif 1 R (× 1)    1re éval réussie  44 % · financé ≤ 30 j  96 % · médiane   8 j · 2.28 éval. achetées
+   + |z| ≥ 1,5, stop 0,6 %, objectif 1 R (× 2)    1re éval réussie  44 % · financé ≤ 30 j  95 % · médiane   9 j · 2.23 éval. achetées
+
+
+✅ = rien ne baisse et au moins un chiffre monte (évaluations : réussite, ≤ 14 j, ≤ 30 j, échecs ≤ 14 j ; financé : retraits, comptes perdus)
