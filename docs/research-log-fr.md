@@ -1582,3 +1582,9 @@ Détail : `docs/newstrats4-2026-12-09.txt`. Intraday Polygon 5 min nov. 2024 →
 **→ À l'essai en paper trading (`gold:g_aglead`, bot v6.50, `src/aglead.js`)** à la demande de l'utilisateur, avant la fin de la vérification sur 17 ans :
 argent en bougies 5 min de Yahoo (SI=F), signal de 9 h 35 à 10 h 30 NY (|z| ≥ 1 sur 60 séances), or acheté / vendu à 10 h 30, stop 0,6 %,
 sortie 15 h 55. Pas sur les comptes. `TRIAL_STRATEGIES` pour la retirer.
+
+### 🧠 2e avis des IA (« ne pas trader si la 2e IA n'est pas d'accord »), 09/12/2026 : inutilisable
+Sur tous les trades clos visibles (IA crypto 84, IA bourse 4) : la 2e IA a dit « disagree » à **73 trades sur 73** et jamais « agree »
+(15 trades sans avis). Elle n'apporte aucune information : en veto, les IA ne traderaient plus du tout. Déjà coupée par défaut (`LLM_SECOND=off`).
+Les 4 pertes de l'IA bourse du 09/12 (−1 047 $) ont déclenché l'arrêt de sécurité (4 pertes d'affilée) : `/llmkey safety resume` lève
+maintenant aussi la pause de l'IA bourse (v6.50).

@@ -565,6 +565,12 @@ test('arrêt de sécurité : perte du jour ou série de pertes → plus de nouve
   // coupé : plus de pause
   assert.match(await L.setKey(c2, b.store, 'safety off'), /off/); assert.strictEqual(L.settings(c2, b.store).llmSafety, false);
   assert.match(await L.setKey(c2, b.store, 'safety resume'), /lifted/);
+  // 09/12/2026 : la pause de l'IA bourse se voit et se lève avec la même commande
+  b.store.saveJson('llm-stocks.json', { capital: 50000, balance: 50000, positions: {}, closed: [], pausedUntil: 4e9, pauseWhy: '4 losing trades in a row' });
+  assert.match(await L.setKey(c2, b.store, 'safety'), /AI stocks PAUSED/);
+  assert.match(await L.setKey(c2, b.store, 'safety resume'), /AI crypto and AI stocks/);
+  assert.strictEqual(b.store.loadJson('llm-stocks.json').pausedUntil, 0);
+  assert.match(await L.setKey(c2, b.store, 'safety'), /AI stocks: not paused/);
 });
 
 test('volatilité : risque réduit quand les mouvements s\'élargissent (jamais augmenté), affiché sur le trade ouvert', async () => {
