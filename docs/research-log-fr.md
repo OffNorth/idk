@@ -1652,3 +1652,10 @@ plus de levier = les erreurs du backtest pèsent plus en réel.
 Topstep, Apex, MFFU financé × 2 ; Bulenox, Bulenox top 6, Bulenox top 6+4, Tradeify, compte Claude × 1,5 en évaluation et une fois financé ; Lucid top 6 / top 6+4 inchangés.
 Simulation sur 1 an refaite avec les réglages du bot : mêmes chiffres. Comptes financés perdus par an : Topstep 1,2 → 2,0, Apex 0,9 → 1,4, MFFU 1,0 → 1,5,
 Bulenox 0,8 → 1,1, Bulenox top 6+4 3,2 → 4,0, Tradeify 1,9 → 5,1, Claude 3,1 → 4,2 (rachetés, gain net plus haut quand même).
+
+## 09/12/2026 — Un seul trade par jour, plus gros (`ONE=1 EM=… FX=… node scripts/year-mc.js`, idée de l'utilisateur) : rejeté
+Le 1er trade qui s'ouvre, puis la journée est finie (gagné ou perdu), risque × 1 / 1,5 / 2 / 3 (en plus des réglages v6.53). Détail : `docs/one-trade-day-2026-12-09.txt`.
+Gain net médian sur 1 an : pire sur presque tous les comptes et réglages (Topstep 25 640 → 7 926–17 559 $, MFFU 12 140 → 3 232–6 924 $, Bulenox top 6+4 11 717 → 1 705–7 162 $),
+10 % pires années bien moins bonnes (souvent négatives). Seule exception : Bulenox top 6 à × 3 (+1 591 $) mais perdant sur la 1re moitié. Rien d'appliqué.
+Raison : le gain vient du nombre de trades (plusieurs stratégies peu liées entre elles) ; garder seulement le 1er (souvent un Nasdaq intraday du matin) retire les
+journalières (RSI2), qui font l'essentiel des retraits une fois financé, et un trade plus gros ne compense pas.

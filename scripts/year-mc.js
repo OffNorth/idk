@@ -61,6 +61,16 @@ const ALL = MC.days.map((day, k) => {
 const HALF = Number(process.env.HALF || 0), mid = Math.floor(ALL.length / 2);
 const DAYS = HALF === 1 ? ALL.slice(0, mid) : HALF === 2 ? ALL.slice(mid) : ALL;
 // EM / FX : multiplicateur du risque en évaluation / une fois financé (en plus des réglages) ; PSHARE : part du gain retirée (au lieu de la règle)
+// ONE=1 : un seul trade par jour (le 1er qui s'ouvre), journée finie ensuite, gagné ou perdu (idée de l'utilisateur, 09/12/2026)
+const ONE = process.env.ONE === '1';
+const oneADay = (opt) => {
+  if (!ONE) return opt;
+  const used = new Set(), inner = opt.sizer;
+  return { ...opt, sizer: (tr, st) => {
+    const d = ftmoDay(tr.entryT); if (used.has(d)) return 0;
+    const m = inner ? inner(tr, st) : 1; if (m > 0) used.add(d); return m;
+  } };
+};
 const EM = Number(process.env.EM || 1), FX = Number(process.env.FX || 1), PSHARE = process.env.PSHARE ? Number(process.env.PSHARE) : null;
 
 // FM=… : risque des prop firms une fois financées (fundedMul de FIRM_RULES), pour comparer
@@ -98,7 +108,7 @@ function yearOf(id) {
     while (t < end) {
       bought++;
       const until = P.windowDays ? Math.min(end, t + P.windowDays * DAY) : end;
-      const r = runPhase(TE.filter((x) => x.entryT >= t && x.entryT < until), { ...optE, from: t, until, start: { balance: cap, peak: cap, eodPeak: cap, dayPnl: {}, days: 0 } });
+      const r = runPhase(TE.filter((x) => x.entryT >= t && x.entryT < until), { ...oneADay(optE), from: t, until, start: { balance: cap, peak: cap, eodPeak: cap, dayPnl: {}, days: 0 } });
       if (!first) first = r.outcome;
       if (r.outcome === 'target' && passAt == null) passAt = (r.at - now) / DAY;
       if (r.outcome === 'open') { if (!P.windowDays || until >= end) break; t = nextWd(until); continue; }
@@ -116,7 +126,7 @@ function yearOf(id) {
         good = 0; n++; cycleStart = balance - amt;
         return amt;
       };
-      const rf = runPhase(TF.filter((x) => x.entryT >= f0), { ...optF, from: f0, until: end, target: Infinity, bestDayPct: 0, payout, start: { balance: cap, peak: cap, eodPeak: cap, dayPnl: {}, days: 0 } });
+      const rf = runPhase(TF.filter((x) => x.entryT >= f0), { ...oneADay(optF), from: f0, until: end, target: Infinity, bestDayPct: 0, payout, start: { balance: cap, peak: cap, eodPeak: cap, dayPnl: {}, days: 0 } });
       const got = rf.paid.reduce((a, p) => a + p.amount, 0);
       paid += got * split; nPay += rf.paid.length;
       if (rf.outcome === 'open') break;
@@ -134,7 +144,7 @@ function yearOf(id) {
 }
 
 const usd = (x) => `${x < 0 ? '−' : ''}${Math.round(Math.abs(x)).toLocaleString('fr-FR')} $`;
-console.log(`[EM ${EM} · FX ${FX} · PSHARE ${PSHARE ?? 'règle'} · HALF ${HALF} · SKIPDIS ${process.env.SKIPDIS || 0}] Monte Carlo ${H === 365 ? '1 an' : H + ' jours'} · ${PATHS} trajectoires · journées réelles ${MC.from} → ${MC.to} (${MC.days.length}) · g_usdlead ${nU} trades, g_aglead ${nA} trades · réglages v${require('../package.json').version}`);
+console.log(`[EM ${EM} · FX ${FX} · PSHARE ${PSHARE ?? 'règle'} · HALF ${HALF} · SKIPDIS ${process.env.SKIPDIS || 0} · ONE ${ONE ? 1 : 0}] Monte Carlo ${H === 365 ? '1 an' : H + ' jours'} · ${PATHS} trajectoires · journées réelles ${MC.from} → ${MC.to} (${MC.days.length}) · g_usdlead ${nU} trades, g_aglead ${nA} trades · réglages v${require('../package.json').version}`);
 console.log('Gain net = retraits reçus (part du trader) − évaluations achetées ; sans frais d\'activation ni abonnement.\n');
 const IDS = (process.env.ACCTS || 'lucidc,lucid6,bulenox6,lucid10,bulenox10,lucid,bulenox,topstep,apex,tradeify,mffu').split(',');
 for (const id of IDS) {
