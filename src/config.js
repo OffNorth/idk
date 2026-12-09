@@ -309,7 +309,7 @@ module.exports = {
   llmGuard: ['off', 'record', 'block'].includes(String(process.env.LLM_GUARD || 'record').toLowerCase()) ? String(process.env.LLM_GUARD || 'record').toLowerCase() : 'record', // contrôle de cohérence avant d'ouvrir : record = noté, block = refuse
   llmSizeByConf: num('LLM_SIZE_BY_CONF', 0) === 1, // risque ajusté selon la confiance mesurée (désactivé par défaut)
   volAlerts: num('VOL_ALERTS', 1) === 1, volAlertPct: num('VOL_ALERT_PCT', 8),
-  llmSecond: ['off', 'record', 'veto'].includes(String(process.env.LLM_SECOND || 'record').toLowerCase()) ? String(process.env.LLM_SECOND || 'record').toLowerCase() : 'record', // 2e avis du modèle (avocat du diable) avant d'ouvrir : record = noté seulement, veto = peut refuser
+  llmSecond: ['off', 'record', 'veto'].includes(String(process.env.LLM_SECOND || 'off').toLowerCase()) ? String(process.env.LLM_SECOND || 'off').toLowerCase() : 'off', // 09/12/2026 : coupé par défaut (il a dit « disagree » aux 67 trades de l'IA crypto : aucune information, un appel NVIDIA de plus par trade). 2e avis du modèle (avocat du diable) avant d'ouvrir : record = noté seulement, veto = peut refuser
   smartAlerts: num('SMART_ALERTS', 1) === 1, // alertes seulement quand une décision est utile (objectif proche, perte max proche, trader LLM en baisse)
   morningBrief: num('MORNING_BRIEF', 1) === 1,
   morningHourUtc: num('MORNING_HOUR_UTC', 6),
