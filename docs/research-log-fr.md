@@ -1588,3 +1588,19 @@ Sur tous les trades clos visibles (IA crypto 84, IA bourse 4) : la 2e IA a dit �
 (15 trades sans avis). Elle n'apporte aucune information : en veto, les IA ne traderaient plus du tout. Déjà coupée par défaut (`LLM_SECOND=off`).
 Les 4 pertes de l'IA bourse du 09/12 (−1 047 $) ont déclenché l'arrêt de sécurité (4 pertes d'affilée) : `/llmkey safety resume` lève
 maintenant aussi la pause de l'IA bourse (v6.50).
+
+### 🥈 L'argent mène l'or sur les comptes (`ONLY=52 npm run lucid-ideas3`, `AG=1 node scripts/claude-ideas.js`, 09/12/2026) : gain partout, rien d'appliqué
+1 218 trades 2009–2026 (argent au comptant 1 h, signal 9 h → 10 h, or 10 h → 15 h 55, stop 0,6 %) : 65 % gagnants, +0,41 R par trade ; avec le dollar : 1 592 trades, +0,37 R.
+- **FTMO** : 7 / 16 / 27 % → 7–8 / 17–18 / 33 % (✅ toutes les variantes).
+- **Lucid** (× 1) : 32 / 31 / 69 % → 35 / 35 / 69 % (argent seul), 35 / 38 / 69 % (argent + dollar) ; ≤ 30 j inchangé. × 2 : jusqu'à 37 / 40 / 76 % mais échecs ≤ 14 j ± 1 point.
+- **Prop firms** (× 1, argent + dollar) : 1re évaluation réussie Bulenox 54 → 55 %, Topstep 39 → 42 %, Apex 45 → 47 %, Tradeify 46 → 48 %, MFFU 43 → 44 % ; financé ≤ 30 j et médiane inchangés.
+- **Compte Claude** (moteur du bot, SLV 9 h 35 → 10 h 30, 132 trades 2024–26, 66 % gagnants, ≈ +0,5 R) : réussite ≤ 30 j 47,5 → 50,8 % (calib 51,9 → 57,1, vérif 43,6 → 44,2),
+  échecs ≤ 30 j 46 → 42 %, sur 1 an 52,6 → 57,5 % ; or à 0,6 % : 52,0 % ; à 0,25 % : 45,3 % (trop petit pour 1 micro contrat). Financé (× 0,33) : aucun effet
+  (≈ 66 $ de risque, moins qu'1 micro contrat d'or avec un stop de 0,6 %, trades pas pris).
+Résultat complet : `docs/aglead-accounts-2026-12-09.txt`.
+- **Top 6 et top 6+4** (Monte Carlo 2000 trajectoires, mcDays déc. 2024 → nov. 2026, or à 0,6 %), réussite ≤ 30 j / sur 1 an / financé en vie après 12 mois :
+  Lucid top 6 20,4 → 28,6 % / 26,9 → 39,1 % / 11 → 28 % (les deux) ; Bulenox top 6 29,2 → 41,1 % / 37,9 → 52,7 % / 13 → 34 % (les deux) ;
+  Lucid top 6+4 30,6 → 33,0 % (argent seul ; le dollar seul ne change rien) / financé 21 → 28 % ; Bulenox top 6+4 42,0 → 46,3 % (argent seul) / 25 → 33 %.
+  Gain sur les deux moitiés (calib et vérif) partout, plus fort sur les top 6. Rien d'appliqué.
+**→ Appliqué (v6.51, validé par l'utilisateur)** : top 6 Lucid / Bulenox + `gold:g_usdlead` et `gold:g_aglead` à 0,6 % (`TOP6_LEADS`) ; top 6+4 :
+`gold:g_aglead` seulement (`TOP10_DROP=gold:g_usdlead`) ; compte Claude + `gold:g_aglead` à 0,4 %. FTMO Top 6 inchangé.

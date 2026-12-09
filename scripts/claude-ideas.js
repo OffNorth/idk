@@ -58,9 +58,9 @@ const oneNas = (days) => days.map((day) => {
 });
 
 /** Monte Carlo : { pass, fail, med, alive, gainMed, gainPos } */
-function sim(cfg, days, { horizon, funded = false, sizerMul = null, seed = 20261209 } = {}) {
-  const A = accountOf(cfg, 'lucidc');
-  const s0 = createFtmo({ cfg, store, account: 'lucidc' }).load();
+function sim(cfg, days, { horizon, funded = false, sizerMul = null, seed = 20261209, acct = 'lucidc' } = {}) {
+  const A = accountOf(cfg, acct);
+  const s0 = createFtmo({ cfg, store, account: acct }).load();
   const s = { ...s0, phase: funded ? 'funded' : s0.phase, balance: s0.capital, peak: s0.capital, eodPeak: s0.capital, dayPnl: {}, days: [], closed: [] };
   const D = days.map((day) => day.flatMap((x) => {
     const [m, id] = x.s.split(':'); const riskPct = A.riskOf(m, { id, tf: x.i ? '5m' : '1d' }, s.phase);
@@ -106,6 +106,7 @@ const cfgUsd = { ...cfg0, claudeStrategies: [...cfg0.claudeStrategies, 'gold:g_u
 console.log(`Compte Claude : ${cfg0.claudeStrategies.join(', ')} · Nasdaq ${cfg0.claudeRiskNasPct} % · ${MC.days.length} journées ${MC.from} → ${MC.to} · ${PATHS} trajectoires`);
 console.log(`g_usdlead : ${U1.n} trades sur la période (dernier ${U1.last} ; EUR/USDT jusqu'à oct. 2026)\n`);
 
+if (!process.env.AG) {
 console.log('--- Évaluation ---');
 evalLine('actuel', cfg0, days0);
 evalLine('1. + le dollar mène l\'or (0,4 %)', cfgUsd, daysUsd);
@@ -117,3 +118,44 @@ for (const room of [700, 1000]) {
 evalLine('1 + 2', cfgUsd, oneNas(daysUsd));
 console.log('\n--- Compte financé (12 mois, intraday et journalières × k) ---');
 for (const k of [1, 0.5, 0.33]) fundedLine(`5. risque financé × ${k}`, cfg0, days0, { sizerMul: () => k });
+}
+
+// AG=1 : « l'argent mène l'or » (g_aglead) sur le compte Claude, moteur du bot, argent = SLV 5 min (Polygon, nov. 2024 → nov. 2026)
+if (process.env.AG) {
+  const A = require('../src/aglead');
+  for (const b of require(path.join(R, 'polygon-SLV-5m-2024-11-18.json'))) A.state.bars.set(b.t, b.c);
+  A.state.at = 2e9;
+  const from = Date.parse(`${MC.from}T00:00:00Z`) / 1000 - 40 * 86400, to = Date.parse(`${MC.to}T23:59:59Z`) / 1000;
+  const c = require(path.join(R, 'xauusd-5m.json')).filter((b) => b[0] >= from && b[0] <= to).map(([t, o, h, l, cl, v]) => ({ t, o, h, l, c: cl, v }));
+  const list = backtest(A.STRATEGY, c, { size: 1000, feePct: 0.005, barSec: 300, market: 'gold' }).list;
+  const by = new Map();
+  for (const t of list) {
+    const d = ftmoDay(t.entryT), base = Date.parse(`${d}T00:00:00Z`) / 1000;
+    if (!by.has(d)) by.set(d, []);
+    by.get(d).push({ s: 'gold:g_aglead', i: 1, o: t.entryT - base, d: Math.max(60, t.exitT - t.entryT), e: t.entry, l: t.initSl ?? t.sl, p: t.pnlPct, w: t.worstPct ?? Math.min(0, t.pnlPct), c: t.entry * 10, f: 3.5 });
+  }
+  const rs = list.map((t) => t.pnlPct / (0.6 + 0.005));
+  console.log(`g_aglead (moteur du bot) : ${list.length} trades, ${(100 * list.filter((t) => t.pnlPct > 0).length / list.length).toFixed(0)} % gagnants, ≈ ${(rs.reduce((x, y) => x + y, 0) / rs.length).toFixed(2)} R par trade\n`);
+  const daysAg = daysUsd.map((day, k) => [...day, ...(by.get(dates[k]) || [])]);
+  const cfgAg = { ...cfgUsd, claudeStrategies: [...cfgUsd.claudeStrategies, 'gold:g_aglead'] };
+  console.log('--- Évaluation ---');
+  evalLine('actuel (avec g_usdlead)', cfgUsd, daysUsd);
+  evalLine('+ l\'argent mène l\'or (0,4 %)', cfgAg, daysAg);
+  for (const g of [0.25, 0.6]) evalLine(`+ l'argent mène l'or, or à ${g} %`, { ...cfgAg, claudeRiskGoldPct: g }, daysAg);
+  console.log(`\n--- Compte financé (12 mois, risque × ${cfg0.claudeFundedMul}) ---`);
+  fundedLine('actuel (avec g_usdlead)', cfgUsd, daysUsd);
+  fundedLine('+ l\'argent mène l\'or', cfgAg, daysAg);
+  // top 6 et top 6+4 (Lucid, Bulenox) : + le dollar, + l'argent, + les deux (au risque de l'or du compte)
+  const add = (ids) => ({ ...cfg0, top6LucidStrategies: [...cfg0.top6LucidStrategies, ...ids] });
+  const daysBoth = daysAg, daysAgOnly = days0.map((day, k) => [...day, ...(by.get(dates[k]) || [])]);
+  for (const acct of ['lucid6', 'bulenox6', 'lucid10', 'bulenox10']) {
+    const g = accountOf(add(['gold:g_aglead']), acct).riskOf('gold', { id: 'g_aglead', tf: '5m' }, 'eval');
+    console.log(`\n--- ${acct} (or ${g} % en évaluation, ${accountOf(add(['gold:g_aglead']), acct).riskOf('gold', { id: 'g_aglead', tf: '5m' }, 'funded')} % financé) ---`);
+    evalLine('actuel', cfg0, days0, { acct });
+    evalLine('+ le dollar mène l\'or', add(['gold:g_usdlead']), daysUsd, { acct });
+    evalLine('+ l\'argent mène l\'or', add(['gold:g_aglead']), daysAgOnly, { acct });
+    evalLine('+ les deux', add(['gold:g_usdlead', 'gold:g_aglead']), daysBoth, { acct });
+    fundedLine('financé : actuel', cfg0, days0, { acct });
+    fundedLine('financé : + les deux', add(['gold:g_usdlead', 'gold:g_aglead']), daysBoth, { acct });
+  }
+}
