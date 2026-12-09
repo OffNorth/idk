@@ -52,3 +52,9 @@ test('IA bourse façon LucidFlex : passage, perte max suiveuse, échec et réuss
   await S.propStep(st, t1 + 3 * 86400, deps());
   assert.strictEqual(st.prop.passes, 1); assert.strictEqual(st.prop.attempt, 3); assert.match(msgs.join('\n'), /passed/);
 });
+
+test('IA bourse : confiance minimum 45 % (la crypto garde la sienne)', () => {
+  const cfg0 = require('../src/config');
+  assert.strictEqual(S.stocksCfg(cfg0).llmAfter.llmMinConf, 0.45);
+  assert.strictEqual(cfg0.llmMinConf, 0.55);
+});
