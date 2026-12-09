@@ -472,13 +472,18 @@ module.exports = {
   // 2009-2026 : aucun gain durable (≈ 0 R par trade aux deux moitiés) ; Monte Carlo : réussite de l'évaluation Lucid 23,6 → 27,7 %,
   // Bulenox 34,8 → 37,9 % sans elle. Le compte FTMO Top 6 la garde.
   cfg.top6LucidStrategies = process.env.TOP6_LUCID_STRATEGIES ? list('TOP6_LUCID_STRATEGIES', '') : cfg.top6Strategies.filter((k) => num('TOP6_GORB30', 0) === 1 || !/:g_orb30$/.test(k)).map((k) => (num('TOP6_TP1', 1) === 1 && /:(n_noise|g_orb30)$/.test(k) ? `${k}_t1` : k));
+  // 09/12/2026 : + le dollar et l'argent mènent l'or (or à 0,6 %) sur les top 6 Lucid / Bulenox (Monte Carlo 2000 trajectoires, réussite ≤ 30 j
+  // Lucid 20,4 → 28,6 %, Bulenox 29,2 → 41,1 % ; docs/aglead-accounts-2026-12-09.txt). TOP6_LEADS='' pour les retirer.
+  if (!process.env.TOP6_LUCID_STRATEGIES) cfg.top6LucidStrategies = [...new Set([...cfg.top6LucidStrategies, ...list('TOP6_LEADS', 'gold:g_usdlead,gold:g_aglead')])];
+  // top 6+4 : l'argent seulement (le dollar n'y change rien : Lucid 30,6 → 29,4 %, Bulenox 42,0 → 42,0 %) ; TOP10_DROP : stratégies du top 6 retirées du top 6+4
+  cfg.top10Drop = list('TOP10_DROP', 'gold:g_usdlead');
   // 06/12/2026 : comptes de comparaison « top 10 » (Lucid et Bulenox) = top 6 + les 4 stratégies Nasdaq les plus rentables des autres (TOP10=0 pour les couper)
   cfg.top6Gorb30Tp3 = num('TOP6_GORB30_TP', 2) === 2; // 08/12/2026 : g_orb30 du compte FTMO Top 6 avec objectif 2 R (0 = originale)
   // 08/12/2026 : compte « Claude » (Lucid 50K, carte blanche, objectif : réussir l'évaluation en moins d'un mois) : n_orb10l_t075 et
   // n_wvb05_t075 à 1,75 %, spx:rsi2 et russell:rsi2 au risque des journalières Lucid (docs/claude-account-2026-12-08.txt)
   cfg.claudeAcct = num('CLAUDE_ACCT', 1) === 1;
   // 09/12/2026 : + gold:g_usdlead à 0,4 % (Monte Carlo 2000 trajectoires : réussite ≤ 30 j 45,3 → 47,5 %, vérif 41,1 → 43,6 %)
-  cfg.claudeStrategies = list('CLAUDE_STRATEGIES', 'nas100:n_orb10l_t075,nas100:n_wvb05_t075,russell:rsi2,spx:rsi2,gold:g_usdlead');
+  cfg.claudeStrategies = list('CLAUDE_STRATEGIES', 'nas100:n_orb10l_t075,nas100:n_wvb05_t075,russell:rsi2,spx:rsi2,gold:g_usdlead,gold:g_aglead'); // 09/12/2026 : + g_aglead (≤ 30 j 47,5 → 50,8 %)
   cfg.claudeRiskNasPct = num('CLAUDE_RISK_NAS_PCT', 1.75);
   cfg.claudeRiskGoldPct = num('CLAUDE_RISK_GOLD_PCT', 0.4);
   // 09/12/2026 : une fois financé, tout le risque × CLAUDE_FUNDED_MUL (en vie après 12 mois 40 → 76 %, gain médian 10 965 $ ; 1 = inchangé)

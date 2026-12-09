@@ -134,7 +134,7 @@ function accountOf(cfg, id = 'gold') {
   if (id === 'lucid10' || id === 'bulenox10') {
     // « Top 10 » (demande de l'utilisateur, 06/12/2026) : mêmes comptes que Lucid top 6 / Bulenox top 6 (règles, risques, évaluation)
     // avec 4 stratégies Nasdaq de plus (TOP10_EXTRA : n_orb10l_t075, n_wvb05_t075, n_orb30l_t075, n_wvb07_t05), pour comparer.
-    const list = [...new Set([...(cfg.top6LucidStrategies || []), ...(cfg.top10Extra || [])])];
+    const list = [...new Set([...(cfg.top6LucidStrategies || []).filter((k) => !(cfg.top10Drop || []).includes(k)), ...(cfg.top10Extra || [])])];
     const L10 = accountOf({ ...cfg, top6: true, top6LucidStrategies: list }, id === 'lucid10' ? 'lucid6' : 'bulenox6');
     return { ...L10, id, label: L10.label.replace(/top 6/, 'top 6+4'), file: `pf-${id}.json`, tag: 'top10', enabled: L10.enabled && cfg.top10 !== false, strategies: list };
   }

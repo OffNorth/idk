@@ -1602,3 +1602,5 @@ Résultat complet : `docs/aglead-accounts-2026-12-09.txt`.
   Lucid top 6 20,4 → 28,6 % / 26,9 → 39,1 % / 11 → 28 % (les deux) ; Bulenox top 6 29,2 → 41,1 % / 37,9 → 52,7 % / 13 → 34 % (les deux) ;
   Lucid top 6+4 30,6 → 33,0 % (argent seul ; le dollar seul ne change rien) / financé 21 → 28 % ; Bulenox top 6+4 42,0 → 46,3 % (argent seul) / 25 → 33 %.
   Gain sur les deux moitiés (calib et vérif) partout, plus fort sur les top 6. Rien d'appliqué.
+**→ Appliqué (v6.51, validé par l'utilisateur)** : top 6 Lucid / Bulenox + `gold:g_usdlead` et `gold:g_aglead` à 0,6 % (`TOP6_LEADS`) ; top 6+4 :
+`gold:g_aglead` seulement (`TOP10_DROP=gold:g_usdlead`) ; compte Claude + `gold:g_aglead` à 0,4 %. FTMO Top 6 inchangé.

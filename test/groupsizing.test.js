@@ -246,8 +246,12 @@ test('comptes de comparaison top 6+4 : Lucid et Bulenox avec 4 stratégies Nasda
   const st = (s) => selectStrategies([s])[0];
   for (const [id, base] of [['lucid10', 'lucid6'], ['bulenox10', 'bulenox6']]) {
     const a = accountOf(cfg, id), b = accountOf(cfg, base);
-    assert.deepStrictEqual(a.strategies, [...new Set([...b.strategies, ...cfg.top10Extra])], `${id} = ${base} + extras`);
-    assert.strictEqual(a.strategies.length, b.strategies.length + 4);
+    assert.deepStrictEqual(a.strategies, [...new Set([...b.strategies.filter((k) => k !== 'gold:g_usdlead'), ...cfg.top10Extra])], `${id} = ${base} − g_usdlead + extras`);
+    assert.strictEqual(a.strategies.length, b.strategies.length - 1 + 4);
+    // 09/12/2026 : le dollar et l'argent mènent l'or sur le top 6, l'argent seul sur le top 6+4, or à 0,6 %
+    assert.ok(b.strategies.includes('gold:g_usdlead') && b.strategies.includes('gold:g_aglead'));
+    assert.ok(!a.strategies.includes('gold:g_usdlead') && a.strategies.includes('gold:g_aglead'));
+    assert.strictEqual(a.riskOf('gold', st('g_aglead'), 1), 0.6);
     assert.ok(a.enabled && PROP_IDS.includes(id) && ACCOUNT_FILES.includes(`pf-${id}.json`));
     assert.strictEqual(a.riskOf('nas100', st('n_noise_t1'), 1), b.riskOf('nas100', st('n_noise_t1'), 1), 'même risque que le top 6');
     assert.strictEqual(a.riskOf('nas100', st('n_orb10l_t075'), 1), 1, 'extras : Nasdaq 1 %');
@@ -261,7 +265,7 @@ test('08/12/2026 : compte « Claude » (Lucid 50K, stratégies choisies par Clau
   const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true };
   const { accountOf, ftmoAccounts } = require('../src/ftmoAccount');
   const c = accountOf(cfg, 'lucidc');
-  assert.deepStrictEqual(c.strategies, ['nas100:n_orb10l_t075', 'nas100:n_wvb05_t075', 'russell:rsi2', 'spx:rsi2', 'gold:g_usdlead']);
+  assert.deepStrictEqual(c.strategies, ['nas100:n_orb10l_t075', 'nas100:n_wvb05_t075', 'russell:rsi2', 'spx:rsi2', 'gold:g_usdlead', 'gold:g_aglead']);
   assert.strictEqual(c.file, 'pf-lucidc.json');
   assert.strictEqual(c.riskOf('gold', { id: 'g_usdlead', tf: '5m' }, 'eval'), 0.4, '09/12/2026 : le dollar mène l\'or à 0,4 %');
   assert.ok(Math.abs(c.riskOf('nas100', { id: 'n_orb10l_t075', tf: '5m' }, 'funded') - 1.75 * 0.33) < 1e-9, '09/12/2026 : financé × 0,33');
