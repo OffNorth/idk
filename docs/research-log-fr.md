@@ -1635,3 +1635,16 @@ aussi meilleures à × 1 (840 à 3 800 $). **→ Compte Claude remis à × 1 (v6
 1re évaluation réussie en ≤ 30 j : Claude 50 %, Bulenox 46 %, top 6+4 Bulenox 44 % / Lucid 32 %, Bulenox top 6 40 %, Topstep / MFFU 39 %, Apex / Lucid intraday 38 %,
 Tradeify 36 %, Lucid top 6 28 % ; réussite médiane en 11–18 jours. Avec les rachats, financé au moins une fois dans le mois : 82–85 % (prop firms), 34–67 % (Lucid).
 Gain net du mois négatif en médiane partout (les retraits demandent plusieurs jours gagnants une fois financé) : le mois sert à obtenir le compte financé.
+
+## 09/12/2026 — Optimiser le gain net sur 1 an (`EM / FX / PSHARE / SKIPDIS / HALF … node scripts/year-mc.js`, résumé `scripts/year-mc-summary.py`)
+1000 années par réglage, sur toutes les journées puis sur chaque moitié (déc. 2024 → nov. 2025 | nov. 2025 → nov. 2026). Détail : `docs/optimize-year-2026-12-09.txt`.
+- **Risque une fois financé × 1,5 à × 2 (FX)** : gain médian en hausse presque partout, sur les deux moitiés ; Topstep 10 516 → 17 510 (× 1,5) → 25 640 $ (× 2),
+  MFFU 8 170 → 12 140 $, Apex 7 700 → 11 640 $ (× 2), Claude 6 663 → 8 592 $. Au-delà (× 2,5, × 3) : plus rien ou pire, plus de comptes perdus.
+  Exceptions : Lucid top 6 (2e moitié négative), Bulenox seul (2e moitié ≈ 0), 10 % pires années moins bonnes sur Bulenox top 6 / top 6+4 et Lucid top 6+4.
+- **Risque d'évaluation × 1,5 / × 2 (EM)** : petit gain en général, gros sur les Bulenox top 6 / top 6+4 ; Lucid top 6 pire.
+- **Les deux ensemble (EM × FX)** : meilleur réglage robuste pour Bulenox top 6 (× 2 / × 2 : 4 137 → 10 572 $), Bulenox top 6+4 (× 2 / × 2 : 6 683 → 14 134 $),
+  Bulenox (× 1,5 / × 1,5 : → 7 124 $), Tradeify (× 1,5 / × 1,5 : 2 763 → 5 022 $), Claude (× 1,5 / × 1,5 : → 8 728 $), Lucid intraday (→ 8 044 $), avec des 10 % pires années meilleures.
+- **Retirer moins (PSHARE 0,25 / 0,35)** : pire partout. Retirer le maximum permis est le bon choix.
+- **Sauter le dollar quand l'argent dit l'inverse (SKIPDIS)** : ≈ 0.
+Rien d'appliqué (en attente de l'accord de l'utilisateur). Limites : 2 ans de journées, prix d'évaluation avec code promo (Bulenox 19 $), pas de glissement en plus ;
+plus de levier = les erreurs du backtest pèsent plus en réel.

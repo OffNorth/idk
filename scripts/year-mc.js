@@ -47,7 +47,21 @@ const A9 = require('../src/aglead');
 for (const b of require(path.join(R, 'polygon-SLV-5m-2024-11-18.json'))) A9.state.bars.set(b.t, b.c);
 A9.state.at = 2e9;
 const nA = addLead(A9, 'gold:g_aglead');
-const DAYS = MC.days.map((day, k) => [...day, ...(extra.get(dates[k]) || [])]);
+// SKIPDIS=1 : pas de trade « dollar » les jours où « l'argent » part dans l'autre sens
+const dir = (x) => (x.l < x.e ? 1 : -1);
+const ALL = MC.days.map((day, k) => {
+  let ex = extra.get(dates[k]) || [];
+  if (process.env.SKIPDIS === '1') {
+    const ag = ex.find((x) => x.s === 'gold:g_aglead');
+    if (ag) ex = ex.filter((x) => !(x.s === 'gold:g_usdlead' && dir(x) !== dir(ag)));
+  }
+  return [...day, ...ex];
+});
+// HALF=1 / 2 : tirer les journées dans la 1re / 2e moitié seulement (choix / vérification)
+const HALF = Number(process.env.HALF || 0), mid = Math.floor(ALL.length / 2);
+const DAYS = HALF === 1 ? ALL.slice(0, mid) : HALF === 2 ? ALL.slice(mid) : ALL;
+// EM / FX : multiplicateur du risque en évaluation / une fois financé (en plus des réglages) ; PSHARE : part du gain retirée (au lieu de la règle)
+const EM = Number(process.env.EM || 1), FX = Number(process.env.FX || 1), PSHARE = process.env.PSHARE ? Number(process.env.PSHARE) : null;
 
 // FM=… : risque des prop firms une fois financées (fundedMul de FIRM_RULES), pour comparer
 if (process.env.FM) for (const F of Object.values(require('../src/ftmoAccount').FIRM_RULES)) F.fundedMul = Number(process.env.FM);
@@ -60,14 +74,14 @@ function yearOf(id) {
   const s0 = createFtmo({ cfg, store, account: id }).load();
   const cap = s0.capital;
   const daysFor = (phase) => DAYS.map((day) => day.flatMap((x) => {
-    const [m, sid] = x.s.split(':'); const riskPct = A.riskOf(m, { id: sid, tf: x.i ? '5m' : '1d' }, phase);
+    const [m, sid] = x.s.split(':'); const riskPct = A.riskOf(m, { id: sid, tf: x.i ? '5m' : '1d' }, phase) * (phase === 'funded' ? FX : EM);
     return riskPct > 0 ? [{ ...x, m, riskPct }] : [];
   }));
   const D = { eval: daysFor('eval'), funded: daysFor('funded') };
   const optE = phaseOptions(cfg, A, { ...s0, phase: 'eval', capital: cap });
   if (P.dayStopUsd) optE.dayStopPct = (P.dayStopUsd / cap) * 100;
   const optF = { ...phaseOptions(cfg, A, { ...s0, phase: 'funded', capital: cap }), scaling: P.funded?.scaling || null, lockOnPayout: true };
-  const pay = P.payout, split = (P.split ?? 90) / 100, price = priceOf(A);
+  const pay = PSHARE ? { ...P.payout, share: PSHARE } : P.payout, split = (P.split ?? 90) / 100, price = priceOf(A);
   const now = Date.parse('2027-01-04T00:00:00Z') / 1000;
   const cal = businessDays(now, H); const end = now + H * DAY;
   const rand = rng(20261209);
@@ -120,7 +134,7 @@ function yearOf(id) {
 }
 
 const usd = (x) => `${x < 0 ? '−' : ''}${Math.round(Math.abs(x)).toLocaleString('fr-FR')} $`;
-console.log(`Monte Carlo ${H === 365 ? '1 an' : H + ' jours'} · ${PATHS} trajectoires · journées réelles ${MC.from} → ${MC.to} (${MC.days.length}) · g_usdlead ${nU} trades, g_aglead ${nA} trades · réglages v${require('../package.json').version}`);
+console.log(`[EM ${EM} · FX ${FX} · PSHARE ${PSHARE ?? 'règle'} · HALF ${HALF} · SKIPDIS ${process.env.SKIPDIS || 0}] Monte Carlo ${H === 365 ? '1 an' : H + ' jours'} · ${PATHS} trajectoires · journées réelles ${MC.from} → ${MC.to} (${MC.days.length}) · g_usdlead ${nU} trades, g_aglead ${nA} trades · réglages v${require('../package.json').version}`);
 console.log('Gain net = retraits reçus (part du trader) − évaluations achetées ; sans frais d\'activation ni abonnement.\n');
 const IDS = (process.env.ACCTS || 'lucidc,lucid6,bulenox6,lucid10,bulenox10,lucid,bulenox,topstep,apex,tradeify,mffu').split(',');
 for (const id of IDS) {
