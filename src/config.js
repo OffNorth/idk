@@ -477,9 +477,12 @@ module.exports = {
   // 08/12/2026 : compte « Claude » (Lucid 50K, carte blanche, objectif : réussir l'évaluation en moins d'un mois) : n_orb10l_t075 et
   // n_wvb05_t075 à 1,75 %, spx:rsi2 et russell:rsi2 au risque des journalières Lucid (docs/claude-account-2026-12-08.txt)
   cfg.claudeAcct = num('CLAUDE_ACCT', 1) === 1;
-  cfg.claudeStrategies = list('CLAUDE_STRATEGIES', 'nas100:n_orb10l_t075,nas100:n_wvb05_t075,russell:rsi2,spx:rsi2');
+  // 09/12/2026 : + gold:g_usdlead à 0,4 % (Monte Carlo 2000 trajectoires : réussite ≤ 30 j 45,3 → 47,5 %, vérif 41,1 → 43,6 %)
+  cfg.claudeStrategies = list('CLAUDE_STRATEGIES', 'nas100:n_orb10l_t075,nas100:n_wvb05_t075,russell:rsi2,spx:rsi2,gold:g_usdlead');
   cfg.claudeRiskNasPct = num('CLAUDE_RISK_NAS_PCT', 1.75);
   cfg.claudeRiskGoldPct = num('CLAUDE_RISK_GOLD_PCT', 0.4);
+  // 09/12/2026 : une fois financé, tout le risque × CLAUDE_FUNDED_MUL (en vie après 12 mois 40 → 76 %, gain médian 10 965 $ ; 1 = inchangé)
+  cfg.claudeFundedMul = num('CLAUDE_FUNDED_MUL', 0.33);
   cfg.top10 = num('TOP10', 1) === 1;
   cfg.top10Extra = list('TOP10_EXTRA', 'nas100:n_orb10l_t075,nas100:n_wvb05_t075,nas100:n_orb30l_t075,nas100:n_wvb07_t05');
   cfg.trialStrategies = list('TRIAL_STRATEGIES', 'tsla:n_gapgo,ung:n_gapgo,gold:g_usdlead');

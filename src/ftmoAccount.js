@@ -127,7 +127,9 @@ function accountOf(cfg, id = 'gold') {
     // 200 derniers : réussite en 30 jours ou moins 53,7 % / 41,2 % (tout 47,7 %) contre 29,2 % / 15,2 % (21,6 %) pour le top 6.
     const list = cfg.claudeStrategies || [];
     const C = accountOf({ ...cfg, top6: true, top6LucidStrategies: list, top6RiskNasPct: cfg.claudeRiskNasPct ?? 0.5, top6RiskGoldPct: cfg.claudeRiskGoldPct ?? 0.4, top6FundedMul: 1 }, 'lucid6');
-    return { ...C, id, label: 'LucidFlex 50K Claude', emoji: '🤖', file: 'pf-lucidc.json', tag: 'claude', enabled: C.enabled && cfg.claudeAcct !== false, strategies: list };
+    const fm = cfg.claudeFundedMul ?? 0.33; // financé : tout le risque × 0,33 (docs/claude-ideas-2026-12-09.txt)
+    return { ...C, id, label: 'LucidFlex 50K Claude', emoji: '🤖', file: 'pf-lucidc.json', tag: 'claude', enabled: C.enabled && cfg.claudeAcct !== false, strategies: list,
+      riskOf: (m, st, phase) => C.riskOf(m, st, phase) * (phase === 'funded' ? fm : 1) };
   }
   if (id === 'lucid10' || id === 'bulenox10') {
     // « Top 10 » (demande de l'utilisateur, 06/12/2026) : mêmes comptes que Lucid top 6 / Bulenox top 6 (règles, risques, évaluation)

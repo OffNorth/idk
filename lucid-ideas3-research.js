@@ -2739,5 +2739,63 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
     }
     console.log('');
   }
+  /* ---------- 51. Limite de perte du jour plus faible, tous les comptes (09/12/2026) ---------- */
+  if (want(51)) {
+    console.log('=== 51. Limite de perte du jour plus faible (plus de nouveau trade dans la journée après −X %) ===');
+    console.log(`   actuel : FTMO et Lucid ${cfg.ftmoDayStop} % + ${cfg.ftmoMaxLossesDay} perte max par jour ; prop firms : limite de la firme seulement (Bulenox 1 100 $, Apex 1 000 $, Tradeify 1 250 $, Topstep et MFFU aucune) + 2 ou 3 pertes max par jour`);
+    for (const id of ['ftmo', 'lucid']) {
+      line(id, `actuel (${cfg.ftmoDayStop} %)`, ref[id]);
+      for (const x of [1.5, 1, 0.75, 0.5]) line(id, `limite du jour ${x} %`, evaluate(id, LIST(id), { dayStopPct: x }));
+    }
+    // prop firms (comme la section 46)
+    const { to30, dailyAtr, findLevels, execute } = require('./src/dale');
+    const raw = aggregate(await polygonBars(CACHE, 'QQQ', 1, '2024-11-18', { maxAgeH: Infinity }), 300, 60).filter((b) => b.c > 0);
+    const b30 = to30(raw); const D30 = dailyAtr(b30);
+    const VPx = execute(raw, findLevels(b30, D30, new Set(['VP1'])), D30, { slF: 0.15, rr: 2, cost: 0.02, maxSec: DAY }).filter((t) => !nySession([{ t: t.entryT }]).length);
+    const EVR = (cfg.lucidIntradayRisk ?? 0.45) * EV_MUL;
+    const IV = [...INTRA, ...VPx.map((t) => ({ ...t, sid: 'nas100:x_vp1x', market: 'nas100', intraday: true, contractUsd: t.entry * 82, contractFee: 2.5, riskPct: EVR }))].sort((x, y) => x.entryT - y.entryT);
+    const FIRMS = {
+      Bulenox: { maxLossUsd: 2500, lockAt: 100, bestDayPct: 0, minDays: 1, maxContracts: 70, dayStopUsd: 1100, price: 19 },
+      Topstep: { maxLossUsd: 2000, lockAt: 0, bestDayPct: 50, minDays: 2, maxContracts: 50, price: 49, monthly: true },
+      Apex: { maxLossUsd: 2000, lockAt: 100, bestDayPct: 0, minDays: 1, maxContracts: 60, dayStopUsd: 1000, window: 30, price: 60 },
+      Tradeify: { maxLossUsd: 2000, lockAt: null, bestDayPct: 0, minDays: 1, maxContracts: 40, dayStopUsd: 1250, price: 99 },
+      MFFU: { maxLossUsd: 2000, lockAt: 100, bestDayPct: 50, minDays: 1, maxContracts: 50, price: 92 },
+    };
+    const ONLYF = process.env.FIRM ? process.env.FIRM.split(',') : Object.keys(FIRMS);
+    const optsOf = (F) => ({ ...RL, maxLossUsd: F.maxLossUsd, lockAt: F.lockAt, bestDayPct: F.bestDayPct, minDays: F.minDays, maxContracts: F.maxContracts,
+      dayStopPct: F.dayStopUsd ? (F.dayStopUsd / 50000) * 100 : 0 });
+    const nextWd2 = (t) => { let d = (Math.floor(t / DAY) + 1) * DAY; while ([0, 6].includes(new Date(d * 1000).getUTCDay())) d += DAY; return d; };
+    const chainW = (l, o, F, s0, horizon = 120) => {
+      let s2 = s0, bought = 0;
+      while (s2 < s0 + horizon * DAY) {
+        bought++;
+        const until = F.window ? s2 + F.window * DAY : Infinity;
+        const r = runPhase(l.filter((t) => t.entryT >= s2 && t.entryT < Math.min(until, s2 + 200 * DAY)), { ...o, from: s2, until });
+        if (r.outcome === 'target') return { d: (r.at - s0) / DAY, bought };
+        if (r.outcome === 'open' && !F.window) return { d: Infinity, bought };
+        s2 = nextWd2(r.outcome === 'open' ? until : r.at);
+      }
+      return { d: Infinity, bought };
+    };
+    const S0 = starts(A0, L[L.length - 1].entryT - 130 * DAY).filter((_, k) => k % 2 === 0);
+    const CUR = { Bulenox: [5, 2], Topstep: [5, 3], Apex: [5, 2], Tradeify: [5, 2], MFFU: [4, 3] };
+    const measure2 = (l, o, F) => {
+      let n = 0, d30 = 0, b = 0, first = 0; const ds = [];
+      for (const s0 of S0) { n++; const r = chainW(l, o, F, s0); b += r.bought; if (r.bought === 1 && r.d < Infinity) first++; if (r.d <= 30) d30++; ds.push(r.d); }
+      return { d30: d30 / n, med: median(ds), b: b / n, first: first / n };
+    };
+    const fmt2 = (m) => `1re éval réussie ${pc(m.first)} · financé ≤ 30 j ${pc(m.d30)} · médiane ${Number.isFinite(m.med) ? m.med.toFixed(0).padStart(3) : '  —'} j · ${m.b.toFixed(2)} éval. achetées`;
+    for (const fn of ONLYF) {
+      const F = FIRMS[fn]; const [k0, ml] = CUR[fn]; const o = { ...optsOf(F), maxLossesPerDay: ml };
+      const l0 = scale(IV, k0 / 3);
+      console.log(`\n-- ${fn}`);
+      console.log(`   ${'actuel'.padEnd(34)} ${fmt2(measure2(l0, o, F))}`);
+      for (const usdL of [1000, 750, 500, 400]) {
+        const pct = (usdL / 50000) * 100; const firm = o.dayStopPct || Infinity;
+        console.log(`   ${`limite du jour ${usdL} $`.padEnd(34)} ${fmt2(measure2(l0, { ...o, dayStopPct: Math.min(firm, pct) }, F))}`);
+      }
+    }
+    console.log('');
+  }
   console.log('\n✅ = rien ne baisse et au moins un chiffre monte (évaluations : réussite, ≤ 14 j, ≤ 30 j, échecs ≤ 14 j ; financé : retraits, comptes perdus)');
 })().catch((e) => { console.error(e); process.exit(1); });
