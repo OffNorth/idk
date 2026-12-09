@@ -330,6 +330,19 @@ story += [Spacer(1, 3), small_table([
     'Tested and not kept: one Nasdaq position at a time (≤ 30 days 23%, too slow), a different day profit stop (no effect), '
     'lower Nasdaq risk near the floor (slightly worse in 30 days), funded risk × 0.33. Only 2 years of data.', note)]
 
+story.append(Paragraph('One year, account by account (Monte Carlo, December 2026)', h2))
+story.append(Paragraph(
+    'Each simulated year draws real trading days (Dec. 2024 → Nov. 2026, with “the dollar / silver leads gold”): a failed evaluation is bought again, '
+    'a passed one becomes a funded account with the firm’s payout rules, a lost funded account starts a new evaluation. '
+    'Net = payouts received (trader’s share) − evaluations bought; activation fees and monthly fees not counted. Backtest results: live usually does worse.', body))
+story += [Spacer(1, 3), small_table([
+    ('Account (median net over 1 year)', 'Funded risk × 0.33', '<b>× 1 (since 2026-12-09)</b>'),
+    ('Topstep', '1,517 $', '<b>10,516 $</b>'), ('MyFundedFutures', '1,434 $', '<b>8,170 $</b>'), ('Apex', '1,298 $', '<b>7,700 $</b>'),
+    ('Bulenox', '1,518 $', '<b>5,343 $</b>'), ('Tradeify (× 0.5)', '1,351 $', '<b>2,763 $</b>'), ('Claude account', '364 $', '<b>6,663 $</b>'),
+], [80 * mm, 50 * mm, 50 * mm]), Spacer(1, 2), Paragraph(
+    'Unchanged accounts: Lucid intraday 6,396 $, Bulenox top 6+4 6,683 $, Bulenox top 6 4,137 $, Lucid top 6+4 3,905 $, Lucid top 6 1,942 $. '
+    'A cautious funded account (× 0.33) survives longer but almost never earns enough to withdraw; an evaluation is cheap and fast to pass again.', note)]
+
 story.append(Paragraph('Trade validator AI', h2))
 story.append(Paragraph(
     'For each signal, a model (logistic regression trained on ≈ 20,000 past trades) estimates the chance that the trade wins, using '

@@ -275,3 +275,9 @@ test('08/12/2026 : compte « Claude » (Lucid 50K, stratégies choisies par Clau
   assert.strictEqual(c.riskOf('nas100', { id: 'n_noise_t1', tf: '5m' }, 'eval'), 0, 'stratégie hors liste : pas prise');
   assert.ok(!ftmoAccounts({ ...cfg, claudeAcct: false }).some((a) => a.id === 'lucidc'), 'CLAUDE_ACCT=0 le coupe');
 });
+
+test('09/12/2026 : prop firms financées au risque × 1 (Tradeify × 0,5), Monte Carlo sur 1 an', () => {
+  const { FIRM_RULES } = require('../src/ftmoAccount');
+  for (const id of ['bulenox', 'topstep', 'apex', 'mffu']) assert.strictEqual(FIRM_RULES[id].fundedMul, 1, id);
+  assert.strictEqual(FIRM_RULES.tradeify.fundedMul, 0.5);
+});

@@ -1617,3 +1617,4 @@ Limites : 2 ans de journées, pas de frais d'activation ni d'abonnement mensuel 
 **Prop firms, risque une fois financées (gain net médian sur 1 an, × 0,33 actuel → × 0,5 → × 1)** : Bulenox 1 518 → 3 505 → 5 343 $, Topstep 1 517 → 3 089 → 10 516 $,
 Apex 1 298 → 2 712 → 7 700 $, Tradeify 1 351 → 2 763 → 3 618 $ (19 évaluations achetées par an à × 1), MFFU 1 434 → 2 881 → 8 170 $ ; les 10 % pires années
 aussi meilleures à × 1 (840 à 3 800 $). **→ Compte Claude remis à × 1 (v6.52).** Prop firms : en attente de l'accord de l'utilisateur.
+**→ Appliqué (v6.52, validé par l'utilisateur)** : prop firms financées au risque × 1 (Bulenox, Topstep, Apex, MFFU), Tradeify × 0,5 (`FIRM_RULES.fundedMul`).
