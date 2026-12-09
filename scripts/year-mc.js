@@ -1,0 +1,124 @@
+#!/usr/bin/env node
+/**
+ * Monte Carlo sur 1 an, compte par compte (demande de l'utilisateur, 09/12/2026), réglages actuels du bot (v6.51).
+ * Chaque trajectoire = 1 année de jours ouvrés tirés au hasard parmi les journées réelles de src/mcDays.json
+ * (déc. 2024 → nov. 2026) + les trades « le dollar mène l'or » et « l'argent mène l'or » rejoués par le moteur du bot :
+ *   évaluation achetée → échec : rachetée le jour ouvré suivant → réussite : compte financé, retraits selon les règles
+ *   de la firme (cycle de jours gagnants, part du gain, plafond, part du trader) → compte financé perdu : nouvelle évaluation.
+ * Résultat : gain net de l'année (retraits reçus − évaluations achetées), sans frais d'activation ni abonnement mensuel.
+ * Usage : PATHS=1000 node scripts/year-mc.js
+ */
+const path = require('path');
+const cfg = require('../src/config');
+const { runPhase, ftmoDay, cmeDay } = require('../src/ftmo');
+const { accountOf, createFtmo } = require('../src/ftmoAccount');
+const { rng, businessDays, phaseOptions } = require('../src/timeMachine');
+const { backtest } = require('../src/gold');
+
+const PATHS = Number(process.env.PATHS || 1000);
+const DAY = 86400;
+const store = { loadJson: (k, d) => d, saveJson: () => {}, getMeta: () => null, setMeta: () => {} };
+const MC = require('../src/mcDays.json');
+const R = path.join(__dirname, '..', 'data', 'research');
+
+// journées de mcDays + trades g_usdlead et g_aglead des mêmes jours
+const dates = [];
+for (let t = Date.parse(`${MC.from}T00:00:00Z`) / 1000; dates.length < MC.days.length; t += DAY) {
+  const wd = new Date(t * 1000).getUTCDay(); if (wd !== 0 && wd !== 6) dates.push(new Date(t * 1000).toISOString().slice(0, 10));
+}
+const from = Date.parse(`${MC.from}T00:00:00Z`) / 1000 - 40 * DAY, to = Date.parse(`${MC.to}T23:59:59Z`) / 1000;
+const gold = require(path.join(R, 'xauusd-5m.json')).filter((b) => b[0] >= from && b[0] <= to).map(([t, o, h, l, c, v]) => ({ t, o, h, l, c, v }));
+const extra = new Map();
+function addLead(mod, sid) {
+  const list = backtest(mod.STRATEGY, gold, { size: 1000, feePct: 0.005, barSec: 300, market: 'gold' }).list;
+  for (const t of list) {
+    const d = ftmoDay(t.entryT), base = Date.parse(`${d}T00:00:00Z`) / 1000;
+    if (!extra.has(d)) extra.set(d, []);
+    extra.get(d).push({ s: sid, i: 1, o: t.entryT - base, d: Math.max(60, t.exitT - t.entryT), e: t.entry, l: t.initSl ?? t.sl, p: t.pnlPct, w: t.worstPct ?? Math.min(0, t.pnlPct), c: t.entry * 10, f: 3.5 });
+  }
+  return list.length;
+}
+const U = require('../src/usdlead');
+for (const f of require('fs').readdirSync(R).filter((x) => /^EURUSDT-1h-/.test(x))) for (const b of require(path.join(R, f))) U.state.bars.set(b.t, b.c);
+U.state.at = 2e9;
+const nU = addLead(U, 'gold:g_usdlead');
+const A9 = require('../src/aglead');
+for (const b of require(path.join(R, 'polygon-SLV-5m-2024-11-18.json'))) A9.state.bars.set(b.t, b.c);
+A9.state.at = 2e9;
+const nA = addLead(A9, 'gold:g_aglead');
+const DAYS = MC.days.map((day, k) => [...day, ...(extra.get(dates[k]) || [])]);
+
+const PRICE = { lucid: 136, bulenox: 19, topstep: 49, apex: 60, tradeify: 99, mffu: 92 };
+const priceOf = (A) => PRICE[(A.firm || 'lucid').toLowerCase().replace('myfundedfutures', 'mffu')] ?? PRICE[A.id] ?? 136;
+
+function yearOf(id) {
+  const A = accountOf(cfg, id);
+  const P = A.program;
+  const s0 = createFtmo({ cfg, store, account: id }).load();
+  const cap = s0.capital;
+  const daysFor = (phase) => DAYS.map((day) => day.flatMap((x) => {
+    const [m, sid] = x.s.split(':'); const riskPct = A.riskOf(m, { id: sid, tf: x.i ? '5m' : '1d' }, phase);
+    return riskPct > 0 ? [{ ...x, m, riskPct }] : [];
+  }));
+  const D = { eval: daysFor('eval'), funded: daysFor('funded') };
+  const optE = phaseOptions(cfg, A, { ...s0, phase: 'eval', capital: cap });
+  if (P.dayStopUsd) optE.dayStopPct = (P.dayStopUsd / cap) * 100;
+  const optF = { ...phaseOptions(cfg, A, { ...s0, phase: 'funded', capital: cap }), scaling: P.funded?.scaling || null, lockOnPayout: true };
+  const pay = P.payout, split = (P.split ?? 90) / 100, price = priceOf(A);
+  const now = Date.parse('2027-01-04T00:00:00Z') / 1000;
+  const cal = businessDays(now, 365); const end = now + 365 * DAY;
+  const rand = rng(20261209);
+  const nextWd = (t) => { let d = (Math.floor(t / DAY) + 1) * DAY; while ([0, 6].includes(new Date(d * 1000).getUTCDay())) d += DAY; return d; };
+  const out = [];
+  for (let k = 0; k < PATHS; k++) {
+    const pick = cal.map(() => Math.floor(rand() * DAYS.length));
+    const trades = (phase) => cal.flatMap((d, j) => D[phase][pick[j]].map((x) => {
+      const entryT = d + x.o;
+      return { entryT, exitT: entryT + x.d, entry: x.e, initSl: x.l, pnlPct: x.p, worstPct: x.w, riskPct: x.riskPct, market: x.m, sid: x.s, contractUsd: x.c, contractFee: x.f };
+    }));
+    const TE = trades('eval'), TF = trades('funded');
+    let t = now, bought = 0, paid = 0, nPay = 0, funded = 0, lostF = 0;
+    while (t < end) {
+      bought++;
+      const until = P.windowDays ? Math.min(end, t + P.windowDays * DAY) : end;
+      const r = runPhase(TE.filter((x) => x.entryT >= t && x.entryT < until), { ...optE, from: t, until, start: { balance: cap, peak: cap, eodPeak: cap, dayPnl: {}, days: 0 } });
+      if (r.outcome === 'open') { if (!P.windowDays || until >= end) break; t = nextWd(until); continue; }
+      if (r.outcome !== 'target') { t = nextWd(r.at); continue; }
+      funded++;
+      // compte financé : retraits (règle « lucid » : cycle de jours gagnants ≥ minDay, ≤ share du gain, ≤ cap, ≥ min, max retraits)
+      const f0 = nextWd(r.at); let good = 0, n = 0, cycleStart = -Infinity;
+      const payout = ({ day, balance, capital, dayPnl }) => {
+        const gain = balance - capital;
+        if ((dayPnl.get(day) || 0) >= pay.minDay) good++;
+        if (pay.max && n >= pay.max) return 0;
+        if (good < pay.cycleDays || gain <= 0 || balance <= cycleStart) return 0;
+        const amt = Math.min(gain * pay.share, pay.cap);
+        if (pay.min && amt < pay.min) return 0;
+        good = 0; n++; cycleStart = balance - amt;
+        return amt;
+      };
+      const rf = runPhase(TF.filter((x) => x.entryT >= f0), { ...optF, from: f0, until: end, target: Infinity, bestDayPct: 0, payout, start: { balance: cap, peak: cap, eodPeak: cap, dayPnl: {}, days: 0 } });
+      const got = rf.paid.reduce((a, p) => a + p.amount, 0);
+      paid += got * split; nPay += rf.paid.length;
+      if (rf.outcome === 'open') break;
+      lostF++; t = nextWd(rf.at);
+    }
+    out.push({ net: paid - bought * price, paid, bought, nPay, funded, lostF });
+  }
+  const q = (l, p) => [...l].sort((a, b) => a - b)[Math.floor((l.length - 1) * p)];
+  const avg = (f) => out.reduce((a, x) => a + f(x), 0) / out.length;
+  const nets = out.map((x) => x.net);
+  return { label: A.label, price, mean: avg((x) => x.net), p10: q(nets, 0.1), med: q(nets, 0.5), p90: q(nets, 0.9), pos: (100 * out.filter((x) => x.net > 0).length) / out.length,
+    bought: avg((x) => x.bought), funded: (100 * out.filter((x) => x.funded > 0).length) / out.length, anyPay: (100 * out.filter((x) => x.nPay > 0).length) / out.length, nPay: avg((x) => x.nPay), paid: avg((x) => x.paid) };
+}
+
+const usd = (x) => `${x < 0 ? '−' : ''}${Math.round(Math.abs(x)).toLocaleString('fr-FR')} $`;
+console.log(`Monte Carlo 1 an · ${PATHS} trajectoires · journées réelles ${MC.from} → ${MC.to} (${MC.days.length}) · g_usdlead ${nU} trades, g_aglead ${nA} trades · réglages v${require('../package.json').version}`);
+console.log('Gain net = retraits reçus (part du trader) − évaluations achetées ; sans frais d\'activation ni abonnement.\n');
+const IDS = (process.env.ACCTS || 'lucidc,lucid6,bulenox6,lucid10,bulenox10,lucid,bulenox,topstep,apex,tradeify,mffu').split(',');
+for (const id of IDS) {
+  const A = accountOf(cfg, id); if (!A || !A.program || !A.program.payout) { console.log(`${id} : pas de règles de retrait, ignoré`); continue; }
+  const r = yearOf(id);
+  console.log(`${r.label.padEnd(28)} gain net médian ${usd(r.med).padStart(9)} · moyen ${usd(r.mean).padStart(9)} · 10 % pires ${usd(r.p10).padStart(9)} · 10 % meilleurs ${usd(r.p90).padStart(9)} · année gagnante ${r.pos.toFixed(0).padStart(3)} %`);
+  console.log(`${''.padEnd(28)} financé au moins 1 fois ${r.funded.toFixed(0)} % · au moins 1 retrait ${r.anyPay.toFixed(0)} % · ${r.nPay.toFixed(1)} retraits (${usd(r.paid)}) · ${r.bought.toFixed(1)} évaluations achetées à ${r.price} $`);
+}

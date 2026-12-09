@@ -1604,3 +1604,13 @@ Résultat complet : `docs/aglead-accounts-2026-12-09.txt`.
   Gain sur les deux moitiés (calib et vérif) partout, plus fort sur les top 6. Rien d'appliqué.
 **→ Appliqué (v6.51, validé par l'utilisateur)** : top 6 Lucid / Bulenox + `gold:g_usdlead` et `gold:g_aglead` à 0,6 % (`TOP6_LEADS`) ; top 6+4 :
 `gold:g_aglead` seulement (`TOP10_DROP=gold:g_usdlead`) ; compte Claude + `gold:g_aglead` à 0,4 %. FTMO Top 6 inchangé.
+
+## 09/12/2026 — Monte Carlo sur 1 an, compte par compte (`PATHS=1000 node scripts/year-mc.js`, réglages v6.51)
+Une année de journées tirées au hasard (déc. 2024 → nov. 2026, + g_usdlead et g_aglead) : évaluation rachetée après chaque échec, compte financé
+avec les retraits de la firme, nouvelle évaluation si le financé est perdu. Gain net = retraits (part du trader) − évaluations achetées.
+Médianes : Lucid intraday 6 396 $, Bulenox top 6+4 6 683 $, Bulenox top 6 4 137 $, Lucid top 6+4 3 905 $, Lucid top 6 1 942 $, prop firms 1 300–1 520 $,
+**compte Claude 364 $**. Années gagnantes 82–99 %. Détail : `docs/year-mc-2026-12-09.txt`.
+**⚠️ Le risque financé × 0,33 (compte Claude, v6.49) coûte cher sur l'année** : × 1 → 6 663 $ médian (7,7 retraits), × 0,5 → 3 009 $, × 0,33 → 364 $ (1,2 retrait).
+« En vie après 12 mois » (76 % à × 0,33) était le mauvais critère : une évaluation coûte 136 $ et se repasse vite ; un financé trop prudent ne retire presque rien.
+Les prop firms ont aussi × 0,33 une fois financées (`fundedMul`, 04/12/2026) : à revérifier avec ce simulateur.
+Limites : 2 ans de journées, pas de frais d'activation ni d'abonnement mensuel (Topstep), pas de glissement en plus, résultats de backtest (le réel fait souvent moins bien).
