@@ -2739,6 +2739,111 @@ const STOCKS = { tlt: 'TLT', googl: 'GOOGL', pltr: 'PLTR', lly: 'LLY', ba: 'BA' 
     }
     console.log('');
   }
+  /* ---------- 52. L'argent mène l'or (09/12/2026), seul et avec le dollar ---------- */
+  if (want(52)) {
+    console.log('=== 52. L\'argent mène l\'or : argent au comptant de 9 h à 10 h NY → or de 10 h à 15 h 55 (seul, puis avec le dollar mène l\'or) ===');
+    const fs = require('fs');
+    const G = require('./data/research/xauusd-5m.json'); const GT = G.map((b) => b[0]);
+    const EU = new Map();
+    for (const f of fs.readdirSync(CACHE).filter((f) => /^EURUSDT-1h-\d{4}-\d\d\.json$/.test(f)).sort()) for (const b of require(path.join(CACHE, f))) EU.set(b.t, b.c);
+    const bs = (a, x) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < x) lo = m + 1; else hi = m; } return lo; };
+    const nyAt = (d0, h, m) => { const off = nyOff(d0 + 12 * 3600); return d0 + h * 3600 + m * 60 - off; };
+    const eTs = [...EU.keys()].sort((a, b) => a - b);
+    const dayList = [];
+    for (let d0 = Math.floor(eTs[0] / DAY) * DAY; d0 <= eTs[eTs.length - 1]; d0 += DAY) { const wd = new Date(d0 * 1000).getUTCDay(); if (wd && wd !== 6) dayList.push(d0); }
+    const XS = new Map(require('./data/research/xagusd-1h.json').map((b) => [b[0], b[4]])); // argent : clôture de la bougie 1 h qui commence à t
+    const xTs = [...XS.keys()].sort((a, b) => a - b); const xDays = [];
+    for (let d0 = Math.floor(xTs[0] / DAY) * DAY; d0 <= xTs[xTs.length - 1]; d0 += DAY) { const wd = new Date(d0 * 1000).getUTCDay(); if (wd && wd !== 6) xDays.push(d0); }
+    const SIGS = {
+      usd: { sid: 'gold:g_usdlead', sign: 1, list: dayList.map((d0) => { const a = EU.get(nyAt(d0, 9, 0) - 3600), b = EU.get(nyAt(d0, 10, 0) - 3600); return { d0, r: a && b ? (b / a - 1) * 100 : null }; }) },
+      ag: { sid: 'gold:g_aglead', sign: 1, list: xDays.map((d0) => { const a = XS.get(nyAt(d0, 9, 0) - 3600), b = XS.get(nyAt(d0, 10, 0) - 3600); return { d0, r: a && b ? (b / a - 1) * 100 : null }; }) },
+    };
+    let sig = SIGS.ag.list, SID = SIGS.ag.sid;
+    const leadTrades = (which, zmin, stop, tgt, riskPct) => { sig = SIGS[which].list; SID = SIGS[which].sid; return usdTrades(zmin, stop, tgt, riskPct); };
+    const usdTrades = (zmin, stop, tgt, riskPct) => {
+      const out = [];
+      for (let i = 0; i < sig.length; i++) {
+        const { d0, r } = sig[i]; if (r === null) continue;
+        const past = sig.slice(Math.max(0, i - 60), i).map((x) => x.r).filter((x) => x !== null);
+        if (past.length < 20) continue;
+        const mu = past.reduce((a, b) => a + b, 0) / past.length; const sd = Math.sqrt(past.reduce((a, b) => a + (b - mu) ** 2, 0) / past.length);
+        if (!sd || Math.abs(r / sd) < zmin) continue;
+        const side = r > 0 ? 1 : -1; const t0 = nyAt(d0, 10, 0); const tEnd = nyAt(d0, 15, 55);
+        let j = bs(GT, t0); if (j >= G.length || G[j][0] - t0 > 600 || j === 0) continue;
+        const e = G[j - 1][4]; const risk = e * stop / 100; const sl = e - side * risk; const tp = tgt ? e + side * tgt * risk : null;
+        let exit = null, worst = e, xt = null;
+        for (; j < G.length; j++) {
+          const [t, o, h, l] = G[j];
+          if (t >= tEnd) { exit = o; xt = t; break; }
+          worst = side > 0 ? Math.min(worst, l) : Math.max(worst, h);
+          if ((side > 0 && l <= sl) || (side < 0 && h >= sl)) { exit = sl; xt = t + 300; break; }
+          if (tp && ((side > 0 && h >= tp) || (side < 0 && l <= tp))) { exit = tp; xt = t + 300; break; }
+        }
+        if (exit === null) continue;
+        out.push({ sid: SID, market: 'gold', side: side > 0 ? 'long' : 'short', intraday: true, entry: e, initSl: sl, exit, entryT: t0, exitT: xt,
+          pnlPct: side * (exit / e - 1) * 100 - 0.01, worstPct: side * (worst / e - 1) * 100 - 0.01, riskPct, contractUsd: e * 10, contractFee: 3.5 });
+      }
+      return out;
+    };
+    // [nom, signaux, |z| min, stop %, objectif R]
+    const VARS = [['argent, stop 0,6 %, sortie 15 h 55', ['ag'], 1, 0.6, null], ['argent, stop 0,6 %, objectif 1 R', ['ag'], 1, 0.6, 1], ['argent |z| ≥ 1,5, sortie 15 h 55', ['ag'], 1.5, 0.6, null],
+      ['argent + dollar, sortie 15 h 55', ['ag', 'usd'], 1, 0.6, null]];
+    for (const [nm, ws, z, s, tg] of VARS) { const tr = ws.flatMap((w) => leadTrades(w, z, s, tg, 1)).sort((a2, b) => a2.entryT - b.entryT); const rr = tr.map(R); console.log(`   ${nm.padEnd(36)} ${tr.length} trades (${new Date(tr[0].entryT * 1000).toISOString().slice(0, 7)} → ${new Date(tr[tr.length - 1].entryT * 1000).toISOString().slice(0, 7)}), ${(rr.filter((x) => x > 0).length / rr.length * 100).toFixed(0)} % gagnants, ${sgn(rr.reduce((a, b) => a + b, 0) / rr.length)} R par trade`); }
+    const goldRisk = (l) => median(l.filter((t) => t.market === 'gold' && t.intraday).map((t) => t.riskPct).filter((x) => x > 0)) || median(l.map((t) => t.riskPct).filter((x) => x > 0));
+    const withUsd = (l, v, k) => { const rk = goldRisk(l) * k; return [...l, ...v[1].flatMap((w) => leadTrades(w, v[2], v[3], v[4], rk))].sort((a2, b) => a2.entryT - b.entryT); };
+    for (const id of ['ftmo', 'lucid']) {
+      const base = LIST(id);
+      console.log(`\n   ${id} : risque de l'or ${goldRisk(base).toFixed(2)} % par trade`);
+      line(id, 'actuel', ref[id]);
+      for (const v of VARS) for (const k of [1, 2]) line(id, `+ ${v[0]} (risque × ${k})`, evaluate(id, withUsd(base, v, k), { noSpeed: false }));
+    }
+    // prop firms (comme la section 46)
+    const { to30, dailyAtr, findLevels, execute } = require('./src/dale');
+    const raw = aggregate(await polygonBars(CACHE, 'QQQ', 1, '2024-11-18', { maxAgeH: Infinity }), 300, 60).filter((b) => b.c > 0);
+    const b30 = to30(raw); const D30 = dailyAtr(b30);
+    const VPx = execute(raw, findLevels(b30, D30, new Set(['VP1'])), D30, { slF: 0.15, rr: 2, cost: 0.02, maxSec: DAY }).filter((t) => !nySession([{ t: t.entryT }]).length);
+    const EVR = (cfg.lucidIntradayRisk ?? 0.45) * EV_MUL;
+    const IV = [...INTRA, ...VPx.map((t) => ({ ...t, sid: 'nas100:x_vp1x', market: 'nas100', intraday: true, contractUsd: t.entry * 82, contractFee: 2.5, riskPct: EVR }))].sort((x, y) => x.entryT - y.entryT);
+    const FIRMS = {
+      Bulenox: { maxLossUsd: 2500, lockAt: 100, bestDayPct: 0, minDays: 1, maxContracts: 70, dayStopUsd: 1100, price: 19 },
+      Topstep: { maxLossUsd: 2000, lockAt: 0, bestDayPct: 50, minDays: 2, maxContracts: 50, price: 49, monthly: true },
+      Apex: { maxLossUsd: 2000, lockAt: 100, bestDayPct: 0, minDays: 1, maxContracts: 60, dayStopUsd: 1000, window: 30, price: 60 },
+      Tradeify: { maxLossUsd: 2000, lockAt: null, bestDayPct: 0, minDays: 1, maxContracts: 40, dayStopUsd: 1250, price: 99 },
+      MFFU: { maxLossUsd: 2000, lockAt: 100, bestDayPct: 50, minDays: 1, maxContracts: 50, price: 92 },
+    };
+    const ONLYF = process.env.FIRM ? process.env.FIRM.split(',') : Object.keys(FIRMS);
+    const optsOf = (F) => ({ ...RL, maxLossUsd: F.maxLossUsd, lockAt: F.lockAt, bestDayPct: F.bestDayPct, minDays: F.minDays, maxContracts: F.maxContracts,
+      dayStopPct: F.dayStopUsd ? (F.dayStopUsd / 50000) * 100 : 0 });
+    const nextWd2 = (t) => { let d = (Math.floor(t / DAY) + 1) * DAY; while ([0, 6].includes(new Date(d * 1000).getUTCDay())) d += DAY; return d; };
+    const chainW = (l, o, F, s0, horizon = 120) => {
+      let s2 = s0, bought = 0;
+      while (s2 < s0 + horizon * DAY) {
+        bought++;
+        const until = F.window ? s2 + F.window * DAY : Infinity;
+        const r = runPhase(l.filter((t) => t.entryT >= s2 && t.entryT < Math.min(until, s2 + 200 * DAY)), { ...o, from: s2, until });
+        if (r.outcome === 'target') return { d: (r.at - s0) / DAY, bought };
+        if (r.outcome === 'open' && !F.window) return { d: Infinity, bought };
+        s2 = nextWd2(r.outcome === 'open' ? until : r.at);
+      }
+      return { d: Infinity, bought };
+    };
+    const S0 = starts(A0, L[L.length - 1].entryT - 130 * DAY).filter((_, k) => k % 2 === 0);
+    const CUR = { Bulenox: [5, 2], Topstep: [5, 3], Apex: [5, 2], Tradeify: [5, 2], MFFU: [4, 3] };
+    const measure2 = (l, o, F) => {
+      let n = 0, d30 = 0, b = 0, first = 0; const ds = [];
+      for (const s0 of S0) { n++; const r = chainW(l, o, F, s0); b += r.bought; if (r.bought === 1 && r.d < Infinity) first++; if (r.d <= 30) d30++; ds.push(r.d); }
+      return { d30: d30 / n, med: median(ds), b: b / n, first: first / n };
+    };
+    const fmt2 = (m) => `1re éval réussie ${pc(m.first)} · financé ≤ 30 j ${pc(m.d30)} · médiane ${Number.isFinite(m.med) ? m.med.toFixed(0).padStart(3) : '  —'} j · ${m.b.toFixed(2)} éval. achetées`;
+    for (const fn of ONLYF) {
+      const F = FIRMS[fn]; const [k0, ml] = CUR[fn]; const o = { ...optsOf(F), maxLossesPerDay: ml };
+      const l0 = scale(IV, k0 / 3);
+      console.log(`\n-- ${fn} (risque de l'or ${goldRisk(l0).toFixed(2)} %)`);
+      console.log(`   ${'actuel'.padEnd(46)} ${fmt2(measure2(l0, o, F))}`);
+      for (const v of VARS) for (const k of [1, 2]) console.log(`   ${`+ ${v[0]} (× ${k})`.padEnd(46)} ${fmt2(measure2(withUsd(l0, v, k), o, F))}`);
+    }
+    console.log('');
+  }
   /* ---------- 51. Limite de perte du jour plus faible, tous les comptes (09/12/2026) ---------- */
   if (want(51)) {
     console.log('=== 51. Limite de perte du jour plus faible (plus de nouveau trade dans la journée après −X %) ===');

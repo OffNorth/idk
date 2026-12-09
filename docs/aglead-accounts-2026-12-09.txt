@@ -1,0 +1,100 @@
+# ONLY=52 npm run lucid-ideas3
+=== 52. L'argent mène l'or : argent au comptant de 9 h à 10 h NY → or de 10 h à 15 h 55 (seul, puis avec le dollar mène l'or) ===
+   argent, stop 0,6 %, sortie 15 h 55   1218 trades (2009-03 → 2026-11), 65 % gagnants, +0.41 R par trade
+   argent, stop 0,6 %, objectif 1 R     1218 trades (2009-03 → 2026-11), 72 % gagnants, +0.39 R par trade
+   argent |z| ≥ 1,5, sortie 15 h 55     587 trades (2009-03 → 2026-10), 67 % gagnants, +0.53 R par trade
+   argent + dollar, sortie 15 h 55      1592 trades (2009-03 → 2026-11), 64 % gagnants, +0.37 R par trade
+
+   ftmo : risque de l'or 0.94 % par trade
+   ftmo  actuel                                           7 % | 16 % | 27 %
+✅ ftmo  + argent, stop 0,6 %, sortie 15 h 55 (risque × 1)   7 % | 17 % | 33 %
+✅ ftmo  + argent, stop 0,6 %, sortie 15 h 55 (risque × 2)   7 % | 17 % | 31 %
+✅ ftmo  + argent, stop 0,6 %, objectif 1 R (risque × 1)   8 % | 18 % | 33 %
+✅ ftmo  + argent, stop 0,6 %, objectif 1 R (risque × 2)   8 % | 18 % | 31 %
+✅ ftmo  + argent |z| ≥ 1,5, sortie 15 h 55 (risque × 1)   7 % | 17 % | 33 %
+✅ ftmo  + argent |z| ≥ 1,5, sortie 15 h 55 (risque × 2)   7 % | 17 % | 33 %
+✅ ftmo  + argent + dollar, sortie 15 h 55 (risque × 1)   7 % | 18 % | 33 %
+✅ ftmo  + argent + dollar, sortie 15 h 55 (risque × 2)   7 % | 18 % | 31 %
+
+   lucid : risque de l'or 0.20 % par trade
+   lucid actuel                                          32 % | 31 % | 69 % || ≤14 j 11 % · ≤30 j 37 % · échec ≤14 j 29 %
+✅ lucid + argent, stop 0,6 %, sortie 15 h 55 (risque × 1)  35 % | 35 % | 69 % || ≤14 j 11 % · ≤30 j 37 % · échec ≤14 j 29 %
+   lucid + argent, stop 0,6 %, sortie 15 h 55 (risque × 2)  37 % | 37 % | 76 % || ≤14 j 10 % · ≤30 j 37 % · échec ≤14 j 28 %
+✅ lucid + argent, stop 0,6 %, objectif 1 R (risque × 1)  35 % | 35 % | 69 % || ≤14 j 11 % · ≤30 j 37 % · échec ≤14 j 29 %
+   lucid + argent, stop 0,6 %, objectif 1 R (risque × 2)  37 % | 40 % | 71 % || ≤14 j 11 % · ≤30 j 39 % · échec ≤14 j 30 %
+✅ lucid + argent |z| ≥ 1,5, sortie 15 h 55 (risque × 1)  33 % | 31 % | 69 % || ≤14 j 11 % · ≤30 j 37 % · échec ≤14 j 29 %
+✅ lucid + argent |z| ≥ 1,5, sortie 15 h 55 (risque × 2)  34 % | 37 % | 76 % || ≤14 j 10 % · ≤30 j 35 % · échec ≤14 j 28 %
+✅ lucid + argent + dollar, sortie 15 h 55 (risque × 1)  35 % | 38 % | 69 % || ≤14 j 11 % · ≤30 j 37 % · échec ≤14 j 29 %
+   lucid + argent + dollar, sortie 15 h 55 (risque × 2)  37 % | 40 % | 76 % || ≤14 j 10 % · ≤30 j 37 % · échec ≤14 j 29 %
+
+-- Bulenox (risque de l'or 0.33 %)
+   actuel                                         1re éval réussie  54 % · financé ≤ 30 j  99 % · médiane   6 j · 1.96 éval. achetées
+   + argent, stop 0,6 %, sortie 15 h 55 (× 1)     1re éval réussie  55 % · financé ≤ 30 j  99 % · médiane   6 j · 1.91 éval. achetées
+   + argent, stop 0,6 %, sortie 15 h 55 (× 2)     1re éval réussie  56 % · financé ≤ 30 j  99 % · médiane   6 j · 1.88 éval. achetées
+   + argent, stop 0,6 %, objectif 1 R (× 1)       1re éval réussie  55 % · financé ≤ 30 j  99 % · médiane   6 j · 1.91 éval. achetées
+   + argent, stop 0,6 %, objectif 1 R (× 2)       1re éval réussie  55 % · financé ≤ 30 j  99 % · médiane   6 j · 1.86 éval. achetées
+   + argent |z| ≥ 1,5, sortie 15 h 55 (× 1)       1re éval réussie  54 % · financé ≤ 30 j  99 % · médiane   6 j · 1.92 éval. achetées
+   + argent |z| ≥ 1,5, sortie 15 h 55 (× 2)       1re éval réussie  55 % · financé ≤ 30 j  98 % · médiane   6 j · 1.90 éval. achetées
+   + argent + dollar, sortie 15 h 55 (× 1)        1re éval réussie  55 % · financé ≤ 30 j  99 % · médiane   6 j · 1.91 éval. achetées
+   + argent + dollar, sortie 15 h 55 (× 2)        1re éval réussie  57 % · financé ≤ 30 j  98 % · médiane   6 j · 1.87 éval. achetées
+
+-- Topstep (risque de l'or 0.33 %)
+   actuel                                         1re éval réussie  39 % · financé ≤ 30 j  96 % · médiane   8 j · 2.65 éval. achetées
+   + argent, stop 0,6 %, sortie 15 h 55 (× 1)     1re éval réussie  40 % · financé ≤ 30 j  96 % · médiane   8 j · 2.66 éval. achetées
+   + argent, stop 0,6 %, sortie 15 h 55 (× 2)     1re éval réussie  39 % · financé ≤ 30 j  96 % · médiane   8 j · 2.58 éval. achetées
+   + argent, stop 0,6 %, objectif 1 R (× 1)       1re éval réussie  39 % · financé ≤ 30 j  96 % · médiane   8 j · 2.67 éval. achetées
+   + argent, stop 0,6 %, objectif 1 R (× 2)       1re éval réussie  39 % · financé ≤ 30 j  96 % · médiane   9 j · 2.56 éval. achetées
+   + argent |z| ≥ 1,5, sortie 15 h 55 (× 1)       1re éval réussie  40 % · financé ≤ 30 j  96 % · médiane   8 j · 2.62 éval. achetées
+   + argent |z| ≥ 1,5, sortie 15 h 55 (× 2)       1re éval réussie  40 % · financé ≤ 30 j  96 % · médiane   8 j · 2.57 éval. achetées
+   + argent + dollar, sortie 15 h 55 (× 1)        1re éval réussie  42 % · financé ≤ 30 j  97 % · médiane   8 j · 2.61 éval. achetées
+   + argent + dollar, sortie 15 h 55 (× 2)        1re éval réussie  41 % · financé ≤ 30 j  96 % · médiane   8 j · 2.50 éval. achetées
+
+-- Apex (risque de l'or 0.33 %)
+   actuel                                         1re éval réussie  45 % · financé ≤ 30 j  99 % · médiane   6 j · 2.30 éval. achetées
+   + argent, stop 0,6 %, sortie 15 h 55 (× 1)     1re éval réussie  47 % · financé ≤ 30 j  99 % · médiane   6 j · 2.27 éval. achetées
+   + argent, stop 0,6 %, sortie 15 h 55 (× 2)     1re éval réussie  48 % · financé ≤ 30 j  99 % · médiane   6 j · 2.23 éval. achetées
+   + argent, stop 0,6 %, objectif 1 R (× 1)       1re éval réussie  46 % · financé ≤ 30 j  99 % · médiane   6 j · 2.29 éval. achetées
+   + argent, stop 0,6 %, objectif 1 R (× 2)       1re éval réussie  48 % · financé ≤ 30 j  99 % · médiane   6 j · 2.20 éval. achetées
+   + argent |z| ≥ 1,5, sortie 15 h 55 (× 1)       1re éval réussie  47 % · financé ≤ 30 j  99 % · médiane   6 j · 2.27 éval. achetées
+   + argent |z| ≥ 1,5, sortie 15 h 55 (× 2)       1re éval réussie  46 % · financé ≤ 30 j  98 % · médiane   6 j · 2.33 éval. achetées
+   + argent + dollar, sortie 15 h 55 (× 1)        1re éval réussie  47 % · financé ≤ 30 j  99 % · médiane   6 j · 2.25 éval. achetées
+   + argent + dollar, sortie 15 h 55 (× 2)        1re éval réussie  48 % · financé ≤ 30 j  97 % · médiane   6 j · 2.18 éval. achetées
+
+-- Tradeify (risque de l'or 0.33 %)
+   actuel                                         1re éval réussie  46 % · financé ≤ 30 j  99 % · médiane   6 j · 2.40 éval. achetées
+   + argent, stop 0,6 %, sortie 15 h 55 (× 1)     1re éval réussie  48 % · financé ≤ 30 j  99 % · médiane   6 j · 2.37 éval. achetées
+   + argent, stop 0,6 %, sortie 15 h 55 (× 2)     1re éval réussie  49 % · financé ≤ 30 j  98 % · médiane   6 j · 2.33 éval. achetées
+   + argent, stop 0,6 %, objectif 1 R (× 1)       1re éval réussie  47 % · financé ≤ 30 j  99 % · médiane   6 j · 2.39 éval. achetées
+   + argent, stop 0,6 %, objectif 1 R (× 2)       1re éval réussie  48 % · financé ≤ 30 j  99 % · médiane   6 j · 2.31 éval. achetées
+   + argent |z| ≥ 1,5, sortie 15 h 55 (× 1)       1re éval réussie  47 % · financé ≤ 30 j  99 % · médiane   6 j · 2.38 éval. achetées
+   + argent |z| ≥ 1,5, sortie 15 h 55 (× 2)       1re éval réussie  46 % · financé ≤ 30 j  99 % · médiane   6 j · 2.36 éval. achetées
+   + argent + dollar, sortie 15 h 55 (× 1)        1re éval réussie  48 % · financé ≤ 30 j  99 % · médiane   6 j · 2.35 éval. achetées
+   + argent + dollar, sortie 15 h 55 (× 2)        1re éval réussie  48 % · financé ≤ 30 j  97 % · médiane   6 j · 2.18 éval. achetées
+
+-- MFFU (risque de l'or 0.27 %)
+   actuel                                         1re éval réussie  43 % · financé ≤ 30 j  96 % · médiane   8 j · 2.29 éval. achetées
+   + argent, stop 0,6 %, sortie 15 h 55 (× 1)     1re éval réussie  44 % · financé ≤ 30 j  96 % · médiane   8 j · 2.29 éval. achetées
+   + argent, stop 0,6 %, sortie 15 h 55 (× 2)     1re éval réussie  44 % · financé ≤ 30 j  95 % · médiane   9 j · 2.19 éval. achetées
+   + argent, stop 0,6 %, objectif 1 R (× 1)       1re éval réussie  44 % · financé ≤ 30 j  96 % · médiane   9 j · 2.29 éval. achetées
+   + argent, stop 0,6 %, objectif 1 R (× 2)       1re éval réussie  44 % · financé ≤ 30 j  96 % · médiane   9 j · 2.19 éval. achetées
+   + argent |z| ≥ 1,5, sortie 15 h 55 (× 1)       1re éval réussie  44 % · financé ≤ 30 j  96 % · médiane   8 j · 2.28 éval. achetées
+   + argent |z| ≥ 1,5, sortie 15 h 55 (× 2)       1re éval réussie  44 % · financé ≤ 30 j  95 % · médiane   8 j · 2.25 éval. achetées
+   + argent + dollar, sortie 15 h 55 (× 1)        1re éval réussie  44 % · financé ≤ 30 j  96 % · médiane   8 j · 2.26 éval. achetées
+   + argent + dollar, sortie 15 h 55 (× 2)        1re éval réussie  43 % · financé ≤ 30 j  95 % · médiane   9 j · 2.23 éval. achetées
+
+
+✅ = rien ne baisse et au moins un chiffre monte (évaluations : réussite, ≤ 14 j, ≤ 30 j, échecs ≤ 14 j ; financé : retraits, comptes perdus)
+
+# AG=1 PATHS=2000 node scripts/claude-ideas.js (compte Claude)
+
+g_aglead (moteur du bot) : 132 trades, 66 % gagnants, ≈ 0.50 R par trade
+
+--- Évaluation ---
+actuel (avec g_usdlead)                      réussite ≤ 30 j : tout 47.5 % · échec ≤ 30 j 46 % · calib 51.9 % · verif 43.6 % | sur 1 an 52.6 % (méd. 16 j)
++ l'argent mène l'or (0,4 %)                 réussite ≤ 30 j : tout 50.8 % · échec ≤ 30 j 42 % · calib 57.1 % · verif 44.2 % | sur 1 an 57.5 % (méd. 16 j)
++ l'argent mène l'or, or à 0.25 %            réussite ≤ 30 j : tout 45.3 % · échec ≤ 30 j 47 % · calib 50.2 % · verif 41.1 % | sur 1 an 51.5 % (méd. 16 j)
++ l'argent mène l'or, or à 0.6 %             réussite ≤ 30 j : tout 52.0 % · échec ≤ 30 j 41 % · calib 58.5 % · verif 44.3 % | sur 1 an 58.4 % (méd. 16 j)
+
+--- Compte financé (12 mois, risque × 0.33) ---
+actuel (avec g_usdlead)                      financé : en vie après 12 mois 76 % · gain médian 10965 $ · gagnant 76 %
++ l'argent mène l'or                         financé : en vie après 12 mois 76 % · gain médian 10965 $ · gagnant 76 %
