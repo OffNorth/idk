@@ -30,3 +30,25 @@ test('IA bourse : configuration à part (fichier, marchés, texte du modèle)', 
   assert.doesNotMatch(c.llmAfter.llmSystem, /crypto_news_headlines_unverified/);
   assert.strictEqual(S.nameOf('xyz:XYZ100'), 'Nasdaq 100');
 });
+
+test('IA bourse façon LucidFlex : passage, perte max suiveuse, échec et réussite', async () => {
+  const L = require('../src/llmTrader');
+  const st = { capital: 50000, balance: 49191, positions: {}, closed: [] }, msgs = [];
+  const deps = (px = {}) => ({ closePos: L.closePos, msgs, msgClose: () => 'closed', mids: async () => px });
+  const t0 = Math.floor(Date.parse('2026-12-09T15:00:00Z') / 1000);
+  await S.propStep(st, t0, deps());
+  assert.strictEqual(st.balance, 50000); assert.strictEqual(st.prop.attempt, 1); assert.strictEqual(st.prop.floor, 48000);
+  // +1 500 $ le 1er jour, puis fin de journée : la perte max suit (49 500 $)
+  st.closed.push({ pnl: 1500, exitT: t0 + 60, r: 1 }); st.balance += 1500;
+  await S.propStep(st, t0 + 86400, deps());
+  assert.strictEqual(st.prop.floor, 49500);
+  // position ouverte qui fait passer sous la perte max : échec, nouvelle évaluation
+  st.positions['xyz:NVDA'] = { side: 'long', entry: 100, qty: 300, sl: 90, tp: 110, risk: 3000, fees: 0, entryT: t0, feeRate: 0 };
+  await S.propStep(st, t0 + 86400 + 600, deps({ 'xyz:NVDA': 92 }));
+  assert.strictEqual(st.prop.attempt, 2); assert.strictEqual(st.prop.fails, 1); assert.strictEqual(st.balance, 50000); assert.deepStrictEqual(Object.keys(st.positions), []);
+  // réussite : +3 200 $ sur 3 jours, meilleur jour 1 200 $ (37 %)
+  const t1 = st.prop.startT;
+  for (const [i, v] of [[0, 1000], [1, 1200], [2, 1000]]) { st.closed.push({ pnl: v, exitT: t1 + i * 86400 + 60, r: 1 }); st.balance += v; }
+  await S.propStep(st, t1 + 3 * 86400, deps());
+  assert.strictEqual(st.prop.passes, 1); assert.strictEqual(st.prop.attempt, 3); assert.match(msgs.join('\n'), /passed/);
+});
