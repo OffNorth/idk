@@ -58,9 +58,9 @@ const oneNas = (days) => days.map((day) => {
 });
 
 /** Monte Carlo : { pass, fail, med, alive, gainMed, gainPos } */
-function sim(cfg, days, { horizon, funded = false, sizerMul = null, seed = 20261209 } = {}) {
-  const A = accountOf(cfg, 'lucidc');
-  const s0 = createFtmo({ cfg, store, account: 'lucidc' }).load();
+function sim(cfg, days, { horizon, funded = false, sizerMul = null, seed = 20261209, acct = 'lucidc' } = {}) {
+  const A = accountOf(cfg, acct);
+  const s0 = createFtmo({ cfg, store, account: acct }).load();
   const s = { ...s0, phase: funded ? 'funded' : s0.phase, balance: s0.capital, peak: s0.capital, eodPeak: s0.capital, dayPnl: {}, days: [], closed: [] };
   const D = days.map((day) => day.flatMap((x) => {
     const [m, id] = x.s.split(':'); const riskPct = A.riskOf(m, { id, tf: x.i ? '5m' : '1d' }, s.phase);
@@ -145,4 +145,17 @@ if (process.env.AG) {
   console.log(`\n--- Compte financé (12 mois, risque × ${cfg0.claudeFundedMul}) ---`);
   fundedLine('actuel (avec g_usdlead)', cfgUsd, daysUsd);
   fundedLine('+ l\'argent mène l\'or', cfgAg, daysAg);
+  // top 6 et top 6+4 (Lucid, Bulenox) : + le dollar, + l'argent, + les deux (au risque de l'or du compte)
+  const add = (ids) => ({ ...cfg0, top6LucidStrategies: [...cfg0.top6LucidStrategies, ...ids] });
+  const daysBoth = daysAg, daysAgOnly = days0.map((day, k) => [...day, ...(by.get(dates[k]) || [])]);
+  for (const acct of ['lucid6', 'bulenox6', 'lucid10', 'bulenox10']) {
+    const g = accountOf(add(['gold:g_aglead']), acct).riskOf('gold', { id: 'g_aglead', tf: '5m' }, 'eval');
+    console.log(`\n--- ${acct} (or ${g} % en évaluation, ${accountOf(add(['gold:g_aglead']), acct).riskOf('gold', { id: 'g_aglead', tf: '5m' }, 'funded')} % financé) ---`);
+    evalLine('actuel', cfg0, days0, { acct });
+    evalLine('+ le dollar mène l\'or', add(['gold:g_usdlead']), daysUsd, { acct });
+    evalLine('+ l\'argent mène l\'or', add(['gold:g_aglead']), daysAgOnly, { acct });
+    evalLine('+ les deux', add(['gold:g_usdlead', 'gold:g_aglead']), daysBoth, { acct });
+    fundedLine('financé : actuel', cfg0, days0, { acct });
+    fundedLine('financé : + les deux', add(['gold:g_usdlead', 'gold:g_aglead']), daysBoth, { acct });
+  }
 }

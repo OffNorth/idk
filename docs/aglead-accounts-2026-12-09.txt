@@ -98,3 +98,36 @@ actuel (avec g_usdlead)                      réussite ≤ 30 j : tout 47.5 % ·
 --- Compte financé (12 mois, risque × 0.33) ---
 actuel (avec g_usdlead)                      financé : en vie après 12 mois 76 % · gain médian 10965 $ · gagnant 76 %
 + l'argent mène l'or                         financé : en vie après 12 mois 76 % · gain médian 10965 $ · gagnant 76 %
+
+# AG=1 PATHS=2000 node scripts/claude-ideas.js : top 6 et top 6+4 (or à 0,6 % en évaluation et financé ; le « 0 % » affiché dans le titre était une erreur d'étiquette, corrigée)
+--- lucid6 (or 0 % en évaluation, 0 % financé) ---
+actuel                                       réussite ≤ 30 j : tout 20.4 % · échec ≤ 30 j 63 % · calib 23.6 % · verif 16.3 % | sur 1 an 26.9 % (méd. 23 j)
++ le dollar mène l'or                        réussite ≤ 30 j : tout 23.6 % · échec ≤ 30 j 59 % · calib 28.1 % · verif 19.8 % | sur 1 an 31.9 % (méd. 23 j)
++ l'argent mène l'or                         réussite ≤ 30 j : tout 23.6 % · échec ≤ 30 j 56 % · calib 25.8 % · verif 20.1 % | sur 1 an 33.9 % (méd. 24 j)
++ les deux                                   réussite ≤ 30 j : tout 28.6 % · échec ≤ 30 j 52 % · calib 29.9 % · verif 24.9 % | sur 1 an 39.1 % (méd. 24 j)
+financé : actuel                             financé : en vie après 12 mois 11 % · gain médian compte perdu · gagnant 11 %
+financé : + les deux                         financé : en vie après 12 mois 28 % · gain médian compte perdu · gagnant 28 %
+
+--- bulenox6 (or 0 % en évaluation, 0 % financé) ---
+actuel                                       réussite ≤ 30 j : tout 29.2 % · échec ≤ 30 j 48 % · calib 30.4 % · verif 27.7 % | sur 1 an 37.9 % (méd. 22 j)
++ le dollar mène l'or                        réussite ≤ 30 j : tout 32.7 % · échec ≤ 30 j 45 % · calib 34.5 % · verif 34.5 % | sur 1 an 43.7 % (méd. 22 j)
++ l'argent mène l'or                         réussite ≤ 30 j : tout 34.8 % · échec ≤ 30 j 42 % · calib 37.2 % · verif 31.9 % | sur 1 an 46.0 % (méd. 22 j)
++ les deux                                   réussite ≤ 30 j : tout 41.1 % · échec ≤ 30 j 36 % · calib 42.8 % · verif 39.5 % | sur 1 an 52.7 % (méd. 19 j)
+financé : actuel                             financé : en vie après 12 mois 13 % · gain médian compte perdu · gagnant 13 %
+financé : + les deux                         financé : en vie après 12 mois 34 % · gain médian compte perdu · gagnant 34 %
+
+--- lucid10 (or 0 % en évaluation, 0 % financé) ---
+actuel                                       réussite ≤ 30 j : tout 30.6 % · échec ≤ 30 j 62 % · calib 34.6 % · verif 23.9 % | sur 1 an 34.3 % (méd. 17 j)
++ le dollar mène l'or                        réussite ≤ 30 j : tout 29.4 % · échec ≤ 30 j 63 % · calib 33.9 % · verif 24.4 % | sur 1 an 34.4 % (méd. 17 j)
++ l'argent mène l'or                         réussite ≤ 30 j : tout 33.0 % · échec ≤ 30 j 59 % · calib 36.5 % · verif 25.1 % | sur 1 an 37.1 % (méd. 17 j)
++ les deux                                   réussite ≤ 30 j : tout 31.4 % · échec ≤ 30 j 60 % · calib 36.0 % · verif 25.3 % | sur 1 an 37.3 % (méd. 17 j)
+financé : actuel                             financé : en vie après 12 mois 21 % · gain médian compte perdu · gagnant 21 %
+financé : + les deux                         financé : en vie après 12 mois 28 % · gain médian compte perdu · gagnant 28 %
+
+--- bulenox10 (or 0 % en évaluation, 0 % financé) ---
+actuel                                       réussite ≤ 30 j : tout 42.0 % · échec ≤ 30 j 51 % · calib 46.2 % · verif 35.9 % | sur 1 an 47.1 % (méd. 15 j)
++ le dollar mène l'or                        réussite ≤ 30 j : tout 42.0 % · échec ≤ 30 j 51 % · calib 44.7 % · verif 36.0 % | sur 1 an 46.3 % (méd. 15 j)
++ l'argent mène l'or                         réussite ≤ 30 j : tout 46.3 % · échec ≤ 30 j 47 % · calib 49.3 % · verif 37.0 % | sur 1 an 49.9 % (méd. 15 j)
++ les deux                                   réussite ≤ 30 j : tout 45.8 % · échec ≤ 30 j 47 % · calib 48.9 % · verif 37.1 % | sur 1 an 49.8 % (méd. 15 j)
+financé : actuel                             financé : en vie après 12 mois 25 % · gain médian compte perdu · gagnant 25 %
+financé : + les deux                         financé : en vie après 12 mois 33 % · gain médian compte perdu · gagnant 33 %

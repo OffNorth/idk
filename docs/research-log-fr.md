@@ -1598,3 +1598,7 @@ maintenant aussi la pause de l'IA bourse (v6.50).
   échecs ≤ 30 j 46 → 42 %, sur 1 an 52,6 → 57,5 % ; or à 0,6 % : 52,0 % ; à 0,25 % : 45,3 % (trop petit pour 1 micro contrat). Financé (× 0,33) : aucun effet
   (≈ 66 $ de risque, moins qu'1 micro contrat d'or avec un stop de 0,6 %, trades pas pris).
 Résultat complet : `docs/aglead-accounts-2026-12-09.txt`.
+- **Top 6 et top 6+4** (Monte Carlo 2000 trajectoires, mcDays déc. 2024 → nov. 2026, or à 0,6 %), réussite ≤ 30 j / sur 1 an / financé en vie après 12 mois :
+  Lucid top 6 20,4 → 28,6 % / 26,9 → 39,1 % / 11 → 28 % (les deux) ; Bulenox top 6 29,2 → 41,1 % / 37,9 → 52,7 % / 13 → 34 % (les deux) ;
+  Lucid top 6+4 30,6 → 33,0 % (argent seul ; le dollar seul ne change rien) / financé 21 → 28 % ; Bulenox top 6+4 42,0 → 46,3 % (argent seul) / 25 → 33 %.
+  Gain sur les deux moitiés (calib et vérif) partout, plus fort sur les top 6. Rien d'appliqué.
