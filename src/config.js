@@ -489,6 +489,12 @@ module.exports = {
   // Une fois financé, tout le risque × CLAUDE_FUNDED_MUL. 0,33 le 09/12/2026 (en vie après 12 mois 40 → 76 %), remis à 1 le même jour :
   // Monte Carlo sur 1 an avec rachats et retraits (scripts/year-mc.js) : gain net médian × 1 6 663 $, × 0,5 3 009 $, × 0,33 364 $.
   cfg.claudeFundedMul = num('CLAUDE_FUNDED_MUL', 1);
+  // Risque × par compte en évaluation / une fois financé (09/12/2026, « version prudente » validée par l'utilisateur,
+  // docs/optimize-year-2026-12-09.txt) : « id:× » séparés par des virgules ; ACCOUNT_EVAL_MUL= / ACCOUNT_FUNDED_MUL= (vide) pour revenir à × 1
+  const kv = (name, def) => Object.fromEntries((process.env[name] ?? def).split(',').map((x) => x.trim()).filter(Boolean)
+    .map((x) => { const [k, v] = x.split(':'); return [k.trim(), Number(v)]; }).filter(([, v]) => Number.isFinite(v) && v >= 0));
+  cfg.accountEvalMul = kv('ACCOUNT_EVAL_MUL', 'bulenox:1.5,tradeify:1.5,bulenox6:1.5,bulenox10:1.5,lucidc:1.5');
+  cfg.accountFundedMul = kv('ACCOUNT_FUNDED_MUL', 'bulenox:1.5,tradeify:1.5,bulenox6:1.5,bulenox10:1.5,lucidc:1.5,topstep:2,apex:2,mffu:2');
   cfg.top10 = num('TOP10', 1) === 1;
   cfg.top10Extra = list('TOP10_EXTRA', 'nas100:n_orb10l_t075,nas100:n_wvb05_t075,nas100:n_orb30l_t075,nas100:n_wvb07_t05');
   cfg.trialStrategies = list('TRIAL_STRATEGIES', 'tsla:n_gapgo,ung:n_gapgo,gold:g_usdlead,gold:g_aglead');

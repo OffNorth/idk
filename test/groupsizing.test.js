@@ -240,7 +240,7 @@ test('01/12/2026 : évaluations intraday, ×5 et combinée arrêtées ; comptes 
 });
 
 test('comptes de comparaison top 6+4 : Lucid et Bulenox avec 4 stratégies Nasdaq de plus, mêmes risques', () => {
-  const cfg = require('../src/config');
+  const cfg = { ...require('../src/config'), accountEvalMul: {}, accountFundedMul: {} }; // risques de base (sans ACCOUNT_EVAL_MUL / ACCOUNT_FUNDED_MUL)
   const { accountOf, ftmoAccounts, PROP_IDS, ACCOUNT_FILES } = require('../src/ftmoAccount');
   const { selectStrategies } = require('../src/strategies');
   const st = (s) => selectStrategies([s])[0];
@@ -262,7 +262,7 @@ test('comptes de comparaison top 6+4 : Lucid et Bulenox avec 4 stratégies Nasda
 });
 
 test('08/12/2026 : compte « Claude » (Lucid 50K, stratégies choisies par Claude)', () => {
-  const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true };
+  const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true, accountEvalMul: {}, accountFundedMul: {} };
   const { accountOf, ftmoAccounts } = require('../src/ftmoAccount');
   const c = accountOf(cfg, 'lucidc');
   assert.deepStrictEqual(c.strategies, ['nas100:n_orb10l_t075', 'nas100:n_wvb05_t075', 'russell:rsi2', 'spx:rsi2', 'gold:g_usdlead', 'gold:g_aglead']);
@@ -280,4 +280,29 @@ test('09/12/2026 : prop firms financées au risque × 1 (Tradeify × 0,5), Monte
   const { FIRM_RULES } = require('../src/ftmoAccount');
   for (const id of ['bulenox', 'topstep', 'apex', 'mffu']) assert.strictEqual(FIRM_RULES[id].fundedMul, 1, id);
   assert.strictEqual(FIRM_RULES.tradeify.fundedMul, 0.5);
+});
+
+test('09/12/2026 : « version prudente » : risque × par compte en évaluation / une fois financé (ACCOUNT_EVAL_MUL / ACCOUNT_FUNDED_MUL)', () => {
+  const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true };
+  const base = { ...cfg, accountEvalMul: {}, accountFundedMul: {} };
+  const { accountOf } = require('../src/ftmoAccount');
+  const { selectStrategies } = require('../src/strategies');
+  const st = (s) => selectStrategies([s])[0];
+  assert.deepStrictEqual(cfg.accountEvalMul, { bulenox: 1.5, tradeify: 1.5, bulenox6: 1.5, bulenox10: 1.5, lucidc: 1.5 });
+  assert.deepStrictEqual(cfg.accountFundedMul, { bulenox: 1.5, tradeify: 1.5, bulenox6: 1.5, bulenox10: 1.5, lucidc: 1.5, topstep: 2, apex: 2, mffu: 2 });
+  const close = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-9, `${msg} : ${a} ≠ ${b}`);
+  const n = { id: 'n_orb10l_t075', tf: '5m' };
+  close(accountOf(cfg, 'lucidc').riskOf('nas100', n, 'eval'), 1.75 * 1.5, 'Claude évaluation × 1,5');
+  close(accountOf(cfg, 'lucidc').riskOf('nas100', n, 'funded'), 1.75 * 1.5, 'Claude financé × 1,5');
+  const daily = st('rsi2') || { id: 'rsi2', tf: '1d' };
+  for (const [id, e, f] of [['topstep', 1, 2], ['apex', 1, 2], ['mffu', 1, 2], ['bulenox', 1.5, 1.5], ['tradeify', 1.5, 1.5]]) {
+    const a = accountOf(cfg, id), b = accountOf(base, id);
+    close(a.riskOf('russell', daily, 'funded'), b.riskOf('russell', daily, 'funded') * f, `${id} financé`);
+    close(a.riskOf('nas100', st('n_noise_t1'), 'eval'), b.riskOf('nas100', st('n_noise_t1'), 'eval') * e, `${id} évaluation`);
+  }
+  for (const id of ['bulenox6', 'bulenox10']) close(accountOf(cfg, id).riskOf('gold', st('g_aglead'), 'eval'), 0.9, `${id} or 0,6 % × 1,5`);
+  for (const id of ['lucid6', 'lucid10', 'ftmo6', 'gold', 'lucid5']) {
+    const a = accountOf(cfg, id), b = accountOf(base, id);
+    for (const ph of ['eval', 'funded']) assert.strictEqual(a.riskOf('nas100', st('n_noise_t1'), ph), b.riskOf('nas100', st('n_noise_t1'), ph), `${id} inchangé`);
+  }
 });

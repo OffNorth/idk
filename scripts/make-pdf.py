@@ -342,6 +342,14 @@ story += [Spacer(1, 3), small_table([
 ], [80 * mm, 50 * mm, 50 * mm]), Spacer(1, 2), Paragraph(
     'Unchanged accounts: Lucid intraday 6,396 $, Bulenox top 6+4 6,683 $, Bulenox top 6 4,137 $, Lucid top 6+4 3,905 $, Lucid top 6 1,942 $. '
     'A cautious funded account (× 0.33) survives longer but almost never earns enough to withdraw; an evaluation is cheap and fast to pass again.', note)]
+story += [Spacer(1, 3), Paragraph('<b>Since v6.53 (2026-12-09), risk per account</b> (tested on both halves of the data, median net over 1 year):', body), small_table([
+    ('Account', 'Evaluation', 'Funded', 'Before → after'),
+    ('Topstep', '× 1', '× 2', '10,516 → 25,640 $'), ('MyFundedFutures', '× 1', '× 2', '8,170 → 12,140 $'), ('Apex', '× 1', '× 2', '7,700 → 11,640 $'),
+    ('Bulenox top 6+4', '× 1.5', '× 1.5', '6,683 → 11,717 $'), ('Bulenox top 6', '× 1.5', '× 1.5', '4,137 → 6,991 $'), ('Bulenox', '× 1.5', '× 1.5', '5,343 → 7,124 $'),
+    ('Tradeify', '× 1.5', '× 1.5 (of 0.5)', '2,763 → 5,022 $'), ('Claude account', '× 1.5', '× 1.5', '6,663 → 8,728 $'),
+], [45 * mm, 30 * mm, 35 * mm, 50 * mm]), Spacer(1, 2), Paragraph(
+    'More funded accounts are lost each year (Topstep 1.2 → 2.0, Tradeify 1.9 → 5.1) but they are bought again and the yearly net is higher. '
+    'Withdrawing less than allowed is worse everywhere. Lucid top 6 and top 6+4 unchanged. Bigger size also makes backtest errors (slippage) cost more live.', note)]
 
 story.append(Paragraph('Trade validator AI', h2))
 story.append(Paragraph(

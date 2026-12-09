@@ -111,9 +111,9 @@ const lucidAfterPayoutMul = (cfg) => { const b = cfg.lucidFundedRiskMul ?? 1, a 
  * et 'lucid2' que les journalières (leurs pertes ne s'additionnent plus le même jour) : au moins une réussie en moins
  * d'un an 92 % contre 49 % (nov. 24–26), coût par compte financé 198 $ contre 279 $. Le compte financé prend tout.
  */
-function accountOf(cfg, id = 'gold') {
+function accountOfRaw(cfg, id = 'gold') {
   if (id === 'lucidf') {
-    const L = accountOf({ ...cfg, lucidSplit: false }, 'lucid');
+    const L = accountOfRaw({ ...cfg, lucidSplit: false }, 'lucid');
     // LUCID_FUNDED_DAILY_ONLY (npm run lucid-improve, 27/11/2026) : le compte financé ne prend que les journalières
     // (retraits 12 mois nov. 24–26 2 253 → 3 021 $, comptes perdus 91 → 78 % ; 2020–24 égal)
     const intra = (st) => !!(st && st.tf && st.tf !== '1d');
@@ -128,7 +128,7 @@ function accountOf(cfg, id = 'gold') {
     // Sélection pas à pas sur 21 candidates, calibrée sur les 300 premiers jours (déc. 2024 → fév. 2026) et vérifiée sur les
     // 200 derniers : réussite en 30 jours ou moins 53,7 % / 41,2 % (tout 47,7 %) contre 29,2 % / 15,2 % (21,6 %) pour le top 6.
     const list = cfg.claudeStrategies || [];
-    const C = accountOf({ ...cfg, top6: true, top6LucidStrategies: list, top6RiskNasPct: cfg.claudeRiskNasPct ?? 0.5, top6RiskGoldPct: cfg.claudeRiskGoldPct ?? 0.4, top6FundedMul: 1 }, 'lucid6');
+    const C = accountOfRaw({ ...cfg, top6: true, top6LucidStrategies: list, top6RiskNasPct: cfg.claudeRiskNasPct ?? 0.5, top6RiskGoldPct: cfg.claudeRiskGoldPct ?? 0.4, top6FundedMul: 1 }, 'lucid6');
     const fm = cfg.claudeFundedMul ?? 1; // financé : tout le risque × CLAUDE_FUNDED_MUL (1 depuis le 09/12/2026, docs/year-mc-2026-12-09.txt)
     return { ...C, id, label: 'LucidFlex 50K Claude', emoji: '🤖', file: 'pf-lucidc.json', tag: 'claude', enabled: C.enabled && cfg.claudeAcct !== false, strategies: list,
       riskOf: (m, st, phase) => C.riskOf(m, st, phase) * (phase === 'funded' ? fm : 1) };
@@ -137,15 +137,15 @@ function accountOf(cfg, id = 'gold') {
     // « Top 10 » (demande de l'utilisateur, 06/12/2026) : mêmes comptes que Lucid top 6 / Bulenox top 6 (règles, risques, évaluation)
     // avec 4 stratégies Nasdaq de plus (TOP10_EXTRA : n_orb10l_t075, n_wvb05_t075, n_orb30l_t075, n_wvb07_t05), pour comparer.
     const list = [...new Set([...(cfg.top6LucidStrategies || []).filter((k) => !(cfg.top10Drop || []).includes(k)), ...(cfg.top10Extra || [])])];
-    const L10 = accountOf({ ...cfg, top6: true, top6LucidStrategies: list }, id === 'lucid10' ? 'lucid6' : 'bulenox6');
+    const L10 = accountOfRaw({ ...cfg, top6: true, top6LucidStrategies: list }, id === 'lucid10' ? 'lucid6' : 'bulenox6');
     return { ...L10, id, label: L10.label.replace(/top 6/, 'top 6+4'), file: `pf-${id}.json`, tag: 'top10', enabled: L10.enabled && cfg.top10 !== false, strategies: list };
   }
   if (id === 'bulenox6') {
     // Bulenox « top 6 » (demande de l'utilisateur, 02/12/2026) : règles et programme du compte Bulenox (perte max 2 500 $,
     // perte du jour 1 100 $, retraits), stratégies et risques du compte Lucid top 6 (TOP6_STRATEGIES, × 3 en évaluation,
     // or à LUCID_EVAL_GOLD_RISK_PCT). BULENOX_TOP6=0 pour le couper.
-    const B = accountOf(cfg, 'bulenox');
-    const L6 = accountOf({ ...cfg, top6: true }, 'lucid6');
+    const B = accountOfRaw(cfg, 'bulenox');
+    const L6 = accountOfRaw({ ...cfg, top6: true }, 'lucid6');
     return { ...B, id: 'bulenox6', label: 'Bulenox 50K top 6', file: 'pf-bulenox6.json', tag: 'top6', maxSameDir: 0,
       enabled: B.enabled && !!cfg.top6 && cfg.bulenoxTop6 !== false, strategies: L6.strategies, maxLosses: L6.maxLosses, riskOf: L6.riskOf };
   }
@@ -153,7 +153,7 @@ function accountOf(cfg, id = 'gold') {
     // Prop firm futures (Bulenox, Topstep, Apex, Tradeify, MyFundedFutures) : stratégies et risques de l'ancienne
     // évaluation Lucid intraday (« rapide » : × 3, 2 pertes par jour, Nasdaq hors séance) ; une fois financé, sur place,
     // journalières seulement comme le compte Lucid financé
-    const Lb = accountOf({ ...cfg, lucidSplit: false }, 'lucid');
+    const Lb = accountOfRaw({ ...cfg, lucidSplit: false }, 'lucid');
     const intra = (st) => !!(st && st.tf && st.tf !== '1d');
     const F = FIRM_RULES[id];
     return { ...Lb, id, firm: F.brand, futures: true, label: `${F.brand} 50K`, emoji: '🟠', file: `pf-${id}.json`, tag: null, program: firmProgram(id), price: F.price,
@@ -169,19 +169,19 @@ function accountOf(cfg, id = 'gold') {
     const top = (id === 'lucid6' ? cfg.top6LucidStrategies : null) || cfg.top6Strategies || [];
     const intra = (st) => !!(st && st.tf && st.tf !== '1d');
     if (id === 'ftmo6') {
-      const G = accountOf({ ...cfg, ftmoSpeedMul: 1 }, 'gold');
+      const G = accountOfRaw({ ...cfg, ftmoSpeedMul: 1 }, 'gold');
       // + Tesla gap-and-go (03/12/2026, demande de l'utilisateur) : FTMO seulement (pas de futures Tesla chez Lucid / Bulenox)
       const topF = [...top, ...(cfg.top6FtmoExtra || [])].map((k) => (cfg.top6Gorb30Tp3 ? k.replace(/:g_orb30$/, ':g_orb30_t2') : k)); // g_orb30 avec objectif 2 R (08/12/2026)
       return { ...G, id: 'ftmo6', label: 'Top 6', emoji: '🏆', file: 'ftmo6.json', tag: 'top6', maxSameDir: 0, enabled: G.enabled && !!cfg.top6, strategies: topF,
         riskOf: (m, st, phase) => (topF.includes(`${m}:${st?.id}`) ? G.riskOf(m, st?.id === 'g_orb30_t2' ? { ...st, id: 'g_orb30' } : st, phase) : 0) };
     }
-    const L = accountOf({ ...cfg, lucidSplit: false }, 'lucid');
+    const L = accountOfRaw({ ...cfg, lucidSplit: false }, 'lucid');
     const evalMul = cfg.lucidEvalIntradayMul ?? 3;
     return { ...L, id: 'lucid6', label: `${L.label} top 6`, file: 'lucid6.json', tag: 'top6', enabled: L.enabled && !!cfg.top6, strategies: top,
       maxLosses: cfg.lucidIntradayMaxLossesDay ?? cfg.lucidMaxLossesDay,
       riskOf: (m, st, phase) => (!top.includes(`${m}:${st?.id}`) ? 0
         : !intra(st) ? L.riskOf(m, st, phase)
-          : phase === 'funded' && (cfg.top6FundedMul ?? 1) !== 1 ? (cfg.top6FundedMul ?? 1) * accountOf({ ...cfg, top6FundedMul: 1 }, 'lucid6').riskOf(m, st, phase)
+          : phase === 'funded' && (cfg.top6FundedMul ?? 1) !== 1 ? (cfg.top6FundedMul ?? 1) * accountOfRaw({ ...cfg, top6FundedMul: 1 }, 'lucid6').riskOf(m, st, phase)
           : m === 'gold' && cfg.top6RiskGoldPct != null ? cfg.top6RiskGoldPct // or 300 $ par trade (0,6 % de 50 000 $) depuis le 08/12/2026 ; TOP6_RISK_GOLD_PCT=0 pour l'ancien risque
           : m !== 'gold' && cfg.top6RiskNasPct != null ? cfg.top6RiskNasPct // 06/12/2026 : Nasdaq 500 $ par trade (1 %) ; TOP6_RISK_NAS_PCT=0 pour l'ancien risque
             : m === 'gold' ? (phase === 'funded' ? cfg.lucidEvalGoldRisk ?? 0.2 : cfg.lucidEvalGoldRisk ?? 0.2)
@@ -191,19 +191,19 @@ function accountOf(cfg, id = 'gold') {
   if (id === 'lucid4') {
     // 2e évaluation intraday, plus agressive (LUCID_AGGRESSIVE) : mêmes stratégies et mêmes règles que l'évaluation
     // intraday, risque intraday × LUCID_AGGRESSIVE_EVAL_MUL (5) au lieu de × LUCID_EVAL_INTRADAY_MUL (3) pendant l'évaluation
-    const I = accountOf(cfg, 'lucid');
+    const I = accountOfRaw(cfg, 'lucid');
     const k = (cfg.lucidAggressiveEvalMul ?? 5) / (cfg.lucidEvalIntradayMul || 3);
     return { ...I, id: 'lucid4', label: `${I.label.replace(/ intraday$/, '')} intraday ×${cfg.lucidAggressiveEvalMul ?? 5}`, file: 'lucid4.json', tag: 'aggressive',
-      enabled: accountOf({ ...cfg, lucidSplit: false }, 'lucid').enabled && !!cfg.lucidSplit && !!cfg.lucidAggressive,
+      enabled: accountOfRaw({ ...cfg, lucidSplit: false }, 'lucid').enabled && !!cfg.lucidSplit && !!cfg.lucidAggressive,
       riskOf: (m, st, phase) => I.riskOf(m, st, phase) * (phase === 'funded' ? 1 : k) };
   }
   if (id === 'lucid5') {
     // Évaluation intraday « sûre » (LUCID_SAFE) : mêmes stratégies, risque intraday × LUCID_SAFE_EVAL_MUL (1,5) au lieu de × 3,
     // journée finie après LUCID_SAFE_MAX_LOSSES_DAY perte (1) : le plus de chances de réussir avec une seule évaluation
-    const I = accountOf(cfg, 'lucid');
+    const I = accountOfRaw(cfg, 'lucid');
     const k = (cfg.lucidSafeEvalMul ?? 1.5) / (cfg.lucidEvalIntradayMul || 3);
     return { ...I, id: 'lucid5', label: `${I.label.replace(/ intraday$/, '')} intraday safe`, file: 'lucid5.json', tag: 'safe',
-      enabled: accountOf({ ...cfg, lucidSplit: false }, 'lucid').enabled && !!cfg.lucidSplit && !!cfg.lucidSafe, maxLosses: cfg.lucidSafeMaxLossesDay ?? 1,
+      enabled: accountOfRaw({ ...cfg, lucidSplit: false }, 'lucid').enabled && !!cfg.lucidSplit && !!cfg.lucidSafe, maxLosses: cfg.lucidSafeMaxLossesDay ?? 1,
       // pas d'intraday les jours de décision de la Fed (LUCID_SAFE_SKIP_EVENTS, npm run lucid-ideas3, idée 40 : réussite
       // 98 → 100 %, échecs en ≤ 14 j 8 → 6 %, même vitesse ; intraday ces jours-là −0,40 R par trade)
       skipEvents: cfg.lucidSafeSkipEvents || [],
@@ -212,12 +212,12 @@ function accountOf(cfg, id = 'gold') {
   if (id === 'lucid3') {
     // 3e évaluation (LUCID_COMBINED, demande de l'utilisateur 27/11/2026) : la version fusionnée, intraday + journalières
     // sur le même compte (avec la gestion de la journée), à côté des deux évaluations séparées
-    const L = accountOf({ ...cfg, lucidSplit: false }, 'lucid');
+    const L = accountOfRaw({ ...cfg, lucidSplit: false }, 'lucid');
     return { ...L, id: 'lucid3', label: `${L.label} combined`, file: 'lucid3.json', tag: 'combined', enabled: L.enabled && !!cfg.lucidSplit && !!cfg.lucidCombined,
       riskOf: (m, st, phase) => (m === 'nasx' ? 0 : L.riskOf(m, st, phase)) }; // VP1 hors séance : intraday seulement (idée 26)
   }
   if (id === 'lucid2') {
-    const L = accountOf({ ...cfg, lucidSplit: false }, 'lucid');
+    const L = accountOfRaw({ ...cfg, lucidSplit: false }, 'lucid');
     const intra = (st) => !!(st && st.tf && st.tf !== '1d');
     // Sans gestion de la journée (LUCID_DAILY_DAY_MGMT=0, npm run lucid-improve) : réussie 46 → 49 %, ≤ 30 j 61 → 62 %
     return { ...L, id: 'lucid2', label: `${L.label} daily`, file: 'lucid2.json', tag: 'daily', enabled: L.enabled && !!cfg.lucidSplit && cfg.lucidDailyEval !== false,
@@ -225,7 +225,7 @@ function accountOf(cfg, id = 'gold') {
       riskOf: (m, st, phase) => (intra(st) ? 0 : L.riskOf(m, st, phase)) };
   }
   if (id === 'lucid' && cfg.lucidSplit) {
-    const L = accountOf({ ...cfg, lucidSplit: false }, 'lucid');
+    const L = accountOfRaw({ ...cfg, lucidSplit: false }, 'lucid');
     const intra = (st) => !!(st && st.tf && st.tf !== '1d');
     // Évaluation intraday : journée finie après LUCID_INTRADAY_MAX_LOSSES_DAY pertes (2) au lieu de 1, et l'accumulation de
     // volume Nasdaq hors séance (npm run lucid-ideas3, idée 26, 30/11/2026 : 1er compte financé en rachetant après chaque
@@ -237,7 +237,7 @@ function accountOf(cfg, id = 'gold') {
   if (id === 'lucid') {
     // Mêmes stratégies et mêmes risques que le compte FTMO combiné (× LUCID_RISK_MUL), règles et contrats Lucid
     // (FTMO_RISK_MUL ne s'applique pas à Lucid : il a son propre multiplicateur LUCID_RISK_MUL)
-    const base = accountOf({ ...cfg, ftmoCombined: true, ftmoRiskMul: 1, ftmoEvalIntradayMul: 1, ftmoFundedRiskMul: 1, ftmoSpeedMul: 1 }, 'gold');
+    const base = accountOfRaw({ ...cfg, ftmoCombined: true, ftmoRiskMul: 1, ftmoEvalIntradayMul: 1, ftmoFundedRiskMul: 1, ftmoSpeedMul: 1 }, 'gold');
     const excluded = new Set(cfg.lucidExclude || []);
     const capital = cfg.lucidCapital || 50_000;
     const mul = cfg.lucidRiskMul ?? 1;
@@ -288,6 +288,21 @@ function accountOf(cfg, id = 'gold') {
   return { id: 'gold', label: 'Gold', emoji: '🥇', file: 'ftmo.json', enabled: cfg.ftmoEnabled, strategies: cfg.ftmoStrategies, risk: cfg.ftmoRisk, riskOf: () => cfg.ftmoRisk * (cfg.ftmoRiskMul ?? 1) };
 }
 /** Comptes FTMO actifs. */
+/**
+ * Risque × par compte, en évaluation / une fois financé (09/12/2026, demande de l'utilisateur, « version prudente ») :
+ * ACCOUNT_EVAL_MUL / ACCOUNT_FUNDED_MUL (« id:×,… »), en plus des réglages de chaque compte. Monte Carlo sur 1 an
+ * (scripts/year-mc.js, docs/optimize-year-2026-12-09.txt), gain net médian : Topstep 10 516 → 25 640 $ (financé × 2),
+ * MFFU 8 170 → 12 140 $, Apex 7 700 → 11 640 $, Bulenox top 6+4 6 683 → 11 717 $ (× 1,5 / × 1,5), Bulenox top 6 4 137 → 6 991 $,
+ * Bulenox 5 343 → 7 124 $, Tradeify 2 763 → 5 022 $, Claude 6 663 → 8 728 $ ; mieux sur les deux moitiés des données.
+ */
+function accountOf(cfg, id = 'gold') {
+  const A = accountOfRaw(cfg, id);
+  const e = cfg.accountEvalMul?.[id] ?? 1, f = cfg.accountFundedMul?.[id] ?? 1;
+  if (!A || (e === 1 && f === 1)) return A;
+  const r = A.riskOf;
+  return { ...A, riskOf: (m, st, phase) => r(m, st, phase) * (phase === 'funded' ? f : e) };
+}
+
 const ftmoAccounts = (cfg) => ['nas100', 'gold', 'ftmo6', 'lucidf', 'lucid', 'lucid4', 'lucid5', 'lucid6', 'lucid2', 'lucid3', ...PROP_IDS].map((id) => accountOf(cfg, id)).filter((a) => a.enabled);
 const TARGET = { 1: 10, 2: 5 };
 
