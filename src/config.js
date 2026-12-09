@@ -297,6 +297,10 @@ module.exports = {
   llmTimeoutSec: num('LLM_TIMEOUT_SEC', 240),
   llmReviewHours: num('LLM_REVIEW_HOURS', 6),
   llmNotify: ['all', 'trades', 'off'].includes(String(process.env.LLM_NOTIFY || 'all').toLowerCase()) ? String(process.env.LLM_NOTIFY || 'all').toLowerCase() : 'all', // messages de l'IA : all = chaque décision avec sa raison, trades = ouvertures et fermetures seulement, off
+  // IA bourse (src/llmStocks.js) : même modèle et mêmes réglages que l'IA crypto, sur l'or, les indices et 3 actions (contrats Hyperliquid « xyz »)
+  llmStocks: num('LLM_STOCKS', 1) === 1,
+  llmStocksMarkets: list('LLM_STOCKS_MARKETS', 'xyz:GOLD,xyz:XYZ100,xyz:SP500,xyz:NVDA,xyz:TSLA,xyz:AAPL').map((x) => (/^xyz:/i.test(x) ? 'xyz:' + x.slice(4).toUpperCase() : 'xyz:' + x.toUpperCase())),
+  llmStocksFee: num('LLM_STOCKS_FEE', 0.0009),
   llmCompare: list('LLM_COMPARE', '').filter(Boolean), // modèles comparés au principal (chacun son compte fictif), aussi réglable par /llmkey compare
   llmDailyHourUtc: num('LLM_DAILY_HOUR_UTC', 21), // rapport du soir de l'IA (heure UTC ; -1 = aucun)
   llmSafety: num('LLM_SAFETY', 1) === 1, // arrêt de sécurité : pas de nouveau trade jusqu'à 00:00 UTC après une grosse perte du jour ou une série de pertes (aussi /llmkey safety on|off|resume)
