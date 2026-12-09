@@ -1517,3 +1517,20 @@ première sortie : la règle bloque les nouvelles entrées, pas les positions ou
 - Compte financé : plafond de gain du jour 400 $ (DAYCAP) sans effet ; 1 perte max par jour (LOSSD=1) ≈ neutre ; risque × 0,5 après le 1er retrait (AM=0.5) : comptes perdus 60 → 49 % (Bulenox) mais gain moyen − 26 %.
 - Risque dégressif près de la perte max (CUSH=0.5) : comptes perdus 60/65/62/80/66 % → 47/51/55/59/51 %, gain médian −7 à −13 %, moyen −6 à −10 %. Compromis, non appliqué (à décider).
 - Deux comptes financés séparés (spx,russell | nas100,silver,dow,gold) contre deux identiques : les 2 perdus 60 → 27 % (Bulenox), 65 → 34 % (Topstep), gain médian +14 %, mais gain moyen −25 %.
+
+## 09/12/2026 — 7 nouvelles familles (`python3 scripts/newstrats3-screen.py`, `newstrats3-check.py`, `newstrats3-r.py`)
+Jamais testées avant. Détail : `docs/newstrats3-2026-12-09.txt`. Frais compris.
+- **✅ Le dollar mène l'or (`g_usdlead`, à tester sur les comptes)** : si l'EUR/USD bouge fort pendant la 1re heure de New York (|z| ≥ 1 sur 60 j),
+  l'or est acheté (dollar en baisse) ou vendu (dollar en hausse) à la fin de l'heure et gardé jusqu'à 15 h 55. Base « or à la même heure tous
+  les jours » ≈ 0. Sur 6 ans (EUR/USDT 1 h, sept. 2020–22 | 2023–24 | 2025–26), stop 0,6 % : +0,14 / +0,25 / +0,36 R par trade, 56–62 % de
+  gagnants, pire série 3–5 pertes, ≈ 60 trades par an ; **les 36 réglages essayés (seuil, stop, objectif) sont positifs sur toutes les tranches**,
+  achats et ventes séparément aussi. Vérifié sur EUR/USD 5 min Polygon (signal 9 h 30 → 10 h 30) : +0,44 / +0,28 R. L'or qui suit sa propre
+  1re heure ne fait que +0,07 / +0,07 / +0,00 R : l'information vient bien du dollar. Limite : pas de données dollar intraday avant 2020.
+- Taux (TLT) → or : positif mais plus faible ; dollar ou taux → Nasdaq : rien.
+- Bitcoin de la nuit → Nasdaq : rien de stable.
+- Même demi-heure que les 20 jours précédents : signal réel sans frais (t ≈ 5 sur l'or) mais mangé par les frais : rien.
+- Ratio or / argent (retour à la moyenne) : perdant depuis 2010.
+- Cassure de la semaine précédente sur l'or : seuls les achats gagnent, autant qu'acheter l'or chaque lundi : c'est la hausse de l'or, pas la stratégie.
+- Or le lendemain d'un Nasdaq ≥ +2 % : un peu mieux qu'un jour quelconque (+0,08 à +0,12 %), trop peu.
+- Taille selon la volatilité (portefeuille perso) : Nasdaq meilleur Sharpe et pire baisse plus faible sur les 3 périodes (−83 → −45 %,
+  −23 → −19 %, −36 → −23 %) ; or 2 périodes sur 3. Piste pour le portefeuille perso, pas pour les comptes.
