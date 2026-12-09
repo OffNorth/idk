@@ -1542,3 +1542,6 @@ Jamais testées avant. Détail : `docs/newstrats3-2026-12-09.txt`. Frais compris
 - **Prop firms** (× 1, stop 0,6 %, sortie 15 h 55) : 1re évaluation réussie +1 à +3 points (Topstep 39 → 42 %, Apex 45 → 47 %, Tradeify 46 → 48 %),
   0,01 à 0,09 évaluation achetée en moins ; financé ≤ 30 j et médiane inchangés.
 Conclusion : ne nuit nulle part au risque × 1, aide un peu ; le bot n'a pas encore de flux EUR/USD en direct. Résultat complet : `docs/usdlead-accounts-2026-12-09.txt`.
+**→ À l'essai en paper trading (`gold:g_usdlead`, bot v6.47, `src/usdlead.js`)** : EUR/USD 1 h de Binance (EURUSDT au comptant, data-api.binance.vision,
+sans clé ; Yahoo EURUSD=X en secours), entrée à 10 h NY, stop 0,6 %, sortie 15 h 55. Rejouée par le moteur du bot sur janv. 2025 → oct. 2026 :
+134 trades, 60 % gagnants, +0,31 R par trade (recherche : +0,36 R). Pas sur les comptes. `TRIAL_STRATEGIES` pour la retirer.

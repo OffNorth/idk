@@ -358,6 +358,8 @@ class MarketTrader {
     const needsFx = this.strategies.some((s) => s.needsFx);
     const needsVix = this.strategies.some((s) => s.needsVix) || (this.cfg.ftmoEnabled && this.cfg.ftmoAi && this.cfg.ftmoAi !== 'off'); // VIX : contexte de l'IA validatrice
     const auxList = require('./aux').auxKeys(this.strategies);
+    // g_usdlead : bougies 1 h de l'EUR/USD (Binance, Yahoo en secours), lues par la stratégie pendant le passage
+    if (this.strategies.some((s) => s.needsEurUsd)) await require('./usdlead').refresh().catch((err) => console.warn(`[${M.id}] EUR/USD indisponible (${err.message})`));
     let data;
     try {
       data = await M.fetch(tfs, { needsFx, needsVix, aux: auxList });
