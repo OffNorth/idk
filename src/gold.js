@@ -360,6 +360,8 @@ class MarketTrader {
     const auxList = require('./aux').auxKeys(this.strategies);
     // g_usdlead : bougies 1 h de l'EUR/USD (Binance, Yahoo en secours), lues par la stratégie pendant le passage
     if (this.strategies.some((s) => s.needsEurUsd)) await require('./usdlead').refresh().catch((err) => console.warn(`[${M.id}] EUR/USD indisponible (${err.message})`));
+    // g_aglead : bougies 5 min de l'argent (Yahoo SI=F)
+    if (this.strategies.some((s) => s.needsSilver)) await require('./aglead').refresh().catch((err) => console.warn(`[${M.id}] argent indisponible (${err.message})`));
     let data;
     try {
       data = await M.fetch(tfs, { needsFx, needsVix, aux: auxList });

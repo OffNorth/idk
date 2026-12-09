@@ -31,6 +31,7 @@
  "g_gap": "Real spot gold: −9% · +22% · −2% · +46% (2009–12 · 13–16 · 17–19 · 20–26); losing over 2 periods → not on the FTMO account",
  "g_asiabrk": "Real spot gold 2009–2026: +20% · +13% · +16% over 3 slices (≈ 0.9 trade / day, +0.03 R per trade); FTMO challenge 57 / 52 / 69% vs 58 / 54 / 71% without, Lucid clearly worse → added to the FTMO account on 24/11/2026 (user request), not on Lucid",
  "g_nypdl": "Real spot gold 2009–2026: +17% · +23% · +2.8% over 3 slices (+0.13 R per trade, the best edge per trade of the session research); FTMO challenge 58 / 51 / 69% vs 58 / 54 / 71% → added to the FTMO account on 24/11/2026 (user request), not on Lucid",
+ "g_aglead": "Silver from 9:35 to 10:30 NY → gold until 15:55 (Nov. 2024 → Nov. 2026: +0.63 R then +0.42 R per trade, longs and shorts, also without a dollar signal); only 2 years of data, 2009–2026 check in progress → on trial in paper trading since 09/12/2026",
  "g_usdlead": "EUR/USD's first New York hour → gold until 15:55 (Sept. 2020 → Oct. 2026: 374 trades, +0.25 R per trade, positive in all 3 slices); accounts: small gain everywhere at gold's risk (Lucid 2020–26 31 → 34%, prop firms +1 to +3 points of first evaluation passed) → on trial in paper trading since 09/12/2026",
  "n_goldfall": "^NDX: +5% 2000–2009, +17% 2010–2026 (weak)",
  "s_crabel7_30": "S&P 500 (SPY regular session Nov 24–26): +0.10 / +0.14 R, ≤ 7 losses in a row; FTMO account: recent pass rate unchanged (67%), ≈ 0.2 more intraday position per day. The other intraday strategies on the S&P lower FTMO or Lucid",

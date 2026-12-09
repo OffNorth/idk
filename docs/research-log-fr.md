@@ -1576,3 +1576,6 @@ Détail : `docs/newstrats4-2026-12-09.txt`. Intraday Polygon 5 min nov. 2024 →
 - Or après les chiffres US de 8 h 30 (suivi ou retour) : rien de stable sur 2009–2026.
 - Or autour des fixings de Londres (10 h 30 et 15 h) : rien (≈ 0, parfois négatif).
 - Nasdaq : les 8 grandes valeurs d'accord avec QQQ à 10 h : instable (an 2 ≈ 0).
+**→ À l'essai en paper trading (`gold:g_aglead`, bot v6.50, `src/aglead.js`)** à la demande de l'utilisateur, avant la fin de la vérification sur 17 ans :
+argent en bougies 5 min de Yahoo (SI=F), signal de 9 h 35 à 10 h 30 NY (|z| ≥ 1 sur 60 séances), or acheté / vendu à 10 h 30, stop 0,6 %,
+sortie 15 h 55. Pas sur les comptes. `TRIAL_STRATEGIES` pour la retirer.
