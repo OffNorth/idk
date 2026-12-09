@@ -134,7 +134,7 @@ function stocksCfg(cfg) {
   const { system, review } = systems();
   const markets = (cfg.llmStocksMarkets && cfg.llmStocksMarkets.length ? cfg.llmStocksMarkets : ['xyz:GOLD', 'xyz:XYZ100', 'xyz:SP500', 'xyz:NVDA', 'xyz:TSLA', 'xyz:AAPL']);
   const after = {
-    llmTrader: cfg.llmStocks !== false, llmCoins: markets, llmFile: 'llm-stocks.json', llmMarksFile: 'llm-stocks-marks.json', llmDex: 'xyz', llmFee: cfg.llmStocksFee ?? 0.0009,
+    llmTrader: cfg.llmStocks !== false, llmCoins: markets, llmFile: 'llm-stocks.json', llmMarksFile: 'llm-stocks-marks.json', llmDex: 'xyz', llmFee: cfg.llmStocksFee ?? 0.0009, llmMinConf: cfg.llmStocksMinConf ?? 0.45,
     llmSystem: system, llmReviewSystem: review, llmAsset: 'a stock, index or gold perpetual', llmName: nameOf, llmPeers: markets,
     llmNewsFeeds: FEEDS, llmNewsKey: 'market_news_headlines_unverified', llmExtraCtx: sessionCtx, llmIsOpen: isOpen, llmForceClose: forceClose, llmCloseWhy: 'closed before the market close',
     llmTag: '📈 <b>AI stocks', llmTitle: '📈 <b>AI stocks decisions', llmCompare: [], llmProp: propStep, llmPropLine: propLine, llmCapital: LUCID.capital,
