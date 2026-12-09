@@ -1659,3 +1659,9 @@ Gain net médian sur 1 an : pire sur presque tous les comptes et réglages (Tops
 10 % pires années bien moins bonnes (souvent négatives). Seule exception : Bulenox top 6 à × 3 (+1 591 $) mais perdant sur la 1re moitié. Rien d'appliqué.
 Raison : le gain vient du nombre de trades (plusieurs stratégies peu liées entre elles) ; garder seulement le 1er (souvent un Nasdaq intraday du matin) retire les
 journalières (RSI2), qui font l'essentiel des retraits une fois financé, et un trade plus gros ne compense pas.
+
+## 09/12/2026 — Résultats mois par mois (`MONTHLY=1 node scripts/year-mc.js`, réglages v6.53) : `docs/monthly-mc-2026-12-09.txt`
+Mois 1 négatif partout (évaluations achetées, pas encore de retrait), mois 2–3 : premiers retraits, ensuite régime de croisière
+(Topstep ≈ 2 300–2 900 $ par mois en moyenne, MFFU ≈ 1 000–1 500 $, Bulenox top 6+4 ≈ 1 100 $, Apex ≈ 1 100 $ puis baisse après le 8e mois
+(nombre de retraits plafonné par compte), Claude ≈ 1 200 $ les mois 2–4 puis ≈ 550 $ (plafond de 5 retraits Lucid)). Cumul médian positif à 3 mois pour
+Topstep / MFFU / Apex / Bulenox top 6+4 / Claude / Tradeify, à 6 mois pour Bulenox / Bulenox top 6 / Lucid top 6 et top 6+4.
