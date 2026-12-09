@@ -1629,3 +1629,9 @@ aussi meilleures à × 1 (840 à 3 800 $). **→ Compte Claude remis à × 1 (v6
   `g_usdlead` (déjà sur les comptes) est confirmé. Détail : `docs/usdlead-long-2026-12-09.txt`.
 - **Dollar et argent ensemble** (`docs/leads-combo-2026-12-09.txt`) : d'accord (≈ 22 j/an) +0,21 / +0,26 / +0,29 / +0,38 % ; argent seul +0,28 / +0,24 / +0,19 / +0,14 % ;
   dollar seul +0,07 / +0,05 / +0,02 / +0,21 % (faible) ; en désaccord (≈ 4 j/an) les deux trades s'annulent (≈ 0, frais payés deux fois). Rien changé.
+
+## 09/12/2026 — Monte Carlo des évaluations sur 1 mois (`HORIZON=30 PATHS=1000 node scripts/year-mc.js`, réglages v6.52)
+30 jours tirés au hasard (déc. 2024 → nov. 2026), évaluation rachetée après un échec. Détail : `docs/month-mc-2026-12-09.txt`.
+1re évaluation réussie en ≤ 30 j : Claude 50 %, Bulenox 46 %, top 6+4 Bulenox 44 % / Lucid 32 %, Bulenox top 6 40 %, Topstep / MFFU 39 %, Apex / Lucid intraday 38 %,
+Tradeify 36 %, Lucid top 6 28 % ; réussite médiane en 11–18 jours. Avec les rachats, financé au moins une fois dans le mois : 82–85 % (prop firms), 34–67 % (Lucid).
+Gain net du mois négatif en médiane partout (les retraits demandent plusieurs jours gagnants une fois financé) : le mois sert à obtenir le compte financé.
