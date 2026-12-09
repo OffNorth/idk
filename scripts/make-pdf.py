@@ -312,6 +312,22 @@ story += [Spacer(1, 3), small_table([
     'Estimated profit after fees (backtest): top 6 ≈ +233 $/week, top 6+4 ≈ +695 $/week. These are optimistic: the extra strategies were selected on only '
     '2 years of Nasdaq data (selection bias). Survival of the funded account was not simulated. Live results of the two accounts decide.', note)]
 
+_cl = json.loads(subprocess.run(['node', '-e', "const c=require('./src/config');console.log(JSON.stringify({s:c.claudeStrategies,n:c.claudeRiskNasPct,g:c.claudeRiskGoldPct,f:c.claudeFundedMul}))"],
+                                cwd=ROOT, capture_output=True, text=True, check=True).stdout)
+story.append(Paragraph('Claude account (LucidFlex 50K, December 2026)', h2))
+story.append(Paragraph(
+    f'An account whose strategies and risks were chosen by Claude, goal: pass a Lucid evaluation in under a month. Strategies: {esc(", ".join(_cl["s"]))}. '
+    f'Nasdaq intraday {_cl["n"]}% per trade, gold {_cl["g"]}%, daily strategies at the Lucid daily risk. Same day rules as Lucid '
+    '(day ends after +25% of the target or after 1 loss). Once funded, all risk × ' + f'{_cl["f"]}' + '. '
+    'Added on 2026-12-09: “the dollar leads gold” (g_usdlead) and the funded risk reduction.', body))
+story += [Spacer(1, 3), small_table([
+    ('Monte Carlo (2,000 paths, Dec. 2024 → Nov. 2026)', 'Before', 'Now'),
+    ('Evaluation passed in ≤ 30 days', '45.3%', '<b>47.5%</b>'),
+    ('Funded account alive after 12 months', '40%', '<b>76%</b>'),
+], [90 * mm, 45 * mm, 45 * mm]), Spacer(1, 2), Paragraph(
+    'Tested and not kept: one Nasdaq position at a time (≤ 30 days 23%, too slow), a different day profit stop (no effect), '
+    'lower Nasdaq risk near the floor (slightly worse in 30 days). Only 2 years of data; payouts not simulated.', note)]
+
 story.append(Paragraph('Trade validator AI', h2))
 story.append(Paragraph(
     'For each signal, a model (logistic regression trained on ≈ 20,000 past trades) estimates the chance that the trade wins, using '
