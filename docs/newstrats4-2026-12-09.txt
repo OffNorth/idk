@@ -1,0 +1,155 @@
+# python3 scripts/newstrats4-screen.py
+Chargement…
+
+=== 1. Dollar → or : panier de 7 devises contre EUR/USD seul (fenêtre g_usdlead 9 h → 10 h, or 10 h → 15 h 55) ===
+9 h → 10 h, or jusqu'à 15 h 55             EUR seul      |z|≥1.0 : an 1   49 tr ·  65 % G · +0.188 %/tr · t +2.1  |  an 2   67 tr ·  66 % G · +0.322 %/tr · t +2.9   ✅
+9 h → 10 h, or jusqu'à 15 h 55             EUR seul      |z|≥1.5 : an 1   23 tr ·  61 % G · +0.304 %/tr · t +2.0  |  an 2   32 tr ·  75 % G · +0.575 %/tr · t +3.7   ✅
+9 h → 10 h, or jusqu'à 15 h 55             panier 7      |z|≥1.0 : an 1   63 tr ·  67 % G · +0.273 %/tr · t +3.0  |  an 2   72 tr ·  67 % G · +0.202 %/tr · t +1.8   ✅
+9 h → 10 h, or jusqu'à 15 h 55             panier 7      |z|≥1.5 : an 1   27 tr ·  70 % G · +0.484 %/tr · t +2.9  |  an 2   28 tr ·  71 % G · +0.461 %/tr · t +2.8   ✅
+9 h → 10 h, or jusqu'à 15 h 55             sans EUR (6)  |z|≥1.0 : an 1   61 tr ·  66 % G · +0.259 %/tr · t +2.7  |  an 2   68 tr ·  68 % G · +0.224 %/tr · t +1.9   ✅
+9 h → 10 h, or jusqu'à 15 h 55             sans EUR (6)  |z|≥1.5 : an 1   26 tr ·  65 % G · +0.434 %/tr · t +2.5  |  an 2   26 tr ·  69 % G · +0.453 %/tr · t +2.6   ✅
+2e heure 10 h → 11 h, or 11 h → 15 h 55    EUR seul      |z|≥1.0 : an 1   56 tr ·  62 % G · +0.265 %/tr · t +3.5  |  an 2   64 tr ·  52 % G · +0.017 %/tr · t +0.2   ✅
+2e heure 10 h → 11 h, or 11 h → 15 h 55    EUR seul      |z|≥1.5 : an 1   24 tr ·  62 % G · +0.332 %/tr · t +3.0  |  an 2   30 tr ·  57 % G · -0.028 %/tr · t -0.1
+2e heure 10 h → 11 h, or 11 h → 15 h 55    panier 7      |z|≥1.0 : an 1   57 tr ·  60 % G · +0.311 %/tr · t +4.1  |  an 2   66 tr ·  48 % G · +0.001 %/tr · t +0.0   ✅
+2e heure 10 h → 11 h, or 11 h → 15 h 55    panier 7      |z|≥1.5 : an 1   20 tr ·  50 % G · +0.357 %/tr · t +2.4  |  an 2   27 tr ·  56 % G · +0.077 %/tr · t +0.3   ✅
+2e heure 10 h → 11 h, or 11 h → 15 h 55    sans EUR (6)  |z|≥1.0 : an 1   53 tr ·  60 % G · +0.332 %/tr · t +4.2  |  an 2   66 tr ·  52 % G · +0.060 %/tr · t +0.6   ✅
+2e heure 10 h → 11 h, or 11 h → 15 h 55    sans EUR (6)  |z|≥1.5 : an 1   20 tr ·  50 % G · +0.363 %/tr · t +2.4  |  an 2   28 tr ·  54 % G · +0.064 %/tr · t +0.3   ✅
+Londres 3 h → 4 h, or 4 h → 9 h 25         EUR seul      |z|≥1.0 : an 1   55 tr ·  60 % G · +0.076 %/tr · t +1.2  |  an 2   66 tr ·  61 % G · +0.210 %/tr · t +2.1   ✅
+Londres 3 h → 4 h, or 4 h → 9 h 25         EUR seul      |z|≥1.5 : an 1   24 tr ·  75 % G · +0.157 %/tr · t +1.7  |  an 2   28 tr ·  61 % G · +0.267 %/tr · t +1.6   ✅
+Londres 3 h → 4 h, or 4 h → 9 h 25         panier 7      |z|≥1.0 : an 1   52 tr ·  58 % G · +0.098 %/tr · t +1.6  |  an 2   64 tr ·  58 % G · +0.131 %/tr · t +1.4   ✅
+Londres 3 h → 4 h, or 4 h → 9 h 25         panier 7      |z|≥1.5 : an 1   21 tr ·  57 % G · +0.123 %/tr · t +1.1  |  an 2   29 tr ·  55 % G · +0.097 %/tr · t +0.6   ✅
+Londres 3 h → 4 h, or 4 h → 9 h 25         sans EUR (6)  |z|≥1.0 : an 1   50 tr ·  60 % G · +0.143 %/tr · t +2.1  |  an 2   60 tr ·  57 % G · +0.123 %/tr · t +1.2   ✅
+Londres 3 h → 4 h, or 4 h → 9 h 25         sans EUR (6)  |z|≥1.5 : an 1   21 tr ·  57 % G · +0.123 %/tr · t +1.1  |  an 2   31 tr ·  55 % G · +0.131 %/tr · t +0.9   ✅
+2e heure EUR, jours sans signal g_usdlead                |z|≥1.0 : an 1   35 tr ·  66 % G · +0.261 %/tr · t +3.0  |  an 2   46 tr ·  57 % G · +0.141 %/tr · t +1.3   ✅
+
+=== 2. Yen / dollar australien de 9 h 30 à 10 h 30 → QQQ de 10 h 30 à 15 h 55 ===
+USDJPY |z|≥1.0 suit   : an 1   57 tr ·  42 % G · +0.036 %/tr · t +0.1  |  an 2   48 tr ·  44 % G · -0.072 %/tr · t -0.8
+USDJPY |z|≥1.0 contre : an 1   57 tr ·  58 % G · -0.060 %/tr · t -0.2  |  an 2   48 tr ·  54 % G · +0.048 %/tr · t +0.5
+USDJPY |z|≥1.5 suit   : an 1   25 tr ·  40 % G · -0.188 %/tr · t -0.7  |  an 2   19 tr ·  26 % G · -0.270 %/tr · t -1.8
+USDJPY |z|≥1.5 contre : an 1   25 tr ·  60 % G · +0.164 %/tr · t +0.6  |  an 2   19 tr ·  74 % G · +0.246 %/tr · t +1.6   ✅
+AUDUSD |z|≥1.0 suit   : an 1   56 tr ·  57 % G · -0.111 %/tr · t -0.4  |  an 2   48 tr ·  52 % G · -0.053 %/tr · t -0.5
+AUDUSD |z|≥1.0 contre : an 1   56 tr ·  43 % G · +0.087 %/tr · t +0.4  |  an 2   48 tr ·  48 % G · +0.029 %/tr · t +0.3   ✅
+AUDUSD |z|≥1.5 suit   : an 1   22 tr ·  73 % G · +0.406 %/tr · t +1.4  |  an 2   24 tr ·  46 % G · -0.122 %/tr · t -0.8
+AUDUSD |z|≥1.5 contre : an 1   22 tr ·  27 % G · -0.430 %/tr · t -1.5  |  an 2   24 tr ·  54 % G · +0.098 %/tr · t +0.6
+USDCHF |z|≥1.0 suit   : an 1   64 tr ·  47 % G · -0.012 %/tr · t -0.1  |  an 2   67 tr ·  43 % G · -0.032 %/tr · t -0.4
+USDCHF |z|≥1.0 contre : an 1   64 tr ·  53 % G · -0.012 %/tr · t -0.1  |  an 2   67 tr ·  57 % G · +0.008 %/tr · t +0.1
+USDCHF |z|≥1.5 suit   : an 1   26 tr ·  42 % G · -0.141 %/tr · t -0.5  |  an 2   35 tr ·  43 % G · +0.001 %/tr · t +0.0
+USDCHF |z|≥1.5 contre : an 1   26 tr ·  58 % G · +0.117 %/tr · t +0.4  |  an 2   35 tr ·  57 % G · -0.025 %/tr · t -0.2
+
+=== 3. Or : mouvement de 8 h 30 à 8 h 45 NY (chiffres US), |z| sur 60 j → suivi ou retour jusqu'à 11 h / 15 h 55 ===
+|z|≥2.0 sortie 11 h 00 suit   :   84 tr ·  43 % G · -0.068 %/tr · t -1.0  |   100 tr ·  41 % G · -0.055 %/tr · t -0.9  |    96 tr ·  52 % G · +0.066 %/tr · t +1.0
+|z|≥2.0 sortie 11 h 00 retour :   84 tr ·  56 % G · +0.048 %/tr · t +0.7  |   100 tr ·  57 % G · +0.035 %/tr · t +0.6  |    96 tr ·  48 % G · -0.086 %/tr · t -1.3
+|z|≥2.0 sortie 15 h 55 suit   :   83 tr ·  48 % G · +0.025 %/tr · t +0.2  |    99 tr ·  45 % G · -0.110 %/tr · t -1.2  |    96 tr ·  49 % G · +0.017 %/tr · t +0.2
+|z|≥2.0 sortie 15 h 55 retour :   83 tr ·  52 % G · -0.045 %/tr · t -0.4  |    99 tr ·  53 % G · +0.090 %/tr · t +1.0  |    96 tr ·  49 % G · -0.037 %/tr · t -0.4
+|z|≥3.0 sortie 11 h 00 suit   :   43 tr ·  47 % G · +0.020 %/tr · t +0.2  |    38 tr ·  42 % G · -0.010 %/tr · t -0.1  |    36 tr ·  50 % G · +0.172 %/tr · t +1.4
+|z|≥3.0 sortie 11 h 00 retour :   43 tr ·  53 % G · -0.040 %/tr · t -0.5  |    38 tr ·  55 % G · -0.010 %/tr · t -0.1  |    36 tr ·  50 % G · -0.192 %/tr · t -1.6
+|z|≥3.0 sortie 15 h 55 suit   :   42 tr ·  48 % G · +0.142 %/tr · t +0.9  |    37 tr ·  57 % G · +0.000 %/tr · t +0.0  |    36 tr ·  53 % G · +0.183 %/tr · t +1.2   ✅
+|z|≥3.0 sortie 15 h 55 retour :   42 tr ·  52 % G · -0.162 %/tr · t -1.0  |    37 tr ·  38 % G · -0.020 %/tr · t -0.2  |    36 tr ·  42 % G · -0.203 %/tr · t -1.3
+
+=== 4. Or : heure avant / après le fixing de Londres ; sens = moyenne des 250 jours précédents (rien du futur) ===
+fixing 10 h 30 avant brut (achat) : 1498 tr ·  44 % G · -0.016 %/tr · t -2.9  |  1546 tr ·  51 % G · +0.003 %/tr · t +0.6  |  1498 tr ·  48 % G · -0.006 %/tr · t -1.3
+fixing 10 h 30 avant adaptatif     : 1248 tr ·  49 % G · -0.001 %/tr · t -0.1  |  1546 tr ·  48 % G · -0.004 %/tr · t -0.9  |  1498 tr ·  50 % G · -0.005 %/tr · t -1.0
+fixing 10 h 30 après brut (achat) : 1498 tr ·  47 % G · -0.018 %/tr · t -3.6  |  1546 tr ·  51 % G · +0.003 %/tr · t +0.8  |  1484 tr ·  51 % G · -0.002 %/tr · t -0.3
+fixing 10 h 30 après adaptatif     : 1248 tr ·  48 % G · +0.004 %/tr · t +0.7  |  1546 tr ·  46 % G · -0.011 %/tr · t -3.1  |  1484 tr ·  47 % G · -0.013 %/tr · t -2.5
+fixing 15 h 00 avant brut (achat) : 1498 tr ·  47 % G · -0.014 %/tr · t -1.5  |  1546 tr ·  49 % G · +0.001 %/tr · t +0.1  |  1416 tr ·  51 % G · -0.007 %/tr · t -0.7
+fixing 15 h 00 avant adaptatif     : 1248 tr ·  49 % G · -0.002 %/tr · t -0.2  |  1546 tr ·  48 % G · -0.017 %/tr · t -2.2  |  1416 tr ·  47 % G · -0.036 %/tr · t -3.7
+fixing 15 h 00 après brut (achat) : 1499 tr ·  51 % G · -0.005 %/tr · t -0.6  |  1547 tr ·  51 % G · -0.004 %/tr · t -0.6  |  1405 tr ·  50 % G · -0.005 %/tr · t -0.5
+fixing 15 h 00 après adaptatif     : 1249 tr ·  46 % G · -0.024 %/tr · t -2.5  |  1547 tr ·  46 % G · -0.018 %/tr · t -2.4  |  1405 tr ·  47 % G · -0.009 %/tr · t -0.9
+
+=== 5. Nasdaq : combien des 8 grandes valeurs vont dans le sens de QQQ de 9 h 30 à 10 h → QQQ de 10 h à 15 h 55 ===
+8–8 sur 8 dans le sens de QQQ (|QQQ| > 0,1 %) → suit       : an 1   31 tr ·  68 % G · +0.565 %/tr · t +1.5  |  an 2   15 tr ·  47 % G · +0.196 %/tr · t +0.8   ✅
+7–8 sur 8 dans le sens de QQQ (|QQQ| > 0,1 %) → suit       : an 1   75 tr ·  61 % G · +0.229 %/tr · t +1.3  |  an 2   57 tr ·  53 % G · +0.012 %/tr · t +0.1   ✅
+0–3 sur 8 dans le sens de QQQ (|QQQ| > 0,1 %) → contre QQQ : an 1    6 tr ·  50 % G · -0.211 %/tr · t -1.0  |  an 2   21 tr ·  76 % G · +0.352 %/tr · t +3.1
+0–4 sur 8 dans le sens de QQQ (|QQQ| > 0,1 %) → contre QQQ : an 1   21 tr ·  62 % G · -0.073 %/tr · t -0.5  |  an 2   51 tr ·  65 % G · +0.265 %/tr · t +3.3
+référence : tous les jours |QQQ| > 0,1 % → suit      : an 1  185 tr ·  55 % G · +0.078 %/tr · t +0.9  |  an 2  194 tr ·  48 % G · -0.055 %/tr · t -0.9
+
+=== 6. Argent (SLV), cuivre (CPER), platine (PPLT) de 9 h 30 à 10 h 30, l'or pas encore suivi → or 10 h 30 → 15 h 55 ===
+SLV  |z|≥1.0 tous        : an 1   78 tr ·  74 % G · +0.374 %/tr · t +5.4  |  an 2   50 tr ·  64 % G · +0.222 %/tr · t +1.3   ✅
+SLV  |z|≥1.0 or en retard : an 1   27 tr ·  78 % G · +0.513 %/tr · t +3.8  |  an 2   12 tr ·  75 % G · +0.393 %/tr · t +1.0   ✅
+SLV  |z|≥1.5 tous        : an 1   32 tr ·  78 % G · +0.659 %/tr · t +4.9  |  an 2   28 tr ·  61 % G · +0.088 %/tr · t +0.3   ✅
+SLV  |z|≥1.5 or en retard : an 1   10 tr ·  90 % G · +1.091 %/tr · t +4.4  |  an 2    6 tr ·  67 % G · +0.267 %/tr · t +0.3   ✅
+CPER |z|≥1.0 tous        : an 1   71 tr ·  51 % G · +0.127 %/tr · t +1.6  |  an 2   51 tr ·  57 % G · +0.154 %/tr · t +1.1   ✅
+CPER |z|≥1.0 or en retard : an 1   26 tr ·  42 % G · +0.174 %/tr · t +1.3  |  an 2   18 tr ·  61 % G · +0.384 %/tr · t +1.7   ✅
+CPER |z|≥1.5 tous        : an 1   33 tr ·  52 % G · +0.181 %/tr · t +1.3  |  an 2   20 tr ·  70 % G · +0.235 %/tr · t +0.8   ✅
+CPER |z|≥1.5 or en retard : an 1   12 tr ·  58 % G · +0.395 %/tr · t +1.6  |  an 2    7 tr ·  86 % G · +0.780 %/tr · t +1.6   ✅
+PPLT |z|≥1.0 tous        : an 1   86 tr ·  70 % G · +0.300 %/tr · t +4.3  |  an 2   59 tr ·  63 % G · +0.155 %/tr · t +1.2   ✅
+PPLT |z|≥1.0 or en retard : an 1   39 tr ·  64 % G · +0.269 %/tr · t +2.3  |  an 2   19 tr ·  58 % G · +0.150 %/tr · t +0.5   ✅
+PPLT |z|≥1.5 tous        : an 1   44 tr ·  73 % G · +0.421 %/tr · t +4.1  |  an 2   27 tr ·  67 % G · +0.245 %/tr · t +1.0   ✅
+PPLT |z|≥1.5 or en retard : an 1   23 tr ·  78 % G · +0.488 %/tr · t +3.3  |  an 2    4 tr ·  75 % G · +0.691 %/tr · t +0.6
+
+# python3 scripts/newstrats4-check.py
+Chargement…
+=== Référence : or tous les jours 10 h 30 → 15 h 55 (achat), et l'or qui suit sa propre 1re heure ===
+achat tous les jours         : an 1  248 tr ·  54 % G · +0.003 %/tr · t +0.1  |  an 2  246 tr ·  49 % G · -0.015 %/tr · t -0.3
+or suit sa 1re heure |z|≥1.0 : an 1   68 tr ·  53 % G · +0.024 %/tr · t +0.3  |  an 2   50 tr ·  48 % G · +0.016 %/tr · t +0.1   ✅
+or suit sa 1re heure |z|≥1.5 : an 1   36 tr ·  56 % G · +0.143 %/tr · t +1.2  |  an 2   24 tr ·  42 % G · -0.152 %/tr · t -0.6
+
+=== SLV ===
+|z|≥1.0 achats seuls   : an 1   45 tr ·  82 % G · +0.382 %/tr · t +5.4  |  an 2   20 tr ·  85 % G · +0.322 %/tr · t +1.9   ✅
+|z|≥1.0 ventes seules  : an 1   33 tr ·  64 % G · +0.364 %/tr · t +2.7  |  an 2   30 tr ·  50 % G · +0.155 %/tr · t +0.6   ✅
+|z|≥1.0 sans signal $  : an 1   60 tr ·  77 % G · +0.390 %/tr · t +4.7  |  an 2   34 tr ·  74 % G · +0.485 %/tr · t +2.7   ✅
+|z|≥1.0 or |z|<0,5     : an 1   25 tr ·  84 % G · +0.367 %/tr · t +4.1  |  an 2   15 tr ·  60 % G · -0.075 %/tr · t -0.3
+écart z métal − or ≥1.0 : an 1   83 tr ·  59 % G · +0.207 %/tr · t +2.7  |  an 2   55 tr ·  75 % G · +0.330 %/tr · t +2.6   ✅
+|z|≥1.5 achats seuls   : an 1   17 tr ·  88 % G · +0.615 %/tr · t +4.6  |  an 2   11 tr ·  82 % G · +0.239 %/tr · t +0.9   ✅
+|z|≥1.5 ventes seules  : an 1   15 tr ·  67 % G · +0.709 %/tr · t +2.8  |  an 2   17 tr ·  47 % G · -0.010 %/tr · t -0.0
+|z|≥1.5 sans signal $  : an 1   23 tr ·  78 % G · +0.708 %/tr · t +4.0  |  an 2   18 tr ·  72 % G · +0.453 %/tr · t +1.8   ✅
+|z|≥1.5 or |z|<0,5     : an 1    7 tr ·  86 % G · +0.761 %/tr · t +3.4  |  an 2   10 tr ·  70 % G · -0.078 %/tr · t -0.2
+écart z métal − or ≥1.5 : an 1   53 tr ·  66 % G · +0.334 %/tr · t +3.4  |  an 2   27 tr ·  74 % G · +0.423 %/tr · t +1.7   ✅
+
+=== PPLT ===
+|z|≥1.0 achats seuls   : an 1   40 tr ·  85 % G · +0.388 %/tr · t +4.1  |  an 2   29 tr ·  79 % G · +0.362 %/tr · t +3.3   ✅
+|z|≥1.0 ventes seules  : an 1   46 tr ·  57 % G · +0.224 %/tr · t +2.3  |  an 2   30 tr ·  47 % G · -0.044 %/tr · t -0.2
+|z|≥1.0 sans signal $  : an 1   65 tr ·  69 % G · +0.323 %/tr · t +3.8  |  an 2   42 tr ·  69 % G · +0.340 %/tr · t +2.6   ✅
+|z|≥1.0 or |z|<0,5     : an 1   30 tr ·  60 % G · +0.151 %/tr · t +1.8  |  an 2   26 tr ·  65 % G · +0.102 %/tr · t +0.6   ✅
+écart z métal − or ≥1.0 : an 1  105 tr ·  59 % G · +0.183 %/tr · t +2.8  |  an 2   70 tr ·  61 % G · +0.271 %/tr · t +2.4   ✅
+|z|≥1.5 achats seuls   : an 1   25 tr ·  84 % G · +0.430 %/tr · t +4.3  |  an 2   11 tr ·  91 % G · +0.488 %/tr · t +3.1   ✅
+|z|≥1.5 ventes seules  : an 1   19 tr ·  58 % G · +0.409 %/tr · t +2.1  |  an 2   16 tr ·  50 % G · +0.078 %/tr · t +0.2   ✅
+|z|≥1.5 sans signal $  : an 1   34 tr ·  76 % G · +0.481 %/tr · t +4.1  |  an 2   19 tr ·  74 % G · +0.510 %/tr · t +2.5   ✅
+|z|≥1.5 or |z|<0,5     : an 1   14 tr ·  57 % G · +0.135 %/tr · t +1.1  |  an 2   10 tr ·  70 % G · +0.119 %/tr · t +0.4   ✅
+écart z métal − or ≥1.5 : an 1   67 tr ·  61 % G · +0.230 %/tr · t +2.6  |  an 2   43 tr ·  65 % G · +0.270 %/tr · t +1.7   ✅
+
+=== CPER ===
+|z|≥1.0 achats seuls   : an 1   37 tr ·  57 % G · +0.102 %/tr · t +1.0  |  an 2   28 tr ·  64 % G · +0.172 %/tr · t +1.3   ✅
+|z|≥1.0 ventes seules  : an 1   34 tr ·  44 % G · +0.154 %/tr · t +1.2  |  an 2   23 tr ·  48 % G · +0.132 %/tr · t +0.5   ✅
+|z|≥1.0 sans signal $  : an 1   52 tr ·  42 % G · +0.076 %/tr · t +0.9  |  an 2   36 tr ·  56 % G · +0.297 %/tr · t +2.4   ✅
+|z|≥1.0 or |z|<0,5     : an 1   27 tr ·  44 % G · +0.015 %/tr · t +0.1  |  an 2   19 tr ·  63 % G · +0.096 %/tr · t +1.0   ✅
+écart z métal − or ≥1.0 : an 1   89 tr ·  47 % G · +0.057 %/tr · t +0.8  |  an 2   70 tr ·  67 % G · +0.311 %/tr · t +3.2   ✅
+|z|≥1.5 achats seuls   : an 1   16 tr ·  56 % G · +0.118 %/tr · t +0.6  |  an 2   11 tr ·  82 % G · +0.279 %/tr · t +1.6   ✅
+|z|≥1.5 ventes seules  : an 1   17 tr ·  47 % G · +0.240 %/tr · t +1.2  |  an 2    9 tr ·  56 % G · +0.181 %/tr · t +0.3   ✅
+|z|≥1.5 sans signal $  : an 1   21 tr ·  38 % G · +0.133 %/tr · t +0.8  |  an 2   15 tr ·  67 % G · +0.416 %/tr · t +1.7   ✅
+|z|≥1.5 or |z|<0,5     : an 1   13 tr ·  46 % G · -0.000 %/tr · t -0.0  |  an 2    6 tr ·  83 % G · +0.194 %/tr · t +2.1
+écart z métal − or ≥1.5 : an 1   53 tr ·  49 % G · +0.117 %/tr · t +1.2  |  an 2   33 tr ·  61 % G · +0.302 %/tr · t +1.7   ✅
+
+=== En R, stop 0,6 %, entrée 10 h 30, sortie 15 h 55 ===
+SLV |z|≥1.0 : an 1 78 tr +0.63 R · an 2 50 tr +0.42 R
+SLV |z|≥1.5 : an 1 32 tr +1.10 R · an 2 28 tr +0.25 R
+PPLT |z|≥1.0 : an 1 86 tr +0.52 R · an 2 59 tr +0.34 R
+PPLT |z|≥1.5 : an 1 44 tr +0.69 R · an 2 27 tr +0.42 R
+
+# python3 scripts/newstrats4-silver.py (argent au comptant 1 h Dukascopy, 2009–2026 ; alignement des heures vérifié : corrélation 0,985 avec SLV à la même heure, −0,02 décalé d'1 h)
+4315 jours avec argent et or
+
+référence, or qui suit sa propre heure 9 h → 10 h :
+  |z|≥1.0 :  351 tr ·  51 % G · +0.039 %/tr · t +0.8  |   381 tr ·  50 % G · +0.043 %/tr · t +1.4  |   338 tr ·  51 % G · -0.005 %/tr · t -0.1
+  |z|≥1.5 :  183 tr ·  55 % G · +0.079 %/tr · t +1.1  |   183 tr ·  52 % G · +0.108 %/tr · t +2.1  |   167 tr ·  48 % G · +0.003 %/tr · t +0.1   ✅
+
+argent |z|≥1.0
+  tous      :  406 tr ·  64 % G · +0.250 %/tr · t +5.8  |   362 tr ·  69 % G · +0.233 %/tr · t +7.7  |   394 tr ·  65 % G · +0.209 %/tr · t +5.8   ✅
+  achats    :  144 tr ·  74 % G · +0.244 %/tr · t +3.1  |   169 tr ·  67 % G · +0.202 %/tr · t +4.9  |   191 tr ·  69 % G · +0.208 %/tr · t +4.0   ✅
+  ventes    :  262 tr ·  59 % G · +0.252 %/tr · t +5.0  |   193 tr ·  69 % G · +0.260 %/tr · t +6.0  |   203 tr ·  62 % G · +0.210 %/tr · t +4.2   ✅
+  or |z|<0,5:  145 tr ·  70 % G · +0.212 %/tr · t +3.5  |   120 tr ·  69 % G · +0.247 %/tr · t +5.8  |   124 tr ·  67 % G · +0.210 %/tr · t +3.5   ✅
+  écart z argent − or ≥1.0 :  487 tr ·  60 % G · +0.173 %/tr · t +4.9  |   483 tr ·  65 % G · +0.135 %/tr · t +5.1  |   415 tr ·  62 % G · +0.182 %/tr · t +5.6   ✅
+
+argent |z|≥1.5
+  tous      :  200 tr ·  67 % G · +0.343 %/tr · t +4.8  |   175 tr ·  69 % G · +0.280 %/tr · t +5.9  |   185 tr ·  65 % G · +0.258 %/tr · t +4.5   ✅
+  achats    :   70 tr ·  76 % G · +0.280 %/tr · t +2.0  |    79 tr ·  68 % G · +0.250 %/tr · t +3.9  |    80 tr ·  71 % G · +0.297 %/tr · t +3.4   ✅
+  ventes    :  130 tr ·  62 % G · +0.376 %/tr · t +4.7  |    96 tr ·  70 % G · +0.304 %/tr · t +4.4  |   105 tr ·  61 % G · +0.227 %/tr · t +3.0   ✅
+  or |z|<0,5:   59 tr ·  73 % G · +0.347 %/tr · t +2.9  |    57 tr ·  68 % G · +0.254 %/tr · t +3.7  |    52 tr ·  65 % G · +0.258 %/tr · t +2.3   ✅
+  écart z argent − or ≥1.5 :  271 tr ·  65 % G · +0.246 %/tr · t +4.9  |   275 tr ·  68 % G · +0.202 %/tr · t +5.4  |   227 tr ·  64 % G · +0.208 %/tr · t +4.4   ✅
+
+argent |z|≥2.0
+  tous      :   97 tr ·  72 % G · +0.517 %/tr · t +5.5  |    83 tr ·  71 % G · +0.395 %/tr · t +4.9  |    84 tr ·  74 % G · +0.483 %/tr · t +5.5   ✅
+  achats    :   33 tr ·  88 % G · +0.610 %/tr · t +3.9  |    41 tr ·  68 % G · +0.333 %/tr · t +3.3  |    38 tr ·  79 % G · +0.541 %/tr · t +5.1   ✅
+  ventes    :   64 tr ·  64 % G · +0.470 %/tr · t +3.9  |    42 tr ·  74 % G · +0.455 %/tr · t +3.6  |    46 tr ·  70 % G · +0.436 %/tr · t +3.2   ✅
+  or |z|<0,5:   28 tr ·  86 % G · +0.569 %/tr · t +4.8  |    22 tr ·  73 % G · +0.391 %/tr · t +3.3  |    22 tr ·  73 % G · +0.557 %/tr · t +4.1   ✅
+  écart z argent − or ≥2.0 :  149 tr ·  66 % G · +0.385 %/tr · t +5.0  |   147 tr ·  73 % G · +0.290 %/tr · t +5.8  |   137 tr ·  64 % G · +0.303 %/tr · t +4.7   ✅

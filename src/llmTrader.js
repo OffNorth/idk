@@ -64,9 +64,17 @@ async function setKey(cfg, store, arg, fetcher = fetch) {
   if (/^safety(\s+(on|off|resume))?$/i.test(a)) {
     const m = (a.split(/\s+/)[1] || '').toLowerCase(), s0 = settings(cfg, store);
     if (m === 'on' || m === 'off') { store.saveJson(KEYFILE, { ...f, safety: m === 'on' }); return m === 'on' ? `🛡 Safety stop <b>on</b>: pause until 00:00 UTC after a loss of ${s0.llmDayLossPct}% of the capital in a day, or ${s0.llmMaxLosses} losing trades in a row.` : '🛡 Safety stop <b>off</b>: the AI can keep losing without a pause.'; }
-    if (m === 'resume') { const st = loadState(s0, store); st.pausedUntil = 0; st.pauseWhy = null; st.safetyResetT = Math.floor(Date.now() / 1000); store.saveJson(FILE, st); return '🛡 Pause lifted: the AI can open trades again (the loss count restarts from now).'; }
-    const st = loadState(s0, store), now = Math.floor(Date.now() / 1000);
-    return `🛡 Safety stop: <b>${s0.llmSafety ? 'on' : 'off'}</b> (${s0.llmDayLossPct}% daily loss or ${s0.llmMaxLosses} losses in a row). ${st.pausedUntil > now ? `⏸ PAUSED until 00:00 UTC — ${esc(st.pauseWhy || '')}. <code>/llmkey safety resume</code> to lift.` : 'Not paused.'}`;
+    // 09/12/2026 : la pause de l'IA bourse (llm-stocks.json) se lève aussi, l'état affiche les deux comptes
+    const SF = 'llm-stocks.json', stS = store.loadJson(SF, null), now = Math.floor(Date.now() / 1000);
+    if (m === 'resume') {
+      const st = loadState(s0, store); st.pausedUntil = 0; st.pauseWhy = null; st.safetyResetT = now; store.saveJson(FILE, st);
+      if (stS) { stS.pausedUntil = 0; stS.pauseWhy = null; stS.safetyResetT = now; store.saveJson(SF, stS); }
+      return `🛡 Pause lifted${stS ? ' (AI crypto and AI stocks)' : ''}: the AI can open trades again (the loss count restarts from now).`;
+    }
+    const st = loadState(s0, store);
+    const line = (name, x) => (x && x.pausedUntil > now ? `⏸ ${name} PAUSED until 00:00 UTC — ${esc(x.pauseWhy || '')}.` : `${name}: not paused.`);
+    const paused = st.pausedUntil > now || (stS && stS.pausedUntil > now);
+    return `🛡 Safety stop: <b>${s0.llmSafety ? 'on' : 'off'}</b> (${s0.llmDayLossPct}% daily loss or ${s0.llmMaxLosses} losses in a row). ${line('AI crypto', st)}${stS ? ` ${line('AI stocks', stS)}` : ''}${paused ? ' <code>/llmkey safety resume</code> to lift.' : ''}`;
   }
   if (/^compare(\s+.*)?$/i.test(a)) {
     const rest = a.replace(/^compare\s*/i, '').trim();

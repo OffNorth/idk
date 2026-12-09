@@ -1562,3 +1562,29 @@ Monte Carlo 2000 trajectoires sur 500 journées réelles (déc. 2024 → nov. 20
 - 4. Nasdaq 1 % près du plancher : ≤ 30 j −1 à −2 points, 1 an +0,6 à +2,6 points.
 - 5. financé 12 mois : risque ×1 → 40 % en vie ; ×0,5 → 61 % (médiane +15 406 $) ; ×0,33 → 76 % (+10 965 $). Sans retraits simulés.
 Résultat complet : `docs/claude-ideas-2026-12-09.txt`. Appliqué (v6.49) : idée 1 (CLAUDE_STRATEGIES + gold:g_usdlead) et idée 5 (CLAUDE_FUNDED_MUL=0.33).
+
+## 09/12/2026 — 2e série : 6 nouvelles familles (`python3 scripts/newstrats4-screen.py`, `newstrats4-check.py`)
+Détail : `docs/newstrats4-2026-12-09.txt`. Intraday Polygon 5 min nov. 2024 → nov. 2026 (an 1 = choix, an 2 = vérification), or 2009–2026 en 3 tranches. Frais compris.
+- **🔎 L'argent / le platine mènent l'or (piste, à confirmer sur 17 ans)** : argent (SLV) ou platine (PPLT) avec |z| ≥ 1 de 9 h 35 à 10 h 30
+  → or dans le même sens de 10 h 30 à 15 h 55. SLV : +0,37 / +0,22 % par trade (74 / 64 % gagnants), PPLT : +0,30 / +0,16 % ; en R (stop 0,6 %) :
+  SLV +0,63 / +0,42 R, PPLT +0,52 / +0,34 R. Achats et ventes positifs, aussi les jours sans signal du dollar (SLV +0,39 / +0,49 %).
+  Références sur la même période : or acheté tous les jours ≈ 0 ; or qui suit sa propre 1re heure ≈ 0 (+0,02 / +0,02 %). Seulement 2 ans :
+  **vérifié sur 2009–2026** (argent au comptant 1 h Dukascopy, signal 9 h → 10 h NY, or 10 h → 15 h 55, `scripts/newstrats4-silver.py`) :
+  |z| ≥ 1 : +0,25 / +0,23 / +0,21 % par trade (64 / 69 / 65 % gagnants, t ≈ 6 à 8), ≈ 65 trades par an ; achats et ventes positifs sur les
+  3 tranches ; aussi quand l'or n'a pas bougé (|z| < 0,5). |z| ≥ 2 : +0,52 / +0,40 / +0,48 %. Or qui suit sa propre heure : ≈ 0 (+0,04 / +0,04 / −0,01 %).
+  Heures vérifiées (corrélation 0,985 avec SLV à la même heure, ≈ 0 décalé d'une heure).
+- Dollar → or, panier de 7 devises au lieu de l'EUR/USD seul : pas mieux (|z| ≥ 1 : +0,27 / +0,20 % contre +0,19 / +0,32 %). 2e heure
+  (10 h → 11 h) : bon l'an 1, nul l'an 2. Séance de Londres (3 h → 4 h, or jusqu'à 9 h 25) : faible (+0,08 / +0,21 %).
+- Yen, dollar australien, franc suisse → Nasdaq : rien.
+- Or après les chiffres US de 8 h 30 (suivi ou retour) : rien de stable sur 2009–2026.
+- Or autour des fixings de Londres (10 h 30 et 15 h) : rien (≈ 0, parfois négatif).
+- Nasdaq : les 8 grandes valeurs d'accord avec QQQ à 10 h : instable (an 2 ≈ 0).
+**→ À l'essai en paper trading (`gold:g_aglead`, bot v6.50, `src/aglead.js`)** à la demande de l'utilisateur, avant la fin de la vérification sur 17 ans :
+argent en bougies 5 min de Yahoo (SI=F), signal de 9 h 35 à 10 h 30 NY (|z| ≥ 1 sur 60 séances), or acheté / vendu à 10 h 30, stop 0,6 %,
+sortie 15 h 55. Pas sur les comptes. `TRIAL_STRATEGIES` pour la retirer.
+
+### 🧠 2e avis des IA (« ne pas trader si la 2e IA n'est pas d'accord »), 09/12/2026 : inutilisable
+Sur tous les trades clos visibles (IA crypto 84, IA bourse 4) : la 2e IA a dit « disagree » à **73 trades sur 73** et jamais « agree »
+(15 trades sans avis). Elle n'apporte aucune information : en veto, les IA ne traderaient plus du tout. Déjà coupée par défaut (`LLM_SECOND=off`).
+Les 4 pertes de l'IA bourse du 09/12 (−1 047 $) ont déclenché l'arrêt de sécurité (4 pertes d'affilée) : `/llmkey safety resume` lève
+maintenant aussi la pause de l'IA bourse (v6.50).
