@@ -146,7 +146,7 @@ function llmAccountView(cfg, store, prices, marks = {}, stocks = false) {
   const c = { ...L.settings(cfgP, store), ...(cfgP.llmAfter || {}) };
   const st = store.loadJson(stocks ? 'llm-stocks.json' : 'llm.json', null);
   if (!st || !st.startedAt) return null;
-  const SHORT = { 'xyz:GOLD': 'xau', 'xyz:XYZ100': 'nasdaq100', 'xyz:SP500': 'sp500' };
+  const SHORT = { 'xyz:GOLD': 'gold', 'xyz:XYZ100': 'nas100', 'xyz:SP500': 'spx', 'xyz:SILVER': 'silver' }; // mêmes noms que les graphiques du site : les trades s'y affichent
   const mid = (coin) => (stocks ? SHORT[coin] || coin.replace(/^xyz:/, '').toLowerCase() : coin.toLowerCase());
   if (stocks) prices = {}; // jamais le prix d'un autre marché pour valoriser un contrat Hyperliquid
   const open = Object.entries(st.positions || {}).map(([coin, p]) => {
@@ -163,6 +163,15 @@ function llmAccountView(cfg, store, prices, marks = {}, stocks = false) {
     maxLoss: st.capital, maxFloor: 0, maxUsed: r6(Math.max(0, 1 - (st.balance + unreal) / st.capital)), trailing: false, days: 0, minDays: 0, bestDayPct: 0, payoutsMax: null, maxContracts: null, split: 100, payouts: null, fillDelaySec: 0,
     open, closed, history: [], archive: [], refused: null, enabled: !!c.llmTrader, model: c.llmModel,
   };
+}
+
+/** Actions tradées par l'IA bourse sans graphique sur le site (NVDA, AAPL…) : ajoutées à la liste des marchés (bougies Yahoo du site). */
+function stockMarkets(markets, accounts, store) {
+  const a = accounts.find((x) => x.id === 'llmstocks'); if (!a) return [];
+  const have = new Set(markets.map((m) => m.id)), marks = freshMarks(store, 'llm-stocks-marks.json');
+  const NAMES = { nvda: 'Nvidia', aapl: 'Apple', tsla: 'Tesla', msft: 'Microsoft', meta: 'Meta', amzn: 'Amazon', googl: 'Alphabet (Google)' };
+  const ids = [...new Set([...a.open, ...a.closed].map((x) => x.market))].filter((id) => id && !have.has(id) && /^[a-z]{1,5}$/.test(id));
+  return ids.map((id) => ({ id, name: NAMES[id] || id.toUpperCase(), symbol: id.toUpperCase(), price: r6(marks[`xyz:${id.toUpperCase()}`] || null), feed: 'yahoo' }));
 }
 
 /** État complet envoyé au site. */
@@ -219,7 +228,7 @@ function buildLive(cfg, store, version = '', { withArchive = false, marks = null
     at: Date.now(),
     version: version || require('./version').version(),
     diag: diagOf(cfg, store),
-    markets: markets.map((m) => ({ id: m.id, name: m.id === 'nas100' ? 'Nasdaq 100' : m.name, symbol: SYMBOL[m.id] || null, price: r6(Number.isFinite(prices[m.id]) && off[m.id] ? prices[m.id] - off[m.id].b : prices[m.id]), feed: store.loadJson(m.file, {}).feed || 'yahoo', ...(off[m.id] ? { basis: r6(off[m.id].b) } : {}), ...(store.loadJson(m.file, {}).synthetic ? { synthetic: true } : {}) })),
+    markets: [...markets.map((m) => ({ id: m.id, name: m.id === 'nas100' ? 'Nasdaq 100' : m.name, symbol: SYMBOL[m.id] || null, price: r6(Number.isFinite(prices[m.id]) && off[m.id] ? prices[m.id] - off[m.id].b : prices[m.id]), feed: store.loadJson(m.file, {}).feed || 'yahoo', ...(off[m.id] ? { basis: r6(off[m.id].b) } : {}), ...(store.loadJson(m.file, {}).synthetic ? { synthetic: true } : {}) })), ...stockMarkets(markets, accounts, store)],
     accounts,
     ai: cfg.ftmoAi,
     adapt,
