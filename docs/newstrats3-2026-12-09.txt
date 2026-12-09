@@ -1,0 +1,165 @@
+# Nouvelles stratégies (09/12/2026) : scripts/newstrats3-screen.py, newstrats3-check.py, newstrats3-r.py
+
+Chargement…
+
+=== 1. Dollar (EUR/USD) et taux (TLT) de 9 h 30 à 10 h 30 → or / Nasdaq de 10 h 30 à 15 h 55 ===
+eur→gold |z|≥1.0 suit  : an 1   58 tr ·  59 % G · +0.278 %/tr · t +3.3  |  an 2   73 tr ·  52 % G · +0.145 %/tr · t +1.3   ✅
+eur→gold |z|≥1.0 écart : an 1   26 tr ·  62 % G · +0.269 %/tr · t +2.0  |  an 2   27 tr ·  56 % G · +0.319 %/tr · t +1.7   ✅
+eur→gold |z|≥1.5 suit  : an 1   27 tr ·  63 % G · +0.374 %/tr · t +2.5  |  an 2   35 tr ·  57 % G · +0.151 %/tr · t +0.7   ✅
+eur→gold |z|≥1.5 écart : an 1   13 tr ·  62 % G · +0.359 %/tr · t +1.4  |  an 2   11 tr ·  73 % G · +0.489 %/tr · t +1.2   ✅
+eur→qqq |z|≥1.0 suit  : an 1   58 tr ·  53 % G · -0.095 %/tr · t -0.4  |  an 2   73 tr ·  48 % G · +0.113 %/tr · t +1.0
+eur→qqq |z|≥1.0 écart : an 1   34 tr ·  41 % G · -0.271 %/tr · t -0.7  |  an 2   37 tr ·  43 % G · +0.187 %/tr · t +1.0
+eur→qqq |z|≥1.5 suit  : an 1   27 tr ·  70 % G · +0.057 %/tr · t +0.1  |  an 2   35 tr ·  51 % G · +0.067 %/tr · t +0.5   ✅
+eur→qqq |z|≥1.5 écart : an 1   13 tr ·  54 % G · -0.338 %/tr · t -0.3  |  an 2   12 tr ·  58 % G · +0.357 %/tr · t +2.1
+tlt→gold |z|≥1.0 suit  : an 1   55 tr ·  65 % G · +0.184 %/tr · t +2.4  |  an 2   77 tr ·  55 % G · +0.088 %/tr · t +0.8   ✅
+tlt→gold |z|≥1.0 écart : an 1   28 tr ·  68 % G · +0.172 %/tr · t +1.8  |  an 2   37 tr ·  65 % G · +0.339 %/tr · t +2.4   ✅
+tlt→gold |z|≥1.5 suit  : an 1   23 tr ·  70 % G · +0.273 %/tr · t +2.2  |  an 2   34 tr ·  44 % G · -0.008 %/tr · t -0.0
+tlt→gold |z|≥1.5 écart : an 1   13 tr ·  69 % G · +0.225 %/tr · t +1.4  |  an 2   18 tr ·  50 % G · +0.302 %/tr · t +1.2   ✅
+tlt→qqq |z|≥1.0 suit  : an 1   55 tr ·  45 % G · -0.389 %/tr · t -1.6  |  an 2   77 tr ·  43 % G · -0.090 %/tr · t -1.1
+tlt→qqq |z|≥1.0 écart : an 1   39 tr ·  44 % G · -0.372 %/tr · t -1.2  |  an 2   39 tr ·  49 % G · -0.050 %/tr · t -0.4
+tlt→qqq |z|≥1.5 suit  : an 1   23 tr ·  39 % G · -0.194 %/tr · t -0.9  |  an 2   34 tr ·  41 % G · -0.071 %/tr · t -0.6
+tlt→qqq |z|≥1.5 écart : an 1   17 tr ·  35 % G · -0.235 %/tr · t -0.9  |  an 2   16 tr ·  44 % G · -0.036 %/tr · t -0.2
+
+=== 2. Bitcoin de 16 h (veille) à 9 h 30 → QQQ de 9 h 30 à 15 h 55 (même sens) ===
+BTC |nuit|≥1%       suit  : an 1  136 tr ·  43 % G · -0.126 %/tr · t -1.4  |  an 2  139 tr ·  53 % G · +0.061 %/tr · t +0.7
+BTC |nuit|≥1%       contre : an 1  136 tr ·  57 % G · +0.102 %/tr · t +1.1  |  an 2  139 tr ·  47 % G · -0.085 %/tr · t -1.0
+BTC |nuit|≥1% lundi suit  : an 1   36 tr ·  39 % G · -0.309 %/tr · t -1.7  |  an 2   29 tr ·  38 % G · -0.154 %/tr · t -0.8
+BTC |nuit|≥1% lundi contre : an 1   36 tr ·  61 % G · +0.285 %/tr · t +1.6  |  an 2   29 tr ·  62 % G · +0.130 %/tr · t +0.7   ✅
+BTC |nuit|≥2%       suit  : an 1   69 tr ·  49 % G · -0.107 %/tr · t -0.7  |  an 2   73 tr ·  45 % G · -0.069 %/tr · t -0.5
+BTC |nuit|≥2%       contre : an 1   69 tr ·  51 % G · +0.083 %/tr · t +0.6  |  an 2   73 tr ·  55 % G · +0.045 %/tr · t +0.4   ✅
+BTC |nuit|≥2% lundi suit  : an 1   22 tr ·  50 % G · -0.171 %/tr · t -0.6  |  an 2   21 tr ·  43 % G · -0.017 %/tr · t -0.1
+BTC |nuit|≥2% lundi contre : an 1   22 tr ·  50 % G · +0.147 %/tr · t +0.5  |  an 2   21 tr ·  57 % G · -0.007 %/tr · t -0.0
+BTC |nuit|≥3%       suit  : an 1   29 tr ·  48 % G · -0.014 %/tr · t -0.1  |  an 2   36 tr ·  53 % G · +0.089 %/tr · t +0.6
+BTC |nuit|≥3%       contre : an 1   29 tr ·  52 % G · -0.010 %/tr · t -0.0  |  an 2   36 tr ·  47 % G · -0.113 %/tr · t -0.8
+BTC |nuit|≥3% lundi suit  : an 1   11 tr ·  45 % G · -0.397 %/tr · t -0.8  |  an 2   10 tr ·  40 % G · +0.115 %/tr · t +0.4
+BTC |nuit|≥3% lundi contre : an 1   11 tr ·  55 % G · +0.373 %/tr · t +0.7  |  an 2   10 tr ·  60 % G · -0.139 %/tr · t -0.5
+BTC |nuit|≥1% contre l'écart QQQ → sens BTC : an 1   34 tr ·  50 % G · +0.107 %/tr · t +0.7  |  an 2   33 tr ·  55 % G · +0.070 %/tr · t +0.4   ✅
+BTC |nuit|≥2% contre l'écart QQQ → sens BTC : an 1   13 tr ·  69 % G · +0.203 %/tr · t +0.8  |  an 2   14 tr ·  43 % G · -0.132 %/tr · t -0.6
+
+=== 3. Même demi-heure que les jours précédents (Heston-Korajczyk-Sadka) ===
+or 30 min, 20 j, |t|≥1.5 : 12847 tr ·  48 % G · -0.003 %/tr · t -2.1  |  11980 tr ·  46 % G · -0.007 %/tr · t -5.9  |  11881 tr ·  49 % G · -0.003 %/tr · t -2.3
+or 30 min, 20 j, |t|≥2.0 : 5820 tr ·  48 % G · +0.001 %/tr · t +0.3  |  5061 tr ·  46 % G · -0.006 %/tr · t -3.2  |  5500 tr ·  51 % G · +0.000 %/tr · t +0.0
+or 30 min, 20 j, |t|≥2.5 : 2250 tr ·  51 % G · +0.006 %/tr · t +2.0  |  2014 tr ·  48 % G · +0.002 %/tr · t +0.5  |  2440 tr ·  53 % G · +0.002 %/tr · t +0.6   ✅
+or 30 min, 60 j, |t|≥1.5 : 12401 tr ·  48 % G · -0.003 %/tr · t -2.3  |  11734 tr ·  46 % G · -0.006 %/tr · t -5.6  |  11804 tr ·  48 % G · -0.005 %/tr · t -3.3
+or 30 min, 60 j, |t|≥2.0 : 5588 tr ·  48 % G · +0.000 %/tr · t +0.2  |  5159 tr ·  48 % G · -0.002 %/tr · t -1.1  |  5438 tr ·  49 % G · -0.002 %/tr · t -0.9
+or 30 min, 60 j, |t|≥2.5 : 2317 tr ·  49 % G · +0.000 %/tr · t +0.1  |  2258 tr ·  51 % G · +0.004 %/tr · t +1.7  |  2408 tr ·  52 % G · +0.002 %/tr · t +0.7   ✅
+QQQ 30 min, 20 j, |t|≥1.5 : an 1  424 tr ·  44 % G · -0.067 %/tr · t -3.9  |  an 2  600 tr ·  49 % G · -0.017 %/tr · t -1.9
+QQQ 30 min, 20 j, |t|≥2.0 : an 1  132 tr ·  42 % G · -0.075 %/tr · t -2.2  |  an 2  310 tr ·  54 % G · -0.004 %/tr · t -0.4
+QQQ 30 min, 60 j, |t|≥1.5 : an 1  254 tr ·  47 % G · -0.035 %/tr · t -1.9  |  an 2  434 tr ·  49 % G · -0.011 %/tr · t -1.0
+QQQ 30 min, 60 j, |t|≥2.0 : an 1   60 tr ·  42 % G · -0.064 %/tr · t -1.8  |  an 2  184 tr ·  53 % G · -0.002 %/tr · t -0.1
+or 30 min, 20 j, |t|≥2 SANS frais : 5820 tr ·  53 % G · +0.011 %/tr · t +5.3  |  5061 tr ·  52 % G · +0.004 %/tr · t +2.4  |  5500 tr ·  56 % G · +0.010 %/tr · t +5.1   ✅
+
+=== 4. Ratio or / argent : z sur 60 j, achat du métal en retard, vente de l'autre (même montant) ===
+n=60 entrée |z|≥2.0 sortie 0.5 :   42 tr ·  74 % G · +0.268 %/tr · t +0.5  |    46 tr ·  63 % G · -0.058 %/tr · t -0.1  |    27 tr ·  67 % G · -1.203 %/tr · t -1.1
+n=60 entrée |z|≥1.5 sortie 0.0 :   54 tr ·  80 % G · +0.615 %/tr · t +1.2  |    60 tr ·  67 % G · +0.117 %/tr · t +0.3  |    35 tr ·  63 % G · -0.793 %/tr · t -0.9
+n=120 entrée |z|≥2.0 sortie 0.5 :   21 tr ·  71 % G · +0.152 %/tr · t +0.1  |    25 tr ·  60 % G · -0.658 %/tr · t -0.8  |    15 tr ·  53 % G · -1.495 %/tr · t -1.2
+n=20 entrée |z|≥2.0 sortie 0.0 :   93 tr ·  60 % G · -0.094 %/tr · t -0.4  |   108 tr ·  65 % G · -0.087 %/tr · t -0.4  |    67 tr ·  66 % G · -0.452 %/tr · t -1.0
+
+=== 5. Or : cassure du plus haut / bas de la semaine précédente, sortie vendredi 16 h NY ===
+cassure stop 0.5×range            :  299 tr ·  49 % G · +0.031 %/tr · t +0.3  |   298 tr ·  48 % G · +0.093 %/tr · t +1.1  |   300 tr ·  49 % G · +0.115 %/tr · t +1.1   ✅
+cassure stop 0.25×range           :  299 tr ·  35 % G · +0.035 %/tr · t +0.4  |   298 tr ·  36 % G · +0.108 %/tr · t +1.5  |   300 tr ·  39 % G · +0.159 %/tr · t +1.7   ✅
+cassure stop 0.25×range objectif 2 R:  299 tr ·  42 % G · +0.031 %/tr · t +0.5  |   298 tr ·  43 % G · +0.094 %/tr · t +1.7  |   300 tr ·  47 % G · +0.159 %/tr · t +2.2   ✅
+cassure stop 0.5×range objectif 1 R:  299 tr ·  55 % G · +0.026 %/tr · t +0.3  |   298 tr ·  54 % G · +0.086 %/tr · t +1.2  |   300 tr ·  58 % G · +0.152 %/tr · t +1.8   ✅
+fausse cassure stop 0.25×range objectif 1 R:  270 tr ·  50 % G · +0.025 %/tr · t +0.5  |   277 tr ·  49 % G · -0.025 %/tr · t -0.6  |   277 tr ·  44 % G · -0.096 %/tr · t -1.7
+fausse cassure stop 0.5×range objectif 1 R:  270 tr ·  50 % G · +0.064 %/tr · t +0.7  |   277 tr ·  46 % G · -0.075 %/tr · t -1.0  |   277 tr ·  45 % G · -0.052 %/tr · t -0.6
+
+=== 6. Or (clôture → clôture) le lendemain d'un Nasdaq ≤ −2 % ou ≥ +2 % ===
+or n'importe quel jour       : 2330 tr ·  53 % G · +0.066 %/tr · t +2.6  |  2513 tr ·  51 % G · +0.018 %/tr · t +0.9  |  1743 tr ·  54 % G · +0.060 %/tr · t +2.1   ✅
+achat or après Nasdaq -3 %  :  161 tr ·  42 % G · -0.096 %/tr · t -0.9  |    35 tr ·  40 % G · -0.111 %/tr · t -0.4  |    55 tr ·  42 % G · -0.224 %/tr · t -0.8
+achat or après Nasdaq -2 %  :  309 tr ·  44 % G · -0.124 %/tr · t -1.7  |   106 tr ·  44 % G · -0.027 %/tr · t -0.2  |   137 tr ·  47 % G · -0.040 %/tr · t -0.3
+achat or après Nasdaq +2 %  :  257 tr ·  60 % G · +0.146 %/tr · t +1.8  |    82 tr ·  55 % G · +0.115 %/tr · t +0.9  |   135 tr ·  58 % G · +0.183 %/tr · t +1.5   ✅
+achat or après Nasdaq +3 %  :  134 tr ·  59 % G · +0.131 %/tr · t +1.1  |    20 tr ·  45 % G · -0.205 %/tr · t -0.6  |    47 tr ·  55 % G · +0.147 %/tr · t +0.6
+
+=== 7. Taille selon la volatilité 20 j (cible 15 %/an, levier ≤ 2) contre achat simple ===
+Nasdaq 100 2000–2009 achat simple  -0.7 %/an · Sharpe -0.02 · pire baisse -82.9 %  |  selon volatilité  +2.0 %/an · Sharpe 0.12 · pire baisse -45.2 %
+Nasdaq 100 2010–2019 achat simple +17.0 %/an · Sharpe 0.98 · pire baisse -23.0 %  |  selon volatilité +17.1 %/an · Sharpe 1.01 · pire baisse -18.5 %
+Nasdaq 100 2020–2026 achat simple +19.3 %/an · Sharpe 0.76 · pire baisse -35.6 %  |  selon volatilité +15.2 %/an · Sharpe 0.89 · pire baisse -22.7 %
+Or (GC)    2000–2009 achat simple +17.0 %/an · Sharpe 0.88 · pire baisse -29.7 %  |  selon volatilité +19.9 %/an · Sharpe 1.17 · pire baisse -20.3 %
+Or (GC)    2010–2019 achat simple  +4.5 %/an · Sharpe 0.29 · pire baisse -44.4 %  |  selon volatilité  +5.9 %/an · Sharpe 0.35 · pire baisse -48.2 %
+Or (GC)    2020–2026 achat simple +15.1 %/an · Sharpe 0.78 · pire baisse -33.9 %  |  selon volatilité +14.0 %/an · Sharpe 0.81 · pire baisse -26.8 %
+
+
+--- A. EUR/USD 9 h 30 → 10 h 30, or 10 h 30 → 15 h 55 (Polygon, an 1 | an 2) ---
+base : achat or tous les jours        :  243 tr ·  54 % G · +0.001 %/tr · t +0.0  |   246 tr ·  49 % G · -0.015 %/tr · t -0.3
+base : vente or tous les jours        :  243 tr ·  44 % G · -0.021 %/tr · t -0.6  |   246 tr ·  50 % G · -0.005 %/tr · t -0.1
+|z|≥1.0 suit  achats                   :   32 tr ·  56 % G · +0.227 %/tr · t +2.3  |    39 tr ·  56 % G · +0.281 %/tr · t +2.0   ✅
+|z|≥1.0 suit  ventes                   :   29 tr ·  62 % G · +0.313 %/tr · t +2.4  |    37 tr ·  49 % G · +0.076 %/tr · t +0.4   ✅
+|z|≥1.0 suit  tout                     :   61 tr ·  59 % G · +0.268 %/tr · t +3.3  |    76 tr ·  53 % G · +0.182 %/tr · t +1.6   ✅
+|z|≥1.0 écart achats                   :   11 tr ·  64 % G · +0.206 %/tr · t +1.0  |    13 tr ·  62 % G · +0.362 %/tr · t +1.6   ✅
+|z|≥1.0 écart ventes                   :   15 tr ·  60 % G · +0.316 %/tr · t +1.7  |    16 tr ·  50 % G · +0.305 %/tr · t +1.1   ✅
+|z|≥1.0 écart tout                     :   26 tr ·  62 % G · +0.269 %/tr · t +2.0  |    29 tr ·  55 % G · +0.330 %/tr · t +1.9   ✅
+|z|≥1.5 suit  achats                   :   18 tr ·  61 % G · +0.272 %/tr · t +1.7  |    20 tr ·  65 % G · +0.285 %/tr · t +1.4   ✅
+|z|≥1.5 suit  ventes                   :   11 tr ·  64 % G · +0.472 %/tr · t +1.8  |    16 tr ·  44 % G · -0.030 %/tr · t -0.1
+|z|≥1.5 suit  tout                     :   29 tr ·  62 % G · +0.348 %/tr · t +2.5  |    36 tr ·  56 % G · +0.145 %/tr · t +0.7   ✅
+|z|≥1.5 écart achats                   :    7 tr ·  71 % G · +0.281 %/tr · t +0.9  |     6 tr ·  83 % G · +0.448 %/tr · t +1.5   ✅
+|z|≥1.5 écart ventes                   :    7 tr ·  57 % G · +0.409 %/tr · t +1.1  |     5 tr ·  60 % G · +0.539 %/tr · t +0.6
+|z|≥1.5 écart tout                     :   14 tr ·  64 % G · +0.345 %/tr · t +1.5  |    11 tr ·  73 % G · +0.489 %/tr · t +1.2   ✅
+
+--- A bis. EUR/USDT 1 h 9 h → 10 h, or 10 h → 15 h 55 (sept. 2020–22 | 2023–24 | 2025–26) ---
+base : achat or tous les jours        :  583 tr ·  49 % G · -0.010 %/tr · t -0.4  |   431 tr ·  51 % G · +0.012 %/tr · t +0.4  |   457 tr ·  53 % G · -0.021 %/tr · t -0.6
+base : vente or tous les jours        :  583 tr ·  49 % G · -0.010 %/tr · t -0.4  |   431 tr ·  47 % G · -0.032 %/tr · t -1.2  |   457 tr ·  47 % G · +0.001 %/tr · t +0.0
+|z|≥1.0 suit  achats                   :   62 tr ·  65 % G · +0.146 %/tr · t +2.4  |    48 tr ·  50 % G · +0.084 %/tr · t +1.0  |    67 tr ·  67 % G · +0.204 %/tr · t +2.0   ✅
+|z|≥1.0 suit  ventes                   :   72 tr ·  53 % G · +0.084 %/tr · t +1.2  |    59 tr ·  66 % G · +0.137 %/tr · t +2.0  |    60 tr ·  72 % G · +0.355 %/tr · t +3.9   ✅
+|z|≥1.0 suit  tout                     :  134 tr ·  58 % G · +0.113 %/tr · t +2.4  |   107 tr ·  59 % G · +0.113 %/tr · t +2.1  |   127 tr ·  69 % G · +0.275 %/tr · t +4.0   ✅
+|z|≥1.0 écart achats                   :   33 tr ·  76 % G · +0.247 %/tr · t +3.3  |    17 tr ·  47 % G · +0.005 %/tr · t +0.0  |    33 tr ·  70 % G · +0.355 %/tr · t +2.2   ✅
+|z|≥1.0 écart ventes                   :   38 tr ·  53 % G · +0.048 %/tr · t +0.5  |    20 tr ·  65 % G · +0.168 %/tr · t +1.2  |    29 tr ·  66 % G · +0.376 %/tr · t +2.7   ✅
+|z|≥1.0 écart tout                     :   71 tr ·  63 % G · +0.140 %/tr · t +2.1  |    37 tr ·  57 % G · +0.093 %/tr · t +1.0  |    62 tr ·  68 % G · +0.365 %/tr · t +3.4   ✅
+|z|≥1.5 suit  achats                   :   27 tr ·  67 % G · +0.182 %/tr · t +2.1  |    21 tr ·  52 % G · +0.085 %/tr · t +0.8  |    33 tr ·  67 % G · +0.333 %/tr · t +2.2   ✅
+|z|≥1.5 suit  ventes                   :   37 tr ·  54 % G · +0.045 %/tr · t +0.5  |    28 tr ·  71 % G · +0.128 %/tr · t +1.2  |    28 tr ·  71 % G · +0.395 %/tr · t +2.6   ✅
+|z|≥1.5 suit  tout                     :   64 tr ·  59 % G · +0.103 %/tr · t +1.5  |    49 tr ·  63 % G · +0.110 %/tr · t +1.5  |    61 tr ·  69 % G · +0.362 %/tr · t +3.4   ✅
+|z|≥1.5 écart achats                   :   15 tr ·  73 % G · +0.271 %/tr · t +3.0  |     8 tr ·  75 % G · +0.157 %/tr · t +0.9  |    21 tr ·  71 % G · +0.494 %/tr · t +2.4   ✅
+|z|≥1.5 écart ventes                   :   19 tr ·  53 % G · -0.027 %/tr · t -0.2  |     7 tr ·  71 % G · +0.366 %/tr · t +1.8  |    10 tr ·  60 % G · +0.389 %/tr · t +1.5
+|z|≥1.5 écart tout                     :   34 tr ·  62 % G · +0.105 %/tr · t +1.1  |    15 tr ·  73 % G · +0.254 %/tr · t +2.0  |    31 tr ·  68 % G · +0.460 %/tr · t +2.9   ✅
+
+--- B. Or : cassure de la semaine précédente (stop 0,25 × range, objectif 2 R), achats et ventes séparés ---
+base : achat lundi → vendredi :  302 tr ·  53 % G · +0.003 %/tr · t +0.0  |   313 tr ·  52 % G · +0.120 %/tr · t +1.1  |   306 tr ·  54 % G · +0.224 %/tr · t +1.7   ✅
+base : vente lundi → vendredi :  302 tr ·  46 % G · -0.023 %/tr · t -0.2  |   313 tr ·  48 % G · -0.140 %/tr · t -1.2  |   306 tr ·  45 % G · -0.244 %/tr · t -1.9
+cassure du plus haut (achat)  :  164 tr ·  42 % G · +0.011 %/tr · t +0.1  |   162 tr ·  48 % G · +0.206 %/tr · t +2.6  |   172 tr ·  53 % G · +0.239 %/tr · t +2.7   ✅
+cassure du plus bas (vente)   :  135 tr ·  41 % G · +0.055 %/tr · t +0.5  |   136 tr ·  37 % G · -0.038 %/tr · t -0.5  |   128 tr ·  38 % G · +0.052 %/tr · t +0.4
+
+
+=== EUR/USDT 1 h, signal 9 h → 10 h, entrée 10 h (sept. 2020–22 | 2023–24 | 2025–26) ===
+|z|≥1.0 stop 0.4 % clôture :   59/an ·  54 % G · +0.229 R · série  5  |    54/an ·  56 % G · +0.371 R · série  5  |    70/an ·  59 % G · +0.573 R · série  4   ✅
+|z|≥1.0 stop 0.4 % obj 1 R :   59/an ·  65 % G · +0.269 R · série  4  |    54/an ·  64 % G · +0.271 R · série  3  |    70/an ·  67 % G · +0.290 R · série  4   ✅
+|z|≥1.0 stop 0.4 % obj 2 R :   59/an ·  55 % G · +0.221 R · série  5  |    54/an ·  58 % G · +0.451 R · série  3  |    70/an ·  60 % G · +0.430 R · série  4   ✅
+|z|≥1.0 stop 0.6 % clôture :   59/an ·  56 % G · +0.140 R · série  5  |    54/an ·  59 % G · +0.253 R · série  5  |    70/an ·  62 % G · +0.358 R · série  3   ✅
+|z|≥1.0 stop 0.6 % obj 1 R :   59/an ·  64 % G · +0.188 R · série  5  |    54/an ·  62 % G · +0.248 R · série  3  |    70/an ·  67 % G · +0.250 R · série  3   ✅
+|z|≥1.0 stop 0.6 % obj 2 R :   59/an ·  56 % G · +0.121 R · série  5  |    54/an ·  59 % G · +0.248 R · série  5  |    70/an ·  63 % G · +0.352 R · série  3   ✅
+|z|≥1.0 stop 1.0 % clôture :   59/an ·  58 % G · +0.105 R · série  4  |    54/an ·  59 % G · +0.139 R · série  5  |    70/an ·  64 % G · +0.204 R · série  3   ✅
+|z|≥1.0 stop 1.0 % obj 1 R :   59/an ·  58 % G · +0.091 R · série  4  |    54/an ·  59 % G · +0.150 R · série  5  |    70/an ·  65 % G · +0.160 R · série  3   ✅
+|z|≥1.0 stop 1.0 % obj 2 R :   59/an ·  58 % G · +0.107 R · série  4  |    54/an ·  59 % G · +0.139 R · série  5  |    70/an ·  64 % G · +0.218 R · série  3   ✅
+|z|≥1.5 stop 0.4 % clôture :   27/an ·  56 % G · +0.253 R · série  4  |    24/an ·  56 % G · +0.281 R · série  4  |    33/an ·  59 % G · +0.855 R · série  5   ✅
+|z|≥1.5 stop 0.4 % obj 1 R :   27/an ·  72 % G · +0.396 R · série  3  |    24/an ·  65 % G · +0.258 R · série  4  |    33/an ·  67 % G · +0.300 R · série  5   ✅
+|z|≥1.5 stop 0.4 % obj 2 R :   27/an ·  59 % G · +0.343 R · série  3  |    24/an ·  60 % G · +0.414 R · série  4  |    33/an ·  61 % G · +0.627 R · série  5   ✅
+|z|≥1.5 stop 0.6 % clôture :   27/an ·  58 % G · +0.150 R · série  4  |    24/an ·  60 % G · +0.202 R · série  4  |    33/an ·  61 % G · +0.492 R · série  5   ✅
+|z|≥1.5 stop 0.6 % obj 1 R :   27/an ·  67 % G · +0.272 R · série  3  |    24/an ·  65 % G · +0.237 R · série  4  |    33/an ·  66 % G · +0.282 R · série  5   ✅
+|z|≥1.5 stop 0.6 % obj 2 R :   27/an ·  58 % G · +0.156 R · série  4  |    24/an ·  60 % G · +0.187 R · série  4  |    33/an ·  62 % G · +0.504 R · série  5   ✅
+|z|≥1.5 stop 1.0 % clôture :   27/an ·  59 % G · +0.093 R · série  4  |    24/an ·  60 % G · +0.116 R · série  4  |    33/an ·  64 % G · +0.275 R · série  4   ✅
+|z|≥1.5 stop 1.0 % obj 1 R :   27/an ·  59 % G · +0.097 R · série  4  |    24/an ·  60 % G · +0.104 R · série  4  |    33/an ·  66 % G · +0.226 R · série  4   ✅
+|z|≥1.5 stop 1.0 % obj 2 R :   27/an ·  59 % G · +0.093 R · série  4  |    24/an ·  60 % G · +0.116 R · série  4  |    33/an ·  64 % G · +0.280 R · série  4   ✅
+
+=== EUR/USD 5 min, signal 9 h 30 → 10 h 30, entrée 10 h 30 (an 1 | an 2) ===
+|z|≥1.0 stop 0.4 % clôture :   62/an ·  52 % G · +0.480 R · série  7  |    77/an ·  38 % G · +0.169 R · série  7   ✅
+|z|≥1.0 stop 0.4 % obj 1 R :   62/an ·  56 % G · +0.172 R · série  7  |    77/an ·  52 % G · +0.056 R · série  6   ✅
+|z|≥1.0 stop 0.4 % obj 2 R :   62/an ·  52 % G · +0.327 R · série  7  |    77/an ·  42 % G · +0.109 R · série  7   ✅
+|z|≥1.0 stop 0.6 % clôture :   62/an ·  59 % G · +0.438 R · série  7  |    77/an ·  48 % G · +0.284 R · série  7   ✅
+|z|≥1.0 stop 0.6 % obj 1 R :   62/an ·  59 % G · +0.251 R · série  7  |    77/an ·  53 % G · +0.136 R · série  7   ✅
+|z|≥1.0 stop 0.6 % obj 2 R :   62/an ·  59 % G · +0.383 R · série  7  |    77/an ·  49 % G · +0.232 R · série  7   ✅
+|z|≥1.0 stop 1.0 % clôture :   62/an ·  59 % G · +0.257 R · série  7  |    77/an ·  51 % G · +0.193 R · série  7   ✅
+|z|≥1.0 stop 1.0 % obj 1 R :   62/an ·  59 % G · +0.209 R · série  7  |    77/an ·  51 % G · +0.103 R · série  7   ✅
+|z|≥1.0 stop 1.0 % obj 2 R :   62/an ·  59 % G · +0.250 R · série  7  |    77/an ·  51 % G · +0.172 R · série  7   ✅
+|z|≥1.5 stop 0.4 % clôture :   30/an ·  55 % G · +0.813 R · série  5  |    36/an ·  39 % G · +0.278 R · série  6   ✅
+|z|≥1.5 stop 0.4 % obj 1 R :   30/an ·  59 % G · +0.236 R · série  5  |    36/an ·  53 % G · +0.073 R · série  3   ✅
+|z|≥1.5 stop 0.4 % obj 2 R :   30/an ·  55 % G · +0.435 R · série  5  |    36/an ·  42 % G · +0.120 R · série  3   ✅
+|z|≥1.5 stop 0.6 % clôture :   30/an ·  62 % G · +0.562 R · série  5  |    36/an ·  53 % G · +0.455 R · série  3   ✅
+|z|≥1.5 stop 0.6 % obj 1 R :   30/an ·  62 % G · +0.277 R · série  5  |    36/an ·  53 % G · +0.087 R · série  3   ✅
+|z|≥1.5 stop 0.6 % obj 2 R :   30/an ·  62 % G · +0.484 R · série  5  |    36/an ·  53 % G · +0.270 R · série  3   ✅
+|z|≥1.5 stop 1.0 % clôture :   30/an ·  62 % G · +0.324 R · série  5  |    36/an ·  53 % G · +0.222 R · série  3   ✅
+|z|≥1.5 stop 1.0 % obj 1 R :   30/an ·  62 % G · +0.228 R · série  5  |    36/an ·  53 % G · +0.061 R · série  3   ✅
+|z|≥1.5 stop 1.0 % obj 2 R :   30/an ·  62 % G · +0.309 R · série  5  |    36/an ·  53 % G · +0.186 R · série  3   ✅
+
+=== Comparaison : l'or suit sa propre 1re heure (9 h → 10 h), stop 0,6 %, sortie 15 h 55 (2009–14 | 2015–20 | 2021–26) ===
+or 9h-10h |z|>=1.0 suit stop 0.6 clôture:   60/an ·  46 % G · +0.075 R · série 10  |    65/an ·  49 % G · +0.074 R · série  7  |    59/an ·  47 % G · +0.001 R · série  8   ✅
+or 9h-10h |z|>=1.0 contre stop 0.6 clôture:   60/an ·  43 % G · -0.040 R · série 10  |    65/an ·  46 % G · -0.054 R · série  9  |    59/an ·  45 % G · +0.007 R · série 13
+or 9h-10h |z|>=1.5 suit stop 0.6 clôture:   31/an ·  50 % G · +0.168 R · série  8  |    31/an ·  51 % G · +0.162 R · série  6  |    30/an ·  43 % G · +0.037 R · série 11   ✅
+or 9h-10h |z|>=1.5 contre stop 0.6 clôture:   31/an ·  38 % G · -0.106 R · série 12  |    31/an ·  42 % G · -0.146 R · série  8  |    30/an ·  47 % G · -0.007 R · série  9
