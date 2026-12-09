@@ -1,0 +1,36 @@
+Monte Carlo 30 jours · 1000 trajectoires · journées réelles 2024-12-18 → 2026-11-17 (500) · g_usdlead 150 trades, g_aglead 132 trades · réglages v6.52.0
+Gain net = retraits reçus (part du trader) − évaluations achetées ; sans frais d'activation ni abonnement.
+
+LucidFlex 50K Claude         gain net médian    −272 $ · moyen      19 $ · 10 % pires    −408 $ · 10 % meilleurs   1 013 $ · période gagnante  21 %
+                             1re évaluation : réussie 50 % · ratée 42 % · encore en cours 9 % · réussite médiane en 17 j
+                             financé au moins 1 fois 63 % · au moins 1 retrait 21 % · 0.2 retraits (254 $) · 1.7 évaluations achetées à 136 $
+LucidFlex 50K top 6          gain net médian    −272 $ · moyen    −169 $ · 10 % pires    −408 $ · 10 % meilleurs    −136 $ · période gagnante   6 %
+                             1re évaluation : réussie 28 % · ratée 49 % · encore en cours 23 % · réussite médiane en 18 j
+                             financé au moins 1 fois 34 % · au moins 1 retrait 6 % · 0.1 retraits (62 $) · 1.7 évaluations achetées à 136 $
+Bulenox 50K top 6            gain net médian     −19 $ · moyen      −7 $ · 10 % pires     −38 $ · 10 % meilleurs     −19 $ · période gagnante   1 %
+                             1re évaluation : réussie 40 % · ratée 34 % · encore en cours 26 % · réussite médiane en 17 j
+                             financé au moins 1 fois 46 % · au moins 1 retrait 1 % · 0.0 retraits (20 $) · 1.5 évaluations achetées à 19 $
+LucidFlex 50K top 6+4        gain net médian    −272 $ · moyen    −158 $ · 10 % pires    −408 $ · 10 % meilleurs    −136 $ · période gagnante  10 %
+                             1re évaluation : réussie 32 % · ratée 59 % · encore en cours 9 % · réussite médiane en 17 j
+                             financé au moins 1 fois 47 % · au moins 1 retrait 10 % · 0.1 retraits (128 $) · 2.1 évaluations achetées à 136 $
+Bulenox 50K top 6+4          gain net médian     −38 $ · moyen       3 $ · 10 % pires     −57 $ · 10 % meilleurs     −19 $ · période gagnante   2 %
+                             1re évaluation : réussie 44 % · ratée 48 % · encore en cours 8 % · réussite médiane en 16 j
+                             financé au moins 1 fois 60 % · au moins 1 retrait 2 % · 0.0 retraits (37 $) · 1.8 évaluations achetées à 19 $
+LucidFlex 50K intraday       gain net médian    −272 $ · moyen     −75 $ · 10 % pires    −544 $ · 10 % meilleurs   1 176 $ · période gagnante  18 %
+                             1re évaluation : réussie 38 % · ratée 60 % · encore en cours 3 % · réussite médiane en 16 j
+                             financé au moins 1 fois 67 % · au moins 1 retrait 18 % · 0.2 retraits (251 $) · 2.4 évaluations achetées à 136 $
+Bulenox 50K                  gain net médian     −38 $ · moyen     −36 $ · 10 % pires     −76 $ · 10 % meilleurs     −19 $ · période gagnante   0 %
+                             1re évaluation : réussie 46 % · ratée 54 % · encore en cours 0 % · réussite médiane en 12 j
+                             financé au moins 1 fois 84 % · au moins 1 retrait 0 % · 0.0 retraits (4 $) · 2.1 évaluations achetées à 19 $
+Topstep 50K                  gain net médian     −98 $ · moyen      44 $ · 10 % pires    −196 $ · 10 % meilleurs     −49 $ · période gagnante   6 %
+                             1re évaluation : réussie 39 % · ratée 61 % · encore en cours 0 % · réussite médiane en 12 j
+                             financé au moins 1 fois 82 % · au moins 1 retrait 6 % · 0.1 retraits (162 $) · 2.4 évaluations achetées à 49 $
+Apex 50K                     gain net médian    −120 $ · moyen     −40 $ · 10 % pires    −300 $ · 10 % meilleurs     −60 $ · période gagnante   6 %
+                             1re évaluation : réussie 38 % · ratée 62 % · encore en cours 0 % · réussite médiane en 11 j
+                             financé au moins 1 fois 85 % · au moins 1 retrait 6 % · 0.1 retraits (110 $) · 2.5 évaluations achetées à 60 $
+Tradeify 50K                 gain net médian    −198 $ · moyen    −211 $ · 10 % pires    −495 $ · 10 % meilleurs     −99 $ · période gagnante   3 %
+                             1re évaluation : réussie 36 % · ratée 64 % · encore en cours 0 % · réussite médiane en 11 j
+                             financé au moins 1 fois 84 % · au moins 1 retrait 3 % · 0.0 retraits (36 $) · 2.5 évaluations achetées à 99 $
+MyFundedFutures 50K          gain net médian    −184 $ · moyen    −117 $ · 10 % pires    −368 $ · 10 % meilleurs     −92 $ · période gagnante   6 %
+                             1re évaluation : réussie 39 % · ratée 61 % · encore en cours 0 % · réussite médiane en 12 j
+                             financé au moins 1 fois 82 % · au moins 1 retrait 6 % · 0.1 retraits (106 $) · 2.4 évaluations achetées à 92 $

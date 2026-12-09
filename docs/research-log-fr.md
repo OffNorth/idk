@@ -1618,3 +1618,37 @@ Limites : 2 ans de journées, pas de frais d'activation ni d'abonnement mensuel 
 Apex 1 298 → 2 712 → 7 700 $, Tradeify 1 351 → 2 763 → 3 618 $ (19 évaluations achetées par an à × 1), MFFU 1 434 → 2 881 → 8 170 $ ; les 10 % pires années
 aussi meilleures à × 1 (840 à 3 800 $). **→ Compte Claude remis à × 1 (v6.52).** Prop firms : en attente de l'accord de l'utilisateur.
 **→ Appliqué (v6.52, validé par l'utilisateur)** : prop firms financées au risque × 1 (Bulenox, Topstep, Apex, MFFU), Tradeify × 0,5 (`FIRM_RULES.fundedMul`).
+
+## 09/12/2026 — 3e série : « un marché en annonce un autre », toutes les paires (`newstrats5-matrix.py`, `newstrats5-long.py`, `newstrats5-combo.py`)
+- **Matrice** (37 marchés Polygon 5 min → 12 suiveurs tradables, 432 paires, meneur 9 h 35 → 10 h 30, suiveur 10 h 30 → 15 h 55, an 1 choix / an 2 vérif) :
+  13 paires passent contre 3,6 par hasard (max 9), presque toutes vers l'or (devises, argent, platine : déjà dans le bot). Autres fenêtres (10 h, 12 h, 15 h) : idem.
+  Seule nouvelle piste : cuivre → Dow / S&P (+0,14 / +0,09 % an 2) ; disparaît à |z| ≥ 0,5 ou 1,5.
+- **Cuivre → S&P / Nasdaq sur 2012–2026** (Dukascopy 1 h, cuivre 9 h → 10 h, indice 10 h → 16 h) : ≈ 0 partout, négatif 2017–2021. **Rejeté (hasard).**
+- **✅ Le dollar mène l'or vérifié sur 2009–2026** (EUR/USD 1 h Dukascopy ; avant : 2020–2026 seulement) : |z| ≥ 1 : +0,10 / +0,11 / +0,08 / +0,24 % par trade
+  (2009–13 / 2014–18 / 2019–23 / 2024–26, t 2,3 à 4,5, 54–65 % gagnants), achats et ventes positifs sur toutes les tranches ; or qui suit sa propre heure ≈ 0.
+  `g_usdlead` (déjà sur les comptes) est confirmé. Détail : `docs/usdlead-long-2026-12-09.txt`.
+- **Dollar et argent ensemble** (`docs/leads-combo-2026-12-09.txt`) : d'accord (≈ 22 j/an) +0,21 / +0,26 / +0,29 / +0,38 % ; argent seul +0,28 / +0,24 / +0,19 / +0,14 % ;
+  dollar seul +0,07 / +0,05 / +0,02 / +0,21 % (faible) ; en désaccord (≈ 4 j/an) les deux trades s'annulent (≈ 0, frais payés deux fois). Rien changé.
+
+## 09/12/2026 — Monte Carlo des évaluations sur 1 mois (`HORIZON=30 PATHS=1000 node scripts/year-mc.js`, réglages v6.52)
+30 jours tirés au hasard (déc. 2024 → nov. 2026), évaluation rachetée après un échec. Détail : `docs/month-mc-2026-12-09.txt`.
+1re évaluation réussie en ≤ 30 j : Claude 50 %, Bulenox 46 %, top 6+4 Bulenox 44 % / Lucid 32 %, Bulenox top 6 40 %, Topstep / MFFU 39 %, Apex / Lucid intraday 38 %,
+Tradeify 36 %, Lucid top 6 28 % ; réussite médiane en 11–18 jours. Avec les rachats, financé au moins une fois dans le mois : 82–85 % (prop firms), 34–67 % (Lucid).
+Gain net du mois négatif en médiane partout (les retraits demandent plusieurs jours gagnants une fois financé) : le mois sert à obtenir le compte financé.
+
+## 09/12/2026 — Optimiser le gain net sur 1 an (`EM / FX / PSHARE / SKIPDIS / HALF … node scripts/year-mc.js`, résumé `scripts/year-mc-summary.py`)
+1000 années par réglage, sur toutes les journées puis sur chaque moitié (déc. 2024 → nov. 2025 | nov. 2025 → nov. 2026). Détail : `docs/optimize-year-2026-12-09.txt`.
+- **Risque une fois financé × 1,5 à × 2 (FX)** : gain médian en hausse presque partout, sur les deux moitiés ; Topstep 10 516 → 17 510 (× 1,5) → 25 640 $ (× 2),
+  MFFU 8 170 → 12 140 $, Apex 7 700 → 11 640 $ (× 2), Claude 6 663 → 8 592 $. Au-delà (× 2,5, × 3) : plus rien ou pire, plus de comptes perdus.
+  Exceptions : Lucid top 6 (2e moitié négative), Bulenox seul (2e moitié ≈ 0), 10 % pires années moins bonnes sur Bulenox top 6 / top 6+4 et Lucid top 6+4.
+- **Risque d'évaluation × 1,5 / × 2 (EM)** : petit gain en général, gros sur les Bulenox top 6 / top 6+4 ; Lucid top 6 pire.
+- **Les deux ensemble (EM × FX)** : meilleur réglage robuste pour Bulenox top 6 (× 2 / × 2 : 4 137 → 10 572 $), Bulenox top 6+4 (× 2 / × 2 : 6 683 → 14 134 $),
+  Bulenox (× 1,5 / × 1,5 : → 7 124 $), Tradeify (× 1,5 / × 1,5 : 2 763 → 5 022 $), Claude (× 1,5 / × 1,5 : → 8 728 $), Lucid intraday (→ 8 044 $), avec des 10 % pires années meilleures.
+- **Retirer moins (PSHARE 0,25 / 0,35)** : pire partout. Retirer le maximum permis est le bon choix.
+- **Sauter le dollar quand l'argent dit l'inverse (SKIPDIS)** : ≈ 0.
+Rien d'appliqué (en attente de l'accord de l'utilisateur). Limites : 2 ans de journées, prix d'évaluation avec code promo (Bulenox 19 $), pas de glissement en plus ;
+plus de levier = les erreurs du backtest pèsent plus en réel.
+**→ Appliqué (v6.53, « version prudente » validée par l'utilisateur)** : `ACCOUNT_EVAL_MUL` / `ACCOUNT_FUNDED_MUL` (`src/ftmoAccount.js` `accountOf`) :
+Topstep, Apex, MFFU financé × 2 ; Bulenox, Bulenox top 6, Bulenox top 6+4, Tradeify, compte Claude × 1,5 en évaluation et une fois financé ; Lucid top 6 / top 6+4 inchangés.
+Simulation sur 1 an refaite avec les réglages du bot : mêmes chiffres. Comptes financés perdus par an : Topstep 1,2 → 2,0, Apex 0,9 → 1,4, MFFU 1,0 → 1,5,
+Bulenox 0,8 → 1,1, Bulenox top 6+4 3,2 → 4,0, Tradeify 1,9 → 5,1, Claude 3,1 → 4,2 (rachetés, gain net plus haut quand même).
