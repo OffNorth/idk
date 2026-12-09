@@ -1,0 +1,6 @@
+Or 10 h → 16 h selon les signaux 9 h → 10 h (|z| ≥ 1), % par trade frais compris ; tranches 2009–13 | 2014–18 | 2019–23 | 2024–26
+  accord                                        100 tr +0.207 % t +2.5 |  100 tr +0.256 % t +4.8 |  114 tr +0.291 % t +4.8 |   63 tr +0.380 % t +4.5
+  désaccord (dollar)                             23 tr -0.193 % t -1.1 |   11 tr -0.060 % t -0.4 |   17 tr -0.516 % t -1.9 |   19 tr -0.009 % t -0.0
+  désaccord (argent)                             23 tr +0.173 % t +1.0 |   11 tr +0.040 % t +0.3 |   17 tr +0.496 % t +1.9 |   19 tr -0.011 % t -0.0
+  dollar seul                                   213 tr +0.070 % t +1.6 |  214 tr +0.049 % t +1.7 |  205 tr +0.015 % t +0.4 |  110 tr +0.210 % t +3.0
+  argent seul                                   229 tr +0.280 % t +4.4 |  196 tr +0.239 % t +6.9 |  187 tr +0.187 % t +4.2 |  137 tr +0.142 % t +2.1

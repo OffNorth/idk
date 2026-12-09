@@ -1618,3 +1618,14 @@ Limites : 2 ans de journées, pas de frais d'activation ni d'abonnement mensuel 
 Apex 1 298 → 2 712 → 7 700 $, Tradeify 1 351 → 2 763 → 3 618 $ (19 évaluations achetées par an à × 1), MFFU 1 434 → 2 881 → 8 170 $ ; les 10 % pires années
 aussi meilleures à × 1 (840 à 3 800 $). **→ Compte Claude remis à × 1 (v6.52).** Prop firms : en attente de l'accord de l'utilisateur.
 **→ Appliqué (v6.52, validé par l'utilisateur)** : prop firms financées au risque × 1 (Bulenox, Topstep, Apex, MFFU), Tradeify × 0,5 (`FIRM_RULES.fundedMul`).
+
+## 09/12/2026 — 3e série : « un marché en annonce un autre », toutes les paires (`newstrats5-matrix.py`, `newstrats5-long.py`, `newstrats5-combo.py`)
+- **Matrice** (37 marchés Polygon 5 min → 12 suiveurs tradables, 432 paires, meneur 9 h 35 → 10 h 30, suiveur 10 h 30 → 15 h 55, an 1 choix / an 2 vérif) :
+  13 paires passent contre 3,6 par hasard (max 9), presque toutes vers l'or (devises, argent, platine : déjà dans le bot). Autres fenêtres (10 h, 12 h, 15 h) : idem.
+  Seule nouvelle piste : cuivre → Dow / S&P (+0,14 / +0,09 % an 2) ; disparaît à |z| ≥ 0,5 ou 1,5.
+- **Cuivre → S&P / Nasdaq sur 2012–2026** (Dukascopy 1 h, cuivre 9 h → 10 h, indice 10 h → 16 h) : ≈ 0 partout, négatif 2017–2021. **Rejeté (hasard).**
+- **✅ Le dollar mène l'or vérifié sur 2009–2026** (EUR/USD 1 h Dukascopy ; avant : 2020–2026 seulement) : |z| ≥ 1 : +0,10 / +0,11 / +0,08 / +0,24 % par trade
+  (2009–13 / 2014–18 / 2019–23 / 2024–26, t 2,3 à 4,5, 54–65 % gagnants), achats et ventes positifs sur toutes les tranches ; or qui suit sa propre heure ≈ 0.
+  `g_usdlead` (déjà sur les comptes) est confirmé. Détail : `docs/usdlead-long-2026-12-09.txt`.
+- **Dollar et argent ensemble** (`docs/leads-combo-2026-12-09.txt`) : d'accord (≈ 22 j/an) +0,21 / +0,26 / +0,29 / +0,38 % ; argent seul +0,28 / +0,24 / +0,19 / +0,14 % ;
+  dollar seul +0,07 / +0,05 / +0,02 / +0,21 % (faible) ; en désaccord (≈ 4 j/an) les deux trades s'annulent (≈ 0, frais payés deux fois). Rien changé.
