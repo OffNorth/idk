@@ -268,10 +268,16 @@ test('08/12/2026 : compte « Claude » (Lucid 50K, stratégies choisies par Clau
   assert.deepStrictEqual(c.strategies, ['nas100:n_orb10l_t075', 'nas100:n_wvb05_t075', 'russell:rsi2', 'spx:rsi2', 'gold:g_usdlead', 'gold:g_aglead']);
   assert.strictEqual(c.file, 'pf-lucidc.json');
   assert.strictEqual(c.riskOf('gold', { id: 'g_usdlead', tf: '5m' }, 'eval'), 0.4, '09/12/2026 : le dollar mène l\'or à 0,4 %');
-  assert.ok(Math.abs(c.riskOf('nas100', { id: 'n_orb10l_t075', tf: '5m' }, 'funded') - 1.75 * 0.33) < 1e-9, '09/12/2026 : financé × 0,33');
-  assert.strictEqual(accountOf({ ...cfg, claudeFundedMul: 1 }, 'lucidc').riskOf('nas100', { id: 'n_orb10l_t075', tf: '5m' }, 'funded'), 1.75, 'CLAUDE_FUNDED_MUL=1 : inchangé');
+  assert.strictEqual(c.riskOf('nas100', { id: 'n_orb10l_t075', tf: '5m' }, 'funded'), 1.75, '09/12/2026 : financé × 1 (Monte Carlo 1 an)');
+  assert.ok(Math.abs(accountOf({ ...cfg, claudeFundedMul: 0.33 }, 'lucidc').riskOf('nas100', { id: 'n_orb10l_t075', tf: '5m' }, 'funded') - 1.75 * 0.33) < 1e-9, 'CLAUDE_FUNDED_MUL=0.33 : réduit');
   assert.ok(ftmoAccounts(cfg).some((a) => a.id === 'lucidc'), 'actif par défaut');
   assert.strictEqual(c.riskOf('nas100', { id: 'n_orb10l_t075', tf: '5m' }, 'eval'), 1.75, 'Nasdaq intraday 1,75 %');
   assert.strictEqual(c.riskOf('nas100', { id: 'n_noise_t1', tf: '5m' }, 'eval'), 0, 'stratégie hors liste : pas prise');
   assert.ok(!ftmoAccounts({ ...cfg, claudeAcct: false }).some((a) => a.id === 'lucidc'), 'CLAUDE_ACCT=0 le coupe');
+});
+
+test('09/12/2026 : prop firms financées au risque × 1 (Tradeify × 0,5), Monte Carlo sur 1 an', () => {
+  const { FIRM_RULES } = require('../src/ftmoAccount');
+  for (const id of ['bulenox', 'topstep', 'apex', 'mffu']) assert.strictEqual(FIRM_RULES[id].fundedMul, 1, id);
+  assert.strictEqual(FIRM_RULES.tradeify.fundedMul, 0.5);
 });

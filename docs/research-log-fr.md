@@ -1604,3 +1604,17 @@ Résultat complet : `docs/aglead-accounts-2026-12-09.txt`.
   Gain sur les deux moitiés (calib et vérif) partout, plus fort sur les top 6. Rien d'appliqué.
 **→ Appliqué (v6.51, validé par l'utilisateur)** : top 6 Lucid / Bulenox + `gold:g_usdlead` et `gold:g_aglead` à 0,6 % (`TOP6_LEADS`) ; top 6+4 :
 `gold:g_aglead` seulement (`TOP10_DROP=gold:g_usdlead`) ; compte Claude + `gold:g_aglead` à 0,4 %. FTMO Top 6 inchangé.
+
+## 09/12/2026 — Monte Carlo sur 1 an, compte par compte (`PATHS=1000 node scripts/year-mc.js`, réglages v6.51)
+Une année de journées tirées au hasard (déc. 2024 → nov. 2026, + g_usdlead et g_aglead) : évaluation rachetée après chaque échec, compte financé
+avec les retraits de la firme, nouvelle évaluation si le financé est perdu. Gain net = retraits (part du trader) − évaluations achetées.
+Médianes : Lucid intraday 6 396 $, Bulenox top 6+4 6 683 $, Bulenox top 6 4 137 $, Lucid top 6+4 3 905 $, Lucid top 6 1 942 $, prop firms 1 300–1 520 $,
+**compte Claude 364 $**. Années gagnantes 82–99 %. Détail : `docs/year-mc-2026-12-09.txt`.
+**⚠️ Le risque financé × 0,33 (compte Claude, v6.49) coûte cher sur l'année** : × 1 → 6 663 $ médian (7,7 retraits), × 0,5 → 3 009 $, × 0,33 → 364 $ (1,2 retrait).
+« En vie après 12 mois » (76 % à × 0,33) était le mauvais critère : une évaluation coûte 136 $ et se repasse vite ; un financé trop prudent ne retire presque rien.
+Les prop firms ont aussi × 0,33 une fois financées (`fundedMul`, 04/12/2026) : à revérifier avec ce simulateur.
+Limites : 2 ans de journées, pas de frais d'activation ni d'abonnement mensuel (Topstep), pas de glissement en plus, résultats de backtest (le réel fait souvent moins bien).
+**Prop firms, risque une fois financées (gain net médian sur 1 an, × 0,33 actuel → × 0,5 → × 1)** : Bulenox 1 518 → 3 505 → 5 343 $, Topstep 1 517 → 3 089 → 10 516 $,
+Apex 1 298 → 2 712 → 7 700 $, Tradeify 1 351 → 2 763 → 3 618 $ (19 évaluations achetées par an à × 1), MFFU 1 434 → 2 881 → 8 170 $ ; les 10 % pires années
+aussi meilleures à × 1 (840 à 3 800 $). **→ Compte Claude remis à × 1 (v6.52).** Prop firms : en attente de l'accord de l'utilisateur.
+**→ Appliqué (v6.52, validé par l'utilisateur)** : prop firms financées au risque × 1 (Bulenox, Topstep, Apex, MFFU), Tradeify × 0,5 (`FIRM_RULES.fundedMul`).
