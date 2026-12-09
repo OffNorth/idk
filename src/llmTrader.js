@@ -559,6 +559,8 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
   if (st.resumedMsg) { st.resumedMsg = false; msgs.push('▶️ <b>AI trading resumed</b>: the safety pause is over.'); }
   let ctxAll = null; if (!deps.extras) { try { ctxAll = await hl.assetCtxs(undefined, cfg.llmDex); } catch { /* facultatif */ } }
   let headlines = []; if (!deps.extras || deps.news) { try { headlines = (await newsCached(deps, cfg.llmNewsFeeds)).slice(0, 8); } catch { /* facultatif */ } }
+  // passage au compte du profil (IA bourse façon Lucid) avant les décisions : l'IA trade tout de suite sur le nouveau compte
+  if (cfg.llmProp && !st.prop) { try { await cfg.llmProp(st, now, { closePos, msgs, msgClose: (tr) => msgClose(tr, st.balance, cfg), mids: deps.mids }); } catch (e) { console.warn(`[llm] compte : ${String(e.message).slice(0, 120)}`); } }
   for (const coin of cfg.llmCoins) {
     try {
       safety();
@@ -634,6 +636,8 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       if (err.status === 401 || err.status === 403) break; // clé refusée : inutile de réessayer les autres
     }
   }
+  // Règles de prop firm du profil (IA bourse : évaluation façon LucidFlex 50K, src/llmStocks.js) : objectif, perte max suiveuse, échec / réussite
+  if (cfg.llmProp) { try { await cfg.llmProp(st, now, { closePos, msgs, msgClose: (tr) => msgClose(tr, st.balance, cfg), mids: deps.mids }); } catch (e) { console.warn(`[llm] règles du compte : ${String(e.message).slice(0, 120)}`); } }
   // Revue : toutes les LLM_REVIEW_HOURS heures (3 nouveaux trades fermés au moins), le modèle analyse ses propres stratégies et écrit ses notes
   try {
     const fresh = st.closed.filter((t) => t.exitT > (st.lastReview || st.startedAt));
@@ -929,8 +933,9 @@ function report(cfg0, store) {
   const tr = st.closed, wins = tr.filter((t) => t.pnl > 0).length, tot = tr.reduce((s, t) => s + t.pnl, 0), r = tr.reduce((s, t) => s + t.r, 0);
   const lines = [`${cfg.llmTitle ? cfg.llmTag + '</b>' : '🧠 <b>LLM trader</b>'} · ${esc(cfg.llmModel)} · ${cfg.llmCoins.map((c) => nameOf(cfg, c)).join(', ')} · every ${cfg.llmEveryMin} min · risk ${cfg.llmRiskPct}% per trade${cfg.llmUntil ? ` · until ${esc(cfg.llmUntil.slice(0, 16))}` : ''}`,
     `Balance <b>${usd(st.balance).replace('+', '')}</b> (start ${usd(st.capital).replace('+', '')}) · ${usd(st.balance - st.capital)} · ${tr.length} trade(s), ${wins} winner(s) · ${usd(tot)} · ${r >= 0 ? '+' : ''}${r.toFixed(2)} R`];
+  if (cfg.llmPropLine) { try { const l = cfg.llmPropLine(st); if (l) lines.push(l); } catch { /* facultatif */ } }
   let marks = {}; try { const m = store.loadJson(cfg.llmMarksFile || 'llm-marks.json', null); if (m && Date.now() - m.at < 300_000) marks = m.px; } catch { /* facultatif */ }
-  for (const [coin, p] of Object.entries(st.positions)) { const px = marks[coin], pl = px ? (p.side === 'long' ? px - p.entry : p.entry - px) * p.qty : null; lines.push(`${p.side === 'long' ? '🟢' : '🔴'} ${coin} ${p.side} @ ${fmtPx(p.entry)} · stop ${fmtPx(p.sl)} · target ${fmtPx(p.tp)}${pl != null ? ` · now ${fmtPx(px)} → <b>${usd(pl)}</b> (${(pl / p.risk >= 0 ? '+' : '')}${(pl / p.risk).toFixed(2)} R)` : ''}`); }
+  for (const [coin, p] of Object.entries(st.positions)) { const px = marks[coin], pl = px ? (p.side === 'long' ? px - p.entry : p.entry - px) * p.qty : null; lines.push(`${p.side === 'long' ? '🟢' : '🔴'} ${esc(nameOf(cfg, coin))} ${p.side} @ ${fmtPx(p.entry)} · stop ${fmtPx(p.sl)} · target ${fmtPx(p.tp)}${pl != null ? ` · now ${fmtPx(px)} → <b>${usd(pl)}</b> (${(pl / p.risk >= 0 ? '+' : '')}${(pl / p.risk).toFixed(2)} R)` : ''}`); }
   const top = stratStats(st).slice(0, 4);
   if (top.length) lines.push('Its strategies: ' + top.map((x) => `${esc(x.name)} ${x.n}× ${x.avgR >= 0 ? '+' : ''}${x.avgR.toFixed(2)} R`).join(' · '));
   const bm = benchSummary(st), sg = (v) => `${v >= 0 ? '+' : ''}${v}%`;
@@ -961,4 +966,4 @@ function report(cfg0, store) {
   return lines.join('\n');
 }
 
-module.exports = { SYSTEM, REVIEW_SYSTEM, NEWS_FEEDS, newsDigest, closeManual, judgeLessons, similarTrades, sitOf, volRatio, volMult, oiTrack, positioning, dayReport, dayReportNow, modelStats, modelAdvice, runCompare, logModel, replay, volAlerts, coherence, sizeMult, noteMistake, benchSummary, benchStep, newsDigest, cryptoDigest, askAbout, calibration, secondOpinion, aiDaySummary, userStrat, richer, runLlmTrader, report, setKey, settings, stratStats, extrasOf, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };
+module.exports = { closePos, SYSTEM, REVIEW_SYSTEM, NEWS_FEEDS, newsDigest, closeManual, judgeLessons, similarTrades, sitOf, volRatio, volMult, oiTrack, positioning, dayReport, dayReportNow, modelStats, modelAdvice, runCompare, logModel, replay, volAlerts, coherence, sizeMult, noteMistake, benchSummary, benchStep, newsDigest, cryptoDigest, askAbout, calibration, secondOpinion, aiDaySummary, userStrat, richer, runLlmTrader, report, setKey, settings, stratStats, extrasOf, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };

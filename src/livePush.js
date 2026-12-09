@@ -157,6 +157,14 @@ function llmAccountView(cfg, store, prices, marks = {}, stocks = false) {
   const closed = (st.closed || []).slice(-150).map((t) => ({ market: mid(t.coin), sid: t.strat?.slug || 'llm', name: t.strat?.name || 'LLM trader', side: t.side, entry: r6(t.entry), exit: r6(t.exit), sl: null, sl0: null, tp: null, entryT: t.entryT, exitT: t.exitT, pnl: Math.round(t.pnl), risk: t.risk ? Math.round(t.risk) : null, reason: t.why, thesis: t.reason || null, idea: t.strat?.idea || null, conf: t.conf ?? null, second: t.second || null, n: null }));
   const unreal = open.reduce((x, p) => x + p.pnl, 0);
   const realized = st.balance - st.capital;
+  // IA bourse : évaluation façon LucidFlex 50K (objectif, perte max suiveuse, jours, meilleur jour : src/llmStocks.js)
+  const pv = stocks && st.prop ? require('./llmStocks').propView(st, unreal) : null;
+  if (pv) return {
+    id: 'llmstocks', firm: 'AI stocks', tag: null, label: `LucidFlex 50K · ${c.llmModel.split('/').pop()}`, program: 'LucidFlex evaluation (AI)', attempt: pv.attempt, phase: 'eval', capital: st.capital, balance: r6(st.balance), equity: r6(st.balance + unreal),
+    realized: r6(realized), unrealized: r6(unreal), target: pv.target, targetPct: pv.targetPct, progress: r6(pv.progress), dailyLimitPct: null, dailyFloor: null, dailyUsed: 0, dayStopUsd: null, dayStopFloor: null, dayStopUsed: null, dayStopped: false, windowDays: null, daysLeft: null,
+    maxLoss: pv.maxLoss, maxFloor: r6(pv.floor), maxUsed: r6(pv.maxUsed), trailing: true, days: pv.days, minDays: pv.minDays, bestDayPct: pv.bestDayPct, payoutsMax: null, maxContracts: null, split: 90, payouts: null, fillDelaySec: 0,
+    open, closed: closed.filter((t) => t.exitT >= st.prop.startT), history: [], archive: closed.filter((t) => t.exitT < st.prop.startT), refused: null, enabled: !!c.llmTrader, model: c.llmModel, ai: true, evals: { passes: pv.passes, fails: pv.fails },
+  };
   return {
     id: stocks ? 'llmstocks' : 'llm', firm: stocks ? 'AI stocks' : 'LLM', tag: null, label: `${c.llmModel.split('/').pop()} · ${c.llmCoins.map((x) => (c.llmName ? c.llmName(x) : x)).join('/')}`, program: 'Paper test', attempt: 1, phase: 'eval', capital: st.capital, balance: r6(st.balance), equity: r6(st.balance + unreal),
     realized: r6(realized), unrealized: r6(unreal), target: null, targetPct: null, progress: 0, dailyLimitPct: null, dailyFloor: null, dailyUsed: 0, dayStopUsd: null, dayStopFloor: null, dayStopUsed: null, dayStopped: false, windowDays: null, daysLeft: null,

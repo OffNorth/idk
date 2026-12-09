@@ -71,6 +71,64 @@ function systems() {
   return { system, review };
 }
 
+/**
+ * Compte façon LucidFlex 50K (demande de l'utilisateur, 09/12/2026), mêmes règles que les évaluations Lucid du bot
+ * (src/ftmoAccount.js, lucidProgram) : objectif +6 % (3 000 $), pas de perte du jour, perte max 2 000 $ suiveuse en fin de
+ * journée (séance CME, 17 h New York), bloquée à capital + 100 $, meilleur jour ≤ 40 % du gain, 2 jours de trading au moins.
+ * Perte max touchée (solde + positions ouvertes) : échec, positions fermées, nouvelle évaluation à 50 000 $.
+ * Objectif atteint avec les règles respectées : réussite, nouvelle évaluation. Contrôlé à chaque passage de l'IA (15 min).
+ */
+const LUCID = { capital: 50_000, target: 3000, maxLoss: 2000, lockAt: 100, bestDay: 0.4, minDays: 2 };
+const { cmeDay } = require('./ftmo');
+function freshProp(st, now) {
+  return { attempt: (st.prop?.attempt || 0) + 1, startT: now, eodHigh: LUCID.capital, floor: LUCID.capital - LUCID.maxLoss, day: cmeDay(now), passes: st.prop?.passes || 0, fails: st.prop?.fails || 0, history: st.prop?.history || [] };
+}
+/** Gains réalisés par jour de séance CME depuis le début de l'évaluation en cours. */
+function propDays(st) {
+  const by = {};
+  for (const t of st.closed || []) if (t.exitT >= (st.prop?.startT || 0)) { const d = cmeDay(t.exitT); by[d] = (by[d] || 0) + t.pnl; }
+  return by;
+}
+/** État affichable de l'évaluation : { attempt, target, floor, progress, maxUsed, days, bestDayPct, … }. */
+function propView(st, unreal = 0) {
+  const p = st.prop; if (!p) return null;
+  const eq = st.balance + unreal, profit = st.balance - LUCID.capital, days = propDays(st), vals = Object.values(days);
+  const best = vals.length ? Math.max(...vals) : 0;
+  return { attempt: p.attempt, target: LUCID.capital + LUCID.target, targetPct: 6, progress: Math.max(0, profit) / LUCID.target, floor: p.floor, maxLoss: LUCID.maxLoss,
+    maxUsed: Math.max(0, Math.min(1, (p.eodHigh - eq) / LUCID.maxLoss)), days: vals.length, minDays: LUCID.minDays, bestDayPct: profit > 0 ? Math.round((best / profit) * 100) : 0, passes: p.passes, fails: p.fails, equity: eq };
+}
+async function propStep(st, now, { closePos, msgs, msgClose, mids }) {
+  const hl = require('./hyperliquid');
+  if (!st.prop) { // passage au compte façon Lucid : nouvelle évaluation à 50 000 $ (les trades d'avant restent dans l'historique)
+    for (const c of Object.keys(st.positions || {})) { const px = (await (mids ? mids() : hl.mids(undefined, 'xyz')))[c]; if (px > 0) closePos(st, c, px, now, 'switch to the Lucid-style account'); }
+    st.capital = LUCID.capital; st.balance = LUCID.capital; st.prop = freshProp(st, now); st.bench = null;
+    msgs.push(`📈 <b>AI stocks</b> now trades a <b>LucidFlex-style 50K evaluation</b>: target +$3,000, max loss $2,000 trailing at the end of each day (locked at $50,100), no daily loss limit, best day ≤ 40% of the profit, 2 trading days minimum.`);
+    return;
+  }
+  const p = st.prop, open = Object.entries(st.positions || {});
+  let px = {}; if (open.length) { try { px = await (mids ? mids() : hl.mids(undefined, 'xyz')); } catch { /* positions valorisées à l'entrée */ } }
+  const unreal = open.reduce((x, [c, q]) => x + (px[c] > 0 ? (q.side === 'long' ? px[c] - q.entry : q.entry - px[c]) * q.qty : 0), 0);
+  // fin de journée (séance CME) : la perte max suit le plus haut solde de fin de journée, bloquée à capital + 100 $
+  const day = cmeDay(now);
+  if (day !== p.day) { p.eodHigh = Math.max(p.eodHigh, st.balance); p.floor = Math.min(p.eodHigh - LUCID.maxLoss, LUCID.capital + LUCID.lockAt); p.day = day; }
+  const v = propView(st, unreal);
+  const restart = (won, why) => {
+    for (const [c, q] of Object.entries(st.positions || {})) { const tr = closePos(st, c, px[c] > 0 ? px[c] : q.entry, now, won ? 'evaluation passed' : 'max loss hit'); msgs.push(msgClose(tr)); }
+    p.history = [...p.history, { attempt: p.attempt, startT: p.startT, endT: now, won, pnl: Math.round(st.balance - LUCID.capital), days: v.days, why }].slice(-30);
+    if (won) p.passes++; else p.fails++;
+    msgs.push(won ? `🏆 <b>AI stocks</b> passed its LucidFlex-style evaluation #${p.attempt}: ${why}. New evaluation at $50,000.` : `💥 <b>AI stocks</b> failed its LucidFlex-style evaluation #${p.attempt}: ${why}. New evaluation at $50,000.`);
+    st.balance = LUCID.capital; st.prop = freshProp(st, now);
+  };
+  if (v.equity <= p.floor) return restart(false, `equity $${Math.round(v.equity).toLocaleString('en-US')} reached the max loss floor $${Math.round(p.floor).toLocaleString('en-US')}`);
+  if (!open.length && st.balance - LUCID.capital >= LUCID.target && v.days >= LUCID.minDays && v.bestDayPct <= LUCID.bestDay * 100) return restart(true, `+$${Math.round(st.balance - LUCID.capital).toLocaleString('en-US')} in ${v.days} trading days, best day ${v.bestDayPct}% of the profit`);
+}
+
+/** Ligne /llmstocks : où en est l'évaluation façon Lucid. */
+function propLine(st) {
+  const v = propView(st); if (!v) return null;
+  return `🟣 LucidFlex-style evaluation #${v.attempt}: ${Math.round(v.progress * 100)}% of the +$3,000 target · max loss floor $${Math.round(v.floor).toLocaleString('en-US')} · ${v.days}/${v.minDays} days · best day ${v.bestDayPct}% (≤ 40%) · passed ${v.passes}, failed ${v.fails}`;
+}
+
 /** Configuration du profil bourse, à passer à runLlmTrader / report / closeManual de src/llmTrader.js. */
 function stocksCfg(cfg) {
   const { system, review } = systems();
@@ -79,9 +137,9 @@ function stocksCfg(cfg) {
     llmTrader: cfg.llmStocks !== false, llmCoins: markets, llmFile: 'llm-stocks.json', llmMarksFile: 'llm-stocks-marks.json', llmDex: 'xyz', llmFee: cfg.llmStocksFee ?? 0.0009,
     llmSystem: system, llmReviewSystem: review, llmAsset: 'a stock, index or gold perpetual', llmName: nameOf, llmPeers: markets,
     llmNewsFeeds: FEEDS, llmNewsKey: 'market_news_headlines_unverified', llmExtraCtx: sessionCtx, llmIsOpen: isOpen, llmForceClose: forceClose, llmCloseWhy: 'closed before the market close',
-    llmTag: '📈 <b>AI stocks', llmTitle: '📈 <b>AI stocks decisions', llmCompare: [],
+    llmTag: '📈 <b>AI stocks', llmTitle: '📈 <b>AI stocks decisions', llmCompare: [], llmProp: propStep, llmPropLine: propLine, llmCapital: LUCID.capital,
   };
   return { ...cfg, llmCoins: markets, llmAfter: after };
 }
 
-module.exports = { stocksCfg, isOpen, forceClose, sessionCtx, nameOf, FEEDS };
+module.exports = { propStep, propView, LUCID, stocksCfg, isOpen, forceClose, sessionCtx, nameOf, FEEDS };
