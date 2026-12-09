@@ -1614,3 +1614,6 @@ Médianes : Lucid intraday 6 396 $, Bulenox top 6+4 6 683 $, Bulenox top 6 4 137
 « En vie après 12 mois » (76 % à × 0,33) était le mauvais critère : une évaluation coûte 136 $ et se repasse vite ; un financé trop prudent ne retire presque rien.
 Les prop firms ont aussi × 0,33 une fois financées (`fundedMul`, 04/12/2026) : à revérifier avec ce simulateur.
 Limites : 2 ans de journées, pas de frais d'activation ni d'abonnement mensuel (Topstep), pas de glissement en plus, résultats de backtest (le réel fait souvent moins bien).
+**Prop firms, risque une fois financées (gain net médian sur 1 an, × 0,33 actuel → × 0,5 → × 1)** : Bulenox 1 518 → 3 505 → 5 343 $, Topstep 1 517 → 3 089 → 10 516 $,
+Apex 1 298 → 2 712 → 7 700 $, Tradeify 1 351 → 2 763 → 3 618 $ (19 évaluations achetées par an à × 1), MFFU 1 434 → 2 881 → 8 170 $ ; les 10 % pires années
+aussi meilleures à × 1 (840 à 3 800 $). **→ Compte Claude remis à × 1 (v6.52).** Prop firms : en attente de l'accord de l'utilisateur.

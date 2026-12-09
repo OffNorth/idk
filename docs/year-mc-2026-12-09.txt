@@ -29,3 +29,27 @@ MyFundedFutures 50K          gain net médian   1 434 $ · moyen   1 536 $ �
 × 1   : gain net médian 6 663 $ · moyen 7 011 $ · 10 % pires 3 824 $ · année gagnante 99 % · 7,7 retraits · 7,1 évaluations achetées
 × 0,5 : gain net médian 3 009 $ · moyen 3 012 $ · 10 % pires 1 359 $ · année gagnante 99 % · 3,9 retraits · 2,9 évaluations achetées
 × 0,33 (actuel) : gain net médian 364 $ · 1,2 retraits · 2,2 évaluations achetées
+
+# prop firms, risque une fois financées : FM=1 puis FM=0.5 PATHS=1000 ACCTS=bulenox,topstep,apex,tradeify,mffu node scripts/year-mc.js (actuel × 0,33 plus haut)
+## FM=1
+Bulenox 50K                  gain net médian   5 343 $ · moyen   5 429 $ · 10 % pires   3 429 $ · 10 % meilleurs   7 181 $ · année gagnante 100 %
+                             financé au moins 1 fois 100 % · au moins 1 retrait 100 % · 3.1 retraits (5 502 $) · 3.8 évaluations achetées à 19 $
+Topstep 50K                  gain net médian  10 516 $ · moyen  10 935 $ · 10 % pires   5 464 $ · 10 % meilleurs  16 461 $ · année gagnante 100 %
+                             financé au moins 1 fois 100 % · au moins 1 retrait 100 % · 4.8 retraits (11 203 $) · 5.5 évaluations achetées à 49 $
+Apex 50K                     gain net médian   7 700 $ · moyen   7 500 $ · 10 % pires   3 820 $ · 10 % meilleurs  11 580 $ · année gagnante 100 %
+                             financé au moins 1 fois 100 % · au moins 1 retrait 100 % · 4.0 retraits (7 799 $) · 5.0 évaluations achetées à 60 $
+Tradeify 50K                 gain net médian   3 618 $ · moyen   3 797 $ · 10 % pires     839 $ · 10 % meilleurs   7 004 $ · année gagnante  93 %
+                             financé au moins 1 fois 100 % · au moins 1 retrait 100 % · 3.3 retraits (5 693 $) · 19.2 évaluations achetées à 99 $
+MyFundedFutures 50K          gain net médian   8 170 $ · moyen   7 839 $ · 10 % pires   3 793 $ · 10 % meilleurs  10 708 $ · année gagnante  99 %
+                             financé au moins 1 fois 100 % · au moins 1 retrait 100 % · 4.8 retraits (8 322 $) · 5.3 évaluations achetées à 92 $
+## FM=0.5
+Bulenox 50K                  gain net médian   3 505 $ · moyen   3 274 $ · 10 % pires   1 629 $ · 10 % meilleurs   5 362 $ · année gagnante  99 %
+                             financé au moins 1 fois 100 % · au moins 1 retrait 99 % · 2.0 retraits (3 338 $) · 3.3 évaluations achetées à 19 $
+Topstep 50K                  gain net médian   3 089 $ · moyen   3 307 $ · 10 % pires   1 406 $ · 10 % meilleurs   5 509 $ · année gagnante  99 %
+                             financé au moins 1 fois 100 % · au moins 1 retrait 100 % · 2.6 retraits (3 511 $) · 4.2 évaluations achetées à 49 $
+Apex 50K                     gain net médian   2 712 $ · moyen   2 633 $ · 10 % pires     990 $ · 10 % meilleurs   3 940 $ · année gagnante  99 %
+                             financé au moins 1 fois 100 % · au moins 1 retrait 99 % · 1.7 retraits (2 884 $) · 4.2 évaluations achetées à 60 $
+Tradeify 50K                 gain net médian   2 763 $ · moyen   2 795 $ · 10 % pires     988 $ · 10 % meilleurs   4 736 $ · année gagnante  98 %
+                             financé au moins 1 fois 100 % · au moins 1 retrait 100 % · 2.8 retraits (3 534 $) · 7.5 évaluations achetées à 99 $
+MyFundedFutures 50K          gain net médian   2 881 $ · moyen   3 008 $ · 10 % pires   1 133 $ · 10 % meilleurs   5 032 $ · année gagnante  98 %
+                             financé au moins 1 fois 100 % · au moins 1 retrait 100 % · 2.6 retraits (3 400 $) · 4.3 évaluations achetées à 92 $

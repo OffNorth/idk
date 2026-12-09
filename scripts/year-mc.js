@@ -48,6 +48,8 @@ A9.state.at = 2e9;
 const nA = addLead(A9, 'gold:g_aglead');
 const DAYS = MC.days.map((day, k) => [...day, ...(extra.get(dates[k]) || [])]);
 
+// FM=… : risque des prop firms une fois financées (fundedMul de FIRM_RULES), pour comparer
+if (process.env.FM) for (const F of Object.values(require('../src/ftmoAccount').FIRM_RULES)) F.fundedMul = Number(process.env.FM);
 const PRICE = { lucid: 136, bulenox: 19, topstep: 49, apex: 60, tradeify: 99, mffu: 92 };
 const priceOf = (A) => PRICE[(A.firm || 'lucid').toLowerCase().replace('myfundedfutures', 'mffu')] ?? PRICE[A.id] ?? 136;
 

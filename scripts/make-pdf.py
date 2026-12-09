@@ -319,14 +319,16 @@ story.append(Paragraph(
     f'An account whose strategies and risks were chosen by Claude, goal: pass a Lucid evaluation in under a month. Strategies: {esc(", ".join(_cl["s"]))}. '
     f'Nasdaq intraday {_cl["n"]}% per trade, gold {_cl["g"]}%, daily strategies at the Lucid daily risk. Same day rules as Lucid '
     '(day ends after +25% of the target or after 1 loss). Once funded, all risk × ' + f'{_cl["f"]}' + '. '
-    'Added on 2026-12-09: “the dollar leads gold” (g_usdlead) and the funded risk reduction.', body))
+    'Added on 2026-12-09: “the dollar leads gold” (g_usdlead) and “silver leads gold” (g_aglead). A funded risk × 0.33 was tried the same day '
+    'and removed: over a year (evaluations rebought, payouts) it made far less money.', body))
 story += [Spacer(1, 3), small_table([
-    ('Monte Carlo (2,000 paths, Dec. 2024 → Nov. 2026)', 'Before', 'Now'),
-    ('Evaluation passed in ≤ 30 days', '45.3%', '<b>47.5%</b>'),
-    ('Funded account alive after 12 months', '40%', '<b>76%</b>'),
+    ('Monte Carlo (Dec. 2024 → Nov. 2026 days)', 'Before', 'Now'),
+    ('Evaluation passed in ≤ 30 days, + dollar leads gold', '45.3%', '<b>47.5%</b>'),
+    ('Evaluation passed in ≤ 30 days, + silver leads gold', '47.5%', '<b>50.8%</b>'),
+    ('One year, net (payouts − evaluations), funded risk × 0.33 → × 1', '364 $', '<b>6,663 $</b>'),
 ], [90 * mm, 45 * mm, 45 * mm]), Spacer(1, 2), Paragraph(
     'Tested and not kept: one Nasdaq position at a time (≤ 30 days 23%, too slow), a different day profit stop (no effect), '
-    'lower Nasdaq risk near the floor (slightly worse in 30 days). Only 2 years of data; payouts not simulated.', note)]
+    'lower Nasdaq risk near the floor (slightly worse in 30 days), funded risk × 0.33. Only 2 years of data.', note)]
 
 story.append(Paragraph('Trade validator AI', h2))
 story.append(Paragraph(
