@@ -1569,7 +1569,10 @@ Détail : `docs/newstrats4-2026-12-09.txt`. Intraday Polygon 5 min nov. 2024 →
   → or dans le même sens de 10 h 30 à 15 h 55. SLV : +0,37 / +0,22 % par trade (74 / 64 % gagnants), PPLT : +0,30 / +0,16 % ; en R (stop 0,6 %) :
   SLV +0,63 / +0,42 R, PPLT +0,52 / +0,34 R. Achats et ventes positifs, aussi les jours sans signal du dollar (SLV +0,39 / +0,49 %).
   Références sur la même période : or acheté tous les jours ≈ 0 ; or qui suit sa propre 1re heure ≈ 0 (+0,02 / +0,02 %). Seulement 2 ans :
-  vérification 2009–2026 en cours sur l'argent au comptant 1 h (Dukascopy, `scripts/dukascopy-hourly.py`, `scripts/newstrats4-silver.py`).
+  **vérifié sur 2009–2026** (argent au comptant 1 h Dukascopy, signal 9 h → 10 h NY, or 10 h → 15 h 55, `scripts/newstrats4-silver.py`) :
+  |z| ≥ 1 : +0,25 / +0,23 / +0,21 % par trade (64 / 69 / 65 % gagnants, t ≈ 6 à 8), ≈ 65 trades par an ; achats et ventes positifs sur les
+  3 tranches ; aussi quand l'or n'a pas bougé (|z| < 0,5). |z| ≥ 2 : +0,52 / +0,40 / +0,48 %. Or qui suit sa propre heure : ≈ 0 (+0,04 / +0,04 / −0,01 %).
+  Heures vérifiées (corrélation 0,985 avec SLV à la même heure, ≈ 0 décalé d'une heure).
 - Dollar → or, panier de 7 devises au lieu de l'EUR/USD seul : pas mieux (|z| ≥ 1 : +0,27 / +0,20 % contre +0,19 / +0,32 %). 2e heure
   (10 h → 11 h) : bon l'an 1, nul l'an 2. Séance de Londres (3 h → 4 h, or jusqu'à 9 h 25) : faible (+0,08 / +0,21 %).
 - Yen, dollar australien, franc suisse → Nasdaq : rien.
