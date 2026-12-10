@@ -26,6 +26,20 @@ const CACHE = path.join(__dirname, '..', 'data', 'research');
     });
     fs.writeFileSync(process.env.SEQ, JSON.stringify(seq));
   }
+  // EXTRA=fichier : nouveaux indices (jour d'annonce Fed / inflation / emploi, signaux déjà sortis dans la journée, tous marchés et même marché)
+  if (process.env.EXTRA) {
+    const ev = require('../src/econEvents');
+    const L = both.all.filter((t) => t.x);
+    const day = (t) => Math.floor((t.entryT - 5 * 3600) / 86400);
+    const byDay = new Map(); for (const t of L) { const d = day(t); if (!byDay.has(d)) byDay.set(d, []); byDay.get(d).push(t); }
+    const extra = L.map((t) => {
+      const e = ev.eventsOn(t.entryT, ['fomc', 'cpi', 'nfp']);
+      const same = byDay.get(day(t)).filter((u) => u !== t && u.entryT < t.entryT);
+      return [e.includes('fomc') ? 1 : 0, e.includes('cpi') ? 1 : 0, e.includes('nfp') ? 1 : 0, same.length, same.filter((u) => u.market === t.market).length,
+        same.filter((u) => u.market === t.market && u.side === t.side).length, new Date(t.entryT * 1000).getUTCDate()];
+    });
+    fs.writeFileSync(process.env.EXTRA, JSON.stringify({ names: ['FOMC', 'CPI', 'NFP', 'signaux avant (jour)', 'même marché', 'même marché même sens', 'jour du mois'], rows: extra }));
+  }
   fs.writeFileSync(process.argv[2], JSON.stringify({ names: [...NAMES, ...CTX_NAMES], q5: both.q5 ? both.q5[0].t : null, rows }));
   console.log(`${rows.length} trades, ${rows[0][8].length} caractéristiques`);
 })().catch((e) => { console.error(e); process.exit(1); });
