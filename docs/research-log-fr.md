@@ -1678,3 +1678,9 @@ sur 1 mois : −680 $ médian. Nasdaq 2 625 $ par trade en évaluation pour 2 00
 `docs/lucid-extreme-grid2-2026-12-10.txt`. Retenu : Claude + `n_orb30l_t075` + `n_wvb07_t05`, risque × 4 plafonné à **1 000 $ par trade** (moitié de la perte max),
 1 perte par jour : gain net médian 8 374 $ (Claude 8 728 $), 10 % pires années 5 296 $ (4 931 $), 1re évaluation 46 % (45 %), financés perdus 2,9 par an (4,2),
 8,4 évaluations achetées (11,4) ; sur 1 mois −272 $ médian (comme Claude). Plafond 700 $ : 1re évaluation 63–65 % mais 6 300 $ ; + top 6 : perdant sur la 2e moitié.
+
+## 2026-12-10 — Sorties des IA (stop minimum × objectif) sur leurs vraies entrées
+Rejoue les 117 trades réels clos par stop/objectif (crypto 102, bourse 15) sur bougies Hyperliquid 1 min/5 min, distance du stop déduite de la sortie réelle ; la simulation retrouve la même sortie que le réel pour 110/117.
+- IA crypto : réel −0,29 R/trade ; aucun réglage ne devient positif (objectif 2–3 R : −0,38 R ; stop min jusqu'à 1 % : rien).
+- IA bourse (15 trades seulement) : réel −0,89 R/trade ; frais = 0,63 R par trade avec les stops actuels. Stop min 1 % à 1 R : −0,40 R (meilleur, réduit les frais) ; objectif 2 R : jamais mieux.
+- Conclusion : le problème vient des entrées, pas des sorties. Rien appliqué. Détail : docs/llm-exit-test-2026-12-10.txt.
