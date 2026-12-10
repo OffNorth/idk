@@ -6,7 +6,7 @@ const path = require('path');
 
 function setup(extra = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ftmo-'));
-  const cfg = { ...require('../src/config'), ftmoRiskMul: 1, ftmoEvalIntradayMul: 1, ftmoFundedRiskMul: 1, fundedCushion: false, lucidSplit: false, lucidFundedRiskMul: 1, ftmoDayProfitCapPct: 0, ftmoMaxLossesDay: 0, dataDir: dir, ftmoEnabled: true, ftmoStrategies: ['gold:x_rsi2'], ftmoCapital: 100000, ftmoRisk: 1, ftmoLeverage: 30, ftmoDayStop: 0, ftmoFeeGold: 0, ftmoFeeNas: 0, ftmoProgram: '2step', ftmoSizing: 'plusieurs positions → moins', ftmoAi: 'off', lucidEnabled: false, ...extra };
+  const cfg = { ...require('../src/config'), ftmoRiskMul: 1, ftmoEvalIntradayMul: 1, ftmoFundedRiskMul: 1, fundedCushion: false, roomRiskScale: false, lucidSplit: false, lucidFundedRiskMul: 1, ftmoDayProfitCapPct: 0, ftmoMaxLossesDay: 0, dataDir: dir, ftmoEnabled: true, ftmoStrategies: ['gold:x_rsi2'], ftmoCapital: 100000, ftmoRisk: 1, ftmoLeverage: 30, ftmoDayStop: 0, ftmoFeeGold: 0, ftmoFeeNas: 0, ftmoProgram: '2step', ftmoSizing: 'plusieurs positions → moins', ftmoAi: 'off', lucidEnabled: false, ...extra };
   const { Store } = require('../src/store');
   return { cfg, store: new Store(dir) };
 }
@@ -562,4 +562,24 @@ test('une seule position à la fois par marché (ONE_POS_PER_MARKET) : le 2e sig
   const n = (trs, o) => runPhase(trs, { capital: 100_000, onePerMarket: o, minDays: 0 }).taken;
   assert.ok(n([tr('gold', 0), tr('gold', 1)], true) < n([tr('gold', 0), tr('gold', 1)], false));
   assert.strictEqual(n([tr('gold', 0), tr('nas100', 1)], true), n([tr('gold', 0), tr('nas100', 1)], false));
+});
+
+test('risque adapté à la perte max restante (ROOM_RISK_SCALE) : × marge restante / perte max pendant l’évaluation, au moins × 0,25, pas en financé', () => {
+  const { createFtmo } = require('../src/ftmoAccount');
+  const size = (on, balance, phase = 'eval') => {
+    const { cfg, store } = setup({ ftmoCombined: false, roomRiskScale: on, ftmoSizing: 'fixe' });
+    const acct = createFtmo({ cfg, store, account: 'gold' });
+    const s0 = acct.load();
+    store.saveJson('ftmo.json', { ...s0, phase, balance, peak: balance, dayStart: balance, day: null });
+    acct.onCycle([{ type: 'open', market, strategy: { id: 'x_rsi2', name: 'Scalp' }, pos: { side: 'long', entry: 2000, sl: 1980, initSl: 1980, entryT: T0 } }], { gold: 2000 }, T0);
+    const p = Object.values(acct.load().open)[0];
+    return p ? p.risk : 0;
+  };
+  // FTMO 2 étapes 100 000 $ : perte max 10 000 $, plancher 90 000 $
+  const full = size(false, 95_000);
+  assert.ok(full > 0);
+  assert.ok(Math.abs(size(true, 95_000) / full - 0.5) < 0.02, 'moitié de la marge → risque × 0,5');
+  assert.ok(Math.abs(size(true, 91_000) / size(false, 91_000) - 0.25) < 0.02, 'plancher proche → × 0,25 minimum');
+  assert.ok(Math.abs(size(true, 100_000) / size(false, 100_000) - 1) < 0.02, 'marge entière → × 1');
+  assert.ok(Math.abs(size(true, 95_000, 'funded') / size(false, 95_000, 'funded') - 1) < 0.02, 'compte financé : inchangé');
 });

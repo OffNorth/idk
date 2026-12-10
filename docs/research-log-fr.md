@@ -1704,3 +1704,10 @@ Polygon 5 min nov. 2024 → nov. 2026 (an 1 choix du sens, an 2 vérification), 
   Vérifié sur 2009–2026 : l'effet vient **entièrement de l'or qui rattrape l'argent** (+0,19 à +0,22 % par trade, t 5 à 7 sur les 3 tranches) — c'est `g_aglead`, déjà sur les comptes ;
   la jambe argent ≈ 0 (−0,09 à +0,04 %). Les jours que `g_aglead` ne prend pas (or qui bouge seul, argent sans signal) : +0,07 à +0,10 % par trade, t ≈ 1,4 → trop faible.
 Rien ajouté au bot.
+
+## 10/12/2026 — Appliqué (v6.56) : risque adapté à la perte max restante, pendant l'évaluation, tous les comptes FTMO / prop firm
+Choix de l'utilisateur, coût connu. Simulé sur 1 an (`docs/room-risk-2026-12-10.txt`) :
+- **Plafond** (un trade ≤ 0,33 / 0,5 / 0,75 / 1 × marge restante) : ❌ près du plancher, même 1 micro-contrat est trop gros → le compte ne trade plus (financé : bloqué après le 1er retrait ; gain net ≈ 0 partout).
+- **Proportionnel** (risque × marge restante / perte max, entre 0,25 et 1) : ✅ appliqué. 1re éval / gain net médian : extrême 55 → 68 % / 7 425 → 7 058 $, Claude 48 → 51 % / 8 708 → 7 574 $,
+  Topstep 36 → 46 % / 17 363 → 12 806 $, MFFU 35 → 46 % / 8 080 → 5 124 $, Apex 31 → 25 % / 7 760 → 5 520 $, Bulenox 39 → 43 % / 5 248 → 3 543 $, Lucid intraday 41 → 50 % / 2 645 → 1 587 $.
+  Moins d'évaluations achetées partout, gain annuel plus faible partout. `ROOM_RISK_SCALE=0` pour revenir en arrière ; `ROOM_RISK_FUNDED=1` pour l'étendre aux comptes financés (non testé en direct).

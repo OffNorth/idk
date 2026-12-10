@@ -1,0 +1,247 @@
+Risque adapté à la perte max restante, pendant l'évaluation (1 an, 1000 trajectoires, réglages v6.55)
+
+=== base (base = actuel ; fX = plafond X × marge restante ; scale = × marge / perte max, ≥ 0,25 : APPLIQUÉ)
+[EM 1 · FX 1 · PSHARE règle · HALF 0 · SKIPDIS 0 · ONE 0] Monte Carlo 1 an · 1000 trajectoires · journées réelles 2024-12-18 → 2026-11-17 (500) · g_usdlead 150 trades, g_aglead 132 trades · réglages v6.55.0
+Gain net = retraits reçus (part du trader) − évaluations achetées ; sans frais d'activation ni abonnement.
+
+LucidFlex 50K extreme        gain net médian   7 425 $ · moyen   8 098 $ · 10 % pires   4 559 $ · 10 % meilleurs  12 571 $ · année gagnante 100 %
+                             1re évaluation : réussie 55 % · ratée 45 % · encore en cours 0 % · réussite médiane en 22 j
+                             financé au moins 1 fois 100 % · au moins 1 retrait 100 % · 7.1 retraits (8 879 $) · 5.7 évaluations achetées à 136 $ · 2.2 comptes financés perdus
+LucidFlex 50K Claude         gain net médian   8 708 $ · moyen   9 452 $ · 10 % pires   4 853 $ · 10 % meilleurs  15 216 $ · année gagnante  99 %
+                             1re évaluation : réussie 48 % · ratée 52 % · encore en cours 0 % · réussite médiane en 17 j
+                             financé au moins 1 fois 100 % · au moins 1 retrait 100 % · 8.4 retraits (10 987 $) · 11.3 évaluations achetées à 136 $ · 4.4 comptes financés perdus
+LucidFlex 50K top 6          gain net médian     317 $ · moyen     622 $ · 10 % pires  −1 496 $ · 10 % meilleurs   3 096 $ · année gagnante  58 %
+                             1re évaluation : réussie 30 % · ratée 70 % · encore en cours 0 % · réussite médiane en 67 j
+                             financé au moins 1 fois 99 % · au moins 1 retrait 86 % · 2.3 retraits (1 963 $) · 9.9 évaluations achetées à 136 $ · 2.5 comptes financés perdus
+Bulenox 50K top 6            gain net médian   3 601 $ · moyen   4 221 $ · 10 % pires    −323 $ · 10 % meilleurs   9 240 $ · année gagnante  87 %
+                             1re évaluation : réussie 33 % · ratée 67 % · encore en cours 0 % · réussite médiane en 33 j
+                             financé au moins 1 fois 100 % · au moins 1 retrait 87 % · 3.2 retraits (4 476 $) · 13.5 évaluations achetées à 19 $ · 3.9 comptes financés perdus
+LucidFlex 50K top 6+4        gain net médian   1 361 $ · moyen   1 564 $ · 10 % pires    −952 $ · 10 % meilleurs   4 256 $ · année gagnante  76 %
+                             1re évaluation : réussie 40 % · ratée 60 % · encore en cours 0 % · réussite médiane en 53 j
+                             financé au moins 1 fois 100 % · au moins 1 retrait 93 % · 3.4 retraits (2 746 $) · 8.7 évaluations achetées à 136 $ · 2.9 comptes financés perdus
+Bulenox 50K top 6+4          gain net médian   5 134 $ · moyen   5 611 $ · 10 % pires     785 $ · 10 % meilleurs  10 763 $ · année gagnante  94 %
+                             1re évaluation : réussie 40 % · ratée 60 % · encore en cours 0 % · réussite médiane en 26 j
+                             financé au moins 1 fois 100 % · au moins 1 retrait 94 % · 4.3 retraits (5 839 $) · 12.0 évaluations achetées à 19 $ · 4.2 comptes financés perdus
+LucidFlex 50K intraday       gain net médian   2 645 $ · moyen   2 557 $ · 10 % pires    −288 $ · 10 % meilleurs   5 115 $ · année gagnante  87 %
+                             1re évaluation : réussie 41 % · ratée 59 % · encore en cours 0 % · réussite médiane en 46 j
+                             financé au moins 1 fois 100 % · au moins 1 retrait 99 % · 4.8 retraits (3 645 $) · 8.0 évaluations achetées à 136 $ · 2.7 comptes financés perdus
+Bulenox 50K                  gain net médian   5 248 $ · moyen   4 313 $ · 10 % pires   1 591 $ · 10 % meilleurs   7 124 $ · année gagnante  96 %
+                             1re évaluation : réussie 39 % · ratée 61 % · encore en cours 0 % · réussite médiane en 19 j
+                             financé au moins 1 fois 100 % · au moins 1 retrait 96 % · 2.5 retraits (4 420 $) · 5.6 évaluations achetées à 19 $ · 1.2 comptes financés perdus
+Topstep 50K                  gain net médian  17 363 $ · moyen  16 194 $ · 10 % pires   3 386 $ · 10 % meilleurs  26 951 $ · année gagnante  92 %
+                             1re évaluation : réussie 36 % · ratée 65 % · encore en cours 0 % · réussite médiane en 33 j
+                             financé au moins 1 fois 100 % · au moins 1 retrait 92 % · 3.9 retraits (16 535 $) · 7.0 évaluations achetées à 49 $ · 1.7 comptes financés perdus
+Apex 50K                     gain net médian   7 760 $ · moyen   7 275 $ · 10 % pires   1 100 $ · 10 % meilleurs  11 880 $ · année gagnante  94 %
+                             1re évaluation : réussie 31 % · ratée 65 % · encore en cours 4 % · réussite médiane en 32 j
+                             financé au moins 1 fois 100 % · au moins 1 retrait 94 % · 3.9 retraits (7 717 $) · 7.4 évaluations achetées à 60 $ · 1.5 comptes financés perdus
+Tradeify 50K                 gain net médian   2 574 $ · moyen   2 644 $ · 10 % pires     123 $ · 10 % meilleurs   5 228 $ · année gagnante  92 %
+                             1re évaluation : réussie 29 % · ratée 71 % · encore en cours 0 % · réussite médiane en 19 j
+                             financé au moins 1 fois 100 % · au moins 1 retrait 99 % · 2.5 retraits (4 040 $) · 14.1 évaluations achetées à 99 $ · 3.7 comptes financés perdus
+MyFundedFutures 50K          gain net médian   8 080 $ · moyen   7 016 $ · 10 % pires     420 $ · 10 % meilleurs  12 416 $ · année gagnante  91 %
+                             1re évaluation : réussie 35 % · ratée 65 % · encore en cours 0 % · réussite médiane en 33 j
+                             financé au moins 1 fois 100 % · au moins 1 retrait 92 % · 4.2 retraits (7 629 $) · 6.7 évaluations achetées à 92 $ · 1.5 comptes financés perdus
+
+=== f0.33 (base = actuel ; fX = plafond X × marge restante ; scale = × marge / perte max, ≥ 0,25 : APPLIQUÉ)
+[EM 1 · FX 1 · PSHARE règle · HALF 0 · SKIPDIS 0 · ONE 0] Monte Carlo 1 an · 1000 trajectoires · journées réelles 2024-12-18 → 2026-11-17 (500) · g_usdlead 150 trades, g_aglead 132 trades · réglages v6.55.0
+Gain net = retraits reçus (part du trader) − évaluations achetées ; sans frais d'activation ni abonnement.
+
+LucidFlex 50K extreme        gain net médian   5 394 $ · moyen   5 010 $ · 10 % pires    −136 $ · 10 % meilleurs   9 908 $ · année gagnante  76 %
+                             1re évaluation : réussie 86 % · ratée 0 % · encore en cours 15 % · réussite médiane en 33 j
+                             financé au moins 1 fois 86 % · au moins 1 retrait 76 % · 4.3 retraits (5 311 $) · 2.2 évaluations achetées à 136 $ · 1.2 comptes financés perdus
+LucidFlex 50K Claude         gain net médian   4 339 $ · moyen   4 349 $ · 10 % pires    −272 $ · 10 % meilleurs   9 886 $ · année gagnante  68 %
+                             1re évaluation : réussie 83 % · ratée 0 % · encore en cours 17 % · réussite médiane en 37 j
+                             financé au moins 1 fois 83 % · au moins 1 retrait 68 % · 3.6 retraits (4 740 $) · 2.9 évaluations achetées à 136 $ · 1.9 comptes financés perdus
+LucidFlex 50K top 6          gain net médian    −136 $ · moyen     146 $ · 10 % pires    −272 $ · 10 % meilleurs   1 001 $ · année gagnante  18 %
+                             1re évaluation : réussie 31 % · ratée 0 % · encore en cours 69 % · réussite médiane en 33 j
+                             financé au moins 1 fois 31 % · au moins 1 retrait 19 % · 0.4 retraits (343 $) · 1.5 évaluations achetées à 136 $ · 0.5 comptes financés perdus
+Bulenox 50K top 6            gain net médian     −19 $ · moyen     722 $ · 10 % pires     −38 $ · 10 % meilleurs   2 784 $ · année gagnante  18 %
+                             1re évaluation : réussie 38 % · ratée 0 % · encore en cours 62 % · réussite médiane en 19 j
+                             financé au moins 1 fois 38 % · au moins 1 retrait 18 % · 0.6 retraits (753 $) · 1.6 évaluations achetées à 19 $ · 0.6 comptes financés perdus
+LucidFlex 50K top 6+4        gain net médian    −136 $ · moyen     357 $ · 10 % pires    −272 $ · 10 % meilleurs   1 922 $ · année gagnante  25 %
+                             1re évaluation : réussie 37 % · ratée 0 % · encore en cours 64 % · réussite médiane en 32 j
+                             financé au moins 1 fois 37 % · au moins 1 retrait 25 % · 0.7 retraits (564 $) · 1.5 évaluations achetées à 136 $ · 0.5 comptes financés perdus
+Bulenox 50K top 6+4          gain net médian     −19 $ · moyen   1 065 $ · 10 % pires     −38 $ · 10 % meilleurs   4 426 $ · année gagnante  23 %
+                             1re évaluation : réussie 42 % · ratée 0 % · encore en cours 58 % · réussite médiane en 17 j
+                             financé au moins 1 fois 42 % · au moins 1 retrait 23 % · 0.8 retraits (1 097 $) · 1.7 évaluations achetées à 19 $ · 0.7 comptes financés perdus
+LucidFlex 50K intraday       gain net médian    −136 $ · moyen     523 $ · 10 % pires    −136 $ · 10 % meilleurs   2 784 $ · année gagnante  30 %
+                             1re évaluation : réussie 38 % · ratée 0 % · encore en cours 62 % · réussite médiane en 36 j
+                             financé au moins 1 fois 38 % · au moins 1 retrait 30 % · 1.0 retraits (732 $) · 1.5 évaluations achetées à 136 $ · 0.5 comptes financés perdus
+Bulenox 50K                  gain net médian     −19 $ · moyen   1 021 $ · 10 % pires     −38 $ · 10 % meilleurs   5 381 $ · année gagnante  21 %
+                             1re évaluation : réussie 38 % · ratée 0 % · encore en cours 63 % · réussite médiane en 23 j
+                             financé au moins 1 fois 38 % · au moins 1 retrait 21 % · 0.6 retraits (1 046 $) · 1.3 évaluations achetées à 19 $ · 0.3 comptes financés perdus
+Topstep 50K                  gain net médian     −49 $ · moyen   3 892 $ · 10 % pires     −98 $ · 10 % meilleurs  20 646 $ · année gagnante  21 %
+                             1re évaluation : réussie 39 % · ratée 0 % · encore en cours 61 % · réussite médiane en 31 j
+                             financé au moins 1 fois 39 % · au moins 1 retrait 21 % · 0.9 retraits (3 960 $) · 1.4 évaluations achetées à 49 $ · 0.4 comptes financés perdus
+Apex 50K                     gain net médian   1 400 $ · moyen   3 468 $ · 10 % pires    −720 $ · 10 % meilleurs  11 760 $ · année gagnante  57 %
+                             1re évaluation : réussie 19 % · ratée 0 % · encore en cours 81 % · réussite médiane en 87 j
+                             financé au moins 1 fois 92 % · au moins 1 retrait 57 % · 2.0 retraits (3 957 $) · 8.1 évaluations achetées à 60 $ · 1.0 comptes financés perdus
+Tradeify 50K                 gain net médian     −99 $ · moyen     295 $ · 10 % pires     −99 $ · 10 % meilleurs   1 602 $ · année gagnante  20 %
+                             1re évaluation : réussie 28 % · ratée 0 % · encore en cours 72 % · réussite médiane en 24 j
+                             financé au moins 1 fois 28 % · au moins 1 retrait 20 % · 0.3 retraits (429 $) · 1.4 évaluations achetées à 99 $ · 0.4 comptes financés perdus
+MyFundedFutures 50K          gain net médian     −92 $ · moyen   1 814 $ · 10 % pires    −184 $ · 10 % meilleurs  10 524 $ · année gagnante  20 %
+                             1re évaluation : réussie 39 % · ratée 0 % · encore en cours 62 % · réussite médiane en 31 j
+                             financé au moins 1 fois 39 % · au moins 1 retrait 20 % · 1.1 retraits (1 937 $) · 1.3 évaluations achetées à 92 $ · 0.3 comptes financés perdus
+
+=== f0.5 (base = actuel ; fX = plafond X × marge restante ; scale = × marge / perte max, ≥ 0,25 : APPLIQUÉ)
+[EM 1 · FX 1 · PSHARE règle · HALF 0 · SKIPDIS 0 · ONE 0] Monte Carlo 1 an · 1000 trajectoires · journées réelles 2024-12-18 → 2026-11-17 (500) · g_usdlead 150 trades, g_aglead 132 trades · réglages v6.55.0
+Gain net = retraits reçus (part du trader) − évaluations achetées ; sans frais d'activation ni abonnement.
+
+LucidFlex 50K extreme        gain net médian   3 657 $ · moyen   3 888 $ · 10 % pires    −272 $ · 10 % meilleurs   9 695 $ · année gagnante  61 %
+                             1re évaluation : réussie 71 % · ratée 0 % · encore en cours 29 % · réussite médiane en 23 j
+                             financé au moins 1 fois 71 % · au moins 1 retrait 61 % · 3.4 retraits (4 156 $) · 2.0 évaluations achetées à 136 $ · 1.0 comptes financés perdus
+LucidFlex 50K Claude         gain net médian     507 $ · moyen   3 017 $ · 10 % pires    −272 $ · 10 % meilleurs   8 721 $ · année gagnante  51 %
+                             1re évaluation : réussie 69 % · ratée 0 % · encore en cours 31 % · réussite médiane en 23 j
+                             financé au moins 1 fois 69 % · au moins 1 retrait 51 % · 2.5 retraits (3 341 $) · 2.4 évaluations achetées à 136 $ · 1.4 comptes financés perdus
+LucidFlex 50K top 6          gain net médian    −136 $ · moyen     149 $ · 10 % pires    −272 $ · 10 % meilleurs     905 $ · année gagnante  18 %
+                             1re évaluation : réussie 30 % · ratée 0 % · encore en cours 70 % · réussite médiane en 30 j
+                             financé au moins 1 fois 30 % · au moins 1 retrait 18 % · 0.4 retraits (343 $) · 1.4 évaluations achetées à 136 $ · 0.4 comptes financés perdus
+Bulenox 50K top 6            gain net médian     −19 $ · moyen     608 $ · 10 % pires     −38 $ · 10 % meilleurs   1 985 $ · année gagnante  15 %
+                             1re évaluation : réussie 37 % · ratée 0 % · encore en cours 63 % · réussite médiane en 16 j
+                             financé au moins 1 fois 37 % · au moins 1 retrait 15 % · 0.5 retraits (638 $) · 1.6 évaluations achetées à 19 $ · 0.6 comptes financés perdus
+LucidFlex 50K top 6+4        gain net médian    −136 $ · moyen     408 $ · 10 % pires    −272 $ · 10 % meilleurs   2 074 $ · année gagnante  28 %
+                             1re évaluation : réussie 39 % · ratée 0 % · encore en cours 61 % · réussite médiane en 29 j
+                             financé au moins 1 fois 39 % · au moins 1 retrait 28 % · 0.8 retraits (624 $) · 1.6 évaluations achetées à 136 $ · 0.6 comptes financés perdus
+Bulenox 50K top 6+4          gain net médian     −19 $ · moyen   1 049 $ · 10 % pires     −38 $ · 10 % meilleurs   4 314 $ · année gagnante  23 %
+                             1re évaluation : réussie 43 % · ratée 0 % · encore en cours 57 % · réussite médiane en 16 j
+                             financé au moins 1 fois 43 % · au moins 1 retrait 23 % · 0.8 retraits (1 082 $) · 1.7 évaluations achetées à 19 $ · 0.7 comptes financés perdus
+LucidFlex 50K intraday       gain net médian    −136 $ · moyen     604 $ · 10 % pires    −136 $ · 10 % meilleurs   3 124 $ · année gagnante  31 %
+                             1re évaluation : réussie 40 % · ratée 0 % · encore en cours 60 % · réussite médiane en 26 j
+                             financé au moins 1 fois 40 % · au moins 1 retrait 31 % · 1.1 retraits (817 $) · 1.6 évaluations achetées à 136 $ · 0.6 comptes financés perdus
+Bulenox 50K                  gain net médian     −19 $ · moyen   1 166 $ · 10 % pires     −38 $ · 10 % meilleurs   5 381 $ · année gagnante  22 %
+                             1re évaluation : réussie 38 % · ratée 0 % · encore en cours 62 % · réussite médiane en 11 j
+                             financé au moins 1 fois 38 % · au moins 1 retrait 22 % · 0.7 retraits (1 190 $) · 1.3 évaluations achetées à 19 $ · 0.3 comptes financés perdus
+Topstep 50K                  gain net médian     −49 $ · moyen   4 170 $ · 10 % pires     −98 $ · 10 % meilleurs  22 451 $ · année gagnante  21 %
+                             1re évaluation : réussie 37 % · ratée 0 % · encore en cours 63 % · réussite médiane en 19 j
+                             financé au moins 1 fois 37 % · au moins 1 retrait 21 % · 1.0 retraits (4 236 $) · 1.4 évaluations achetées à 49 $ · 0.4 comptes financés perdus
+Apex 50K                     gain net médian   5 520 $ · moyen   4 941 $ · 10 % pires    −720 $ · 10 % meilleurs  11 880 $ · année gagnante  72 %
+                             1re évaluation : réussie 27 % · ratée 0 % · encore en cours 73 % · réussite médiane en 72 j
+                             financé au moins 1 fois 98 % · au moins 1 retrait 72 % · 2.7 retraits (5 357 $) · 6.9 évaluations achetées à 60 $ · 1.2 comptes financés perdus
+Tradeify 50K                 gain net médian     −99 $ · moyen     391 $ · 10 % pires     −99 $ · 10 % meilleurs   1 602 $ · année gagnante  21 %
+                             1re évaluation : réussie 31 % · ratée 0 % · encore en cours 69 % · réussite médiane en 11 j
+                             financé au moins 1 fois 31 % · au moins 1 retrait 21 % · 0.3 retraits (534 $) · 1.4 évaluations achetées à 99 $ · 0.4 comptes financés perdus
+MyFundedFutures 50K          gain net médian     −92 $ · moyen   1 887 $ · 10 % pires    −184 $ · 10 % meilleurs  10 708 $ · année gagnante  20 %
+                             1re évaluation : réussie 37 % · ratée 0 % · encore en cours 63 % · réussite médiane en 19 j
+                             financé au moins 1 fois 37 % · au moins 1 retrait 20 % · 1.1 retraits (2 009 $) · 1.3 évaluations achetées à 92 $ · 0.3 comptes financés perdus
+
+=== f0.75 (base = actuel ; fX = plafond X × marge restante ; scale = × marge / perte max, ≥ 0,25 : APPLIQUÉ)
+[EM 1 · FX 1 · PSHARE règle · HALF 0 · SKIPDIS 0 · ONE 0] Monte Carlo 1 an · 1000 trajectoires · journées réelles 2024-12-18 → 2026-11-17 (500) · g_usdlead 150 trades, g_aglead 132 trades · réglages v6.55.0
+Gain net = retraits reçus (part du trader) − évaluations achetées ; sans frais d'activation ni abonnement.
+
+LucidFlex 50K extreme        gain net médian    −136 $ · moyen   2 864 $ · 10 % pires    −272 $ · 10 % meilleurs   8 119 $ · année gagnante  49 %
+                             1re évaluation : réussie 61 % · ratée 0 % · encore en cours 39 % · réussite médiane en 17 j
+                             financé au moins 1 fois 61 % · au moins 1 retrait 50 % · 2.5 retraits (3 105 $) · 1.8 évaluations achetées à 136 $ · 0.8 comptes financés perdus
+LucidFlex 50K Claude         gain net médian    −136 $ · moyen   1 827 $ · 10 % pires    −272 $ · 10 % meilleurs   7 057 $ · année gagnante  36 %
+                             1re évaluation : réussie 54 % · ratée 0 % · encore en cours 46 % · réussite médiane en 12 j
+                             financé au moins 1 fois 54 % · au moins 1 retrait 36 % · 1.6 retraits (2 075 $) · 1.8 évaluations achetées à 136 $ · 0.8 comptes financés perdus
+LucidFlex 50K top 6          gain net médian    −136 $ · moyen     130 $ · 10 % pires    −272 $ · 10 % meilleurs     821 $ · année gagnante  18 %
+                             1re évaluation : réussie 30 % · ratée 0 % · encore en cours 70 % · réussite médiane en 30 j
+                             financé au moins 1 fois 30 % · au moins 1 retrait 18 % · 0.4 retraits (323 $) · 1.4 évaluations achetées à 136 $ · 0.4 comptes financés perdus
+Bulenox 50K top 6            gain net médian     −19 $ · moyen     590 $ · 10 % pires     −38 $ · 10 % meilleurs   1 743 $ · année gagnante  14 %
+                             1re évaluation : réussie 35 % · ratée 0 % · encore en cours 65 % · réussite médiane en 16 j
+                             financé au moins 1 fois 35 % · au moins 1 retrait 14 % · 0.4 retraits (619 $) · 1.5 évaluations achetées à 19 $ · 0.5 comptes financés perdus
+LucidFlex 50K top 6+4        gain net médian    −136 $ · moyen     384 $ · 10 % pires    −272 $ · 10 % meilleurs   1 931 $ · année gagnante  26 %
+                             1re évaluation : réussie 39 % · ratée 0 % · encore en cours 61 % · réussite médiane en 29 j
+                             financé au moins 1 fois 39 % · au moins 1 retrait 27 % · 0.7 retraits (604 $) · 1.6 évaluations achetées à 136 $ · 0.6 comptes financés perdus
+Bulenox 50K top 6+4          gain net médian     −19 $ · moyen     996 $ · 10 % pires     −38 $ · 10 % meilleurs   3 704 $ · année gagnante  23 %
+                             1re évaluation : réussie 43 % · ratée 0 % · encore en cours 58 % · réussite médiane en 15 j
+                             financé au moins 1 fois 43 % · au moins 1 retrait 23 % · 0.8 retraits (1 029 $) · 1.7 évaluations achetées à 19 $ · 0.7 comptes financés perdus
+LucidFlex 50K intraday       gain net médian    −136 $ · moyen     617 $ · 10 % pires    −136 $ · 10 % meilleurs   3 067 $ · année gagnante  32 %
+                             1re évaluation : réussie 41 % · ratée 0 % · encore en cours 59 % · réussite médiane en 25 j
+                             financé au moins 1 fois 41 % · au moins 1 retrait 32 % · 1.1 retraits (834 $) · 1.6 évaluations achetées à 136 $ · 0.6 comptes financés perdus
+Bulenox 50K                  gain net médian     −19 $ · moyen   1 190 $ · 10 % pires     −38 $ · 10 % meilleurs   5 381 $ · année gagnante  22 %
+                             1re évaluation : réussie 39 % · ratée 0 % · encore en cours 61 % · réussite médiane en 10 j
+                             financé au moins 1 fois 39 % · au moins 1 retrait 22 % · 0.7 retraits (1 215 $) · 1.3 évaluations achetées à 19 $ · 0.3 comptes financés perdus
+Topstep 50K                  gain net médian     −49 $ · moyen   4 038 $ · 10 % pires     −98 $ · 10 % meilleurs  22 402 $ · année gagnante  19 %
+                             1re évaluation : réussie 37 % · ratée 0 % · encore en cours 63 % · réussite médiane en 17 j
+                             financé au moins 1 fois 37 % · au moins 1 retrait 19 % · 1.0 retraits (4 104 $) · 1.4 évaluations achetées à 49 $ · 0.4 comptes financés perdus
+Apex 50K                     gain net médian   5 640 $ · moyen   5 437 $ · 10 % pires    −720 $ · 10 % meilleurs  11 880 $ · année gagnante  76 %
+                             1re évaluation : réussie 31 % · ratée 0 % · encore en cours 69 % · réussite médiane en 57 j
+                             financé au moins 1 fois 99 % · au moins 1 retrait 76 % · 2.9 retraits (5 826 $) · 6.5 évaluations achetées à 60 $ · 1.3 comptes financés perdus
+Tradeify 50K                 gain net médian     −99 $ · moyen     380 $ · 10 % pires     −99 $ · 10 % meilleurs   1 602 $ · année gagnante  20 %
+                             1re évaluation : réussie 30 % · ratée 0 % · encore en cours 70 % · réussite médiane en 9 j
+                             financé au moins 1 fois 30 % · au moins 1 retrait 20 % · 0.3 retraits (521 $) · 1.4 évaluations achetées à 99 $ · 0.4 comptes financés perdus
+MyFundedFutures 50K          gain net médian     −92 $ · moyen   1 750 $ · 10 % pires    −184 $ · 10 % meilleurs  10 616 $ · année gagnante  18 %
+                             1re évaluation : réussie 36 % · ratée 0 % · encore en cours 64 % · réussite médiane en 17 j
+                             financé au moins 1 fois 36 % · au moins 1 retrait 18 % · 1.0 retraits (1 870 $) · 1.3 évaluations achetées à 92 $ · 0.3 comptes financés perdus
+
+=== f1 (base = actuel ; fX = plafond X × marge restante ; scale = × marge / perte max, ≥ 0,25 : APPLIQUÉ)
+[EM 1 · FX 1 · PSHARE règle · HALF 0 · SKIPDIS 0 · ONE 0] Monte Carlo 1 an · 1000 trajectoires · journées réelles 2024-12-18 → 2026-11-17 (500) · g_usdlead 150 trades, g_aglead 132 trades · réglages v6.55.0
+Gain net = retraits reçus (part du trader) − évaluations achetées ; sans frais d'activation ni abonnement.
+
+LucidFlex 50K extreme        gain net médian     233 $ · moyen   2 938 $ · 10 % pires    −272 $ · 10 % meilleurs   8 132 $ · année gagnante  51 %
+                             1re évaluation : réussie 57 % · ratée 8 % · encore en cours 35 % · réussite médiane en 17 j
+                             financé au moins 1 fois 62 % · au moins 1 retrait 51 % · 2.6 retraits (3 204 $) · 2.0 évaluations achetées à 136 $ · 0.8 comptes financés perdus
+LucidFlex 50K Claude         gain net médian    −136 $ · moyen   2 023 $ · 10 % pires    −272 $ · 10 % meilleurs   7 459 $ · année gagnante  39 %
+                             1re évaluation : réussie 49 % · ratée 14 % · encore en cours 38 % · réussite médiane en 11 j
+                             financé au moins 1 fois 55 % · au moins 1 retrait 39 % · 1.8 retraits (2 322 $) · 2.2 évaluations achetées à 136 $ · 0.9 comptes financés perdus
+LucidFlex 50K top 6          gain net médian    −136 $ · moyen     170 $ · 10 % pires    −272 $ · 10 % meilleurs   1 197 $ · année gagnante  21 %
+                             1re évaluation : réussie 30 % · ratée 15 % · encore en cours 55 % · réussite médiane en 32 j
+                             financé au moins 1 fois 35 % · au moins 1 retrait 22 % · 0.5 retraits (413 $) · 1.8 évaluations achetées à 136 $ · 0.5 comptes financés perdus
+Bulenox 50K top 6            gain net médian     −19 $ · moyen     711 $ · 10 % pires     −57 $ · 10 % meilleurs   2 501 $ · année gagnante  18 %
+                             1re évaluation : réussie 35 % · ratée 18 % · encore en cours 47 % · réussite médiane en 17 j
+                             financé au moins 1 fois 42 % · au moins 1 retrait 18 % · 0.5 retraits (749 $) · 2.0 évaluations achetées à 19 $ · 0.7 comptes financés perdus
+LucidFlex 50K top 6+4        gain net médian    −136 $ · moyen     498 $ · 10 % pires    −272 $ · 10 % meilleurs   2 409 $ · année gagnante  33 %
+                             1re évaluation : réussie 40 % · ratée 14 % · encore en cours 46 % · réussite médiane en 31 j
+                             financé au moins 1 fois 47 % · au moins 1 retrait 34 % · 1.0 retraits (781 $) · 2.1 évaluations achetées à 136 $ · 0.8 comptes financés perdus
+Bulenox 50K top 6+4          gain net médian     −19 $ · moyen   1 269 $ · 10 % pires     −57 $ · 10 % meilleurs   5 158 $ · année gagnante  26 %
+                             1re évaluation : réussie 41 % · ratée 13 % · encore en cours 46 % · réussite médiane en 16 j
+                             financé au moins 1 fois 47 % · au moins 1 retrait 26 % · 1.0 retraits (1 309 $) · 2.1 évaluations achetées à 19 $ · 0.9 comptes financés perdus
+LucidFlex 50K intraday       gain net médian    −136 $ · moyen   1 031 $ · 10 % pires    −272 $ · 10 % meilleurs   3 919 $ · année gagnante  46 %
+                             1re évaluation : réussie 42 % · ratée 28 % · encore en cours 31 % · réussite médiane en 33 j
+                             financé au moins 1 fois 57 % · au moins 1 retrait 47 % · 1.9 retraits (1 389 $) · 2.6 évaluations achetées à 136 $ · 1.0 comptes financés perdus
+Bulenox 50K                  gain net médian     −19 $ · moyen   1 776 $ · 10 % pires     −57 $ · 10 % meilleurs   5 381 $ · année gagnante  35 %
+                             1re évaluation : réussie 40 % · ratée 31 % · encore en cours 28 % · réussite médiane en 12 j
+                             financé au moins 1 fois 56 % · au moins 1 retrait 35 % · 1.0 retraits (1 816 $) · 2.1 évaluations achetées à 19 $ · 0.5 comptes financés perdus
+Topstep 50K                  gain net médian     −49 $ · moyen   6 016 $ · 10 % pires    −196 $ · 10 % meilleurs  23 885 $ · année gagnante  31 %
+                             1re évaluation : réussie 37 % · ratée 32 % · encore en cours 32 % · réussite médiane en 23 j
+                             financé au moins 1 fois 52 % · au moins 1 retrait 31 % · 1.5 retraits (6 126 $) · 2.2 évaluations achetées à 49 $ · 0.6 comptes financés perdus
+Apex 50K                     gain net médian   5 760 $ · moyen   5 872 $ · 10 % pires    −780 $ · 10 % meilleurs  11 880 $ · année gagnante  83 %
+                             1re évaluation : réussie 32 % · ratée 18 % · encore en cours 50 % · réussite médiane en 50 j
+                             financé au moins 1 fois 100 % · au moins 1 retrait 83 % · 3.1 retraits (6 270 $) · 6.6 évaluations achetées à 60 $ · 1.3 comptes financés perdus
+Tradeify 50K                 gain net médian     −99 $ · moyen     645 $ · 10 % pires    −297 $ · 10 % meilleurs   2 808 $ · année gagnante  35 %
+                             1re évaluation : réussie 31 % · ratée 36 % · encore en cours 33 % · réussite médiane en 11 j
+                             financé au moins 1 fois 48 % · au moins 1 retrait 35 % · 0.6 retraits (912 $) · 2.7 évaluations achetées à 99 $ · 0.8 comptes financés perdus
+MyFundedFutures 50K          gain net médian     −92 $ · moyen   2 692 $ · 10 % pires    −368 $ · 10 % meilleurs  10 708 $ · année gagnante  31 %
+                             1re évaluation : réussie 36 % · ratée 32 % · encore en cours 31 % · réussite médiane en 23 j
+                             financé au moins 1 fois 53 % · au moins 1 retrait 31 % · 1.6 retraits (2 893 $) · 2.2 évaluations achetées à 92 $ · 0.5 comptes financés perdus
+
+=== scale (base = actuel ; fX = plafond X × marge restante ; scale = × marge / perte max, ≥ 0,25 : APPLIQUÉ)
+[EM 1 · FX 1 · PSHARE règle · HALF 0 · SKIPDIS 0 · ONE 0] Monte Carlo 1 an · 1000 trajectoires · journées réelles 2024-12-18 → 2026-11-17 (500) · g_usdlead 150 trades, g_aglead 132 trades · réglages v6.55.0
+Gain net = retraits reçus (part du trader) − évaluations achetées ; sans frais d'activation ni abonnement.
+
+LucidFlex 50K extreme        gain net médian   7 058 $ · moyen   7 624 $ · 10 % pires   4 402 $ · 10 % meilleurs  11 827 $ · année gagnante  99 %
+                             1re évaluation : réussie 68 % · ratée 32 % · encore en cours 0 % · réussite médiane en 29 j
+                             financé au moins 1 fois 100 % · au moins 1 retrait 100 % · 6.6 retraits (8 214 $) · 4.3 évaluations achetées à 136 $ · 2.1 comptes financés perdus
+LucidFlex 50K Claude         gain net médian   7 574 $ · moyen   7 817 $ · 10 % pires   2 952 $ · 10 % meilleurs  13 177 $ · année gagnante  96 %
+                             1re évaluation : réussie 51 % · ratée 49 % · encore en cours 0 % · réussite médiane en 25 j
+                             financé au moins 1 fois 100 % · au moins 1 retrait 99 % · 6.9 retraits (9 016 $) · 8.8 évaluations achetées à 136 $ · 3.7 comptes financés perdus
+LucidFlex 50K top 6          gain net médian    −218 $ · moyen     343 $ · 10 % pires    −952 $ · 10 % meilleurs   2 468 $ · année gagnante  44 %
+                             1re évaluation : réussie 34 % · ratée 67 % · encore en cours 0 % · réussite médiane en 107 j
+                             financé au moins 1 fois 87 % · au moins 1 retrait 57 % · 1.2 retraits (1 075 $) · 5.4 évaluations achetées à 136 $ · 1.5 comptes financés perdus
+Bulenox 50K top 6            gain net médian   1 281 $ · moyen   2 331 $ · 10 % pires    −171 $ · 10 % meilleurs   6 849 $ · année gagnante  62 %
+                             1re évaluation : réussie 42 % · ratée 58 % · encore en cours 0 % · réussite médiane en 67 j
+                             financé au moins 1 fois 97 % · au moins 1 retrait 62 % · 1.8 retraits (2 464 $) · 7.0 évaluations achetées à 19 $ · 2.4 comptes financés perdus
+LucidFlex 50K top 6+4        gain net médian     725 $ · moyen   1 067 $ · 10 % pires    −816 $ · 10 % meilleurs   3 580 $ · année gagnante  66 %
+                             1re évaluation : réussie 42 % · ratée 58 % · encore en cours 0 % · réussite médiane en 87 j
+                             financé au moins 1 fois 93 % · au moins 1 retrait 76 % · 2.2 retraits (1 769 $) · 5.2 évaluations achetées à 136 $ · 1.8 comptes financés perdus
+Bulenox 50K top 6+4          gain net médian   2 928 $ · moyen   3 560 $ · 10 % pires    −152 $ · 10 % meilleurs   8 523 $ · année gagnante  78 %
+                             1re évaluation : réussie 48 % · ratée 53 % · encore en cours 0 % · réussite médiane en 54 j
+                             financé au moins 1 fois 99 % · au moins 1 retrait 78 % · 2.7 retraits (3 691 $) · 6.9 évaluations achetées à 19 $ · 2.7 comptes financés perdus
+LucidFlex 50K intraday       gain net médian   1 587 $ · moyen   1 784 $ · 10 % pires    −544 $ · 10 % meilleurs   4 279 $ · année gagnante  78 %
+                             1re évaluation : réussie 50 % · ratée 50 % · encore en cours 0 % · réussite médiane en 80 j
+                             financé au moins 1 fois 96 % · au moins 1 retrait 87 % · 3.2 retraits (2 392 $) · 4.5 évaluations achetées à 136 $ · 1.7 comptes financés perdus
+Bulenox 50K                  gain net médian   3 543 $ · moyen   3 513 $ · 10 % pires    −171 $ · 10 % meilleurs   5 381 $ · année gagnante  86 %
+                             1re évaluation : réussie 43 % · ratée 57 % · encore en cours 0 % · réussite médiane en 39 j
+                             financé au moins 1 fois 100 % · au moins 1 retrait 86 % · 2.0 retraits (3 598 $) · 4.5 évaluations achetées à 19 $ · 1.0 comptes financés perdus
+Topstep 50K                  gain net médian  12 806 $ · moyen  12 380 $ · 10 % pires    −392 $ · 10 % meilleurs  26 843 $ · année gagnante  78 %
+                             1re évaluation : réussie 46 % · ratée 54 % · encore en cours 0 % · réussite médiane en 64 j
+                             financé au moins 1 fois 99 % · au moins 1 retrait 78 % · 3.0 retraits (12 603 $) · 4.6 évaluations achetées à 49 $ · 1.3 comptes financés perdus
+Apex 50K                     gain net médian   5 520 $ · moyen   5 098 $ · 10 % pires    −780 $ · 10 % meilleurs  11 880 $ · année gagnante  74 %
+                             1re évaluation : réussie 25 % · ratée 24 % · encore en cours 51 % · réussite médiane en 67 j
+                             financé au moins 1 fois 99 % · au moins 1 retrait 74 % · 2.8 retraits (5 539 $) · 7.3 évaluations achetées à 60 $ · 1.2 comptes financés perdus
+Tradeify 50K                 gain net médian   2 305 $ · moyen   2 144 $ · 10 % pires     178 $ · 10 % meilleurs   4 389 $ · année gagnante  93 %
+                             1re évaluation : réussie 33 % · ratée 67 % · encore en cours 0 % · réussite médiane en 36 j
+                             financé au moins 1 fois 100 % · au moins 1 retrait 95 % · 2.0 retraits (3 136 $) · 10.0 évaluations achetées à 99 $ · 2.9 comptes financés perdus
+MyFundedFutures 50K          gain net médian   5 124 $ · moyen   5 426 $ · 10 % pires    −736 $ · 10 % meilleurs  12 324 $ · année gagnante  77 %
+                             1re évaluation : réussie 46 % · ratée 55 % · encore en cours 0 % · réussite médiane en 65 j
+                             financé au moins 1 fois 99 % · au moins 1 retrait 77 % · 3.2 retraits (5 832 $) · 4.4 évaluations achetées à 92 $ · 1.2 comptes financés perdus

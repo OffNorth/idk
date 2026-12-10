@@ -757,7 +757,10 @@ function createFtmo({ cfg, store, account = 'gold' }) {
           ? require('./sizing').cushionMul((s.balance - maxFloor(s)) / (P.maxUsd || (s.capital * P.max) / 100)) : 1;
         // Lucid financé : × LUCID_FUNDED_RISK_MUL jusqu'au 1er retrait, puis × LUCID_FUNDED_RISK_MUL_AFTER (npm run lucid-ideas3)
         const afterPay = A.futures && s.phase === 'funded' && s.funded?.payouts?.length ? lucidAfterPayoutMul(cfg) : 1;
-        let notional = Math.min((s.balance * riskPct * mul * wAdapt * cushion * afterPay) / stopPct, s.balance * cap);
+        // Risque adapté à la perte max restante (ROOM_RISK_SCALE, évaluation) : × marge restante / perte max, entre 0,25 et 1
+        const roomMul = cfg.roomRiskScale && (s.phase !== 'funded' || cfg.roomRiskFunded)
+          ? require('./sizing').cushionMul((s.balance - maxFloor(s)) / (P.maxUsd || (s.capital * P.max) / 100)) : 1;
+        let notional = Math.min((s.balance * riskPct * mul * wAdapt * cushion * afterPay * roomMul) / stopPct, s.balance * cap);
         let lots = null;
         if (P.contracts) {
           // Futures (Lucid) : contrats entiers de micro-futures, arrondis vers le bas, plafond de contrats ouverts

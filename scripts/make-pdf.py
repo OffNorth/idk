@@ -366,6 +366,21 @@ story += [Spacer(1, 3), Paragraph('<b>Since v6.55 (2026-12-10): one position at 
     ('Lucid top 6+4', '35 → 40 %', '3,905 → 1,361 $', '−512 → −952 $'),
     ('Lucid top 6', '39 → 30 %', '1,942 → 317 $', '−820 → −1,496 $'),
 ], [45 * mm, 30 * mm, 45 * mm, 40 * mm]), Spacer(1, 2), Paragraph('Fewer stacked losses, but the 2nd trade on a market made money in the tests on most accounts, so expected gains are lower. ONE_POS_PER_MARKET=0 restores the old behaviour. The AI traders already held one position per coin.', note)]
+story += [Spacer(1, 3), Paragraph('<b>Since v6.56 (2026-12-10): risk follows the max loss left</b> (owner choice). During the evaluation, every trade risk is multiplied by the share of the max loss still available (room left / max loss, at least × 0.25): full room → normal risk, half the room → half the risk. Funded accounts unchanged. A hard cap on the room was rejected: near the floor even 1 micro contract is too big and the account stops trading. Simulated 1 year, before → after:', body), small_table([
+    ('Account', '1st eval passed', 'Median net 1 year', 'Evals bought / year'),
+    ('Lucid extreme', '55 → 68 %', '7,425 → 7,058 $', '5.7 → 4.3'),
+    ('Lucid Claude', '48 → 51 %', '8,708 → 7,574 $', '11.3 → 8.8'),
+    ('Topstep', '36 → 46 %', '17,363 → 12,806 $', '7.0 → 4.6'),
+    ('MFFU', '35 → 46 %', '8,080 → 5,124 $', '6.7 → 4.4'),
+    ('Apex', '31 → 25 %', '7,760 → 5,520 $', '7.4 → 7.3'),
+    ('Bulenox', '39 → 43 %', '5,248 → 3,543 $', '5.6 → 4.5'),
+    ('Bulenox top 6+4', '40 → 48 %', '5,134 → 2,928 $', '12.0 → 6.9'),
+    ('Bulenox top 6', '33 → 42 %', '3,601 → 1,281 $', '13.5 → 7.0'),
+    ('Lucid intraday', '41 → 50 %', '2,645 → 1,587 $', '8.0 → 4.5'),
+    ('Tradeify', '29 → 33 %', '2,574 → 2,305 $', '14.1 → 10.0'),
+    ('Lucid top 6+4', '40 → 42 %', '1,361 → 725 $', '8.7 → 5.2'),
+    ('Lucid top 6', '30 → 34 %', '317 → −218 $', '9.9 → 5.4'),
+], [45 * mm, 30 * mm, 45 * mm, 40 * mm]), Spacer(1, 2), Paragraph('More evaluations passed the first time and fewer bought, but lower yearly net everywhere. ROOM_RISK_SCALE=0 restores the old behaviour.', note)]
 
 story.append(Paragraph('Trade validator AI', h2))
 story.append(Paragraph(

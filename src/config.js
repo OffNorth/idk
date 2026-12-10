@@ -198,6 +198,11 @@ module.exports = {
   // 10/12/2026 : une seule position à la fois par marché sur chaque compte FTMO / prop firm (ONE_POS_PER_MARKET=0 pour revenir
   // en arrière) : le 2e signal sur un marché déjà en position est ignoré (docs/one-pos-2026-12-10.txt)
   onePosPerMarket: num('ONE_POS_PER_MARKET', 1) === 1,
+  roomRiskFrac: num('ROOM_RISK_FRAC', 0),
+  // 10/12/2026 : pendant l'évaluation, risque × la part de la perte max qui reste (entre 0,25 et 1) sur tous les comptes FTMO / prop firm
+  // (ROOM_RISK_SCALE=0 pour revenir en arrière ; docs/room-risk-2026-12-10.txt). ROOM_RISK_FUNDED=1 : aussi en compte financé.
+  roomRiskScale: num('ROOM_RISK_SCALE', 1) === 1,
+  roomRiskFunded: num('ROOM_RISK_FUNDED', 0) === 1,
   // 2e compte FTMO simulé, 100 % Nasdaq (npm run ftmo-nas-port)
   // Compte FTMO UNIQUE or + Nasdaq (par défaut) : or au risque FTMO_RISK_PCT, Nasdaq au risque FTMO_COMBO_NAS_RISK_PCT.
   // npm run ftmo-combo : 74 % de réussite en < 6 mois (récent 45 %) contre 74 % / 39 % pour l'or seul.
