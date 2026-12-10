@@ -1711,3 +1711,43 @@ Choix de l'utilisateur, coût connu. Simulé sur 1 an (`docs/room-risk-2026-12-1
 - **Proportionnel** (risque × marge restante / perte max, entre 0,25 et 1) : ✅ appliqué. 1re éval / gain net médian : extrême 55 → 68 % / 7 425 → 7 058 $, Claude 48 → 51 % / 8 708 → 7 574 $,
   Topstep 36 → 46 % / 17 363 → 12 806 $, MFFU 35 → 46 % / 8 080 → 5 124 $, Apex 31 → 25 % / 7 760 → 5 520 $, Bulenox 39 → 43 % / 5 248 → 3 543 $, Lucid intraday 41 → 50 % / 2 645 → 1 587 $.
   Moins d'évaluations achetées partout, gain annuel plus faible partout. `ROOM_RISK_SCALE=0` pour revenir en arrière ; `ROOM_RISK_FUNDED=1` pour l'étendre aux comptes financés (non testé en direct).
+
+## 10/12/2026 — ⚠️ Le fichier de l'or 5 min (`xauusd-5m.json`) est en avance d'une heure l'été ; notre IA pour l'or (`scripts/goldml.py`) : rien
+- **Décalage trouvé** : comparé à l'argent et au dollar 1 h (Dukascopy), à l'argent Polygon et à l'or PAXG de Binance (tous en UTC, alignés entre eux),
+  l'or 5 min est décalé d'1 h pendant l'heure d'été (américaine jusqu'en 2018, européenne depuis 2019). `scripts/histdata.py` suppose « UTC−5 toute l'année » : faux.
+  Copie corrigée : `data/research/xauusd-5m-utc.json` (non versionnée) ; `GOLD5=xauusd-5m-utc.json` pour relancer `newstrats4-*`, `newstrats5-long/combo`.
+- **Conséquence : `g_usdlead` (le dollar mène l'or) et `g_aglead` (l'argent mène l'or) n'ont pas d'avantage.** L'été, l'« or de 10 h à 16 h » était en réalité
+  l'or de 9 h à 15 h, qui contient l'heure du signal. À l'heure corrigée (2009–2026, |z| ≥ 1) : dollar −0,03 / +0,02 / −0,04 / +0,07 % par trade (avant +0,10 / +0,11 / +0,08 / +0,24) ;
+  argent −0,02 / +0,01 / −0,01 % (avant +0,25 / +0,23 / +0,21) ; « d'accord » ≈ 0. Confirmé avec l'or PAXG de Binance (2020–2026) : dollar −0,04 / +0,00 / +0,08 %, argent +0,06 / −0,01 / −0,03 %.
+  Ces deux stratégies sont sur des comptes depuis v6.51 (top 6 Lucid / Bulenox, top 6+4, Claude, extrême) et dans les Monte Carlo (`year-mc.js`) : chiffres surestimés.
+- **IA pour l'or** (gradient boosting, 31 indices, 95 000 moments 2009–2026, test année par année 2015–2026) : sur l'ancien fichier +0,20 R par trade (fuite : « argent 1 h » = l'heure suivante) ;
+  **à l'heure corrigée : −0,07 R par trade (522 trades, 5 années positives sur 12), comme le hasard. Rien à brancher.**
+- Reste à faire : corriger `histdata.py` / `dukascopy.py` et le fichier source, puis revérifier les autres stratégies intraday de l'or (horaires décalés l'été) et les Monte Carlo.
+
+## 10/12/2026 — v6.57 : or corrigé à la source, g_usdlead / g_aglead retirées de tous les comptes (et de l'essai)
+- `scripts/histdata.py` retranche maintenant l'heure d'été ; `data/research/xauusd-5m.json` = version corrigée (l'ancienne : `xauusd-5m-raw.json`) ; `src/mcDays.json` reconstruit.
+- Sécurité : une position dont la stratégie n'est plus suivie par le compte est fermée au marché (sinon ses sorties ne sont plus lues).
+- Autres stratégies intraday de l'or à l'heure corrigée (R par trade 2009–14 / 2015–20 / 2021–26) : g_gap +0,09 / +0,10 / +0,28 (solide) ; g_asiabrk +0,01 / +0,04 / +0,02 ;
+  g_orb30 +0,13 / +0,10 / −0,06 ; g_orb60 +0,12 / +0,09 / −0,08 ; g_nypdl −0,02 / +0,16 / +0,04 (avant +0,13 / +0,23 / +0,04) ; g_mom8 −0,07 / −0,02 / +0,07 (avant +0,04 / +0,03 / +0,05).
+  g_nypdl et g_mom8 ne passent plus la règle des 3 périodes, mais les retirer est mitigé sur 2024–2026 (top 6 moins bien, Bulenox / Topstep / MFFU un peu mieux) → laissées, à décider.
+- Monte Carlo 1 an (v6.56 → v6.57, données honnêtes) : extrême 68 → 53 %, 7 058 → 3 992 $ ; Claude 51 → 47 %, 7 574 → 6 796 $ ; les comptes sans ces deux stratégies ne bougent presque pas.
+  Détail : `docs/gold-time-fix-2026-12-10.txt`.
+
+## 10/12/2026 — IA validatrice « boosting » (`src/aiGbm.js`, `AI_GBM=1`, désactivée par défaut)
+- Gradient boosting (scikit-learn, 200 arbres) sur les ≈ 31 000 trades simulés des stratégies suivies (or à l'heure corrigée), mêmes indices que l'IA logistique + la stratégie et le marché.
+  Exporté en JSON (`scripts/ai-gbm-export.py`) et relu en JavaScript (mêmes probabilités qu'en Python, écart 1e-16).
+- Test glissant 2013–2026 (chaque année jugée par un modèle entraîné avant), 30 % refusés : R moyen des trades gardés +0,083 contre +0,063 sans IA, mieux 11 années sur 14
+  (IA actuelle : +0,061, 8/14). À 20 % : +0,073 contre +0,063 (actuelle +0,060).
+- Comptes (Monte Carlo 1 an, journées déc. 2024 → nov. 2026, trades refusés hors échantillon, 20 %) : 1re évaluation réussie en moyenne sur 12 comptes 42,9 % → 46,4 %,
+  somme des gains médians 46 392 → 49 154 $ ; refuser 20 % au hasard : 41,1 à 43,4 %, 34 206 à 41 092 $ ; IA actuelle 43,8 %, 44 477 $. Moins bien sur les top 6 Lucid / Bulenox.
+- Limites : 2 ans seulement pour les comptes ; gain modeste (≈ +0,01 R par trade) ; le modèle final voit toute l'histoire (plus de test hors échantillon possible pour lui).
+  Détail : `docs/ai-gbm-2026-12-10.txt`.
+
+## 10/12/2026 — IA qui trade elle-même (`scripts/ai-trader.py`) : pas d'avantage
+- Gradient boosting qui prédit le lendemain de 8 marchés (Nasdaq, S&P, Russell, Dow, or, argent, pétrole, euro) et prend achat / vente / rien ; test glissant 2013–2026, frais compris.
+- Total +0,021 % par trade (t +1,1), 7 années positives sur 14 ; le seul résultat fort (euro, t +5,6) vient des bougies Yahoo EURUSD=X décalées (le dollar du jour même fuit). Sans l'euro ≈ +0,01 %.
+- Conclusion : prédire le marché directement ne marche pas ici ; l'IA utile est celle qui trie les signaux des stratégies (`src/aiGbm.js`). Détail : `docs/ai-trader-2026-12-10.txt`.
+
+## 10/12/2026 — v6.57 : IA boosting activée (validé par l'utilisateur)
+- `AI_GBM=1` par défaut : l'IA boosting (`src/aiGbm.js`) juge les signaux et refuse ≈ 20 % d'entre eux, aussi sur les comptes Lucid / prop firms
+  (`LUCID_AI=block` par défaut avec elle) ; top 6 Lucid / Bulenox (`AI_OBSERVE_ACCOUNTS=lucid6,bulenox6`) : avis seulement. `AI_GBM=0` : ancienne IA.

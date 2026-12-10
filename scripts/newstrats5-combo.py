@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'research'); NY = ZoneInfo('America/New_York')
 E = {b[0]: b[4] for b in json.load(open(os.path.join(R, 'eurusd-1h.json')))}
 A = {b[0]: b[4] for b in json.load(open(os.path.join(R, 'xagusd-1h.json')))}
-G = {(b[0] // 1000 if b[0] > 1e11 else b[0]): b[4] for b in json.load(open(os.path.join(R, 'xauusd-5m.json')))}
+G = {(b[0] // 1000 if b[0] > 1e11 else b[0]): b[4] for b in json.load(open(os.path.join(R, os.environ.get('GOLD5', 'xauusd-5m.json'))))}
 def at(C, size, d, h): return C.get(int(datetime(d.year, d.month, d.day, h, 0, tzinfo=NY).timestamp()) - size)
 def mv(C, size, d, a, b):
     x, y = at(C, size, d, a), at(C, size, d, b); return None if None in (x, y) else (y / x - 1) * 100

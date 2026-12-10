@@ -63,8 +63,8 @@ test('g_aglead : refresh garde les bougies terminées et redemande entre 10 h 30
   assert.strictEqual(calls, 2);
 });
 
-test('g_aglead : dans les stratégies et à l’essai en paper', () => {
+test('g_aglead : dans les stratégies, retirée de l’essai et des comptes (10/12/2026)', () => {
   const { STRATEGIES } = require('../src/strategies');
   assert.ok(STRATEGIES.some((s) => s.id === 'g_aglead'));
-  assert.ok(require('../src/config').trialStrategies.includes('gold:g_aglead'));
+  assert.ok(!require('../src/config').trialStrategies.includes('gold:g_aglead'));
 });

@@ -1,0 +1,29 @@
+IA qui trade elle-même (python3 scripts/ai-trader.py, 10/12/2026) — 8 marchés quotidiens, test glissant 2013–2026
+année · trades · gain moyen par trade (après frais) · gagnants · somme (% cumulés, tous marchés)
+2013 · seuil 0.30 ·   319 trades · +0.056 % · 49% · somme +17.9 %
+2014 · seuil 0.30 ·   310 trades · -0.057 % · 48% · somme -17.8 %
+2015 · seuil 0.30 ·   205 trades · -0.002 % · 52% · somme -0.4 %
+2016 · seuil 0.10 ·  1177 trades · -0.035 % · 48% · somme -41.5 %
+2017 · seuil 0.30 ·   182 trades · -0.067 % · 45% · somme -12.2 %
+2018 · seuil 0.30 ·   147 trades · +0.163 % · 52% · somme +24.0 %
+2019 · seuil 0.30 ·   110 trades · -0.011 % · 54% · somme -1.2 %
+2020 · seuil 0.10 ·   945 trades · +0.152 % · 53% · somme +143.4 %
+2021 · seuil 0.00 ·  2016 trades · -0.023 % · 48% · somme -46.9 %
+2022 · seuil 0.15 ·   652 trades · -0.117 % · 48% · somme -76.5 %
+2023 · seuil 0.15 ·   472 trades · +0.010 % · 49% · somme +4.9 %
+2024 · seuil 0.30 ·    77 trades · +0.165 % · 56% · somme +12.7 %
+2025 · seuil 0.30 ·    81 trades · +0.406 % · 59% · somme +32.9 %
+2026 · seuil 0.20 ·   193 trades · +0.560 % · 60% · somme +108.1 %
+
+TOTAL 2013–2026 : 6886 trades · +0.0214 % par trade · t +1.1 · années positives 7/14
+  nas100     868 trades · +0.0478 % · t +0.9
+  spx        888 trades · +0.0637 % · t +1.4
+  russell    874 trades · +0.0038 % · t +0.1
+  dow        859 trades · +0.0323 % · t +0.7
+  gold       782 trades · -0.0512 % · t -1.3
+  silver     789 trades · -0.1089 % · t -1.5
+  oil        781 trades · +0.0723 % · t +0.7
+  eurusd    1045 trades · +0.0840 % · t +5.6
+Repère : sens au hasard tous les jours -0.0410 % par trade (95 % entre -0.0562 et -0.0224) ; toujours acheteur -0.0169 %
+
+ATTENTION euro : les bougies quotidiennes Yahoo EURUSD=X ne sont pas alignées sur les autres (corrélation avec le dollar DXY / le future 6E : 0,49 le même jour, 0,24 à 0,48 le jour d'après) → le +0,084 % (t +5,6) de l'euro est un artefact (le dollar du jour même fuit dans la prévision). Sans l'euro : ≈ +0,01 % par trade, pas d'avantage.

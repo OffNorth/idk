@@ -68,7 +68,7 @@ def ret(s, a, b):
 
 
 print('Chargement…', flush=True)
-gold = Series([tuple(b[:5]) for b in json.load(open(os.path.join(R, 'xauusd-5m.json')))])
+gold = Series([tuple(b[:5]) for b in json.load(open(os.path.join(R, os.environ.get('GOLD5', 'xauusd-5m.json'))))])
 qqq1 = load_poly('polygon-QQQ-1m-2024-11-18.json')
 agg = {}
 for t, o, h, l, c in sorted(qqq1):

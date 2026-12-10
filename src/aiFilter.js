@@ -241,13 +241,20 @@ function loadModel(cfg = null) {
  * paperAcc : compte paper de la stratégie (closed = trades fermés) ; marketClosed : trades fermés du marché.
  */
 function judge(cfg, sig, paperAcc, marketClosed, ctxData = null) {
-  const model = loadModel(cfg);
+  const gbm = cfg?.aiGbm && sig.sid ? require('./aiGbm').load() : null;
+  const model = gbm || loadModel(cfg);
   if (!model) return null;
   const past = [...(paperAcc?.closed || [])].sort((a, b) => a.exitT - b.exitT).filter((t) => t.exitT <= sig.entryT);
   const mk = [...(marketClosed || [])].sort((a, b) => a.exitT - b.exitT).filter((t) => t.exitT <= sig.entryT);
   const stops = past.map(stopPct); // distances de stop des derniers signaux de la stratégie
-  const ctx = model.ctx ? contextOf({ [sig.market]: ctxData?.daily || [] }, ctxData?.vix || null)(sig) : [];
+  const ctx = model.ctx || gbm ? contextOf({ [sig.market]: ctxData?.daily || [] }, ctxData?.vix || null)(sig) : [];
   const x = features(sig, past, mk, stops, ctx);
+  if (gbm) { // IA « boosting » (src/aiGbm.js) : mêmes caractéristiques + stratégie et marché
+    const xg = gbm.extra ? [...x, ...(sig.extra || new Array(gbm.extra).fill(0))] : x;
+    const p = require('./aiGbm').predict(gbm, xg, sig.sid, sig.market);
+    const min = Number.isFinite(cfg.aiGbmMin) ? cfg.aiGbmMin : gbm.min;
+    return { p, ok: p >= min, min, kind: 'gbm', x, version: `gbm-${gbm.date}` }; // x sans les indices en plus (apprentissage de l'IA logistique)
+  }
   const p = predict(model, x);
   const min = Number.isFinite(cfg.ftmoAiMin) ? cfg.ftmoAiMin : model.min;
   return { p, ok: p >= min, min, kind: model.kind || 'win', x, version: model.version || 0 };

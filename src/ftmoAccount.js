@@ -532,7 +532,8 @@ function createFtmo({ cfg, store, account = 'gold' }) {
       if (!paper?.accounts) return null;
       const marketClosed = Object.values(paper.accounts).flatMap((a) => a.closed || []);
       const tf = require('./strategies').tfOf(ev.strategy);
-      const sig = { entryT: p.entryT, entry: p.entry, sl: p.initSl ?? p.sl, side: p.side, market: ev.market.id, intraday: tf !== '1d' };
+      const sig = { entryT: p.entryT, entry: p.entry, sl: p.initSl ?? p.sl, side: p.side, market: ev.market.id, sid: `${ev.market.id}:${ev.strategy.id}`, intraday: tf !== '1d' };
+      if (cfg.aiGbm && require('./aiGbm').load()?.extra) sig.extra = require('./aiGbm').extraFeatures(cfg, store, sig);
       return require('./aiFilter').judge(cfg, sig, paper.accounts[ev.strategy.id], marketClosed, paper.ctx);
     } catch (err) {
       console.warn('[ftmo] IA validatrice indisponible :', err.message);
@@ -619,6 +620,9 @@ function createFtmo({ cfg, store, account = 'gold' }) {
         else closeOne(s, k, px, t, 'stop loss (FTMO account)', out);
         continue;
       }
+      // Stratégie retirée du compte (10/12/2026 : g_usdlead / g_aglead) : ses signaux de sortie ne sont plus lus et son paper
+      // trading s'arrête → position fermée au marché au lieu de rester ouverte sans gestion
+      if (px && !A.strategies.includes(`${p.market}:${p.sid}`) && !adapt.promotedOf(cfg, store).includes(`${p.market}:${p.sid}`)) { closeOne(s, k, px, t, 'strategy removed from the account', out); continue; }
       if (!acc) continue; // stratégie inconnue du paper trading : rien à comparer
       if (acc.position && Math.abs(acc.position.entryT - p.entryT) < 2) continue;
       const tr = [...(acc.closed || [])].reverse().find((c) => Math.abs(c.entryT - p.entryT) < 2);
@@ -660,6 +664,7 @@ function createFtmo({ cfg, store, account = 'gold' }) {
     let aiMode = adapt.aiModeOf(cfg, store); // l'adaptation peut repasser l'IA en observation
     // Lucid : l'IA ne refuse rien par défaut (LUCID_AI=observe, voir config.js) ; avis toujours affiché
     if (A.futures && aiMode && aiMode !== 'off') aiMode = cfg.lucidAi === 'block' ? aiMode : cfg.lucidAi === 'off' ? 'off' : 'observe';
+    if (aiMode === 'block' && (cfg.aiObserveAccounts || []).includes(A.id)) aiMode = 'observe'; // AI_OBSERVE_ACCOUNTS : avis seulement
     const prevDay = rollDay(s, t);
     if (prevDay && s.phase === 'funded') payoutCheck(s, prevDay, t, out);
     if (s.waitDay && s.day !== s.waitDay) s.waitDay = null; // nouveau challenge : reprise le jour suivant

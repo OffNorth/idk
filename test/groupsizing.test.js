@@ -247,11 +247,11 @@ test('comptes de comparaison top 6+4 : Lucid et Bulenox avec 4 stratégies Nasda
   for (const [id, base] of [['lucid10', 'lucid6'], ['bulenox10', 'bulenox6']]) {
     const a = accountOf(cfg, id), b = accountOf(cfg, base);
     assert.deepStrictEqual(a.strategies, [...new Set([...b.strategies.filter((k) => k !== 'gold:g_usdlead'), ...cfg.top10Extra])], `${id} = ${base} − g_usdlead + extras`);
-    assert.strictEqual(a.strategies.length, b.strategies.length - 1 + 4);
+    assert.strictEqual(a.strategies.length, b.strategies.length + 4);
     // 09/12/2026 : le dollar et l'argent mènent l'or sur le top 6, l'argent seul sur le top 6+4, or à 0,6 %
-    assert.ok(b.strategies.includes('gold:g_usdlead') && b.strategies.includes('gold:g_aglead'));
-    assert.ok(!a.strategies.includes('gold:g_usdlead') && a.strategies.includes('gold:g_aglead'));
-    assert.strictEqual(a.riskOf('gold', st('g_aglead'), 1), 0.6);
+    // 10/12/2026 : g_usdlead / g_aglead retirées (décalage d'heure de l'or)
+    assert.ok(![...a.strategies, ...b.strategies].some((k) => /g_(usd|ag)lead/.test(k)));
+    assert.strictEqual(a.riskOf('gold', st('g_mom8'), 1), 0.6);
     assert.ok(a.enabled && PROP_IDS.includes(id) && ACCOUNT_FILES.includes(`pf-${id}.json`));
     assert.strictEqual(a.riskOf('nas100', st('n_noise_t1'), 1), b.riskOf('nas100', st('n_noise_t1'), 1), 'même risque que le top 6');
     assert.strictEqual(a.riskOf('nas100', st('n_orb10l_t075'), 1), 1, 'extras : Nasdaq 1 %');
@@ -265,9 +265,9 @@ test('08/12/2026 : compte « Claude » (Lucid 50K, stratégies choisies par Clau
   const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true, accountEvalMul: {}, accountFundedMul: {} };
   const { accountOf, ftmoAccounts } = require('../src/ftmoAccount');
   const c = accountOf(cfg, 'lucidc');
-  assert.deepStrictEqual(c.strategies, ['nas100:n_orb10l_t075', 'nas100:n_wvb05_t075', 'russell:rsi2', 'spx:rsi2', 'gold:g_usdlead', 'gold:g_aglead']);
+  assert.deepStrictEqual(c.strategies, ['nas100:n_orb10l_t075', 'nas100:n_wvb05_t075', 'russell:rsi2', 'spx:rsi2']); // 10/12/2026 : g_usdlead / g_aglead retirées
   assert.strictEqual(c.file, 'pf-lucidc.json');
-  assert.strictEqual(c.riskOf('gold', { id: 'g_usdlead', tf: '5m' }, 'eval'), 0.4, '09/12/2026 : le dollar mène l\'or à 0,4 %');
+  assert.strictEqual(c.riskOf('gold', { id: 'g_usdlead', tf: '5m' }, 'eval'), 0, '10/12/2026 : plus d\'or sur le compte Claude');
   assert.strictEqual(c.riskOf('nas100', { id: 'n_orb10l_t075', tf: '5m' }, 'funded'), 1.75, '09/12/2026 : financé × 1 (Monte Carlo 1 an)');
   assert.ok(Math.abs(accountOf({ ...cfg, claudeFundedMul: 0.33 }, 'lucidc').riskOf('nas100', { id: 'n_orb10l_t075', tf: '5m' }, 'funded') - 1.75 * 0.33) < 1e-9, 'CLAUDE_FUNDED_MUL=0.33 : réduit');
   assert.ok(ftmoAccounts(cfg).some((a) => a.id === 'lucidc'), 'actif par défaut');
@@ -300,7 +300,7 @@ test('09/12/2026 : « version prudente » : risque × par compte en évaluation 
     close(a.riskOf('russell', daily, 'funded'), b.riskOf('russell', daily, 'funded') * f, `${id} financé`);
     close(a.riskOf('nas100', st('n_noise_t1'), 'eval'), b.riskOf('nas100', st('n_noise_t1'), 'eval') * e, `${id} évaluation`);
   }
-  for (const id of ['bulenox6', 'bulenox10']) close(accountOf(cfg, id).riskOf('gold', st('g_aglead'), 'eval'), 0.9, `${id} or 0,6 % × 1,5`);
+  for (const id of ['bulenox6', 'bulenox10']) close(accountOf(cfg, id).riskOf('gold', st('g_mom8'), 'eval'), 0.9, `${id} or 0,6 % × 1,5`);
   for (const id of ['lucid6', 'lucid10', 'ftmo6', 'gold', 'lucid5']) {
     const a = accountOf(cfg, id), b = accountOf(base, id);
     for (const ph of ['eval', 'funded']) assert.strictEqual(a.riskOf('nas100', st('n_noise_t1'), ph), b.riskOf('nas100', st('n_noise_t1'), ph), `${id} inchangé`);
@@ -315,12 +315,12 @@ test('10/12/2026 : compte « extrême » (Lucid 50K) : risque × 4 mais jamais p
   assert.strictEqual(x.file, 'pf-lucidx.json'); assert.strictEqual(x.maxLosses, 1);
   assert.ok(PROP_IDS.includes('lucidx') && ACCOUNT_FILES.includes('pf-lucidx.json'));
   for (const ph of ['eval', 'funded']) {
-    for (const [m, id, tf] of [['nas100', 'n_orb10l_t075', '5m'], ['russell', 'rsi2', '1d'], ['gold', 'g_aglead', '5m'], ['nas100', 'n_wvb07_t05', '5m']]) {
+    for (const [m, id, tf] of [['nas100', 'n_orb10l_t075', '5m'], ['russell', 'rsi2', '1d'], ['nas100', 'n_wvb07_t05', '5m']]) {
       const usd = (x.riskOf(m, { id, tf }, ph) * 50_000) / 100;
       assert.ok(usd > 0 && usd <= 1000 + 1e-9, `${m}:${id} ${ph} : ${usd} $ ≤ 1 000 $ (perte max du compte 2 000 $)`);
     }
   }
-  assert.ok(Math.abs((x.riskOf('gold', { id: 'g_aglead', tf: '5m' }, 'eval') * 50_000) / 100 - 800) < 1e-6, 'or 0,4 % × 4 = 800 $');
+  assert.ok(Math.abs((x.riskOf('nas100', { id: 'n_orb10l_t075', tf: '5m' }, 'eval') * 50_000) / 100 - 1000) < 1e-6, 'Nasdaq 1,75 % × 4 plafonné à 1 000 $');
   assert.ok(ftmoAccounts(cfg).some((a) => a.id === 'lucidx'), 'actif par défaut');
   assert.ok(!ftmoAccounts({ ...cfg, extremeAcct: false }).some((a) => a.id === 'lucidx'), 'EXTREME_ACCT=0 le coupe');
 });
