@@ -1665,3 +1665,11 @@ Mois 1 négatif partout (évaluations achetées, pas encore de retrait), mois 2�
 (Topstep ≈ 2 300–2 900 $ par mois en moyenne, MFFU ≈ 1 000–1 500 $, Bulenox top 6+4 ≈ 1 100 $, Apex ≈ 1 100 $ puis baisse après le 8e mois
 (nombre de retraits plafonné par compte), Claude ≈ 1 200 $ les mois 2–4 puis ≈ 550 $ (plafond de 5 retraits Lucid)). Cumul médian positif à 3 mois pour
 Topstep / MFFU / Apex / Bulenox top 6+4 / Claude / Tradeify, à 6 mois pour Bulenox / Bulenox top 6 / Lucid top 6 et top 6+4.
+
+## 10/12/2026 — Compte Lucid « extrême » (demande de l'utilisateur, `lucidx`, v6.54) : `docs/lucid-extreme-grid-2026-12-10.txt`, `docs/lucidx-2026-12-10.txt`
+Grille sur les règles LucidFlex 50K (stratégies Claude, top 6+4, top 6, intraday × risque d'évaluation × 1–4 × risque financé × 1–3, en plus de v6.53, 1000 années, deux moitiés) :
+**plus de risque ne rapporte pas plus sur Lucid** (retraits plafonnés à 2 000 $ et 5 par compte, évaluation à 136 $) : Claude 8 728 $ (actuel) → 7 776 $ (× 2 / × 2)
+→ 6 416 $ (× 4 / × 3, 10 % pires années −656 $) ; la 1re évaluation réussie tombe de 45 % à 28 % puis 18 % ; top 6 / top 6+4 deviennent perdants sur la 2e moitié.
+Compte créé quand même, pour comparer en paper, au réglage le plus agressif encore gagnant sur les deux moitiés : stratégies du compte Claude, risque × 3 de la base
+(= × 2 du compte Claude v6.53) en évaluation et une fois financé : gain net médian 7 776 $ (10 % pires 4 104 $), 1re évaluation réussie 28 %, 16,8 évaluations achetées par an ;
+sur 1 mois : −680 $ médian. Nasdaq 2 625 $ par trade en évaluation pour 2 000 $ de perte max : un stop touché = évaluation ratée. `EXTREME_ACCT=0` pour le couper.

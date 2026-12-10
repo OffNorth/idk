@@ -288,8 +288,8 @@ test('09/12/2026 : « version prudente » : risque × par compte en évaluation 
   const { accountOf } = require('../src/ftmoAccount');
   const { selectStrategies } = require('../src/strategies');
   const st = (s) => selectStrategies([s])[0];
-  assert.deepStrictEqual(cfg.accountEvalMul, { bulenox: 1.5, tradeify: 1.5, bulenox6: 1.5, bulenox10: 1.5, lucidc: 1.5 });
-  assert.deepStrictEqual(cfg.accountFundedMul, { bulenox: 1.5, tradeify: 1.5, bulenox6: 1.5, bulenox10: 1.5, lucidc: 1.5, topstep: 2, apex: 2, mffu: 2 });
+  assert.deepStrictEqual(cfg.accountEvalMul, { bulenox: 1.5, tradeify: 1.5, bulenox6: 1.5, bulenox10: 1.5, lucidc: 1.5, lucidx: 3 });
+  assert.deepStrictEqual(cfg.accountFundedMul, { bulenox: 1.5, tradeify: 1.5, bulenox6: 1.5, bulenox10: 1.5, lucidc: 1.5, lucidx: 3, topstep: 2, apex: 2, mffu: 2 });
   const close = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-9, `${msg} : ${a} ≠ ${b}`);
   const n = { id: 'n_orb10l_t075', tf: '5m' };
   close(accountOf(cfg, 'lucidc').riskOf('nas100', n, 'eval'), 1.75 * 1.5, 'Claude évaluation × 1,5');
@@ -305,4 +305,17 @@ test('09/12/2026 : « version prudente » : risque × par compte en évaluation 
     const a = accountOf(cfg, id), b = accountOf(base, id);
     for (const ph of ['eval', 'funded']) assert.strictEqual(a.riskOf('nas100', st('n_noise_t1'), ph), b.riskOf('nas100', st('n_noise_t1'), ph), `${id} inchangé`);
   }
+});
+
+test('10/12/2026 : compte « extrême » (Lucid 50K, stratégies du compte Claude, risque × 3)', () => {
+  const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true };
+  const { accountOf, ftmoAccounts, PROP_IDS, ACCOUNT_FILES } = require('../src/ftmoAccount');
+  const x = accountOf(cfg, 'lucidx'), c = accountOf({ ...cfg, accountEvalMul: {}, accountFundedMul: {} }, 'lucidc');
+  assert.deepStrictEqual(x.strategies, c.strategies, 'mêmes stratégies que Claude');
+  assert.strictEqual(x.file, 'pf-lucidx.json');
+  assert.ok(PROP_IDS.includes('lucidx') && ACCOUNT_FILES.includes('pf-lucidx.json'));
+  const n = { id: 'n_orb10l_t075', tf: '5m' };
+  for (const ph of ['eval', 'funded']) assert.ok(Math.abs(x.riskOf('nas100', n, ph) - 3 * c.riskOf('nas100', n, ph)) < 1e-9, `× 3 (${ph})`);
+  assert.ok(ftmoAccounts(cfg).some((a) => a.id === 'lucidx'), 'actif par défaut');
+  assert.ok(!ftmoAccounts({ ...cfg, extremeAcct: false }).some((a) => a.id === 'lucidx'), 'EXTREME_ACCT=0 le coupe');
 });

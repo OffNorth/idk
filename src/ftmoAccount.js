@@ -81,7 +81,7 @@ const FIRM_RULES = {
 };
 const FIRM_IDS = Object.keys(FIRM_RULES);
 // Comptes de prop firms futures suivis par le bot : les 5 firmes + Bulenox « top 6 » (règles Bulenox, 6 meilleures stratégies)
-const PROP_IDS = [...FIRM_IDS, 'bulenox6', 'lucid10', 'bulenox10', 'lucidc'];
+const PROP_IDS = [...FIRM_IDS, 'bulenox6', 'lucid10', 'bulenox10', 'lucidc', 'lucidx'];
 const firmProgram = (id) => {
   const F = FIRM_RULES[id];
   return {
@@ -132,6 +132,14 @@ function accountOfRaw(cfg, id = 'gold') {
     const fm = cfg.claudeFundedMul ?? 1; // financé : tout le risque × CLAUDE_FUNDED_MUL (1 depuis le 09/12/2026, docs/year-mc-2026-12-09.txt)
     return { ...C, id, label: 'LucidFlex 50K Claude', emoji: '🤖', file: 'pf-lucidc.json', tag: 'claude', enabled: C.enabled && cfg.claudeAcct !== false, strategies: list,
       riskOf: (m, st, phase) => C.riskOf(m, st, phase) * (phase === 'funded' ? fm : 1) };
+  }
+  if (id === 'lucidx') {
+    // Compte « extrême » (demande de l'utilisateur, 10/12/2026) : même compte que « Claude » (LucidFlex 50K, mêmes stratégies),
+    // risque × 3 en évaluation et une fois financé (ACCOUNT_EVAL_MUL / ACCOUNT_FUNDED_MUL lucidx:3, soit × 2 du compte Claude actuel).
+    // Monte Carlo 1 an (docs/lucidx-2026-12-10.txt) : gain net médian 7 776 $ contre 8 728 $ pour Claude, 1re évaluation réussie 28 % contre 45 % :
+    // les retraits Lucid sont plafonnés, plus de risque ne rapporte pas plus. Compte de comparaison (paper). EXTREME_ACCT=0 pour le couper.
+    const C = accountOfRaw(cfg, 'lucidc');
+    return { ...C, id, label: 'LucidFlex 50K extreme', emoji: '🔥', file: 'pf-lucidx.json', tag: 'extreme', enabled: C.enabled && cfg.extremeAcct !== false };
   }
   if (id === 'lucid10' || id === 'bulenox10') {
     // « Top 10 » (demande de l'utilisateur, 06/12/2026) : mêmes comptes que Lucid top 6 / Bulenox top 6 (règles, risques, évaluation)
