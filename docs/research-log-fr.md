@@ -1732,3 +1732,13 @@ Choix de l'utilisateur, coût connu. Simulé sur 1 an (`docs/room-risk-2026-12-1
   g_nypdl et g_mom8 ne passent plus la règle des 3 périodes, mais les retirer est mitigé sur 2024–2026 (top 6 moins bien, Bulenox / Topstep / MFFU un peu mieux) → laissées, à décider.
 - Monte Carlo 1 an (v6.56 → v6.57, données honnêtes) : extrême 68 → 53 %, 7 058 → 3 992 $ ; Claude 51 → 47 %, 7 574 → 6 796 $ ; les comptes sans ces deux stratégies ne bougent presque pas.
   Détail : `docs/gold-time-fix-2026-12-10.txt`.
+
+## 10/12/2026 — IA validatrice « boosting » (`src/aiGbm.js`, `AI_GBM=1`, désactivée par défaut)
+- Gradient boosting (scikit-learn, 200 arbres) sur les ≈ 31 000 trades simulés des stratégies suivies (or à l'heure corrigée), mêmes indices que l'IA logistique + la stratégie et le marché.
+  Exporté en JSON (`scripts/ai-gbm-export.py`) et relu en JavaScript (mêmes probabilités qu'en Python, écart 1e-16).
+- Test glissant 2013–2026 (chaque année jugée par un modèle entraîné avant), 30 % refusés : R moyen des trades gardés +0,083 contre +0,063 sans IA, mieux 11 années sur 14
+  (IA actuelle : +0,061, 8/14). À 20 % : +0,073 contre +0,063 (actuelle +0,060).
+- Comptes (Monte Carlo 1 an, journées déc. 2024 → nov. 2026, trades refusés hors échantillon, 20 %) : 1re évaluation réussie en moyenne sur 12 comptes 42,9 % → 46,4 %,
+  somme des gains médians 46 392 → 49 154 $ ; refuser 20 % au hasard : 41,1 à 43,4 %, 34 206 à 41 092 $ ; IA actuelle 43,8 %, 44 477 $. Moins bien sur les top 6 Lucid / Bulenox.
+- Limites : 2 ans seulement pour les comptes ; gain modeste (≈ +0,01 R par trade) ; le modèle final voit toute l'histoire (plus de test hors échantillon possible pour lui).
+  Détail : `docs/ai-gbm-2026-12-10.txt`.
