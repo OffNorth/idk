@@ -398,6 +398,14 @@ story += [Spacer(1, 3), Paragraph('<b>Since v6.57 (2026-12-10): "dollar leads go
     ('Lucid top 6', '34 → 31 %', '−218 → −294 $'),
 ], [50 * mm, 40 * mm, 50 * mm]), Spacer(1, 2), Paragraph('The v6.51–v6.56 figures counted the inflated gold trades; these are the honest ones. Other gold intraday strategies re-checked with the corrected time (R per trade 2009–14 / 2015–20 / 2021–26): g_gap +0.09 / +0.10 / +0.28, g_asiabrk +0.01 / +0.04 / +0.02, g_orb30 +0.13 / +0.10 / −0.06, g_orb60 +0.12 / +0.09 / −0.08, g_nypdl −0.02 / +0.16 / +0.04, g_mom8 −0.07 / −0.02 / +0.07 (unchanged on the accounts for now).', note)]
 
+story += [Spacer(1, 3), Paragraph('<b>Since v6.57: new validator AI ("boosting", owner choice).</b> 200 decision trees trained on ≈ 31,000 simulated trades of the followed strategies (gold at the corrected time), same inputs as before plus the strategy and the market; it refuses ≈ 20% of signals, now on Lucid / prop-firm accounts too (top 6 Lucid / Bulenox: opinion only). Out-of-sample checks (each year judged by a model trained on earlier years), before → after:', body), small_table([
+    ('Check', 'No AI', 'Old AI', 'New AI'),
+    ('Kept trades, R per trade, 2013–2026', '+0.063', '+0.060', '+0.073'),
+    ('Kept trades, R per trade, 2020–2026', '+0.037', '+0.050', '+0.052'),
+    ('12 accounts, 1st eval passed (avg, 1 year)', '42.9 %', '43.8 %', '46.4 %'),
+    ('12 accounts, sum of median net (1 year)', '46,392 $', '44,477 $', '49,154 $'),
+], [70 * mm, 30 * mm, 30 * mm, 30 * mm]), Spacer(1, 2), Paragraph('Refusing 20% at random: 41–43 % and 34–41 k$. Bigger models (up to 1.6 M parameters), CNN, GRU and Transformer networks were tested: none did better. An AI that trades by itself (8 daily markets, 2013–2026) had no edge. AI_GBM=0 restores the old AI.', note)]
+
 story.append(Paragraph('Trade validator AI', h2))
 story.append(Paragraph(
     'For each signal, a model (logistic regression trained on ≈ 20,000 past trades) estimates the chance that the trade wins, using '

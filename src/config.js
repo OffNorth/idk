@@ -441,11 +441,14 @@ module.exports = {
   // 20 % des signaux fait passer la réussite Lucid nov. 24–26 de 53 à 33 % et la réussite en ≤ 14 j de 25 à 11 % (le modèle
   // ne distingue pas les bons trades Lucid : AUC 0,53) ; sur FTMO elle aide (34 → 37, 43 → 48, 69 → 76 %), elle y reste.
   // LUCID_AI=block pour refuser comme sur FTMO, off pour ne rien calculer.
-  // IA « boosting » (src/aiGbm.js, 10/12/2026) à la place de la logistique : 1 = elle juge les signaux (seuil = 20 % refusés,
-  // AI_GBM_MIN pour le changer) ; avec LUCID_AI=block elle refuse aussi sur les comptes Lucid / prop firms (docs/ai-gbm-2026-12-10.txt)
-  aiGbm: num('AI_GBM', 0) === 1,
+  // 10/12/2026 (v6.57, validé par l'utilisateur) : IA « boosting » (src/aiGbm.js) à la place de la logistique, seuil = 20 % refusés
+  // (AI_GBM_MIN pour le changer), et elle REFUSE aussi sur les comptes Lucid / prop firms (LUCID_AI=block par défaut avec elle), sauf
+  // AI_OBSERVE_ACCOUNTS (top 6 Lucid / Bulenox : moins bien avec elle). Monte Carlo 1 an, 12 comptes : 1re évaluation réussie 42,9 → 46,4 %,
+  // somme des gains médians 46 392 → 49 154 $ (refus au hasard : 41–43 %, 34–41 k$) ; docs/ai-gbm-2026-12-10.txt. AI_GBM=0 : ancienne IA.
+  aiGbm: num('AI_GBM', 1) === 1,
+  aiObserveAccounts: (process.env.AI_OBSERVE_ACCOUNTS ?? 'lucid6,bulenox6').split(',').map((x) => x.trim()).filter(Boolean),
   aiGbmMin: process.env.AI_GBM_MIN ? Number(process.env.AI_GBM_MIN) : NaN,
-  lucidAi: ['observe', 'block', 'off'].includes((process.env.LUCID_AI || '').trim()) ? process.env.LUCID_AI.trim() : 'observe',
+  lucidAi: ['observe', 'block', 'off'].includes((process.env.LUCID_AI || '').trim()) ? process.env.LUCID_AI.trim() : num('AI_GBM', 1) === 1 ? 'block' : 'observe',
   // Adaptation automatique (src/adapt.js) : revue chaque dimanche — IA ré-apprise sur les signaux live, poids des
   // stratégies selon leurs trades live, candidates suivies en paper et promues si elles font mieux
   // Catégorie « Bot » du site : état en direct envoyé à la fonction Supabase « bot » (désactivé pendant les tests)

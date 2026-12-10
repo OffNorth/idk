@@ -1747,3 +1747,7 @@ Choix de l'utilisateur, coût connu. Simulé sur 1 an (`docs/room-risk-2026-12-1
 - Gradient boosting qui prédit le lendemain de 8 marchés (Nasdaq, S&P, Russell, Dow, or, argent, pétrole, euro) et prend achat / vente / rien ; test glissant 2013–2026, frais compris.
 - Total +0,021 % par trade (t +1,1), 7 années positives sur 14 ; le seul résultat fort (euro, t +5,6) vient des bougies Yahoo EURUSD=X décalées (le dollar du jour même fuit). Sans l'euro ≈ +0,01 %.
 - Conclusion : prédire le marché directement ne marche pas ici ; l'IA utile est celle qui trie les signaux des stratégies (`src/aiGbm.js`). Détail : `docs/ai-trader-2026-12-10.txt`.
+
+## 10/12/2026 — v6.57 : IA boosting activée (validé par l'utilisateur)
+- `AI_GBM=1` par défaut : l'IA boosting (`src/aiGbm.js`) juge les signaux et refuse ≈ 20 % d'entre eux, aussi sur les comptes Lucid / prop firms
+  (`LUCID_AI=block` par défaut avec elle) ; top 6 Lucid / Bulenox (`AI_OBSERVE_ACCOUNTS=lucid6,bulenox6`) : avis seulement. `AI_GBM=0` : ancienne IA.

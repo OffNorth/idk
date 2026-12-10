@@ -14,13 +14,14 @@ test('IA boosting : modèle chargé, probabilité entre 0 et 1, stratégie incon
   assert.notStrictEqual(p, G.predict(m, x, 'gold:g_gap', 'gold'), 'la stratégie compte');
 });
 
-test('IA boosting : utilisée par judge seulement avec AI_GBM=1, seuil du modèle ou AI_GBM_MIN', () => {
+test('IA boosting : activée par défaut (v6.57), seuil du modèle ou AI_GBM_MIN, AI_GBM=0 pour l’ancienne', () => {
   const cfg = require('../src/config');
-  assert.strictEqual(cfg.aiGbm, false, 'désactivée par défaut');
+  assert.strictEqual(cfg.aiGbm, true, 'activée par défaut');
+  assert.deepStrictEqual(cfg.aiObserveAccounts, ['lucid6', 'bulenox6']);
   const sig = { entryT: 1_790_000_000, entry: 100, sl: 99, side: 'long', market: 'gold', sid: 'gold:g_gap', intraday: true };
   const on = judge({ ...cfg, aiGbm: true }, sig, { closed: [] }, []);
   assert.strictEqual(on.kind, 'gbm'); assert.strictEqual(on.min, G.load().min); assert.strictEqual(on.ok, on.p >= on.min);
   assert.strictEqual(judge({ ...cfg, aiGbm: true, aiGbmMin: 0.99 }, sig, { closed: [] }, []).ok, false);
-  const off = judge(cfg, sig, { closed: [] }, []);
+  const off = judge({ ...cfg, aiGbm: false }, sig, { closed: [] }, []);
   assert.ok(!off || off.kind !== 'gbm');
 });

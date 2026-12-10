@@ -533,7 +533,7 @@ function createFtmo({ cfg, store, account = 'gold' }) {
       const marketClosed = Object.values(paper.accounts).flatMap((a) => a.closed || []);
       const tf = require('./strategies').tfOf(ev.strategy);
       const sig = { entryT: p.entryT, entry: p.entry, sl: p.initSl ?? p.sl, side: p.side, market: ev.market.id, sid: `${ev.market.id}:${ev.strategy.id}`, intraday: tf !== '1d' };
-      if (cfg.aiGbm) sig.extra = require('./aiGbm').extraFeatures(cfg, store, sig);
+      if (cfg.aiGbm && require('./aiGbm').load()?.extra) sig.extra = require('./aiGbm').extraFeatures(cfg, store, sig);
       return require('./aiFilter').judge(cfg, sig, paper.accounts[ev.strategy.id], marketClosed, paper.ctx);
     } catch (err) {
       console.warn('[ftmo] IA validatrice indisponible :', err.message);
@@ -664,6 +664,7 @@ function createFtmo({ cfg, store, account = 'gold' }) {
     let aiMode = adapt.aiModeOf(cfg, store); // l'adaptation peut repasser l'IA en observation
     // Lucid : l'IA ne refuse rien par défaut (LUCID_AI=observe, voir config.js) ; avis toujours affiché
     if (A.futures && aiMode && aiMode !== 'off') aiMode = cfg.lucidAi === 'block' ? aiMode : cfg.lucidAi === 'off' ? 'off' : 'observe';
+    if (aiMode === 'block' && (cfg.aiObserveAccounts || []).includes(A.id)) aiMode = 'observe'; // AI_OBSERVE_ACCOUNTS : avis seulement
     const prevDay = rollDay(s, t);
     if (prevDay && s.phase === 'funded') payoutCheck(s, prevDay, t, out);
     if (s.waitDay && s.day !== s.waitDay) s.waitDay = null; // nouveau challenge : reprise le jour suivant
