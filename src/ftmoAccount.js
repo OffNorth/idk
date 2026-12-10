@@ -533,6 +533,7 @@ function createFtmo({ cfg, store, account = 'gold' }) {
       const marketClosed = Object.values(paper.accounts).flatMap((a) => a.closed || []);
       const tf = require('./strategies').tfOf(ev.strategy);
       const sig = { entryT: p.entryT, entry: p.entry, sl: p.initSl ?? p.sl, side: p.side, market: ev.market.id, sid: `${ev.market.id}:${ev.strategy.id}`, intraday: tf !== '1d' };
+      if (cfg.aiGbm) sig.extra = require('./aiGbm').extraFeatures(cfg, store, sig);
       return require('./aiFilter').judge(cfg, sig, paper.accounts[ev.strategy.id], marketClosed, paper.ctx);
     } catch (err) {
       console.warn('[ftmo] IA validatrice indisponible :', err.message);

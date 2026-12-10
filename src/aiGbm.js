@@ -36,4 +36,27 @@ function predict(model, x, sid, market) {
   }
   return 1 / (1 + Math.exp(-z));
 }
-module.exports = { load, predict, FILE };
+
+/**
+ * Indices en plus (modèle « extra », scripts/ai-export.js EXTRA=…) : jour d'annonce Fed / inflation / emploi, signaux des stratégies
+ * suivies déjà sortis ce jour-là (tous marchés, même marché, même marché et même sens), jour du mois. Jour = date UTC−5 comme à l'entraînement.
+ */
+function extraFeatures(cfg, store, sig) {
+  const ev = require('./econEvents').eventsOn(sig.entryT, ['fomc', 'cpi', 'nfp']);
+  const day = (t) => Math.floor((t - 5 * 3600) / 86400), d0 = day(sig.entryT);
+  const followed = new Set(require('./ftmoAccount').ftmoAccounts(cfg).flatMap((a) => a.strategies || []));
+  const markets = [...new Set([...followed].map((k) => k.split(':')[0]))];
+  let n = 0, nm = 0, nms = 0;
+  for (const m of markets) {
+    const paper = store.loadJson(`${m}.json`, null);
+    for (const [id, acc] of Object.entries(paper?.accounts || {})) {
+      if (!followed.has(`${m}:${id}`)) continue;
+      for (const t of [...(acc.closed || []).slice(-20), ...(acc.position ? [acc.position] : [])]) {
+        if (!(t.entryT < sig.entryT) || day(t.entryT) !== d0) continue;
+        n++; if (m === sig.market) { nm++; if (t.side === sig.side) nms++; }
+      }
+    }
+  }
+  return [ev.includes('fomc') ? 1 : 0, ev.includes('cpi') ? 1 : 0, ev.includes('nfp') ? 1 : 0, n, nm, nms, new Date(sig.entryT * 1000).getUTCDate()];
+}
+module.exports = { load, predict, extraFeatures, FILE };
