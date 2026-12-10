@@ -92,3 +92,4 @@ Test glissant 2013–2026, 20 % refusés (R moyen sans IA +0,063)
   réseau de neurones 256×256                    ≈    82,433 paramètres · gardés +0.0728 R · mieux que sans IA 9/14 années
   réseau de neurones 512×512×256                ≈   427,009 paramètres · gardés +0.0633 R · mieux que sans IA 9/14 années
 
+  réseau de neurones 1024×1024×512             ≈ 1,640,449 paramètres · gardés +0.0659 R · mieux que sans IA 9/14 années  (2048×2048×1024 : pas fini en 30 min sur 4 processeurs)
