@@ -1693,3 +1693,14 @@ Le 10/12, lucidx et lucidc ont pris 2 achats Nasdaq à 10 min d'écart (n_wvb05 
 
 ## 2026-12-10 — Appliqué (v6.55) : une seule position à la fois par marché, sur tous les comptes FTMO / prop firm
 Choix de l'utilisateur, en connaissant le coût simulé (docs/one-pos-2026-12-10.txt). 1re éval réussie : extrême 46 → 55 %, Claude 45 → 48 % ; gain net médian 1 an : extrême 8 374 → 7 425 $, Claude 8 728 → 8 708 $, Topstep 25 640 → 17 363 $, Apex 11 640 → 7 760 $, MFFU 12 140 → 8 080 $, Bulenox 7 124 → 5 248 $, Lucid intraday 6 396 → 2 645 $, Tradeify 5 022 → 2 574 $. ONE_POS_PER_MARKET=0 pour revenir en arrière. Les IA tenaient déjà une seule position par crypto.
+
+## 10/12/2026 — 4e série : 4 familles jamais testées (`python3 scripts/newstrats6-screen.py`, `newstrats6-goldsilver.py`) : rien de nouveau
+Polygon 5 min nov. 2024 → nov. 2026 (an 1 choix du sens, an 2 vérification), frais 0,02 % par jambe. Détail : `docs/newstrats6-2026-12-10.txt`.
+- **112 tests, 2 passent ; par hasard (signes tirés au hasard) : 3,0 en moyenne, 8 au plus** → la série ne trouve rien au-delà du hasard.
+- F1 rapports EIA (pétrole mercredi, gaz jeudi 10 h 30 → suite jusqu'à 15 h 55, USO / UNG) : bon l'an 1, nul ou négatif l'an 2. ❌
+- F2 matin → après-midi (9 h 35 → 12 / 13 / 14 h, puis jusqu'à 15 h 55 ; Nasdaq, S&P, Russell, Dow, or, argent, pétrole, obligations, EUR/USD, BTC, NVDA, TSLA) : idem, an 2 ≈ 0 ou négatif. ❌
+- F4 1re demi-heure à fort volume (≥ 1,5 × la moyenne) → même sens jusqu'à 15 h 55 : rien de stable. ❌
+- F3 écarts entre deux marchés (Nasdaq − Russell, S&P − Russell, Nasdaq − Dow, Nasdaq − S&P, S&P − obligations, NVDA − Nasdaq) : rien, sauf **or − argent** (✅ les 2 ans).
+  Vérifié sur 2009–2026 : l'effet vient **entièrement de l'or qui rattrape l'argent** (+0,19 à +0,22 % par trade, t 5 à 7 sur les 3 tranches) — c'est `g_aglead`, déjà sur les comptes ;
+  la jambe argent ≈ 0 (−0,09 à +0,04 %). Les jours que `g_aglead` ne prend pas (or qui bouge seul, argent sans signal) : +0,07 à +0,10 % par trade, t ≈ 1,4 → trop faible.
+Rien ajouté au bot.
