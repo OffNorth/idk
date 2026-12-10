@@ -1711,3 +1711,15 @@ Choix de l'utilisateur, coût connu. Simulé sur 1 an (`docs/room-risk-2026-12-1
 - **Proportionnel** (risque × marge restante / perte max, entre 0,25 et 1) : ✅ appliqué. 1re éval / gain net médian : extrême 55 → 68 % / 7 425 → 7 058 $, Claude 48 → 51 % / 8 708 → 7 574 $,
   Topstep 36 → 46 % / 17 363 → 12 806 $, MFFU 35 → 46 % / 8 080 → 5 124 $, Apex 31 → 25 % / 7 760 → 5 520 $, Bulenox 39 → 43 % / 5 248 → 3 543 $, Lucid intraday 41 → 50 % / 2 645 → 1 587 $.
   Moins d'évaluations achetées partout, gain annuel plus faible partout. `ROOM_RISK_SCALE=0` pour revenir en arrière ; `ROOM_RISK_FUNDED=1` pour l'étendre aux comptes financés (non testé en direct).
+
+## 10/12/2026 — ⚠️ Le fichier de l'or 5 min (`xauusd-5m.json`) est en avance d'une heure l'été ; notre IA pour l'or (`scripts/goldml.py`) : rien
+- **Décalage trouvé** : comparé à l'argent et au dollar 1 h (Dukascopy), à l'argent Polygon et à l'or PAXG de Binance (tous en UTC, alignés entre eux),
+  l'or 5 min est décalé d'1 h pendant l'heure d'été (américaine jusqu'en 2018, européenne depuis 2019). `scripts/histdata.py` suppose « UTC−5 toute l'année » : faux.
+  Copie corrigée : `data/research/xauusd-5m-utc.json` (non versionnée) ; `GOLD5=xauusd-5m-utc.json` pour relancer `newstrats4-*`, `newstrats5-long/combo`.
+- **Conséquence : `g_usdlead` (le dollar mène l'or) et `g_aglead` (l'argent mène l'or) n'ont pas d'avantage.** L'été, l'« or de 10 h à 16 h » était en réalité
+  l'or de 9 h à 15 h, qui contient l'heure du signal. À l'heure corrigée (2009–2026, |z| ≥ 1) : dollar −0,03 / +0,02 / −0,04 / +0,07 % par trade (avant +0,10 / +0,11 / +0,08 / +0,24) ;
+  argent −0,02 / +0,01 / −0,01 % (avant +0,25 / +0,23 / +0,21) ; « d'accord » ≈ 0. Confirmé avec l'or PAXG de Binance (2020–2026) : dollar −0,04 / +0,00 / +0,08 %, argent +0,06 / −0,01 / −0,03 %.
+  Ces deux stratégies sont sur des comptes depuis v6.51 (top 6 Lucid / Bulenox, top 6+4, Claude, extrême) et dans les Monte Carlo (`year-mc.js`) : chiffres surestimés.
+- **IA pour l'or** (gradient boosting, 31 indices, 95 000 moments 2009–2026, test année par année 2015–2026) : sur l'ancien fichier +0,20 R par trade (fuite : « argent 1 h » = l'heure suivante) ;
+  **à l'heure corrigée : −0,07 R par trade (522 trades, 5 années positives sur 12), comme le hasard. Rien à brancher.**
+- Reste à faire : corriger `histdata.py` / `dukascopy.py` et le fichier source, puis revérifier les autres stratégies intraday de l'or (horaires décalés l'été) et les Monte Carlo.
