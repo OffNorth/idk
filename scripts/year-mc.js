@@ -49,6 +49,8 @@ A9.state.at = 2e9;
 const nA = addLead(A9, 'gold:g_aglead');
 // DROP=gold:g_nypdl,gold:g_mom8 : retirer ces stratégies de toutes les journées (pour comparer)
 const DROP = new Set((process.env.DROP || '').split(',').filter(Boolean));
+// AIREF=fichier.json AIMODEL=nom : trades refusés par une IA (scripts/ai-gbm.py, OUT=…), clé « marché:stratégie:entrée »
+const AIREF = process.env.AIREF ? new Set(require(path.resolve(process.env.AIREF))[process.env.AIMODEL]) : null;
 // SKIPDIS=1 : pas de trade « dollar » les jours où « l'argent » part dans l'autre sens
 const dir = (x) => (x.l < x.e ? 1 : -1);
 const ALL = MC.days.map((day, k) => {
@@ -57,7 +59,8 @@ const ALL = MC.days.map((day, k) => {
     const ag = ex.find((x) => x.s === 'gold:g_aglead');
     if (ag) ex = ex.filter((x) => !(x.s === 'gold:g_usdlead' && dir(x) !== dir(ag)));
   }
-  return [...day, ...ex].filter((x) => !DROP.has(x.s));
+  const base = Date.parse(`${dates[k]}T00:00:00Z`) / 1000;
+  return [...day, ...ex].filter((x) => !DROP.has(x.s) && !(AIREF && AIREF.has(`${x.s}:${base + x.o}`)));
 });
 // HALF=1 / 2 : tirer les journées dans la 1re / 2e moitié seulement (choix / vérification)
 const HALF = Number(process.env.HALF || 0), mid = Math.floor(ALL.length / 2);
