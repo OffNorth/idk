@@ -1684,3 +1684,9 @@ Rejoue les 117 trades réels clos par stop/objectif (crypto 102, bourse 15) sur 
 - IA crypto : réel −0,29 R/trade ; aucun réglage ne devient positif (objectif 2–3 R : −0,38 R ; stop min jusqu'à 1 % : rien).
 - IA bourse (15 trades seulement) : réel −0,89 R/trade ; frais = 0,63 R par trade avec les stops actuels. Stop min 1 % à 1 R : −0,40 R (meilleur, réduit les frais) ; objectif 2 R : jamais mieux.
 - Conclusion : le problème vient des entrées, pas des sorties. Rien appliqué. Détail : docs/llm-exit-test-2026-12-10.txt.
+
+## 2026-12-10 — Une seule position dans le même sens sur les indices (SAMEDIR=1)
+Le 10/12, lucidx et lucidc ont pris 2 achats Nasdaq à 10 min d'écart (n_wvb05 14:40, n_orb10l 14:50 UTC), tous deux stoppés (−1 404 $) : la règle « 1 perte par jour » ne bloque pas un 2e trade ouvert avant que le 1er ne perde. Le simulateur gérait déjà ce cas (positions superposées) ; year-mc.js a maintenant SAMEDIR=n (et le sens des trades, absent jusque-là).
+- lucidx : 1re éval réussie 46 → 57 %, évaluations achetées 8,4 → 5,3, financés perdus 2,9 → 2,0 ; mais gain net médian 8 374 → 7 353 $, 10 % pires 5 296 → 4 688 $.
+- lucidc : 45 → 50 %, médiane 8 728 → 8 592 $, 10 % pires 4 931 → 4 600 $.
+- Lucid top 6, Bulenox, Topstep : nettement pire (Topstep médiane 25 640 → 13 206 $). Rien appliqué. Détail : docs/samedir-2026-12-10.txt.

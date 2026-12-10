@@ -89,8 +89,12 @@ function yearOf(id) {
   }));
   const D = { eval: daysFor('eval'), funded: daysFor('funded') };
   const optE = phaseOptions(cfg, A, { ...s0, phase: 'eval', capital: cap });
+  // SAMEDIR=n : pas plus de n positions ouvertes dans le même sens sur les indices (ensemble) / sur chaque autre marché
+  const SD = Number(process.env.SAMEDIR || 0), grp = (m) => (['nas100', 'spx', 'dow', 'russell', 'nasx'].includes(m) ? 'idx' : m);
+  const sdOpt = SD > 0 ? { maxSameDir: SD, sameDirKey: (tr) => grp(tr.market) } : {};
+  Object.assign(optE, sdOpt);
   if (P.dayStopUsd) optE.dayStopPct = (P.dayStopUsd / cap) * 100;
-  const optF = { ...phaseOptions(cfg, A, { ...s0, phase: 'funded', capital: cap }), scaling: P.funded?.scaling || null, lockOnPayout: true };
+  const optF = { ...phaseOptions(cfg, A, { ...s0, phase: 'funded', capital: cap }), ...sdOpt, scaling: P.funded?.scaling || null, lockOnPayout: true };
   const pay = PSHARE ? { ...P.payout, share: PSHARE } : P.payout, split = (P.split ?? 90) / 100, price = priceOf(A);
   const now = Date.parse('2027-01-04T00:00:00Z') / 1000;
   const cal = businessDays(now, H); const end = now + H * DAY;
@@ -101,7 +105,7 @@ function yearOf(id) {
     const pick = cal.map(() => Math.floor(rand() * DAYS.length));
     const trades = (phase) => cal.flatMap((d, j) => D[phase][pick[j]].map((x) => {
       const entryT = d + x.o;
-      return { entryT, exitT: entryT + x.d, entry: x.e, initSl: x.l, pnlPct: x.p, worstPct: x.w, riskPct: x.riskPct, market: x.m, sid: x.s, contractUsd: x.c, contractFee: x.f };
+      return { entryT, exitT: entryT + x.d, side: x.l < x.e ? 'long' : 'short', entry: x.e, initSl: x.l, pnlPct: x.p, worstPct: x.w, riskPct: x.riskPct, market: x.m, sid: x.s, contractUsd: x.c, contractFee: x.f };
     }));
     const TE = trades('eval'), TF = trades('funded');
     let t = now, bought = 0, paid = 0, nPay = 0, funded = 0, lostF = 0, first = null, passAt = null;
