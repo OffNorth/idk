@@ -195,6 +195,9 @@ module.exports = {
   ftmoFundedPartials: list('FTMO_FUNDED_PARTIALS', '1,2'),
   // Le compte FTMO n'est jamais acheteur et vendeur du même marché en même temps (le 2e signal, opposé, est ignoré)
   ftmoNoHedge: num('FTMO_NO_HEDGE', 1) === 1,
+  // 10/12/2026 : une seule position à la fois par marché sur chaque compte FTMO / prop firm (ONE_POS_PER_MARKET=0 pour revenir
+  // en arrière) : le 2e signal sur un marché déjà en position est ignoré (docs/one-pos-2026-12-10.txt)
+  onePosPerMarket: num('ONE_POS_PER_MARKET', 1) === 1,
   // 2e compte FTMO simulé, 100 % Nasdaq (npm run ftmo-nas-port)
   // Compte FTMO UNIQUE or + Nasdaq (par défaut) : or au risque FTMO_RISK_PCT, Nasdaq au risque FTMO_COMBO_NAS_RISK_PCT.
   // npm run ftmo-combo : 74 % de réussite en < 6 mois (récent 45 %) contre 74 % / 39 % pour l'or seul.

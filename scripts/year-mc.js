@@ -91,7 +91,7 @@ function yearOf(id) {
   const optE = phaseOptions(cfg, A, { ...s0, phase: 'eval', capital: cap });
   // SAMEDIR=n : pas plus de n positions ouvertes dans le même sens sur les indices (ensemble) / sur chaque autre marché
   const SD = Number(process.env.SAMEDIR || 0), grp = (m) => (['nas100', 'spx', 'dow', 'russell', 'nasx'].includes(m) ? 'idx' : m);
-  const sdOpt = SD > 0 ? { maxSameDir: SD, sameDirKey: (tr) => grp(tr.market) } : {};
+  const sdOpt = SD > 0 ? { maxSameDir: SD, sameDirKey: process.env.SDKEY === 'market' ? (tr) => tr.market : (tr) => grp(tr.market) } : {};
   Object.assign(optE, sdOpt);
   if (P.dayStopUsd) optE.dayStopPct = (P.dayStopUsd / cap) * 100;
   const optF = { ...phaseOptions(cfg, A, { ...s0, phase: 'funded', capital: cap }), ...sdOpt, scaling: P.funded?.scaling || null, lockOnPayout: true };

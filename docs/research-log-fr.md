@@ -1690,3 +1690,6 @@ Le 10/12, lucidx et lucidc ont pris 2 achats Nasdaq à 10 min d'écart (n_wvb05 
 - lucidx : 1re éval réussie 46 → 57 %, évaluations achetées 8,4 → 5,3, financés perdus 2,9 → 2,0 ; mais gain net médian 8 374 → 7 353 $, 10 % pires 5 296 → 4 688 $.
 - lucidc : 45 → 50 %, médiane 8 728 → 8 592 $, 10 % pires 4 931 → 4 600 $.
 - Lucid top 6, Bulenox, Topstep : nettement pire (Topstep médiane 25 640 → 13 206 $). Rien appliqué. Détail : docs/samedir-2026-12-10.txt.
+
+## 2026-12-10 — Appliqué (v6.55) : une seule position à la fois par marché, sur tous les comptes FTMO / prop firm
+Choix de l'utilisateur, en connaissant le coût simulé (docs/one-pos-2026-12-10.txt). 1re éval réussie : extrême 46 → 55 %, Claude 45 → 48 % ; gain net médian 1 an : extrême 8 374 → 7 425 $, Claude 8 728 → 8 708 $, Topstep 25 640 → 17 363 $, Apex 11 640 → 7 760 $, MFFU 12 140 → 8 080 $, Bulenox 7 124 → 5 248 $, Lucid intraday 6 396 → 2 645 $, Tradeify 5 022 → 2 574 $. ONE_POS_PER_MARKET=0 pour revenir en arrière. Les IA tenaient déjà une seule position par crypto.

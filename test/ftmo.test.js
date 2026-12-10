@@ -98,7 +98,7 @@ test('compte FTMO unique or + Nasdaq : un risque par marché', () => {
 
 test('levier dynamique : risque divisé par 2 dès 2 positions ouvertes', () => {
   for (const [group, want] of [[false, [100000, 100000, 50000]], [true, [100000, 50000, 50000]]]) {
-    const { cfg, store } = setup({ ftmoCombined: false, ftmoSizing: 'plusieurs positions → moins', ftmoGroupSizing: group });
+    const { cfg, store } = setup({ ftmoCombined: false, ftmoSizing: 'plusieurs positions → moins', ftmoGroupSizing: group, onePosPerMarket: false });
     const { createFtmo } = require('../src/ftmoAccount');
     const acct = createFtmo({ cfg, store, account: 'gold' });
     const mk = (k) => ({ type: 'open', market, strategy: { id: 'x_rsi2', name: 'Scalp' }, pos: { side: 'long', entry: 2000, sl: 1980, initSl: 1980, entryT: T0 + k } });
@@ -545,4 +545,21 @@ test('Lucid financé direct : démarré tout de suite (sans évaluation), une se
   assert.match(financerReport(cfg, store, 'lucid'), /started directly/);
   assert.ok(!fu.asleep());
   assert.strictEqual(createFtmo({ cfg, store, account: 'lucid' }).load().phase, 1);
+});
+
+test('une seule position à la fois par marché (ONE_POS_PER_MARKET) : le 2e signal sur l’or est ignoré, pas celui d’un autre marché', () => {
+  const { createFtmo } = require('../src/ftmoAccount');
+  const { runPhase } = require('../src/ftmo');
+  for (const [on, want] of [[true, 1], [false, 2]]) {
+    const { cfg, store } = setup({ ftmoCombined: false, onePosPerMarket: on });
+    const acct = createFtmo({ cfg, store, account: 'gold' });
+    const mk = (k) => ({ type: 'open', market, strategy: { id: 'x_rsi2', name: 'Scalp' }, pos: { side: 'long', entry: 2000, sl: 1980, initSl: 1980, entryT: T0 + k } });
+    acct.onCycle([mk(0), mk(1)], { gold: 2000 }, T0 + 1);
+    assert.strictEqual(Object.keys(acct.load().open).length, want, `ONE_POS_PER_MARKET=${on}`);
+  }
+  // simulateur : 2 trades superposés sur le même marché → 1 seul pris ; sur 2 marchés → les 2
+  const tr = (m, k) => ({ entryT: T0 + k * 60, exitT: T0 + 3600, entry: 100, initSl: 99, pnlPct: -1, worstPct: -1, riskPct: 1, market: m, sid: 's' });
+  const n = (trs, o) => runPhase(trs, { capital: 100_000, onePerMarket: o, minDays: 0 }).taken;
+  assert.ok(n([tr('gold', 0), tr('gold', 1)], true) < n([tr('gold', 0), tr('gold', 1)], false));
+  assert.strictEqual(n([tr('gold', 0), tr('nas100', 1)], true), n([tr('gold', 0), tr('nas100', 1)], false));
 });

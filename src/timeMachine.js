@@ -41,7 +41,7 @@ function businessDays(t, horizonDays) {
 function phaseOptions(cfg, A, s) {
   const P = A.program || programOf(cfg);
   const common = { riskPct: 1, sizer: s.phase === 'funded' && !A.futures && cfg.fundedCushion !== false
-    ? ((rule) => (t, st) => rule(t, st) * require('./sizing').cushionMul(st.room))(require('./sizing').ruleFor(cfg, A.futures ? 'Lucid' : A.firm)) : require('./sizing').ruleFor(cfg, A.futures ? 'Lucid' : A.firm), dayStopPct: cfg.ftmoDayStop || 0, capital: s.capital, minDays: P.minDays ?? 4 };
+    ? ((rule) => (t, st) => rule(t, st) * require('./sizing').cushionMul(st.room))(require('./sizing').ruleFor(cfg, A.futures ? 'Lucid' : A.firm)) : require('./sizing').ruleFor(cfg, A.futures ? 'Lucid' : A.firm), dayStopPct: cfg.ftmoDayStop || 0, capital: s.capital, minDays: P.minDays ?? 4, onePerMarket: !!cfg.onePosPerMarket };
   const funded = s.phase === 'funded';
   if (funded && A.futures) {
     // Lucid financé : risque réduit après le 1er retrait (déjà fait → réduit tout de suite)

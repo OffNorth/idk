@@ -351,6 +351,21 @@ story += [Spacer(1, 3), Paragraph('<b>Since v6.53 (2026-12-09), risk per account
 ], [45 * mm, 30 * mm, 35 * mm, 50 * mm]), Spacer(1, 2), Paragraph(
     'More funded accounts are lost each year (Topstep 1.2 → 2.0, Tradeify 1.9 → 5.1) but they are bought again and the yearly net is higher. '
     'Withdrawing less than allowed is worse everywhere. Lucid top 6 and top 6+4 unchanged. Lucid extreme: Claude strategies + 2 Nasdaq, risk × 4 but never more than 1,000 $ lost on one trade (max loss 2,000 $) and 1 loss a day: worst 10 % of years 5,296 $ (Claude 4,931 $), 2.9 funded accounts lost a year (Claude 4.2); Lucid payouts are capped, so more risk alone does not pay more. Bigger size also makes backtest errors (slippage) cost more live.', note)]
+story += [Spacer(1, 3), Paragraph('<b>Since v6.55 (2026-12-10): one position at a time per market</b> (owner choice after 2 Nasdaq longs 10 minutes apart both stopped on the Lucid extreme and Claude accounts). A 2nd signal on a market already in a position is ignored, on every prop-firm / FTMO account. Simulated 1 year, before → after:', body), small_table([
+    ('Account', '1st eval passed', 'Median net 1 year', 'Worst 10 %'),
+    ('Lucid extreme', '46 → 55 %', '8,374 → 7,425 $', '5,296 → 4,559 $'),
+    ('Lucid Claude', '45 → 48 %', '8,728 → 8,708 $', '4,931 → 4,853 $'),
+    ('Topstep', '39 → 36 %', '25,640 → 17,363 $', '12,814 → 3,386 $'),
+    ('MFFU', '38 → 35 %', '12,140 → 8,080 $', '5,728 → 420 $'),
+    ('Apex', '38 → 31 %', '11,640 → 7,760 $', '6,740 → 1,100 $'),
+    ('Bulenox 50K top 6+4', '45 → 40 %', '11,717 → 5,134 $', '4,544 → 785 $'),
+    ('Bulenox', '45 → 39 %', '7,124 → 5,248 $', '3,505 → 1,591 $'),
+    ('Bulenox top 6', '42 → 33 %', '6,991 → 3,601 $', '1,401 → −323 $'),
+    ('Lucid intraday', '42 → 41 %', '6,396 → 2,645 $', '1,672 → −288 $'),
+    ('Tradeify', '39 → 29 %', '5,022 → 2,574 $', '2,208 → 123 $'),
+    ('Lucid top 6+4', '35 → 40 %', '3,905 → 1,361 $', '−512 → −952 $'),
+    ('Lucid top 6', '39 → 30 %', '1,942 → 317 $', '−820 → −1,496 $'),
+], [45 * mm, 30 * mm, 45 * mm, 40 * mm]), Spacer(1, 2), Paragraph('Fewer stacked losses, but the 2nd trade on a market made money in the tests on most accounts, so expected gains are lower. ONE_POS_PER_MARKET=0 restores the old behaviour. The AI traders already held one position per coin.', note)]
 
 story.append(Paragraph('Trade validator AI', h2))
 story.append(Paragraph(

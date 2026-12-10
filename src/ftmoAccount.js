@@ -717,6 +717,11 @@ function createFtmo({ cfg, store, account = 'gold' }) {
           s.skipped = (s.skipped || 0) + 1;
           continue;
         }
+        // Une seule position à la fois par marché (ONE_POS_PER_MARKET) : 2 trades sur le même marché = un seul gros pari
+        if (cfg.onePosPerMarket && Object.values(s.open).some((o) => o.market === ev.market.id)) {
+          s.samePosSkip = (s.samePosSkip || 0) + 1;
+          continue;
+        }
         // Lucid : pas de position inverse d'un compte Lucid à l'autre (hedging entre comptes interdit chez Lucid,
         // LUCID_NO_CROSS_HEDGE) : le signal est ignoré si un autre compte Lucid tient le sens opposé sur ce marché
         if (A.firm === 'Lucid' && cfg.lucidNoCrossHedge !== false && otherLucidOpen().some((o) => o.market === ev.market.id && o.side !== p.side)) {
