@@ -83,3 +83,12 @@ hasard3    somme des médianes 34206 · réussite moyenne 42.7 %
 actuelle   somme des médianes 44477 · réussite moyenne 43.8 %
 boosting   somme des médianes 49154 · réussite moyenne 46.4 %
 boost. R   somme des médianes 47933 · réussite moyenne 45.2 %
+
+=== Taille de l'IA (python3 scripts/ai-size.py) : plus de paramètres ne fait pas mieux
+Test glissant 2013–2026, 20 % refusés (R moyen sans IA +0,063)
+  boosting actuel (200 arbres × 15 feuilles)    ≈     5,800 paramètres · gardés +0.0728 R · mieux que sans IA 9/14 années
+  boosting ×5 (1000 arbres × 63 feuilles)       ≈    30,125 paramètres · gardés +0.0643 R · mieux que sans IA 8/14 années
+  boosting énorme (3000 arbres × 255 feuilles)  ≈   113,507 paramètres · gardés +0.0674 R · mieux que sans IA 7/14 années
+  réseau de neurones 256×256                    ≈    82,433 paramètres · gardés +0.0728 R · mieux que sans IA 9/14 années
+  réseau de neurones 512×512×256                ≈   427,009 paramètres · gardés +0.0633 R · mieux que sans IA 9/14 années
+
