@@ -101,3 +101,62 @@ Test glissant 2013–2026, 20 % refusés (R moyen sans IA +0,063 ; boosting actu
   récurrent (GRU) + 60 jours         12,209 paramètres · gardés +0.0703 R · mieux que sans IA 11/14 années
   Transformer + 60 jours             27,857 paramètres · gardés +0.0585 R · mieux que sans IA 7/14 années
 
+
+=== Recherche de la meilleure IA (python3 scripts/ai-best.py trees|gru|report) : choix sur 2013–2019, confirmation 2020–2026
+129 candidats (IA × taux de refus). Classés sur 2013–2019 ; 2020–2026 = confirmation (non utilisé pour choisir).
+IA                                         refus | 2013–19 : gain/trade, années + | 2020–26 : gain/trade, années +, R gardés vs tous
+boost+_400x15_400                          30%  | +0.0249 5/7           | +0.0333 6/7  +0.0697 vs +0.0365
+boost_200x15_200                           30%  | +0.0165 5/7           | +0.0248 6/7  +0.0613 vs +0.0365
+boost+_200x15_200                          30%  | +0.0190 4/7           | +0.0284 6/7  +0.0649 vs +0.0365
+boost_400x15_400                           30%  | +0.0151 4/7           | +0.0277 6/7  +0.0641 vs +0.0365
+boost+_100x7_400                           10%  | +0.0119 5/7           | +0.0152 6/7  +0.0516 vs +0.0365
+boost_200x15_200 & gru                     20%  | +0.0116 5/7           | +0.0267 6/7  +0.0631 vs +0.0365
+boost_400x15_400 & gru+                    30%  | +0.0130 4/7           | +0.0337 6/7  +0.0702 vs +0.0365
+boost_400x15_400 & gru+                    20%  | +0.0104 5/7           | +0.0257 6/7  +0.0622 vs +0.0365
+boost_200x15_200 & gru+                    20%  | +0.0101 4/7           | +0.0218 6/7  +0.0583 vs +0.0365
+boost_400x15_400 & gru                     30%  | +0.0097 4/7           | +0.0316 6/7  +0.0681 vs +0.0365
+boost+_400x15_400 & gru+                   30%  | +0.0097 4/7           | +0.0290 6/7  +0.0654 vs +0.0365
+boost+_400x15_400 & gru+                   20%  | +0.0078 4/7           | +0.0290 6/7  +0.0654 vs +0.0365
+boost+_400x7_200 & gru+                    30%  | +0.0073 4/7           | +0.0314 6/7  +0.0679 vs +0.0365
+boost+_400x7_200                           30%  | +0.0062 4/7           | +0.0329 6/7  +0.0694 vs +0.0365
+boost_200x15_200 & gru                     10%  | +0.0043 5/7           | +0.0135 6/7  +0.0500 vs +0.0365
+boost+_100x7_400                           20%  | +0.0035 5/7           | +0.0255 5/7  +0.0620 vs +0.0365
+boost+_400x15_400 & gru                    20%  | +0.0033 5/7           | +0.0245 6/7  +0.0610 vs +0.0365
+boost+_100x7_400 & gru+                    30%  | +0.0040 4/7           | +0.0244 6/7  +0.0608 vs +0.0365
+boost_400x15_400                           20%  | +0.0038 4/7           | +0.0113 5/7  +0.0478 vs +0.0365
+boost_200x15_200                           20%  | +0.0038 4/7           | +0.0151 5/7  +0.0516 vs +0.0365
+boost+_200x31_100 & gru+                   30%  | +0.0038 4/7           | +0.0285 6/7  +0.0650 vs +0.0365
+boost_100x15_100                           20%  | +0.0027 5/7           | +0.0230 5/7  +0.0595 vs +0.0365
+boost_400x15_400 & gru+                    10%  | +0.0033 4/7           | +0.0120 6/7  +0.0485 vs +0.0365
+boost_100x7_400                            30%  | +0.0022 5/7           | +0.0308 7/7  +0.0673 vs +0.0365
+boost_200x31_100 & gru+                    20%  | +0.0023 4/7           | +0.0159 6/7  +0.0523 vs +0.0365
+...
+Références :
+boost_200x15_200                           20%  | +0.0038 4/7           | +0.0151 5/7  +0.0516 vs +0.0365
+logistique                                 20%  | -0.0260 1/7           | +0.0131 4/7  +0.0496 vs +0.0365
+
+=== Comptes (Monte Carlo 1 an, journées déc. 2024 → nov. 2026, refus hors échantillon) : gagnant vs boosting 20 % vs hasard
+compte                sans IA     hasard20 a  hasard20 b  hasard20 c  hasard30 a  hasard30 b  hasard30 c  IA actuelle boost 20%   boost 400   GAGNANT     
+LucidFlex 50K extreme 53% 3992    46% 2599    50% 2806    48% 2856    60% 3515    53% 2838    55% 3035    53% 3814    54% 4133    52% 3715    53% 3653    
+LucidFlex 50K Claude  47% 6796    46% 5693    42% 4723    42% 4836    48% 4677    44% 4760    44% 4695    47% 6706    48% 6761    48% 6459    49% 6564    
+LucidFlex 50K top 6   31% -294    30% -408    35% -28     35% -217    23% -408    34% -272    37% -42     30% -408    30% -408    28% -408    28% -363    
+Bulenox 50K top 6     40% 1101    36% 905     42% 1513    42% 1135    35% 672     39% 428     42% 972     37% 848     39% 1119    36% 829     36% 818     
+LucidFlex 50K top 6+4 46% 783     41% 501     46% 900     46% 733     45% 642     43% 225     52% 887     44% 676     46% 726     41% 483     44% 504     
+Bulenox 50K top 6+4   50% 2918    46% 2173    51% 3181    50% 2903    53% 3253    48% 2006    54% 3228    48% 2449    50% 2915    45% 2232    45% 2179    
+LucidFlex 50K intrada 52% 1620    60% 1994    44% 587     50% 978     61% 1780    52% 997     59% 1542    57% 1743    63% 2110    61% 1796    61% 1868    
+Bulenox 50K           43% 3543    48% 3543    42% 3505    46% 3505    50% 1781    43% 3505    51% 3524    47% 3543    50% 3543    51% 3543    50% 3543    
+Topstep 50K           47% 13059   51% 11068   44% 8706    46% 8706    55% 8755    47% 8539    54% 8853    49% 11990   53% 13304   53% 12452   52% 12837   
+Apex 50K              26% 5520    28% 5580    23% 3580    26% 3520    30% 3640    24% 3520    29% 3640    28% 5580    30% 5700    31% 5640    30% 5640    
+Tradeify 50K          34% 2230    39% 2412    32% 1800    36% 2019    40% 1867    36% 1107    39% 2092    36% 2412    41% 2511    41% 2420    40% 2511    
+MyFundedFutures 50K   46% 5124    50% 5032    42% 3232    45% 3232    54% 3416    47% 3232    54% 3508    50% 5124    53% 6740    53% 5216    51% 5124    
+sans IA      réussite moyenne 42.9 % · somme des médianes 46392
+hasard20 a   réussite moyenne 43.4 % · somme des médianes 41092
+hasard20 b   réussite moyenne 41.1 % · somme des médianes 34505
+hasard20 c   réussite moyenne 42.7 % · somme des médianes 34206
+hasard30 a   réussite moyenne 46.2 % · somme des médianes 33590
+hasard30 b   réussite moyenne 42.5 % · somme des médianes 30885
+hasard30 c   réussite moyenne 47.5 % · somme des médianes 35934
+IA actuelle  réussite moyenne 43.8 % · somme des médianes 44477
+boost 20%    réussite moyenne 46.4 % · somme des médianes 49154
+boost 400    réussite moyenne 45.0 % · somme des médianes 44377
+GAGNANT      réussite moyenne 44.9 % · somme des médianes 44878
