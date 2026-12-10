@@ -1678,3 +1678,18 @@ sur 1 mois : −680 $ médian. Nasdaq 2 625 $ par trade en évaluation pour 2 00
 `docs/lucid-extreme-grid2-2026-12-10.txt`. Retenu : Claude + `n_orb30l_t075` + `n_wvb07_t05`, risque × 4 plafonné à **1 000 $ par trade** (moitié de la perte max),
 1 perte par jour : gain net médian 8 374 $ (Claude 8 728 $), 10 % pires années 5 296 $ (4 931 $), 1re évaluation 46 % (45 %), financés perdus 2,9 par an (4,2),
 8,4 évaluations achetées (11,4) ; sur 1 mois −272 $ médian (comme Claude). Plafond 700 $ : 1re évaluation 63–65 % mais 6 300 $ ; + top 6 : perdant sur la 2e moitié.
+
+## 2026-12-10 — Sorties des IA (stop minimum × objectif) sur leurs vraies entrées
+Rejoue les 117 trades réels clos par stop/objectif (crypto 102, bourse 15) sur bougies Hyperliquid 1 min/5 min, distance du stop déduite de la sortie réelle ; la simulation retrouve la même sortie que le réel pour 110/117.
+- IA crypto : réel −0,29 R/trade ; aucun réglage ne devient positif (objectif 2–3 R : −0,38 R ; stop min jusqu'à 1 % : rien).
+- IA bourse (15 trades seulement) : réel −0,89 R/trade ; frais = 0,63 R par trade avec les stops actuels. Stop min 1 % à 1 R : −0,40 R (meilleur, réduit les frais) ; objectif 2 R : jamais mieux.
+- Conclusion : le problème vient des entrées, pas des sorties. Rien appliqué. Détail : docs/llm-exit-test-2026-12-10.txt.
+
+## 2026-12-10 — Une seule position dans le même sens sur les indices (SAMEDIR=1)
+Le 10/12, lucidx et lucidc ont pris 2 achats Nasdaq à 10 min d'écart (n_wvb05 14:40, n_orb10l 14:50 UTC), tous deux stoppés (−1 404 $) : la règle « 1 perte par jour » ne bloque pas un 2e trade ouvert avant que le 1er ne perde. Le simulateur gérait déjà ce cas (positions superposées) ; year-mc.js a maintenant SAMEDIR=n (et le sens des trades, absent jusque-là).
+- lucidx : 1re éval réussie 46 → 57 %, évaluations achetées 8,4 → 5,3, financés perdus 2,9 → 2,0 ; mais gain net médian 8 374 → 7 353 $, 10 % pires 5 296 → 4 688 $.
+- lucidc : 45 → 50 %, médiane 8 728 → 8 592 $, 10 % pires 4 931 → 4 600 $.
+- Lucid top 6, Bulenox, Topstep : nettement pire (Topstep médiane 25 640 → 13 206 $). Rien appliqué. Détail : docs/samedir-2026-12-10.txt.
+
+## 2026-12-10 — Appliqué (v6.55) : une seule position à la fois par marché, sur tous les comptes FTMO / prop firm
+Choix de l'utilisateur, en connaissant le coût simulé (docs/one-pos-2026-12-10.txt). 1re éval réussie : extrême 46 → 55 %, Claude 45 → 48 % ; gain net médian 1 an : extrême 8 374 → 7 425 $, Claude 8 728 → 8 708 $, Topstep 25 640 → 17 363 $, Apex 11 640 → 7 760 $, MFFU 12 140 → 8 080 $, Bulenox 7 124 → 5 248 $, Lucid intraday 6 396 → 2 645 $, Tradeify 5 022 → 2 574 $. ONE_POS_PER_MARKET=0 pour revenir en arrière. Les IA tenaient déjà une seule position par crypto.

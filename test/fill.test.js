@@ -146,7 +146,7 @@ test('règle du meilleur jour : objectif effectif pour la taille des trades (pas
 });
 
 test('/financer : évaluation bloquée → compte financé, risque normal (plus de réduction), positions gardées', () => {
-  const { cfg, store } = setup({ ftmoSizing: 'objectif : dégressif doux', ftmoRisk: 1, ftmoMaxSameDir: 0 });
+  const { cfg, store } = setup({ ftmoSizing: 'objectif : dégressif doux', ftmoRisk: 1, ftmoMaxSameDir: 0, onePosPerMarket: false });
   const { createFtmo, financerReport } = require('../src/ftmoAccount');
   const f = createFtmo({ cfg, store });
   store.saveJson('ftmo.json', { ...f.load(), balance: 110270, peak: 110270, dayStart: 110270, day: '2026-11-16', days: ['a', 'b', 'c'], dayPnl: { a: 2768, b: 7569, c: -67 }, closed: [{ market: 'gold', sid: 'x_rsi2', entryT: 1, exitT: 2, pnl: 7569 }] });
@@ -208,7 +208,7 @@ test('/reset : nouveau challenge au capital de départ, positions fermées au de
 });
 
 test('Lucid pendant l’évaluation : journée finie après 1 trade perdant ou un gain du jour ≥ 25 % de l’objectif ; pas en compte financé', () => {
-  const { cfg, store } = setup({ lucidEnabled: true, lucidCapital: 50_000, lucidRiskMul: 1.25, lucidIntradayRisk: 0.45, lucidEvalIntradayMul: 1, lucidIntradayStrategies: ['nas100:n_noise'], ftmoStrategies: [], ftmoNasStrategies: ['nas100:n_noise'], lucidDayProfitCapPct: 25, lucidMaxLossesDay: 1 });
+  const { cfg, store } = setup({ lucidEnabled: true, lucidCapital: 50_000, lucidRiskMul: 1.25, lucidIntradayRisk: 0.45, lucidEvalIntradayMul: 1, lucidIntradayStrategies: ['nas100:n_noise'], ftmoStrategies: [], ftmoNasStrategies: ['nas100:n_noise'], lucidDayProfitCapPct: 25, lucidMaxLossesDay: 1, onePosPerMarket: false });
   const acc = require('../src/ftmoAccount');
   const lu = acc.createFtmo({ cfg, store, account: 'lucid' });
   const nas = { id: 'nas100', name: 'Nasdaq 100' };
