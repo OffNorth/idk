@@ -1742,3 +1742,8 @@ Choix de l'utilisateur, coût connu. Simulé sur 1 an (`docs/room-risk-2026-12-1
   somme des gains médians 46 392 → 49 154 $ ; refuser 20 % au hasard : 41,1 à 43,4 %, 34 206 à 41 092 $ ; IA actuelle 43,8 %, 44 477 $. Moins bien sur les top 6 Lucid / Bulenox.
 - Limites : 2 ans seulement pour les comptes ; gain modeste (≈ +0,01 R par trade) ; le modèle final voit toute l'histoire (plus de test hors échantillon possible pour lui).
   Détail : `docs/ai-gbm-2026-12-10.txt`.
+
+## 10/12/2026 — IA qui trade elle-même (`scripts/ai-trader.py`) : pas d'avantage
+- Gradient boosting qui prédit le lendemain de 8 marchés (Nasdaq, S&P, Russell, Dow, or, argent, pétrole, euro) et prend achat / vente / rien ; test glissant 2013–2026, frais compris.
+- Total +0,021 % par trade (t +1,1), 7 années positives sur 14 ; le seul résultat fort (euro, t +5,6) vient des bougies Yahoo EURUSD=X décalées (le dollar du jour même fuit). Sans l'euro ≈ +0,01 %.
+- Conclusion : prédire le marché directement ne marche pas ici ; l'IA utile est celle qui trie les signaux des stratégies (`src/aiGbm.js`). Détail : `docs/ai-trader-2026-12-10.txt`.
