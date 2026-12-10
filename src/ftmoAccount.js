@@ -619,6 +619,9 @@ function createFtmo({ cfg, store, account = 'gold' }) {
         else closeOne(s, k, px, t, 'stop loss (FTMO account)', out);
         continue;
       }
+      // Stratégie retirée du compte (10/12/2026 : g_usdlead / g_aglead) : ses signaux de sortie ne sont plus lus et son paper
+      // trading s'arrête → position fermée au marché au lieu de rester ouverte sans gestion
+      if (px && !A.strategies.includes(`${p.market}:${p.sid}`) && !adapt.promotedOf(cfg, store).includes(`${p.market}:${p.sid}`)) { closeOne(s, k, px, t, 'strategy removed from the account', out); continue; }
       if (!acc) continue; // stratégie inconnue du paper trading : rien à comparer
       if (acc.position && Math.abs(acc.position.entryT - p.entryT) < 2) continue;
       const tr = [...(acc.closed || [])].reverse().find((c) => Math.abs(c.entryT - p.entryT) < 2);

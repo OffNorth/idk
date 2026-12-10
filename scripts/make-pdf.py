@@ -382,6 +382,22 @@ story += [Spacer(1, 3), Paragraph('<b>Since v6.56 (2026-12-10): risk follows the
     ('Lucid top 6', '30 → 34 %', '317 → −218 $', '9.9 → 5.4'),
 ], [45 * mm, 30 * mm, 45 * mm, 40 * mm]), Spacer(1, 2), Paragraph('More evaluations passed the first time and fewer bought, but lower yearly net everywhere. ROOM_RISK_SCALE=0 restores the old behaviour.', note)]
 
+story += [Spacer(1, 3), Paragraph('<b>Since v6.57 (2026-12-10): "dollar leads gold" (g_usdlead) and "silver leads gold" (g_aglead) removed.</b> The 5-min gold history was 1 hour ahead during summer time (US rule up to 2018, EU rule since 2019; checked against silver and EUR/USD from Dukascopy, silver from Polygon and PAXG gold from Binance). In summer, the "gold after 10:00 New York" of the backtest already contained the signal hour. With the corrected time neither strategy has an edge (2009–2026, per trade: dollar −0.03 / +0.02 / −0.04 / +0.07 %, silver −0.02 / +0.01 / −0.01 %; before: +0.08 to +0.24 %). Open positions of a strategy no longer followed are now closed at market. Simulated 1 year with corrected data, v6.56 → v6.57:', body), small_table([
+    ('Account', '1st eval passed', 'Median net 1 year'),
+    ('Lucid extreme', '68 → 53 %', '7,058 → 3,992 $'),
+    ('Lucid Claude', '51 → 47 %', '7,574 → 6,796 $'),
+    ('Topstep', '46 → 47 %', '12,806 → 13,059 $'),
+    ('MFFU', '46 → 46 %', '5,124 → 5,124 $'),
+    ('Apex', '25 → 26 %', '5,520 → 5,520 $'),
+    ('Bulenox', '43 → 43 %', '3,543 → 3,543 $'),
+    ('Bulenox top 6+4', '48 → 50 %', '2,928 → 2,918 $'),
+    ('Bulenox top 6', '42 → 40 %', '1,281 → 1,101 $'),
+    ('Lucid intraday', '50 → 52 %', '1,587 → 1,620 $'),
+    ('Tradeify', '33 → 34 %', '2,305 → 2,230 $'),
+    ('Lucid top 6+4', '42 → 46 %', '725 → 783 $'),
+    ('Lucid top 6', '34 → 31 %', '−218 → −294 $'),
+], [50 * mm, 40 * mm, 50 * mm]), Spacer(1, 2), Paragraph('The v6.51–v6.56 figures counted the inflated gold trades; these are the honest ones. Other gold intraday strategies re-checked with the corrected time (R per trade 2009–14 / 2015–20 / 2021–26): g_gap +0.09 / +0.10 / +0.28, g_asiabrk +0.01 / +0.04 / +0.02, g_orb30 +0.13 / +0.10 / −0.06, g_orb60 +0.12 / +0.09 / −0.08, g_nypdl −0.02 / +0.16 / +0.04, g_mom8 −0.07 / −0.02 / +0.07 (unchanged on the accounts for now).', note)]
+
 story.append(Paragraph('Trade validator AI', h2))
 story.append(Paragraph(
     'For each signal, a model (logistic regression trained on ≈ 20,000 past trades) estimates the chance that the trade wins, using '

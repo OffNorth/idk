@@ -482,7 +482,9 @@ module.exports = {
   cfg.top6LucidStrategies = process.env.TOP6_LUCID_STRATEGIES ? list('TOP6_LUCID_STRATEGIES', '') : cfg.top6Strategies.filter((k) => num('TOP6_GORB30', 0) === 1 || !/:g_orb30$/.test(k)).map((k) => (num('TOP6_TP1', 1) === 1 && /:(n_noise|g_orb30)$/.test(k) ? `${k}_t1` : k));
   // 09/12/2026 : + le dollar et l'argent mènent l'or (or à 0,6 %) sur les top 6 Lucid / Bulenox (Monte Carlo 2000 trajectoires, réussite ≤ 30 j
   // Lucid 20,4 → 28,6 %, Bulenox 29,2 → 41,1 % ; docs/aglead-accounts-2026-12-09.txt). TOP6_LEADS='' pour les retirer.
-  if (!process.env.TOP6_LUCID_STRATEGIES) cfg.top6LucidStrategies = [...new Set([...cfg.top6LucidStrategies, ...list('TOP6_LEADS', 'gold:g_usdlead,gold:g_aglead')])];
+  // 10/12/2026 : RETIRÉES. Le fichier de l'or 5 min était en avance d'1 h l'été : une fois l'heure corrigée, ni le dollar ni l'argent
+  // n'annoncent l'or (docs/goldml-2026-12-10.txt, confirmé avec l'or PAXG de Binance). TOP6_LEADS='gold:g_usdlead,gold:g_aglead' pour les remettre.
+  if (!process.env.TOP6_LUCID_STRATEGIES) cfg.top6LucidStrategies = [...new Set([...cfg.top6LucidStrategies, ...list('TOP6_LEADS', '')])];
   // top 6+4 : l'argent seulement (le dollar n'y change rien : Lucid 30,6 → 29,4 %, Bulenox 42,0 → 42,0 %) ; TOP10_DROP : stratégies du top 6 retirées du top 6+4
   cfg.top10Drop = list('TOP10_DROP', 'gold:g_usdlead');
   // 06/12/2026 : comptes de comparaison « top 10 » (Lucid et Bulenox) = top 6 + les 4 stratégies Nasdaq les plus rentables des autres (TOP10=0 pour les couper)
@@ -492,12 +494,12 @@ module.exports = {
   cfg.claudeAcct = num('CLAUDE_ACCT', 1) === 1;
   // Compte « extrême » (Lucid 50K, 10/12/2026) : risque × EXTREME_RISK_MUL, plafonné à EXTREME_MAX_TRADE_USD par trade (pas arraché par un trade)
   cfg.extremeAcct = num('EXTREME_ACCT', 1) === 1;
-  cfg.extremeStrategies = list('EXTREME_STRATEGIES', 'nas100:n_orb10l_t075,nas100:n_wvb05_t075,russell:rsi2,spx:rsi2,gold:g_usdlead,gold:g_aglead,nas100:n_orb30l_t075,nas100:n_wvb07_t05'); // Claude + 2 Nasdaq du top 6+4
+  cfg.extremeStrategies = list('EXTREME_STRATEGIES', 'nas100:n_orb10l_t075,nas100:n_wvb05_t075,russell:rsi2,spx:rsi2,nas100:n_orb30l_t075,nas100:n_wvb07_t05'); // Claude + 2 Nasdaq du top 6+4
   cfg.extremeRiskMul = num('EXTREME_RISK_MUL', 4);
   cfg.extremeMaxTradeUsd = num('EXTREME_MAX_TRADE_USD', 1000);
   cfg.extremeMaxLossesDay = num('EXTREME_MAX_LOSSES_DAY', 1);
   // 09/12/2026 : + gold:g_usdlead à 0,4 % (Monte Carlo 2000 trajectoires : réussite ≤ 30 j 45,3 → 47,5 %, vérif 41,1 → 43,6 %)
-  cfg.claudeStrategies = list('CLAUDE_STRATEGIES', 'nas100:n_orb10l_t075,nas100:n_wvb05_t075,russell:rsi2,spx:rsi2,gold:g_usdlead,gold:g_aglead'); // 09/12/2026 : + g_aglead (≤ 30 j 47,5 → 50,8 %)
+  cfg.claudeStrategies = list('CLAUDE_STRATEGIES', 'nas100:n_orb10l_t075,nas100:n_wvb05_t075,russell:rsi2,spx:rsi2'); // 10/12/2026 : g_usdlead / g_aglead retirées (décalage d'heure de l'or)
   cfg.claudeRiskNasPct = num('CLAUDE_RISK_NAS_PCT', 1.75);
   cfg.claudeRiskGoldPct = num('CLAUDE_RISK_GOLD_PCT', 0.4);
   // Une fois financé, tout le risque × CLAUDE_FUNDED_MUL. 0,33 le 09/12/2026 (en vie après 12 mois 40 → 76 %), remis à 1 le même jour :
@@ -511,7 +513,7 @@ module.exports = {
   cfg.accountFundedMul = kv('ACCOUNT_FUNDED_MUL', 'bulenox:1.5,tradeify:1.5,bulenox6:1.5,bulenox10:1.5,lucidc:1.5,topstep:2,apex:2,mffu:2');
   cfg.top10 = num('TOP10', 1) === 1;
   cfg.top10Extra = list('TOP10_EXTRA', 'nas100:n_orb10l_t075,nas100:n_wvb05_t075,nas100:n_orb30l_t075,nas100:n_wvb07_t05');
-  cfg.trialStrategies = list('TRIAL_STRATEGIES', 'tsla:n_gapgo,ung:n_gapgo,gold:g_usdlead,gold:g_aglead');
+  cfg.trialStrategies = list('TRIAL_STRATEGIES', 'tsla:n_gapgo,ung:n_gapgo');
   if (cfg.ftmoOnly) {
     const all = [...(cfg.ftmoEnabled ? cfg.ftmoStrategies : []), ...(cfg.ftmoEnabled && (cfg.ftmoNasEnabled || cfg.ftmoCombined) ? cfg.ftmoNasStrategies : []),
       ...(cfg.ftmoEnabled && cfg.lucidEnabled ? [...cfg.lucidIntradayStrategies, ...cfg.lucidDailyStrategies, ...cfg.lucidFundedStrategies] : []), ...(cfg.cryptoEnabled ? cfg.ftmoCryptoStrategies : []), ...(cfg.nasxEnabled ? cfg.ftmoNasxStrategies : []), ...(cfg.top6 ? [...cfg.top6Strategies, ...(cfg.top6Gorb30Tp3 ? ['gold:g_orb30_t2'] : []), ...cfg.top6LucidStrategies, ...(cfg.top10 ? cfg.top10Extra : [])] : []), ...(cfg.claudeAcct ? cfg.claudeStrategies : []), ...(cfg.extremeAcct ? cfg.extremeStrategies : [])]; // stratégies propres au compte Lucid

@@ -8,6 +8,9 @@ venant de ce serveur.
 
 - un fichier ZIP par année passée, un par mois pour l'année en cours, mis en cache dans data/research/histdata/ ;
 - heures HistData = heure de New York SANS changement d'heure (UTC−5 toute l'année) → converties en UTC ;
+  ATTENTION (10/12/2026) : en réalité le fichier obtenu était en avance d'1 h pendant l'heure d'été (américaine jusqu'en 2018,
+  européenne depuis 2019 ; vérifié contre l'argent / le dollar Dukascopy, l'argent Polygon et l'or PAXG de Binance) → retranché ici
+  (summer_shift) ; docs/goldml-2026-12-10.txt.
 - sortie : data/research/xauusd-5m.json = [[t, o, h, l, c, v], …] (t en secondes UTC).
 """
 import datetime, io, json, os, re, sys, time, urllib.parse, urllib.request, zipfile
@@ -57,6 +60,17 @@ for mo in range(1, today.month + 1):
     if p:
         files.append(p)
 
+from zoneinfo import ZoneInfo
+_US, _EU, _memo = ZoneInfo('America/New_York'), ZoneInfo('Europe/London'), {}
+def summer_shift(t):
+    """3600 s si le jour de t est en heure d'été (américaine ≤ 2018, européenne ≥ 2019), sinon 0."""
+    d = t // 86400
+    if d not in _memo:
+        mid = d * 86400 + 43200
+        z = _US if datetime.datetime.utcfromtimestamp(mid).year <= 2018 else _EU
+        _memo[d] = 3600 if datetime.datetime.fromtimestamp(mid, z).dst().total_seconds() else 0
+    return _memo[d]
+
 bars5 = {}
 for f in files:
     z = zipfile.ZipFile(f)
@@ -69,6 +83,7 @@ for f in files:
                 continue
             ts = datetime.datetime.strptime(parts[0], '%Y%m%d %H%M%S').replace(tzinfo=datetime.timezone.utc)
             t = int(ts.timestamp()) + 5 * 3600  # UTC−5 fixe → UTC
+            t -= summer_shift(t)  # correction de l'heure d'été (voir plus haut)
             o, h, l, c = (float(x) for x in parts[1:5])
             k = t - t % 300
             b = bars5.get(k)

@@ -1723,3 +1723,12 @@ Choix de l'utilisateur, coût connu. Simulé sur 1 an (`docs/room-risk-2026-12-1
 - **IA pour l'or** (gradient boosting, 31 indices, 95 000 moments 2009–2026, test année par année 2015–2026) : sur l'ancien fichier +0,20 R par trade (fuite : « argent 1 h » = l'heure suivante) ;
   **à l'heure corrigée : −0,07 R par trade (522 trades, 5 années positives sur 12), comme le hasard. Rien à brancher.**
 - Reste à faire : corriger `histdata.py` / `dukascopy.py` et le fichier source, puis revérifier les autres stratégies intraday de l'or (horaires décalés l'été) et les Monte Carlo.
+
+## 10/12/2026 — v6.57 : or corrigé à la source, g_usdlead / g_aglead retirées de tous les comptes (et de l'essai)
+- `scripts/histdata.py` retranche maintenant l'heure d'été ; `data/research/xauusd-5m.json` = version corrigée (l'ancienne : `xauusd-5m-raw.json`) ; `src/mcDays.json` reconstruit.
+- Sécurité : une position dont la stratégie n'est plus suivie par le compte est fermée au marché (sinon ses sorties ne sont plus lues).
+- Autres stratégies intraday de l'or à l'heure corrigée (R par trade 2009–14 / 2015–20 / 2021–26) : g_gap +0,09 / +0,10 / +0,28 (solide) ; g_asiabrk +0,01 / +0,04 / +0,02 ;
+  g_orb30 +0,13 / +0,10 / −0,06 ; g_orb60 +0,12 / +0,09 / −0,08 ; g_nypdl −0,02 / +0,16 / +0,04 (avant +0,13 / +0,23 / +0,04) ; g_mom8 −0,07 / −0,02 / +0,07 (avant +0,04 / +0,03 / +0,05).
+  g_nypdl et g_mom8 ne passent plus la règle des 3 périodes, mais les retirer est mitigé sur 2024–2026 (top 6 moins bien, Bulenox / Topstep / MFFU un peu mieux) → laissées, à décider.
+- Monte Carlo 1 an (v6.56 → v6.57, données honnêtes) : extrême 68 → 53 %, 7 058 → 3 992 $ ; Claude 51 → 47 %, 7 574 → 6 796 $ ; les comptes sans ces deux stratégies ne bougent presque pas.
+  Détail : `docs/gold-time-fix-2026-12-10.txt`.

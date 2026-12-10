@@ -47,6 +47,8 @@ const A9 = require('../src/aglead');
 for (const b of require(path.join(R, 'polygon-SLV-5m-2024-11-18.json'))) A9.state.bars.set(b.t, b.c);
 A9.state.at = 2e9;
 const nA = addLead(A9, 'gold:g_aglead');
+// DROP=gold:g_nypdl,gold:g_mom8 : retirer ces stratégies de toutes les journées (pour comparer)
+const DROP = new Set((process.env.DROP || '').split(',').filter(Boolean));
 // SKIPDIS=1 : pas de trade « dollar » les jours où « l'argent » part dans l'autre sens
 const dir = (x) => (x.l < x.e ? 1 : -1);
 const ALL = MC.days.map((day, k) => {
@@ -55,7 +57,7 @@ const ALL = MC.days.map((day, k) => {
     const ag = ex.find((x) => x.s === 'gold:g_aglead');
     if (ag) ex = ex.filter((x) => !(x.s === 'gold:g_usdlead' && dir(x) !== dir(ag)));
   }
-  return [...day, ...ex];
+  return [...day, ...ex].filter((x) => !DROP.has(x.s));
 });
 // HALF=1 / 2 : tirer les journées dans la 1re / 2e moitié seulement (choix / vérification)
 const HALF = Number(process.env.HALF || 0), mid = Math.floor(ALL.length / 2);

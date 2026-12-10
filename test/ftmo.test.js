@@ -207,6 +207,23 @@ test('garde-fous FTMO : stop franchi, position orpheline réconciliée, /verif',
   assert.strictEqual(a.load().closed.length, n0 + 1);
 });
 
+test('stratégie retirée du compte : position ouverte fermée au marché au passage suivant', () => {
+  const { cfg, store } = setup({ ftmoCombined: false, ftmoRisk: 0.5, ftmoStrategies: ['gold:x_rsi2', 'gold:g_mom8'] });
+  const { createFtmo } = require('../src/ftmoAccount');
+  const mom = { id: 'g_mom8', name: 'Momentum' };
+  const pos = { side: 'long', entry: 3700, sl: 3680, initSl: 3680, entryT: T0, size: 1000 };
+  store.saveJson('gold.json', { lastPrice: 3700, accounts: { g_mom8: { capital: 1000, closed: [], position: pos } } });
+  createFtmo({ cfg, store, account: 'gold' }).onCycle([{ type: 'open', market, strategy: mom, pos }], { gold: 3700 }, T0);
+  // toujours suivie : rien ne change
+  assert.strictEqual(Object.keys(createFtmo({ cfg, store, account: 'gold' }).onCycle([], { gold: 3705 }, T0 + 600) && createFtmo({ cfg, store, account: 'gold' }).load().open).length, 1);
+  // retirée de la liste (le paper trading, figé, garde la position) : fermée au cours actuel
+  const b = createFtmo({ cfg: { ...cfg, ftmoStrategies: ['gold:x_rsi2'] }, store, account: 'gold' });
+  const out = b.onCycle([], { gold: 3710 }, T0 + 1200);
+  const tr = out.find((m) => m.type === 'trade');
+  assert.ok(tr && tr.p.exit === 3710 && /strategy removed/.test(tr.p.reason), JSON.stringify(out.map((m) => m.p?.reason)));
+  assert.strictEqual(Object.keys(b.load().open).length, 0);
+});
+
 test('simulateur Lucid : perte max suiveuse en fin de journée, bloquée, pas de perte du jour, contrats entiers', () => {
   const { runPhase } = require('../src/ftmo');
   // Trade d'une journée : stop à 1 % ; pnlPct = résultat en % du montant, worstPct = pire moment
