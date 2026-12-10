@@ -9,7 +9,7 @@ L, T = sys.argv[1], sys.argv[2]; H = list(map(int, sys.argv[3:6])) if len(sys.ar
 COST = float(os.environ.get('COST', 0.02)); INV = os.environ.get('INV') == '1'
 def closes(name):
     if name == 'xauusd5m':
-        return {b[0] // 1000 if b[0] > 1e11 else b[0]: b[4] for b in json.load(open(os.path.join(R, 'xauusd-5m.json')))}, 300
+        return {b[0] // 1000 if b[0] > 1e11 else b[0]: b[4] for b in json.load(open(os.path.join(R, os.environ.get('GOLD5', 'xauusd-5m.json'))))}, 300
     return {b[0]: b[4] for b in json.load(open(os.path.join(R, name + '-1h.json')))}, 3600
 LC, ls = closes(L); TC, tsz = closes(T)
 def at(C, size, d, h):  # clôture de la bougie qui finit à h:00 NY

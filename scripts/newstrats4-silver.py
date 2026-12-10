@@ -7,7 +7,7 @@ src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'newstrats4-
 g = {'__file__': os.path.abspath(__file__)}; exec(src, g); globals().update({k: v for k, v in g.items() if not k.startswith('__')})
 from datetime import date, timedelta
 
-gold = Series([tuple(b[:5]) for b in json.load(open(os.path.join(R, 'xauusd-5m.json')))])
+gold = Series([tuple(b[:5]) for b in json.load(open(os.path.join(R, os.environ.get('GOLD5', 'xauusd-5m.json'))))])
 xag = json.load(open(os.path.join(R, 'xagusd-1h.json')))
 xs = {b[0]: b[4] for b in xag}  # clôture de la bougie 1 h qui commence à t
 def xag_close(ts):  # clôture de la bougie 1 h terminée à ts
