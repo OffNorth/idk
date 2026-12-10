@@ -134,12 +134,17 @@ function accountOfRaw(cfg, id = 'gold') {
       riskOf: (m, st, phase) => C.riskOf(m, st, phase) * (phase === 'funded' ? fm : 1) };
   }
   if (id === 'lucidx') {
-    // Compte « extrême » (demande de l'utilisateur, 10/12/2026) : même compte que « Claude » (LucidFlex 50K, mêmes stratégies),
-    // risque × 3 en évaluation et une fois financé (ACCOUNT_EVAL_MUL / ACCOUNT_FUNDED_MUL lucidx:3, soit × 2 du compte Claude actuel).
-    // Monte Carlo 1 an (docs/lucidx-2026-12-10.txt) : gain net médian 7 776 $ contre 8 728 $ pour Claude, 1re évaluation réussie 28 % contre 45 % :
-    // les retraits Lucid sont plafonnés, plus de risque ne rapporte pas plus. Compte de comparaison (paper). EXTREME_ACCT=0 pour le couper.
-    const C = accountOfRaw(cfg, 'lucidc');
-    return { ...C, id, label: 'LucidFlex 50K extreme', emoji: '🔥', file: 'pf-lucidx.json', tag: 'extreme', enabled: C.enabled && cfg.extremeAcct !== false };
+    // Compte « extrême » (demande de l'utilisateur, 10/12/2026) : LucidFlex 50K, machinerie du compte Claude, risque × EXTREME_RISK_MUL
+    // en évaluation et une fois financé, mais jamais plus de EXTREME_MAX_TRADE_USD perdus sur un trade (« il ne doit pas se faire arracher
+    // par un trade » : perte max du compte 2 000 $), au plus EXTREME_MAX_LOSSES_DAY pertes par jour ; stratégies EXTREME_STRATEGIES.
+    // Réglages choisis par Monte Carlo 1 an (grille de 54 réglages, docs/lucid-extreme-grid2-2026-12-10.txt) : × 4, 1 000 $, 1 perte, Claude + 2 Nasdaq :
+    // gain net médian 8 374 $ (Claude 8 728 $), 10 % pires années 5 296 $ (4 931 $), 1re évaluation 46 % (45 %), 2,9 financés perdus par an (4,2).
+    // Sans plafond (× 3, 2 625 $ par trade Nasdaq pour 2 000 $ de perte max) : 7 776 $, 1re évaluation 28 %. EXTREME_ACCT=0 pour le couper.
+    const list = cfg.extremeStrategies || cfg.claudeStrategies || [];
+    const C = accountOfRaw({ ...cfg, claudeStrategies: list }, 'lucidc');
+    const k = cfg.extremeRiskMul ?? 1, capPct = ((cfg.extremeMaxTradeUsd ?? Infinity) / (C.program?.capital || C.capital || 50_000)) * 100;
+    return { ...C, id, label: 'LucidFlex 50K extreme', emoji: '🔥', file: 'pf-lucidx.json', tag: 'extreme', enabled: C.enabled && cfg.extremeAcct !== false, strategies: list,
+      maxLosses: cfg.extremeMaxLossesDay ?? C.maxLosses, riskOf: (m, st, phase) => Math.min(C.riskOf(m, st, phase) * k, capPct) };
   }
   if (id === 'lucid10' || id === 'bulenox10') {
     // « Top 10 » (demande de l'utilisateur, 06/12/2026) : mêmes comptes que Lucid top 6 / Bulenox top 6 (règles, risques, évaluation)

@@ -347,10 +347,10 @@ story += [Spacer(1, 3), Paragraph('<b>Since v6.53 (2026-12-09), risk per account
     ('Topstep', '× 1', '× 2', '10,516 → 25,640 $'), ('MyFundedFutures', '× 1', '× 2', '8,170 → 12,140 $'), ('Apex', '× 1', '× 2', '7,700 → 11,640 $'),
     ('Bulenox top 6+4', '× 1.5', '× 1.5', '6,683 → 11,717 $'), ('Bulenox top 6', '× 1.5', '× 1.5', '4,137 → 6,991 $'), ('Bulenox', '× 1.5', '× 1.5', '5,343 → 7,124 $'),
     ('Tradeify', '× 1.5', '× 1.5 (of 0.5)', '2,763 → 5,022 $'), ('Claude account', '× 1.5', '× 1.5', '6,663 → 8,728 $'),
-    ('Lucid extreme (new, v6.54)', '× 3 of Claude base', '× 3', '7,776 $ (Claude 8,728 $)'),
+    ('Lucid extreme (new, v6.54)', '× 4, ≤ 1,000 $ a trade', '× 4, ≤ 1,000 $', '8,374 $ (Claude 8,728 $)'),
 ], [45 * mm, 30 * mm, 35 * mm, 50 * mm]), Spacer(1, 2), Paragraph(
     'More funded accounts are lost each year (Topstep 1.2 → 2.0, Tradeify 1.9 → 5.1) but they are bought again and the yearly net is higher. '
-    'Withdrawing less than allowed is worse everywhere. Lucid top 6 and top 6+4 unchanged. Lucid extreme (paper comparison): a Nasdaq loss in evaluation (2,625 $) is bigger than the 2,000 $ max loss, first evaluation passed 28 % (Claude 45 %); Lucid payouts are capped, so more risk does not pay more. Bigger size also makes backtest errors (slippage) cost more live.', note)]
+    'Withdrawing less than allowed is worse everywhere. Lucid top 6 and top 6+4 unchanged. Lucid extreme: Claude strategies + 2 Nasdaq, risk × 4 but never more than 1,000 $ lost on one trade (max loss 2,000 $) and 1 loss a day: worst 10 % of years 5,296 $ (Claude 4,931 $), 2.9 funded accounts lost a year (Claude 4.2); Lucid payouts are capped, so more risk alone does not pay more. Bigger size also makes backtest errors (slippage) cost more live.', note)]
 
 story.append(Paragraph('Trade validator AI', h2))
 story.append(Paragraph(

@@ -1673,3 +1673,8 @@ Grille sur les règles LucidFlex 50K (stratégies Claude, top 6+4, top 6, intrad
 Compte créé quand même, pour comparer en paper, au réglage le plus agressif encore gagnant sur les deux moitiés : stratégies du compte Claude, risque × 3 de la base
 (= × 2 du compte Claude v6.53) en évaluation et une fois financé : gain net médian 7 776 $ (10 % pires 4 104 $), 1re évaluation réussie 28 %, 16,8 évaluations achetées par an ;
 sur 1 mois : −680 $ médian. Nasdaq 2 625 $ par trade en évaluation pour 2 000 $ de perte max : un stop touché = évaluation ratée. `EXTREME_ACCT=0` pour le couper.
+**→ Refait (remarque de l'utilisateur : « il ne doit pas se faire arracher par un trade »)** : perte max par trade plafonnée. Grille de 54 réglages
+(stratégies Claude / + 2 Nasdaq du top 6+4 / + top 6, risque × 2–4, plafond 700 / 1 000 / 1 300 $ par trade, 1 ou 2 pertes par jour), deux moitiés :
+`docs/lucid-extreme-grid2-2026-12-10.txt`. Retenu : Claude + `n_orb30l_t075` + `n_wvb07_t05`, risque × 4 plafonné à **1 000 $ par trade** (moitié de la perte max),
+1 perte par jour : gain net médian 8 374 $ (Claude 8 728 $), 10 % pires années 5 296 $ (4 931 $), 1re évaluation 46 % (45 %), financés perdus 2,9 par an (4,2),
+8,4 évaluations achetées (11,4) ; sur 1 mois −272 $ médian (comme Claude). Plafond 700 $ : 1re évaluation 63–65 % mais 6 300 $ ; + top 6 : perdant sur la 2e moitié.

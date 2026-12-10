@@ -1,11 +1,12 @@
 LucidFlex 50K Claude         gain net médian   8 728 $ · moyen   9 503 $ · 10 % pires   4 931 $ · 10 % meilleurs  15 271 $ · année gagnante  99 %
                              1re évaluation : réussie 45 % · ratée 55 % · encore en cours 0 % · réussite médiane en 17 j
                              financé au moins 1 fois 100 % · au moins 1 retrait 100 % · 7.8 retraits (11 058 $) · 11.4 évaluations achetées à 136 $ · 4.2 comptes financés perdus
-LucidFlex 50K extreme        gain net médian   7 776 $ · moyen   7 165 $ · 10 % pires   4 104 $ · 10 % meilleurs   8 864 $ · année gagnante  96 %
-                             1re évaluation : réussie 28 % · ratée 73 % · encore en cours 0 % · réussite médiane en 15 j
-                             financé au moins 1 fois 100 % · au moins 1 retrait 99 % · 5.3 retraits (9 444 $) · 16.8 évaluations achetées à 136 $ · 3.5 comptes financés perdus
+LucidFlex 50K extreme        gain net médian   8 374 $ · moyen   9 184 $ · 10 % pires   5 296 $ · 10 % meilleurs  14 553 $ · année gagnante  99 %
+                             1re évaluation : réussie 46 % · ratée 54 % · encore en cours 0 % · réussite médiane en 19 j
+                             financé au moins 1 fois 100 % · au moins 1 retrait 100 % · 7.0 retraits (10 325 $) · 8.4 évaluations achetées à 136 $ · 2.9 comptes financés perdus
 LucidFlex 50K Claude         gain net médian    −272 $ · moyen      56 $ · 10 % pires    −544 $ · 10 % meilleurs   1 628 $ · période gagnante  23 %
                              1re évaluation : réussie 42 % · ratée 58 % · encore en cours 1 % · réussite médiane en 15 j
---
-LucidFlex 50K extreme        gain net médian    −680 $ · moyen    −290 $ · 10 % pires  −1 088 $ · 10 % meilleurs   1 528 $ · période gagnante  18 %
-                             1re évaluation : réussie 25 % · ratée 75 % · encore en cours 0 % · réussite médiane en 12 j
+                             financé au moins 1 fois 78 % · au moins 1 retrait 23 % · 0.3 retraits (415 $) · 2.6 évaluations achetées à 136 $ · 0.4 comptes financés perdus
+LucidFlex 50K extreme        gain net médian    −272 $ · moyen      25 $ · 10 % pires    −544 $ · 10 % meilleurs   1 528 $ · période gagnante  21 %
+                             1re évaluation : réussie 42 % · ratée 55 % · encore en cours 4 % · réussite médiane en 16 j
+                             financé au moins 1 fois 72 % · au moins 1 retrait 21 % · 0.2 retraits (356 $) · 2.4 évaluations achetées à 136 $ · 0.3 comptes financés perdus
