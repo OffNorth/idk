@@ -61,6 +61,16 @@ const ALL = MC.days.map((day, k) => {
 const HALF = Number(process.env.HALF || 0), mid = Math.floor(ALL.length / 2);
 const DAYS = HALF === 1 ? ALL.slice(0, mid) : HALF === 2 ? ALL.slice(mid) : ALL;
 // EM / FX : multiplicateur du risque en évaluation / une fois financé (en plus des réglages) ; PSHARE : part du gain retirée (au lieu de la règle)
+// ONE=1 : un seul trade par jour (le 1er qui s'ouvre), journée finie ensuite, gagné ou perdu (idée de l'utilisateur, 09/12/2026)
+const ONE = process.env.ONE === '1';
+const oneADay = (opt) => {
+  if (!ONE) return opt;
+  const used = new Set(), inner = opt.sizer;
+  return { ...opt, sizer: (tr, st) => {
+    const d = ftmoDay(tr.entryT); if (used.has(d)) return 0;
+    const m = inner ? inner(tr, st) : 1; if (m > 0) used.add(d); return m;
+  } };
+};
 const EM = Number(process.env.EM || 1), FX = Number(process.env.FX || 1), PSHARE = process.env.PSHARE ? Number(process.env.PSHARE) : null;
 
 // FM=… : risque des prop firms une fois financées (fundedMul de FIRM_RULES), pour comparer
@@ -95,10 +105,11 @@ function yearOf(id) {
     }));
     const TE = trades('eval'), TF = trades('funded');
     let t = now, bought = 0, paid = 0, nPay = 0, funded = 0, lostF = 0, first = null, passAt = null;
+    const flow = Array(12).fill(0), mo = (ts) => Math.min(11, Math.floor((ts - now) / (DAY * 365 / 12))); // flux par mois (MONTHLY=1)
     while (t < end) {
-      bought++;
+      bought++; flow[mo(t)] -= price;
       const until = P.windowDays ? Math.min(end, t + P.windowDays * DAY) : end;
-      const r = runPhase(TE.filter((x) => x.entryT >= t && x.entryT < until), { ...optE, from: t, until, start: { balance: cap, peak: cap, eodPeak: cap, dayPnl: {}, days: 0 } });
+      const r = runPhase(TE.filter((x) => x.entryT >= t && x.entryT < until), { ...oneADay(optE), from: t, until, start: { balance: cap, peak: cap, eodPeak: cap, dayPnl: {}, days: 0 } });
       if (!first) first = r.outcome;
       if (r.outcome === 'target' && passAt == null) passAt = (r.at - now) / DAY;
       if (r.outcome === 'open') { if (!P.windowDays || until >= end) break; t = nextWd(until); continue; }
@@ -116,13 +127,14 @@ function yearOf(id) {
         good = 0; n++; cycleStart = balance - amt;
         return amt;
       };
-      const rf = runPhase(TF.filter((x) => x.entryT >= f0), { ...optF, from: f0, until: end, target: Infinity, bestDayPct: 0, payout, start: { balance: cap, peak: cap, eodPeak: cap, dayPnl: {}, days: 0 } });
+      const rf = runPhase(TF.filter((x) => x.entryT >= f0), { ...oneADay(optF), from: f0, until: end, target: Infinity, bestDayPct: 0, payout, start: { balance: cap, peak: cap, eodPeak: cap, dayPnl: {}, days: 0 } });
       const got = rf.paid.reduce((a, p) => a + p.amount, 0);
       paid += got * split; nPay += rf.paid.length;
+      for (const p of rf.paid) flow[mo(p.t)] += p.amount * split;
       if (rf.outcome === 'open') break;
       lostF++; t = nextWd(rf.at);
     }
-    out.push({ net: paid - bought * price, paid, bought, nPay, funded, lostF, first, passAt });
+    out.push({ net: paid - bought * price, paid, bought, nPay, funded, lostF, first, passAt, flow });
   }
   const q = (l, p) => [...l].sort((a, b) => a - b)[Math.floor((l.length - 1) * p)];
   const avg = (f) => out.reduce((a, x) => a + f(x), 0) / out.length;
@@ -130,11 +142,13 @@ function yearOf(id) {
   return { label: A.label, price, mean: avg((x) => x.net), p10: q(nets, 0.1), med: q(nets, 0.5), p90: q(nets, 0.9), pos: (100 * out.filter((x) => x.net > 0).length) / out.length,
     bought: avg((x) => x.bought), funded: (100 * out.filter((x) => x.funded > 0).length) / out.length, anyPay: (100 * out.filter((x) => x.nPay > 0).length) / out.length, nPay: avg((x) => x.nPay), paid: avg((x) => x.paid), lostF: avg((x) => x.lostF),
     firstPass: (100 * out.filter((x) => x.first === 'target').length) / out.length, firstFail: (100 * out.filter((x) => x.first && x.first !== 'target' && x.first !== 'open').length) / out.length,
-    firstOpen: (100 * out.filter((x) => x.first === 'open').length) / out.length, passDays: q(out.filter((x) => x.passAt != null).map((x) => x.passAt), 0.5) ?? NaN };
+    firstOpen: (100 * out.filter((x) => x.first === 'open').length) / out.length,
+    months: Array.from({ length: 12 }, (_, k) => { const m = out.map((x) => x.flow[k]), c = out.map((x) => x.flow.slice(0, k + 1).reduce((a, b) => a + b, 0));
+      return { mean: m.reduce((a, b) => a + b, 0) / m.length, pos: (100 * m.filter((v) => v > 0).length) / m.length, cmed: q(c, 0.5), cp10: q(c, 0.1) }; }), passDays: q(out.filter((x) => x.passAt != null).map((x) => x.passAt), 0.5) ?? NaN };
 }
 
 const usd = (x) => `${x < 0 ? '−' : ''}${Math.round(Math.abs(x)).toLocaleString('fr-FR')} $`;
-console.log(`[EM ${EM} · FX ${FX} · PSHARE ${PSHARE ?? 'règle'} · HALF ${HALF} · SKIPDIS ${process.env.SKIPDIS || 0}] Monte Carlo ${H === 365 ? '1 an' : H + ' jours'} · ${PATHS} trajectoires · journées réelles ${MC.from} → ${MC.to} (${MC.days.length}) · g_usdlead ${nU} trades, g_aglead ${nA} trades · réglages v${require('../package.json').version}`);
+console.log(`[EM ${EM} · FX ${FX} · PSHARE ${PSHARE ?? 'règle'} · HALF ${HALF} · SKIPDIS ${process.env.SKIPDIS || 0} · ONE ${ONE ? 1 : 0}] Monte Carlo ${H === 365 ? '1 an' : H + ' jours'} · ${PATHS} trajectoires · journées réelles ${MC.from} → ${MC.to} (${MC.days.length}) · g_usdlead ${nU} trades, g_aglead ${nA} trades · réglages v${require('../package.json').version}`);
 console.log('Gain net = retraits reçus (part du trader) − évaluations achetées ; sans frais d\'activation ni abonnement.\n');
 const IDS = (process.env.ACCTS || 'lucidc,lucid6,bulenox6,lucid10,bulenox10,lucid,bulenox,topstep,apex,tradeify,mffu').split(',');
 for (const id of IDS) {
@@ -142,5 +156,9 @@ for (const id of IDS) {
   const r = yearOf(id);
   console.log(`${r.label.padEnd(28)} gain net médian ${usd(r.med).padStart(9)} · moyen ${usd(r.mean).padStart(9)} · 10 % pires ${usd(r.p10).padStart(9)} · 10 % meilleurs ${usd(r.p90).padStart(9)} · ${H === 365 ? "année" : "période"} gagnante ${r.pos.toFixed(0).padStart(3)} %`);
   console.log(`${''.padEnd(28)} 1re évaluation : réussie ${r.firstPass.toFixed(0)} % · ratée ${r.firstFail.toFixed(0)} % · encore en cours ${r.firstOpen.toFixed(0)} % · réussite médiane en ${r.passDays.toFixed(0)} j`);
+  if (process.env.MONTHLY === '1') {
+    console.log(`${''.padEnd(28)} mois : gain net moyen du mois · mois gagnant · cumul médian (10 % pires)`);
+    r.months.forEach((m, k) => console.log(`${''.padEnd(28)}   ${String(k + 1).padStart(2)} : ${usd(m.mean).padStart(9)} · ${m.pos.toFixed(0).padStart(3)} % · cumul ${usd(m.cmed).padStart(9)} (${usd(m.cp10)})`));
+  }
   console.log(`${''.padEnd(28)} financé au moins 1 fois ${r.funded.toFixed(0)} % · au moins 1 retrait ${r.anyPay.toFixed(0)} % · ${r.nPay.toFixed(1)} retraits (${usd(r.paid)}) · ${r.bought.toFixed(1)} évaluations achetées à ${r.price} $ · ${r.lostF.toFixed(1)} comptes financés perdus`);
 }

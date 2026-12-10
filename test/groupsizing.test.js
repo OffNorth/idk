@@ -306,3 +306,21 @@ test('09/12/2026 : « version prudente » : risque × par compte en évaluation 
     for (const ph of ['eval', 'funded']) assert.strictEqual(a.riskOf('nas100', st('n_noise_t1'), ph), b.riskOf('nas100', st('n_noise_t1'), ph), `${id} inchangé`);
   }
 });
+
+test('10/12/2026 : compte « extrême » (Lucid 50K) : risque × 4 mais jamais plus de 1 000 $ perdus sur un trade, 1 perte par jour', () => {
+  const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true };
+  const { accountOf, ftmoAccounts, PROP_IDS, ACCOUNT_FILES } = require('../src/ftmoAccount');
+  const x = accountOf(cfg, 'lucidx');
+  assert.deepStrictEqual(x.strategies, [...cfg.claudeStrategies, 'nas100:n_orb30l_t075', 'nas100:n_wvb07_t05']);
+  assert.strictEqual(x.file, 'pf-lucidx.json'); assert.strictEqual(x.maxLosses, 1);
+  assert.ok(PROP_IDS.includes('lucidx') && ACCOUNT_FILES.includes('pf-lucidx.json'));
+  for (const ph of ['eval', 'funded']) {
+    for (const [m, id, tf] of [['nas100', 'n_orb10l_t075', '5m'], ['russell', 'rsi2', '1d'], ['gold', 'g_aglead', '5m'], ['nas100', 'n_wvb07_t05', '5m']]) {
+      const usd = (x.riskOf(m, { id, tf }, ph) * 50_000) / 100;
+      assert.ok(usd > 0 && usd <= 1000 + 1e-9, `${m}:${id} ${ph} : ${usd} $ ≤ 1 000 $ (perte max du compte 2 000 $)`);
+    }
+  }
+  assert.ok(Math.abs((x.riskOf('gold', { id: 'g_aglead', tf: '5m' }, 'eval') * 50_000) / 100 - 800) < 1e-6, 'or 0,4 % × 4 = 800 $');
+  assert.ok(ftmoAccounts(cfg).some((a) => a.id === 'lucidx'), 'actif par défaut');
+  assert.ok(!ftmoAccounts({ ...cfg, extremeAcct: false }).some((a) => a.id === 'lucidx'), 'EXTREME_ACCT=0 le coupe');
+});

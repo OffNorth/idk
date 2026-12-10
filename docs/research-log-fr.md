@@ -1652,3 +1652,29 @@ plus de levier = les erreurs du backtest pèsent plus en réel.
 Topstep, Apex, MFFU financé × 2 ; Bulenox, Bulenox top 6, Bulenox top 6+4, Tradeify, compte Claude × 1,5 en évaluation et une fois financé ; Lucid top 6 / top 6+4 inchangés.
 Simulation sur 1 an refaite avec les réglages du bot : mêmes chiffres. Comptes financés perdus par an : Topstep 1,2 → 2,0, Apex 0,9 → 1,4, MFFU 1,0 → 1,5,
 Bulenox 0,8 → 1,1, Bulenox top 6+4 3,2 → 4,0, Tradeify 1,9 → 5,1, Claude 3,1 → 4,2 (rachetés, gain net plus haut quand même).
+
+## 09/12/2026 — Un seul trade par jour, plus gros (`ONE=1 EM=… FX=… node scripts/year-mc.js`, idée de l'utilisateur) : rejeté
+Le 1er trade qui s'ouvre, puis la journée est finie (gagné ou perdu), risque × 1 / 1,5 / 2 / 3 (en plus des réglages v6.53). Détail : `docs/one-trade-day-2026-12-09.txt`.
+Gain net médian sur 1 an : pire sur presque tous les comptes et réglages (Topstep 25 640 → 7 926–17 559 $, MFFU 12 140 → 3 232–6 924 $, Bulenox top 6+4 11 717 → 1 705–7 162 $),
+10 % pires années bien moins bonnes (souvent négatives). Seule exception : Bulenox top 6 à × 3 (+1 591 $) mais perdant sur la 1re moitié. Rien d'appliqué.
+Raison : le gain vient du nombre de trades (plusieurs stratégies peu liées entre elles) ; garder seulement le 1er (souvent un Nasdaq intraday du matin) retire les
+journalières (RSI2), qui font l'essentiel des retraits une fois financé, et un trade plus gros ne compense pas.
+
+## 09/12/2026 — Résultats mois par mois (`MONTHLY=1 node scripts/year-mc.js`, réglages v6.53) : `docs/monthly-mc-2026-12-09.txt`
+Mois 1 négatif partout (évaluations achetées, pas encore de retrait), mois 2–3 : premiers retraits, ensuite régime de croisière
+(Topstep ≈ 2 300–2 900 $ par mois en moyenne, MFFU ≈ 1 000–1 500 $, Bulenox top 6+4 ≈ 1 100 $, Apex ≈ 1 100 $ puis baisse après le 8e mois
+(nombre de retraits plafonné par compte), Claude ≈ 1 200 $ les mois 2–4 puis ≈ 550 $ (plafond de 5 retraits Lucid)). Cumul médian positif à 3 mois pour
+Topstep / MFFU / Apex / Bulenox top 6+4 / Claude / Tradeify, à 6 mois pour Bulenox / Bulenox top 6 / Lucid top 6 et top 6+4.
+
+## 10/12/2026 — Compte Lucid « extrême » (demande de l'utilisateur, `lucidx`, v6.54) : `docs/lucid-extreme-grid-2026-12-10.txt`, `docs/lucidx-2026-12-10.txt`
+Grille sur les règles LucidFlex 50K (stratégies Claude, top 6+4, top 6, intraday × risque d'évaluation × 1–4 × risque financé × 1–3, en plus de v6.53, 1000 années, deux moitiés) :
+**plus de risque ne rapporte pas plus sur Lucid** (retraits plafonnés à 2 000 $ et 5 par compte, évaluation à 136 $) : Claude 8 728 $ (actuel) → 7 776 $ (× 2 / × 2)
+→ 6 416 $ (× 4 / × 3, 10 % pires années −656 $) ; la 1re évaluation réussie tombe de 45 % à 28 % puis 18 % ; top 6 / top 6+4 deviennent perdants sur la 2e moitié.
+Compte créé quand même, pour comparer en paper, au réglage le plus agressif encore gagnant sur les deux moitiés : stratégies du compte Claude, risque × 3 de la base
+(= × 2 du compte Claude v6.53) en évaluation et une fois financé : gain net médian 7 776 $ (10 % pires 4 104 $), 1re évaluation réussie 28 %, 16,8 évaluations achetées par an ;
+sur 1 mois : −680 $ médian. Nasdaq 2 625 $ par trade en évaluation pour 2 000 $ de perte max : un stop touché = évaluation ratée. `EXTREME_ACCT=0` pour le couper.
+**→ Refait (remarque de l'utilisateur : « il ne doit pas se faire arracher par un trade »)** : perte max par trade plafonnée. Grille de 54 réglages
+(stratégies Claude / + 2 Nasdaq du top 6+4 / + top 6, risque × 2–4, plafond 700 / 1 000 / 1 300 $ par trade, 1 ou 2 pertes par jour), deux moitiés :
+`docs/lucid-extreme-grid2-2026-12-10.txt`. Retenu : Claude + `n_orb30l_t075` + `n_wvb07_t05`, risque × 4 plafonné à **1 000 $ par trade** (moitié de la perte max),
+1 perte par jour : gain net médian 8 374 $ (Claude 8 728 $), 10 % pires années 5 296 $ (4 931 $), 1re évaluation 46 % (45 %), financés perdus 2,9 par an (4,2),
+8,4 évaluations achetées (11,4) ; sur 1 mois −272 $ médian (comme Claude). Plafond 700 $ : 1re évaluation 63–65 % mais 6 300 $ ; + top 6 : perdant sur la 2e moitié.

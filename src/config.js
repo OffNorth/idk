@@ -482,6 +482,12 @@ module.exports = {
   // 08/12/2026 : compte « Claude » (Lucid 50K, carte blanche, objectif : réussir l'évaluation en moins d'un mois) : n_orb10l_t075 et
   // n_wvb05_t075 à 1,75 %, spx:rsi2 et russell:rsi2 au risque des journalières Lucid (docs/claude-account-2026-12-08.txt)
   cfg.claudeAcct = num('CLAUDE_ACCT', 1) === 1;
+  // Compte « extrême » (Lucid 50K, 10/12/2026) : risque × EXTREME_RISK_MUL, plafonné à EXTREME_MAX_TRADE_USD par trade (pas arraché par un trade)
+  cfg.extremeAcct = num('EXTREME_ACCT', 1) === 1;
+  cfg.extremeStrategies = list('EXTREME_STRATEGIES', 'nas100:n_orb10l_t075,nas100:n_wvb05_t075,russell:rsi2,spx:rsi2,gold:g_usdlead,gold:g_aglead,nas100:n_orb30l_t075,nas100:n_wvb07_t05'); // Claude + 2 Nasdaq du top 6+4
+  cfg.extremeRiskMul = num('EXTREME_RISK_MUL', 4);
+  cfg.extremeMaxTradeUsd = num('EXTREME_MAX_TRADE_USD', 1000);
+  cfg.extremeMaxLossesDay = num('EXTREME_MAX_LOSSES_DAY', 1);
   // 09/12/2026 : + gold:g_usdlead à 0,4 % (Monte Carlo 2000 trajectoires : réussite ≤ 30 j 45,3 → 47,5 %, vérif 41,1 → 43,6 %)
   cfg.claudeStrategies = list('CLAUDE_STRATEGIES', 'nas100:n_orb10l_t075,nas100:n_wvb05_t075,russell:rsi2,spx:rsi2,gold:g_usdlead,gold:g_aglead'); // 09/12/2026 : + g_aglead (≤ 30 j 47,5 → 50,8 %)
   cfg.claudeRiskNasPct = num('CLAUDE_RISK_NAS_PCT', 1.75);
@@ -500,7 +506,7 @@ module.exports = {
   cfg.trialStrategies = list('TRIAL_STRATEGIES', 'tsla:n_gapgo,ung:n_gapgo,gold:g_usdlead,gold:g_aglead');
   if (cfg.ftmoOnly) {
     const all = [...(cfg.ftmoEnabled ? cfg.ftmoStrategies : []), ...(cfg.ftmoEnabled && (cfg.ftmoNasEnabled || cfg.ftmoCombined) ? cfg.ftmoNasStrategies : []),
-      ...(cfg.ftmoEnabled && cfg.lucidEnabled ? [...cfg.lucidIntradayStrategies, ...cfg.lucidDailyStrategies, ...cfg.lucidFundedStrategies] : []), ...(cfg.cryptoEnabled ? cfg.ftmoCryptoStrategies : []), ...(cfg.nasxEnabled ? cfg.ftmoNasxStrategies : []), ...(cfg.top6 ? [...cfg.top6Strategies, ...(cfg.top6Gorb30Tp3 ? ['gold:g_orb30_t2'] : []), ...cfg.top6LucidStrategies, ...(cfg.top10 ? cfg.top10Extra : [])] : []), ...(cfg.claudeAcct ? cfg.claudeStrategies : [])]; // stratégies propres au compte Lucid
+      ...(cfg.ftmoEnabled && cfg.lucidEnabled ? [...cfg.lucidIntradayStrategies, ...cfg.lucidDailyStrategies, ...cfg.lucidFundedStrategies] : []), ...(cfg.cryptoEnabled ? cfg.ftmoCryptoStrategies : []), ...(cfg.nasxEnabled ? cfg.ftmoNasxStrategies : []), ...(cfg.top6 ? [...cfg.top6Strategies, ...(cfg.top6Gorb30Tp3 ? ['gold:g_orb30_t2'] : []), ...cfg.top6LucidStrategies, ...(cfg.top10 ? cfg.top10Extra : [])] : []), ...(cfg.claudeAcct ? cfg.claudeStrategies : []), ...(cfg.extremeAcct ? cfg.extremeStrategies : [])]; // stratégies propres au compte Lucid
     // + candidates de l'adaptation automatique (suivies en paper sans être publiées, promues si elles font mieux)
     const cand = cfg.autoAdapt && cfg.adaptStrategies ? cfg.adaptCandidates : [];
     const of = (m) => [...new Set([...all, ...cfg.trialStrategies, ...cand].filter((x) => x.startsWith(`${m}:`)).map((x) => x.slice(m.length + 1))), 'hold'];
