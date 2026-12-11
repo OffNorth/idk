@@ -1759,3 +1759,11 @@ Choix de l'utilisateur, coût connu. Simulé sur 1 an (`docs/room-risk-2026-12-1
   semaines gagnantes 55 → 60 %. Moitiés : 35 → 41 % puis 29 → 32 % (2e moitié presque égale). 175 trades seulement.
 - Feu vert (IA boosting) en blocage sur ce compte : ne refuse que 3 % des trades et fait un peu moins bien → reste en observation.
   Détail : `docs/orb15-t075-2026-12-11.txt`.
+
+## 11/12/2026 — v6.59 : compte paper « 1 trade par jour » (`lucid1`, demande de l'utilisateur)
+- LucidFlex 50K, stratégies du top 6 Lucid (n_orb15 à 0,75 R), seulement le 1er trade qui s'ouvre chaque jour (gagné ou perdu, journée finie),
+  risque × 2,5 en évaluation et une fois financé ; feu vert en observation (testé sans lui). `ONE_DAY_ACCT=0` le coupe, `ONE_DAY_RISK_MUL`.
+- Monte Carlo 1 an (`ACCTS=lucid6,lucid1 node scripts/year-mc.js`) : gain net médian −128 → +1 857 $ (moitiés +2 271 / +1 384 $), 10 % pires
+  années −816 → −1 360 $, 1re évaluation 36 % ; × 2 sans la limite : −138 $ (ce n'est pas que le risque). C'est surtout l'or g_mom8
+  (353 jours sur 488, 1er à s'ouvrir) ; g_mom8 seul plus gros perd sur la 1re moitié. Contredit le test du 09/12 (autres comptes) : à suivre en paper.
+  Détail : `docs/one-trade-lucid6-2026-12-11.txt`.

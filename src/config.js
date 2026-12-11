@@ -446,7 +446,7 @@ module.exports = {
   // AI_OBSERVE_ACCOUNTS (top 6 Lucid / Bulenox : moins bien avec elle). Monte Carlo 1 an, 12 comptes : 1re évaluation réussie 42,9 → 46,4 %,
   // somme des gains médians 46 392 → 49 154 $ (refus au hasard : 41–43 %, 34–41 k$) ; docs/ai-gbm-2026-12-10.txt. AI_GBM=0 : ancienne IA.
   aiGbm: num('AI_GBM', 1) === 1,
-  aiObserveAccounts: (process.env.AI_OBSERVE_ACCOUNTS ?? 'lucid6,bulenox6').split(',').map((x) => x.trim()).filter(Boolean),
+  aiObserveAccounts: (process.env.AI_OBSERVE_ACCOUNTS ?? 'lucid6,bulenox6,lucid1').split(',').map((x) => x.trim()).filter(Boolean),
   aiGbmMin: process.env.AI_GBM_MIN ? Number(process.env.AI_GBM_MIN) : NaN,
   lucidAi: ['observe', 'block', 'off'].includes((process.env.LUCID_AI || '').trim()) ? process.env.LUCID_AI.trim() : num('AI_GBM', 1) === 1 ? 'block' : 'observe',
   // Adaptation automatique (src/adapt.js) : revue chaque dimanche — IA ré-apprise sur les signaux live, poids des
@@ -502,6 +502,8 @@ module.exports = {
   cfg.claudeAcct = num('CLAUDE_ACCT', 1) === 1;
   // Compte « extrême » (Lucid 50K, 10/12/2026) : risque × EXTREME_RISK_MUL, plafonné à EXTREME_MAX_TRADE_USD par trade (pas arraché par un trade)
   cfg.extremeAcct = num('EXTREME_ACCT', 1) === 1;
+  cfg.oneDayAcct = num('ONE_DAY_ACCT', 1) === 1; // compte « 1 trade par jour » (lucid1, paper, 11/12/2026)
+  cfg.oneDayRiskMul = num('ONE_DAY_RISK_MUL', 2.5);
   cfg.extremeStrategies = list('EXTREME_STRATEGIES', 'nas100:n_orb10l_t075,nas100:n_wvb05_t075,russell:rsi2,spx:rsi2,nas100:n_orb30l_t075,nas100:n_wvb07_t05'); // Claude + 2 Nasdaq du top 6+4
   cfg.extremeRiskMul = num('EXTREME_RISK_MUL', 4);
   cfg.extremeMaxTradeUsd = num('EXTREME_MAX_TRADE_USD', 1000);

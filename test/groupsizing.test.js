@@ -335,3 +335,19 @@ test('n_orb15_t075 : variante de n_orb15 (même famille, même unité de temps)'
   const [a, b] = [selectStrategies(['n_orb15'])[0], selectStrategies(['n_orb15_t075'])[0]];
   assert.ok(a && b && b.id === 'n_orb15_t075' && b.tf === a.tf && b.evaluate !== a.evaluate);
 });
+
+test('11/12/2026 : compte « 1 trade par jour » (lucid1) : stratégies du top 6 Lucid, risque × 2,5, IA en observation', () => {
+  const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true };
+  const { accountOf, ftmoAccounts, PROP_IDS, ACCOUNT_FILES } = require('../src/ftmoAccount');
+  const a = accountOf(cfg, 'lucid1'), l6 = accountOf(cfg, 'lucid6');
+  assert.deepStrictEqual(a.strategies, l6.strategies);
+  assert.ok(a.strategies.includes('nas100:n_orb15_t075'));
+  assert.ok(a.oneTradeDay && a.file === 'pf-lucid1.json' && PROP_IDS.includes('lucid1') && ACCOUNT_FILES.includes('pf-lucid1.json'));
+  for (const ph of ['eval', 'funded']) for (const [m, id] of [['nas100', 'n_orb15_t075'], ['gold', 'g_mom8']]) {
+    const st = { id, tf: '5m' };
+    assert.ok(Math.abs(a.riskOf(m, st, ph) - 2.5 * l6.riskOf(m, st, ph)) < 1e-9 && a.riskOf(m, st, ph) > 0, `${m}:${id} ${ph} × 2,5`);
+  }
+  assert.ok(cfg.aiObserveAccounts.includes('lucid1'), 'testé sans le feu vert : avis seulement');
+  assert.ok(ftmoAccounts(cfg).some((x) => x.id === 'lucid1'), 'actif par défaut');
+  assert.ok(!ftmoAccounts({ ...cfg, oneDayAcct: false }).some((x) => x.id === 'lucid1'), 'ONE_DAY_ACCT=0 le coupe');
+});

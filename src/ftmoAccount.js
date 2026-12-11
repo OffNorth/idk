@@ -81,7 +81,7 @@ const FIRM_RULES = {
 };
 const FIRM_IDS = Object.keys(FIRM_RULES);
 // Comptes de prop firms futures suivis par le bot : les 5 firmes + Bulenox « top 6 » (règles Bulenox, 6 meilleures stratégies)
-const PROP_IDS = [...FIRM_IDS, 'bulenox6', 'lucid10', 'bulenox10', 'lucidc', 'lucidx'];
+const PROP_IDS = [...FIRM_IDS, 'bulenox6', 'lucid10', 'bulenox10', 'lucidc', 'lucidx', 'lucid1'];
 const firmProgram = (id) => {
   const F = FIRM_RULES[id];
   return {
@@ -145,6 +145,17 @@ function accountOfRaw(cfg, id = 'gold') {
     const k = cfg.extremeRiskMul ?? 1, capPct = ((cfg.extremeMaxTradeUsd ?? Infinity) / (C.program?.capital || C.capital || 50_000)) * 100;
     return { ...C, id, label: 'LucidFlex 50K extreme', emoji: '🔥', file: 'pf-lucidx.json', tag: 'extreme', enabled: C.enabled && cfg.extremeAcct !== false, strategies: list,
       maxLosses: cfg.extremeMaxLossesDay ?? C.maxLosses, riskOf: (m, st, phase) => Math.min(C.riskOf(m, st, phase) * k, capPct) };
+  }
+  if (id === 'lucid1') {
+    // Compte « 1 trade par jour » (demande de l'utilisateur, 11/12/2026, paper pour comparer) : compte Lucid top 6 (mêmes stratégies,
+    // n_orb15 à 0,75 R), mais seulement le 1er trade qui s'ouvre chaque jour (la journée est finie ensuite, gagné ou perdu), risque
+    // × ONE_DAY_RISK_MUL (2,5) en évaluation et une fois financé. Monte Carlo 1 an (docs/one-trade-lucid6-2026-12-11.txt) : gain net
+    // médian +1 857 $ (top 6 : −128 $), 2 moitiés +2 271 / +1 384 $, 1re évaluation 36 %, 10 % pires années −1 360 $. Surtout l'or g_mom8
+    // (1er à s'ouvrir, 12 h 15 UTC) ; un trade Nasdaq risque 1 250 $ pour 2 000 $ de perte max. ONE_DAY_ACCT=0 pour le couper.
+    const L6 = accountOfRaw({ ...cfg, top6: true }, 'lucid6');
+    const k = cfg.oneDayRiskMul ?? 2.5;
+    return { ...L6, id, label: 'LucidFlex 50K 1 trade/day', emoji: '1️⃣', file: 'pf-lucid1.json', tag: 'oneday', oneTradeDay: true,
+      enabled: L6.enabled && cfg.oneDayAcct !== false, riskOf: (m, st, phase) => L6.riskOf(m, st, phase) * k };
   }
   if (id === 'lucid10' || id === 'bulenox10') {
     // « Top 10 » (demande de l'utilisateur, 06/12/2026) : mêmes comptes que Lucid top 6 / Bulenox top 6 (règles, risques, évaluation)
@@ -699,6 +710,8 @@ function createFtmo({ cfg, store, account = 'gold' }) {
         // Lucid, pendant l'évaluation (npm run lucid-research5) : journée finie dès que le gain du jour atteint
         // LUCID_DAY_PROFIT_CAP_PCT % de l'objectif ou après LUCID_MAX_LOSSES_DAY trade(s) perdant(s)
         // FTMO pendant l'évaluation, même gestion (FTMO_DAY_PROFIT_CAP_PCT, FTMO_MAX_LOSSES_DAY ; npm run ftmo-lucidlike)
+        // Compte « 1 trade par jour » (A.oneTradeDay) : plus rien après le 1er trade ouvert de la journée
+        if (A.oneTradeDay && s.lastEntryDay === dayOf(p.entryT || t)) { s.oneDaySkip = (s.oneDaySkip || 0) + 1; continue; }
         if (s.phase !== 'funded' && A.dayMgmt !== false) {
           const lucid = A.futures;
           const capPct = lucid ? cfg.lucidDayProfitCapPct : cfg.ftmoDayProfitCapPct;
@@ -812,6 +825,7 @@ function createFtmo({ cfg, store, account = 'gold' }) {
         }
         const pos = { market: ev.market.id, sid: ev.strategy.id, name: ev.strategy.name, side: p.side, entry, sl, notional, entryT: p.entryT, ...(Number.isFinite(p.tp) ? { tp0: p.tp } : {}), ...(fill ? { signal: p.entry, fillT: fill.t } : {}), lev: notional / s.balance, mul, risk: (notional * stopPct) / 100, ...(wAdapt !== 1 ? { wAdapt } : {}), ...(lots ? { n: lots, cfee: MICRO[ev.market.id].fee, contract: MICRO[ev.market.id].name } : {}), ...(ai ? { ai: { p: ai.p, ok: ai.ok, min: ai.min } } : {}) };
         s.open[key(ev.market.id, ev.strategy.id, p.entryT)] = pos;
+        if (A.oneTradeDay) s.lastEntryDay = dayOf(p.entryT || t);
         if (!s.days.includes(s.day)) s.days.push(s.day);
         out.push({ type: 'open', s, p: pos });
       } else if (ev.type === 'close') {

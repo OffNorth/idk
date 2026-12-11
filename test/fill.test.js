@@ -276,3 +276,18 @@ test('FTMO pendant l’évaluation : journée finie après 1 trade perdant (comm
   const s = f.load(); s.phase = 'funded'; store.saveJson('ftmo.json', s);
   assert.ok(f.onCycle([{ type: 'open', market, strategy, pos: pos(T0 + 1800) }], { gold: 3990 }, T0 + 1800).some((m) => m.type === 'open'), 'compte financé : pas de limite');
 });
+
+test('compte « 1 trade par jour » (lucid1) : 1er trade ouvert → plus rien ce jour-là, même gagné ; reprise le lendemain, aussi une fois financé', () => {
+  const { cfg, store } = setup({ lucidEnabled: true, lucidCapital: 50_000, ftmoStrategies: [], ftmoNasStrategies: ['nas100:n_noise'], top6: true, top6LucidStrategies: ['nas100:n_noise'], lucidMaxLossesDay: 0, lucidDayProfitCapPct: 0, onePosPerMarket: false, aiGbm: false });
+  const lu = require('../src/ftmoAccount').createFtmo({ cfg, store, account: 'lucid1' });
+  const nas = { id: 'nas100', name: 'Nasdaq 100' };
+  const st = { id: 'n_noise', name: 'noise', tf: '5m' };
+  const open = (t, entry, sl) => lu.onCycle([{ type: 'open', market: nas, strategy: st, pos: { side: 'long', entry, sl, initSl: sl, entryT: t } }], { nas100: entry }, t);
+  const close = (t, entryT, entry, sl, exit) => lu.onCycle([{ type: 'close', market: nas, strategy: st, trade: { side: 'long', entry, sl, initSl: sl, entryT, exit, exitT: t, reason: 'take profit' } }], { nas100: exit }, t);
+  assert.ok(open(T0, 26000, 25950).some((m) => m.type === 'open'), '1er trade du jour');
+  close(T0 + 600, T0, 26000, 25950, 26050); // gagné
+  assert.ok(!open(T0 + 1200, 26000, 25950).some((m) => m.type === 'open'), 'pas de 2e trade, même après un gain');
+  assert.ok(open(T0 + DAY, 26000, 25950).some((m) => m.type === 'open'), 'nouveau jour');
+  const s = lu.load(); s.phase = 'funded'; store.saveJson('pf-lucid1.json', s);
+  assert.ok(!open(T0 + DAY + 600, 26100, 26050).some((m) => m.type === 'open'), 'financé : toujours 1 par jour');
+});

@@ -1,0 +1,52 @@
+Compte « 1 trade par jour » sur le top 6 Lucid — 11/12/2026 (Monte Carlo 1 an, 1 000 trajectoires, journées 2024-12-18 → 2026-11-17)
+ONE=1 : 1er trade qui s'ouvre, journée finie ; EM/FX : multiplicateur du risque. Stratégies v6.58 (n_orb15 à 0,75 R).
+
+réglage                         1re éval · médiane (tout / moitié 1 / moitié 2) · 10 % pires · année gagnante
+tous les trades × 1             36 % · −128 / −94 / −301 $ · −816 $ · 46 %
+tous les trades × 2             26 % · −138 / +195 / −602 $ · −2 040 $ · 48 %
+1 trade/jour × 1                47 % · −136 / +53 / −136 $ · −272 $ · 42 %
+1 trade/jour × 1,5              42 % · +254 / +511 / −86 $ · −544 $ · 58 %
+1 trade/jour × 2                40 % · +1 269 / +1 412 / +879 $ · −952 $ · 67 %
+1 trade/jour × 2,5 (retenu)     36 % · +1 857 / +2 271 / +1 384 $ · −1 360 $ · 69 %
+1 trade/jour × 3                28 % · +2 044 / +2 840 / +1 319 $ · −1 904 $ · 67 %
+1 trade/jour × 2 éval, × 1 fin. 40 % · +203 / +528 / +68 $ · −680 $ · 62 %
+g_mom8 seul × 2,5               38 % · +628 / −544 / +2 762 $ · −952 $ · 55 %
+g_mom8 seul × 3                 31 % · +384 / −816 / +2 191 $ · −1 224 $ · 53 %
+
+=== Trades gardés, semaines et mois (somme brute au risque × 2,5, sans règles du compte)
+jours avec trade 488/500 · trades 488 · gagnants 52 %
+nas100:n_or60_t05      54 trades 61 % R moy -0.001
+gold:g_mom8            353 trades 47 % R moy 0.160
+nas100:n_noise_t1      26 trades 42 % R moy -0.144
+nas100:n_crabel4_t05   12 trades 92 % R moy 0.360
+nas100:n_orb15_t075    43 trades 70 % R moy 0.188
+semaines: 61/101 gagnants (60 %) · moyenne 525 · médiane 378 · pire -4115 · meilleur 5575
+mois: 14/24 gagnants (58 %) · moyenne 2210 · médiane 1717 · pire -4763 · meilleur 12953
+mois;1 trade/jour x2.5 $
+
+=== Par mois
+mois;1 trade/jour x2.5 $
+2024-12;2609
+2025-01;9168
+2025-02;1717
+2025-03;-28
+2025-04;6809
+2025-05;-109
+2025-06;1986
+2025-07;-1249
+2025-08;1259
+2025-09;730
+2025-10;6654
+2025-11;-1603
+2025-12;-4763
+2026-01;4611
+2026-02;12953
+2026-03;-3453
+2026-04;5365
+2026-05;-1352
+2026-06;-1562
+2026-07;3886
+2026-08;7346
+2026-09;-335
+2026-10;-638
+2026-11;3045
