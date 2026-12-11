@@ -1181,6 +1181,19 @@ for (const id of ['n_noise', 'n_orb5s', 'n_mom10', 'n_orb15']) {
   });
 }
 /**
+ * n_orb15 avec objectif 0,75 R pour le seul compte Lucid top 6 (11/12/2026, demande de l'utilisateur) : même entrée et même stop.
+ * Nov. 2024 → nov. 2026 : +0,13 R par trade contre +0,04 R, au plus 4 pertes de suite contre 9 (175 trades, petit échantillon).
+ */
+for (const id of ['n_orb15']) {
+  const s = STRATEGIES.find((x) => x.id === id);
+  if (!s) continue;
+  STRATEGIES.push({
+    ...s, id: `${id}_t075`, name: `${s.name} (objectif 0,75 R, Lucid top 6)`,
+    desc: `${s.desc || ''} Variante du compte Lucid top 6 : gain pris à 0,75 × le risque.`.trim(),
+    evaluate: (x, i) => { const r = s.evaluate(x, i); return r.entry && r.sl > 0 ? { ...r, tp: 0.75 * r.sl } : r; },
+  });
+}
+/**
  * Variantes « objectif 1 R » de n_noise et g_orb30 pour les comptes Lucid top 6 et Bulenox top 6 (06/12/2026, Monte Carlo
  * du top 6, 2 000 années, 2024-12 → 2026-11) : même entrée et même stop, gain pris à 1 × le risque. Gagnants 34 → 51 % et
  * 26 → 50 %, réussite de l'évaluation 11 → 26 % (Lucid) et 27 → 36 % (Bulenox) ; en contrepartie g_orb30 perd ses gros

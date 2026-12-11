@@ -224,7 +224,10 @@ test('01/12/2026 : évaluations intraday, ×5 et combinée arrêtées ; comptes 
   for (const id of ['gold', 'ftmo6', 'lucid5', 'lucid6', 'lucidf']) assert.ok(ids.includes(id), `${id} active`);
   const f6 = accountOf(cfg, 'ftmo6'), l6 = accountOf(cfg, 'lucid6');
   assert.deepStrictEqual(f6.strategies, [...cfg.top6Strategies.map((k) => k.replace(/:g_orb30$/, ':g_orb30_t2')), 'tsla:n_gapgo'], 'Top 6 FTMO + Tesla');
-  assert.deepStrictEqual(l6.strategies, cfg.top6LucidStrategies, 'Lucid : pas de Tesla');
+  assert.deepStrictEqual(l6.strategies, cfg.top6LucidStrategies.map((k) => (k === 'nas100:n_orb15' ? 'nas100:n_orb15_t075' : k)), 'Lucid : pas de Tesla, n_orb15 à 0,75 R');
+  assert.ok(accountOf(cfg, 'bulenox6').strategies.includes('nas100:n_orb15'), 'Bulenox top 6 : n_orb15 originale');
+  assert.ok(accountOf({ ...cfg, lucid6Orb15T075: false }, 'lucid6').strategies.includes('nas100:n_orb15'), 'LUCID6_ORB15_T075=0 : originale');
+  assert.ok(cfg.nasStrategies.includes('n_orb15_t075'), 'variante calculée par le bot');
   assert.ok(l6.strategies.includes('nas100:n_noise_t1'), 'Lucid top 6 : n_noise avec objectif 1 R');
   assert.ok(!l6.strategies.some((k) => /g_orb30/.test(k)) && f6.strategies.includes('gold:g_orb30_t2'), 'g_orb30 retirée de Lucid/Bulenox top 6, gardée sur FTMO top 6 (objectif 2 R)');
   assert.ok(accountOf({ ...cfg, top6LucidStrategies: [...cfg.top6LucidStrategies, 'gold:g_orb30_t1'] }, 'lucid6').strategies.includes('gold:g_orb30_t1'), 'liste modifiable');
@@ -246,7 +249,9 @@ test('comptes de comparaison top 6+4 : Lucid et Bulenox avec 4 stratégies Nasda
   const st = (s) => selectStrategies([s])[0];
   for (const [id, base] of [['lucid10', 'lucid6'], ['bulenox10', 'bulenox6']]) {
     const a = accountOf(cfg, id), b = accountOf(cfg, base);
-    assert.deepStrictEqual(a.strategies, [...new Set([...b.strategies.filter((k) => k !== 'gold:g_usdlead'), ...cfg.top10Extra])], `${id} = ${base} − g_usdlead + extras`);
+    const orig = (k) => k.replace(/:n_orb15_t075$/, ':n_orb15'); // 11/12/2026 : n_orb15 à 0,75 R sur Lucid top 6 seulement
+    assert.deepStrictEqual(a.strategies, [...new Set([...b.strategies.map(orig).filter((k) => k !== 'gold:g_usdlead'), ...cfg.top10Extra])], `${id} = ${base} − g_usdlead + extras`);
+    assert.ok(a.strategies.includes('nas100:n_orb15') && !a.strategies.includes('nas100:n_orb15_t075'), `${id} : n_orb15 originale`);
     assert.strictEqual(a.strategies.length, b.strategies.length + 4);
     // 09/12/2026 : le dollar et l'argent mènent l'or sur le top 6, l'argent seul sur le top 6+4, or à 0,6 %
     // 10/12/2026 : g_usdlead / g_aglead retirées (décalage d'heure de l'or)
@@ -323,4 +328,26 @@ test('10/12/2026 : compte « extrême » (Lucid 50K) : risque × 4 mais jamais p
   assert.ok(Math.abs((x.riskOf('nas100', { id: 'n_orb10l_t075', tf: '5m' }, 'eval') * 50_000) / 100 - 1000) < 1e-6, 'Nasdaq 1,75 % × 4 plafonné à 1 000 $');
   assert.ok(ftmoAccounts(cfg).some((a) => a.id === 'lucidx'), 'actif par défaut');
   assert.ok(!ftmoAccounts({ ...cfg, extremeAcct: false }).some((a) => a.id === 'lucidx'), 'EXTREME_ACCT=0 le coupe');
+});
+
+test('n_orb15_t075 : variante de n_orb15 (même famille, même unité de temps)', () => {
+  const { selectStrategies } = require('../src/strategies');
+  const [a, b] = [selectStrategies(['n_orb15'])[0], selectStrategies(['n_orb15_t075'])[0]];
+  assert.ok(a && b && b.id === 'n_orb15_t075' && b.tf === a.tf && b.evaluate !== a.evaluate);
+});
+
+test('11/12/2026 : compte « 1 trade par jour » (lucid1) : stratégies du top 6 Lucid, risque × 2,5, IA en observation', () => {
+  const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true };
+  const { accountOf, ftmoAccounts, PROP_IDS, ACCOUNT_FILES } = require('../src/ftmoAccount');
+  const a = accountOf(cfg, 'lucid1'), l6 = accountOf(cfg, 'lucid6');
+  assert.deepStrictEqual(a.strategies, l6.strategies);
+  assert.ok(a.strategies.includes('nas100:n_orb15_t075'));
+  assert.ok(a.oneTradeDay && a.file === 'pf-lucid1.json' && PROP_IDS.includes('lucid1') && ACCOUNT_FILES.includes('pf-lucid1.json'));
+  for (const ph of ['eval', 'funded']) for (const [m, id] of [['nas100', 'n_orb15_t075'], ['gold', 'g_mom8']]) {
+    const st = { id, tf: '5m' };
+    assert.ok(Math.abs(a.riskOf(m, st, ph) - 2.5 * l6.riskOf(m, st, ph)) < 1e-9 && a.riskOf(m, st, ph) > 0, `${m}:${id} ${ph} × 2,5`);
+  }
+  assert.ok(cfg.aiObserveAccounts.includes('lucid1'), 'testé sans le feu vert : avis seulement');
+  assert.ok(ftmoAccounts(cfg).some((x) => x.id === 'lucid1'), 'actif par défaut');
+  assert.ok(!ftmoAccounts({ ...cfg, oneDayAcct: false }).some((x) => x.id === 'lucid1'), 'ONE_DAY_ACCT=0 le coupe');
 });
