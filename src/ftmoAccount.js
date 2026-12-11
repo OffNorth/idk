@@ -150,7 +150,7 @@ function accountOfRaw(cfg, id = 'gold') {
     // « Top 10 » (demande de l'utilisateur, 06/12/2026) : mêmes comptes que Lucid top 6 / Bulenox top 6 (règles, risques, évaluation)
     // avec 4 stratégies Nasdaq de plus (TOP10_EXTRA : n_orb10l_t075, n_wvb05_t075, n_orb30l_t075, n_wvb07_t05), pour comparer.
     const list = [...new Set([...(cfg.top6LucidStrategies || []).filter((k) => !(cfg.top10Drop || []).includes(k)), ...(cfg.top10Extra || [])])];
-    const L10 = accountOfRaw({ ...cfg, top6: true, top6LucidStrategies: list }, id === 'lucid10' ? 'lucid6' : 'bulenox6');
+    const L10 = accountOfRaw({ ...cfg, top6: true, top6LucidStrategies: list, lucid6Orb15T075: false }, id === 'lucid10' ? 'lucid6' : 'bulenox6');
     return { ...L10, id, label: L10.label.replace(/top 6/, 'top 6+4'), file: `pf-${id}.json`, tag: 'top10', enabled: L10.enabled && cfg.top10 !== false, strategies: list };
   }
   if (id === 'bulenox6') {
@@ -158,7 +158,7 @@ function accountOfRaw(cfg, id = 'gold') {
     // perte du jour 1 100 $, retraits), stratégies et risques du compte Lucid top 6 (TOP6_STRATEGIES, × 3 en évaluation,
     // or à LUCID_EVAL_GOLD_RISK_PCT). BULENOX_TOP6=0 pour le couper.
     const B = accountOfRaw(cfg, 'bulenox');
-    const L6 = accountOfRaw({ ...cfg, top6: true }, 'lucid6');
+    const L6 = accountOfRaw({ ...cfg, top6: true, lucid6Orb15T075: false }, 'lucid6');
     return { ...B, id: 'bulenox6', label: 'Bulenox 50K top 6', file: 'pf-bulenox6.json', tag: 'top6', maxSameDir: 0,
       enabled: B.enabled && !!cfg.top6 && cfg.bulenoxTop6 !== false, strategies: L6.strategies, maxLosses: L6.maxLosses, riskOf: L6.riskOf };
   }
@@ -179,7 +179,10 @@ function accountOfRaw(cfg, id = 'gold') {
     // « Top 6 » (demande de l'utilisateur, 01/12/2026) : un compte FTMO et une évaluation Lucid qui ne tradent que les
     // 6 stratégies qui ont le plus rapporté en paper depuis le démarrage (19/11 → 30/11, 1 000 $ par trade) : TOP6_STRATEGIES.
     // Mêmes règles et mêmes risques que les autres comptes de la même société ; sur Lucid, l'or à LUCID_EVAL_GOLD_RISK_PCT.
-    const top = (id === 'lucid6' ? cfg.top6LucidStrategies : null) || cfg.top6Strategies || [];
+    // 11/12/2026 (demande de l'utilisateur) : sur le seul compte Lucid top 6, n_orb15 avec objectif 0,75 R (Monte Carlo 1 an : 1re évaluation
+    // réussie 31 → 36 %, semaines gagnantes 55 → 60 % ; docs/orb15-t075-2026-12-11.txt). LUCID6_ORB15_T075=0 pour l'originale.
+    // Bulenox top 6 et les top 6+4 (qui reprennent cette machinerie) gardent l'originale : lucid6Orb15T075 = false.
+    const top = ((id === 'lucid6' ? cfg.top6LucidStrategies : null) || cfg.top6Strategies || []).map((k) => (id === 'lucid6' && cfg.lucid6Orb15T075 && k === 'nas100:n_orb15' ? 'nas100:n_orb15_t075' : k));
     const intra = (st) => !!(st && st.tf && st.tf !== '1d');
     if (id === 'ftmo6') {
       const G = accountOfRaw({ ...cfg, ftmoSpeedMul: 1 }, 'gold');

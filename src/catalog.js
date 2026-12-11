@@ -169,6 +169,7 @@ const VERDICT = {
   n_orb5s_t05: ['retenue', 'Compte Lucid seulement : n_orb5s avec gain pris à 0,5 R'],
   n_mom10_t1be: ['retenue', 'Compte Lucid, Dow Jones (micro MYM) : n_mom10 avec objectif 1 R et stop au prix d’entrée après +0,5 R (npm run lucid-research4 : +0,10 / +0,05 R, évaluation 30 j au lieu de 34 j)'],
   n_mom10_t05: ['retenue', 'Compte Lucid seulement : n_mom10 avec gain pris à 0,5 R ; aussi sur le Dow Jones (micro MYM, npm run markets-research : avec l’argent, Lucid 94 % en 34 j au lieu de 37 j)'],
+  n_orb15_t075: ['retenue', 'Compte Lucid top 6 seulement : n_orb15 avec gain pris à 0,75 R ; Monte Carlo 1 an : 1re évaluation réussie 31 → 36 %, semaines gagnantes 55 → 60 % (nov. 24–26, 175 trades)'],
   n_orb15_t05: ['retenue', 'Compte Lucid seulement : n_orb15 avec gain pris à 0,5 R ; les 4 ensemble : 66 % gagnants, ≤ 6 pertes de suite, baisse max 17 R → évaluation Lucid réussie 49 / 49 départs (nov. 24–26) contre 49 %'],
   n_orb10l_t075: ['retenue', 'Compte Lucid : QQQ séance seule nov. 24–26, +0,17 / +0,05 R par trade (1re / 2e année), 64 % gagnants, ≤ 4 pertes de suite, 0,6 trade / jour'],
   n_orb30l_t075: ['retenue', 'Compte Lucid : +0,09 / +0,05 R, 62 % gagnants, ≤ 4 pertes de suite, 0,5 trade / jour'],

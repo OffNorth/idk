@@ -1751,3 +1751,11 @@ Choix de l'utilisateur, coût connu. Simulé sur 1 an (`docs/room-risk-2026-12-1
 ## 10/12/2026 — v6.57 : IA boosting activée (validé par l'utilisateur)
 - `AI_GBM=1` par défaut : l'IA boosting (`src/aiGbm.js`) juge les signaux et refuse ≈ 20 % d'entre eux, aussi sur les comptes Lucid / prop firms
   (`LUCID_AI=block` par défaut avec elle) ; top 6 Lucid / Bulenox (`AI_OBSERVE_ACCOUNTS=lucid6,bulenox6`) : avis seulement. `AI_GBM=0` : ancienne IA.
+
+## 11/12/2026 — v6.58 : n_orb15 à 0,75 R sur le compte Lucid top 6 (validé par l'utilisateur)
+- `nas100:n_orb15_t075` (même entrée, même stop, gain pris à 0,75 R) remplace `n_orb15` sur Lucid top 6 seulement ; Bulenox top 6 et
+  les top 6+4 gardent l'originale. `LUCID6_ORB15_T075=0` pour revenir en arrière.
+- Monte Carlo 1 an (1 000 trajectoires, journées déc. 2024 → nov. 2026) : 1re évaluation 31 → 36 %, gain net médian −294 → −128 $ ;
+  semaines gagnantes 55 → 60 %. Moitiés : 35 → 41 % puis 29 → 32 % (2e moitié presque égale). 175 trades seulement.
+- Feu vert (IA boosting) en blocage sur ce compte : ne refuse que 3 % des trades et fait un peu moins bien → reste en observation.
+  Détail : `docs/orb15-t075-2026-12-11.txt`.

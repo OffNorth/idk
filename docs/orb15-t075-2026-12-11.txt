@@ -1,0 +1,52 @@
+n_orb15 avec objectif 0,75 R sur le compte LucidFlex 50K top 6 — 11/12/2026
+Journées réelles du bot 2024-12-18 → 2026-11-17 (500 jours, 101 semaines), mcDays reconstruit avec la variante.
+Refus du feu vert : scripts/ai-gbm.py, modèle « boosting gagnant », hors échantillon (refus de n_orb15 repris pour la variante).
+
+=== Par semaine / trades (somme brute au risque de l'évaluation, sans règles du compte)
+n_orb15        IA observe | trades 1990 gagnants 53.5% refusés 0 | semaines 101: + 56 (55%) − 45 · moitiés 54/57% | somme 48376 $ · pire sem -3998 $ · meilleure 7584 $ · moy 479 $
+n_orb15        IA bloque  | trades 1931 gagnants 53.2% refusés 59 | semaines 101: + 56 (55%) − 45 · moitiés 52/59% | somme 44247 $ · pire sem -3998 $ · meilleure 7584 $ · moy 438 $
+n_orb15_t075   IA observe | trades 1990 gagnants 54.9% refusés 0 | semaines 101: + 61 (60%) − 40 · moitiés 64/57% | somme 56802 $ · pire sem -3869 $ · meilleure 5927 $ · moy 562 $
+n_orb15_t075   IA bloque  | trades 1931 gagnants 54.6% refusés 59 | semaines 101: + 60 (59%) − 41 · moitiés 62/57% | somme 52179 $ · pire sem -3869 $ · meilleure 5927 $ · moy 517 $
+actuel semaines: n 101 · gagnants 56 (55 %) · moyenne 479 · médiane 339 · pire -3998 · meilleur 7584
+actuel mois: n 24 · gagnants 17 (71 %) · moyenne 2016 · médiane 2156 · pire -4832 · meilleur 8829
+0,75R semaines: n 101 · gagnants 61 (60 %) · moyenne 562 · médiane 445 · pire -3869 · meilleur 5927
+0,75R mois: n 24 · gagnants 18 (75 %) · moyenne 2367 · médiane 2839 · pire -4832 · meilleur 7792
+
+=== Monte Carlo 1 an, ACCTS=lucid6, PATHS=1000 (1re évaluation · gain net médian)
+n_orb15 actuel, IA observe      31 % · −294 $
+n_orb15 actuel, IA bloque       30 % · −408 $
+n_orb15_t075, IA observe        36 % · −128 $
+n_orb15_t075, IA bloque         36 % · −269 $
+moitié 1 : 35 % −272 $ → 41 % −94 $ ; moitié 2 : 29 % −217 $ → 32 % −301 $
+
+=== Stratégie seule (175 trades) : R moyen / somme / pertes de suite max
+n_orb15        +0,038 R · +6,6 R · 9
+n_orb15_t05    +0,073 R · +12,8 R · 4
+n_orb15_t075   +0,134 R · +23,4 R · 4
+
+=== Par mois ($) : mois;trades;gagnants;actuel;0,75 R
+mois;trades;gagnants;actuel $;orb15 0,75R $
+2024-12;38;23;3831;3072
+2025-01;79;44;2026;2839
+2025-02;92;49;-200;1239
+2025-03;88;49;2368;1965
+2025-04;99;63;7127;6990
+2025-05;79;45;2156;3161
+2025-06;82;38;-3406;-1043
+2025-07;83;42;586;939
+2025-08;92;54;6691;5881
+2025-09;71;31;-3359;-2483
+2025-10;98;58;7177;7792
+2025-11;93;51;2815;3795
+2025-12;64;26;-4832;-4832
+2026-01;87;41;-614;-1668
+2026-02;83;47;7040;6819
+2026-03;81;43;1394;3048
+2026-04;83;50;8829;6157
+2026-05;107;55;396;469
+2026-06;94;54;3419;5176
+2026-07;95;45;-1117;-743
+2026-08;68;36;3024;2502
+2026-09;81;41;-305;-698
+2026-10;84;43;2384;4315
+2026-11;69;36;945;2106
