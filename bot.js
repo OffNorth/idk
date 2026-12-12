@@ -271,7 +271,12 @@ function cryptoReport() {
   const last = v.closed.slice(-5).reverse().map((t) => `• ${t.coin} ${t.side} ${t.R >= 0 ? '+' : ''}${t.R.toFixed(2)} R (${s(t.pnl)}), ${t.reason}`);
   return [`🪙 <b>Crypto account</b> · €${v.value.toFixed(2)} (start €${v.start}, ${s(v.value - v.start)})`, '4h breakout (both ways) + 20-day trend (buys) on 11 coins, 24/7 · own green light',
     `Open (${v.open.length}): ${v.open.map((p) => `${p.coin} ${p.side} ${s(p.unrealized)}`).join(', ') || 'none'}`,
-    `Closed: ${v.closed.length} · refused by the green light: ${v.refused.length}`, ...(last.length ? ['Last trades:', ...last] : [])].join('\n');
+    `Closed: ${v.closed.length} · refused by the green light: ${v.refused.length}`, ...(last.length ? ['Last trades:', ...last] : []),
+    ...(v.props || []).flatMap((x) => {
+      const u = (n) => `${n < 0 ? '−' : ''}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
+      return ['', `🏦 <b>${x.label}</b> · ${u(x.value)} (floor ${u(x.floor)}${x.target ? `, target ${u(x.cap + x.target)}` : ''}) · ${x.open} open`,
+        x.phase === 'eval' ? `attempt #${x.attempt} · passed ${x.passes} · lost ${x.fails} · fees ${u(x.cost)}` : `account #${x.attempt} · ${x.payouts} payouts (${u(x.paid)}) · lost ${x.fails} · fees ${u(x.cost)}`];
+    })].join('\n');
 }
 
 bot.command('llm', (ctx) => ctx.reply(require('./src/llmTrader').report(cfg, store), HTML));

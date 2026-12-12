@@ -1825,3 +1825,11 @@ Bulenox top 6 1 729 → 1 350 $, top 6+4 2 915 → 1 724 $, Tradeify 2 511 → 1
 (les deux derniers probablement optimistes : prix et plafonds non confirmés). Détail : docs/firm-rules-2026-12-12.txt
 Ajout (même version) : LucidPro 50K et LucidDaily 50K en comptes séparés. Gain net médian 1 an : LucidFlex intraday 2 410 $,
 LucidPro 2 912 $, LucidDaily 5 723 $ (2e moitié 982 / 3 256 / 6 219 $). LucidDirect pas ajouté (pas d'évaluation).
+
+## 12/12/2026 — v6.65 : comptes Crypto Fund Trader « Break » 50K (évaluation + financé) sur les signaux du compte crypto
+
+Demande de l'utilisateur. Prop firms crypto rejouées (scripts/crypto-prop-sim.py, docs/crypto-prop-2026-12-12.txt) : la plupart
+perdent avec nos stratégies de tendance ; CFT Break à 1 % de risque avec feu vert : net médian +6 760 $ / an (10 % pires −9 571 $,
+~15 financés perdus / an, très variable). Deux comptes paper : cftb_eval (rachetée après chaque échec ou réussite) et cftb_funded
+(financé d'office, retrait chaque semaine si meilleur jour ≤ 40 % du gain du cycle, 80 %). Perte max suiveuse 2 000 $ sous le plus
+haut solde fermé, touchée par l'équité. Risque fixe 500 $ par trade (CRYPTO_PROP_RISK=1). CRYPTO_PROP=0 pour les couper.

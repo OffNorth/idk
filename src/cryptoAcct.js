@@ -104,6 +104,23 @@ function trend1d(bars1d) {
 const fresh = () => ({ start: 100, equity: 100, positions: {}, closed: [], refused: [], last4h: 0, last1d: 0, lastFund: 0, prices: {} });
 
 /**
+ * Prop firm crypto Crypto Fund Trader « Break » 50K (12/12/2026, demande de l'utilisateur ; cryptofundtrader.com) : objectif
+ * 3 000 $, perte max suiveuse 4 % (2 000 $) sous le plus haut solde fermé, touchée par l'équité, pas de perte du jour, pas de
+ * minimum de jours ; financé : 80 %, retrait à la demande (ici chaque semaine) si le meilleur jour du cycle ≤ 40 % du gain du
+ * cycle, positions fermées au retrait. Prix 139 $ + activation 198 $ une fois réussi.
+ * Mêmes signaux et même feu vert que le compte 100 €, risque fixe CRYPTO_PROP_RISK % du capital (1 %, 500 $) par trade.
+ * Recherche (scripts/crypto-prop-sim.py, docs/crypto-prop-2026-12-12.txt), 1 an, 103 départs 2022 → 2025, risque 1 % avec
+ * feu vert : gain net médian +6 760 $ (10 % pires −9 571 $), 1re éval réussie 48 % en 5 j médians, ~15 financés perdus / an.
+ * Deux comptes : 'cftb_eval' (évaluation, rachetée après chaque échec ou réussite) et 'cftb_funded' (financé d'office).
+ */
+const PROPS = {
+  cftb_eval: { label: 'CFT Break 50K · evaluation', firm: 'Crypto Fund Trader', cap: 50_000, phase: 'eval', target: 3000, trail: 2000, price: 139 },
+  cftb_funded: { label: 'CFT Break 50K · funded', firm: 'Crypto Fund Trader', cap: 50_000, phase: 'funded', trail: 2000, split: 0.8, payEveryDays: 7, payCons: 0.4, price: 139 + 198 },
+};
+const freshProp = (P, attempt = 1) => ({ attempt, equity: P.cap, peak: P.cap, positions: {}, closed: [], dayKey: null, dayStart: P.cap, cycle: {}, lastPay: null, since: null });
+const valueOf = (b, prices) => b.equity + Object.values(b.positions).reduce((s, p) => s + (prices[p.coin] ? p.dir * (prices[p.coin] / p.entry - 1) * p.notional : 0) + (p.funding || 0) - COST * p.notional, 0);
+
+/**
  * Prix (mark) et funding de toutes les cryptos du compte, un seul appel Binance. Binance injoignable (pays ou hébergeur bloqué) :
  * Hyperliquid (même contrat perpétuel, funding horaire ramené à 8 h ; pas d'achats agressifs → caractéristique « dz » manquante).
  */
@@ -152,6 +169,55 @@ function closePos(st, key, price, reason, t) {
   return trade;
 }
 
+/** Ferme toutes les positions d'un compte de prop firm au cours du moment. */
+function closeAll(b, prices, reason, t) {
+  return Object.keys(b.positions).map((key) => closePos(b, key, prices[b.positions[key].coin] || b.positions[key].entry, reason, t));
+}
+/**
+ * Règles CFT Break : perte max suiveuse (plus haut solde fermé − trail) touchée par l'équité → compte perdu (racheté) ;
+ * évaluation : objectif atteint (équité) → réussie, positions fermées, nouvelle évaluation ; financé : retrait chaque semaine.
+ */
+function propRules(id, b, P, prices, now) {
+  const out = [];
+  const day = Math.floor(now / D);
+  let v = valueOf(b, prices);
+  if (b.dayKey !== day) { if (b.dayKey !== null) b.cycle[b.dayKey] = v - b.dayStart; b.dayKey = day; b.dayStart = v; }
+  b.peak = Math.max(b.peak, b.equity);
+  const end = (result, extra = {}) => {
+    closeAll(b, prices, result === 'fail' ? 'max loss (account lost)' : result === 'pass' ? 'target reached' : 'payout', now);
+    const rec = { attempt: b.attempt, result, t: now, since: b.since, balance: b.equity, ...extra };
+    const hist = [...(b.history || []), rec].slice(-50);
+    return { rec, hist };
+  };
+  if (v <= b.peak - P.trail) {
+    const { rec, hist } = end('fail');
+    Object.assign(b, freshProp(P, b.attempt + 1), { since: now, history: hist, paid: b.paid || 0, payouts: b.payouts || 0 });
+    out.push({ type: 'pfail', acct: id, ...rec });
+    return out;
+  }
+  if (P.phase === 'eval' && v >= P.cap + P.target) {
+    const { rec, hist } = end('pass', { days: Math.round((now - b.since) / D * 10) / 10 });
+    Object.assign(b, freshProp(P, b.attempt + 1), { since: now, history: hist });
+    out.push({ type: 'ppass', acct: id, ...rec });
+    return out;
+  }
+  if (P.phase === 'funded' && now - (b.lastPay ?? b.since) >= P.payEveryDays * D && v > P.cap) {
+    const days = Object.values({ ...b.cycle, [day]: v - b.dayStart });
+    const gain = v - P.cap, best = Math.max(0, ...days);
+    if (best <= P.payCons * gain) {
+      const { rec } = end('payout');
+      const amount = (b.equity - P.cap) * P.split;
+      if (amount > 0) {
+        b.paid = (b.paid || 0) + amount; b.payouts = (b.payouts || 0) + 1;
+        b.history = [...(b.history || []), { ...rec, amount }].slice(-50);
+        b.equity = P.cap; b.peak = P.cap; b.cycle = {}; b.dayStart = P.cap; b.lastPay = now;
+        out.push({ type: 'ppayout', acct: id, ...rec, amount });
+      }
+    }
+  }
+  return out;
+}
+
 /**
  * Un passage. deps (tests) : { now, marks, klines, funding }.
  * Retourne les événements { type: 'open' | 'close' | 'refused', … }.
@@ -167,20 +233,25 @@ async function run({ cfg, store, channel, publish = true }, deps = {}) {
   const px = await (deps.marks || marks)();
   st.source = deps.marks ? 'test' : source;
   for (const c of coins) if (px[`${c}USDT`]) st.prices[c] = px[`${c}USDT`].price;
+  // comptes de prop firm (mêmes signaux) : st.props[id], positions à risque fixe en $
+  st.props = cfg.cryptoProp ? st.props || {} : {};
+  if (cfg.cryptoProp) for (const [id, P] of Object.entries(PROPS)) st.props[id] = { ...freshProp(P), since: now, history: [], ...(st.props[id] || {}) };
+  const books = [{ id: 'main', b: st }, ...Object.entries(st.props).map(([id, b]) => ({ id, b, P: PROPS[id] }))];
 
   // 1. Funding toutes les 8 h (payé par les achats quand il est positif)
   const f8 = Math.floor(now / (8 * H));
   if (f8 > st.lastFund) {
-    if (st.lastFund) for (const p of Object.values(st.positions)) { const r = px[`${p.coin}USDT`]?.funding; if (Number.isFinite(r)) p.funding = (p.funding || 0) - p.dir * r * p.notional; }
+    if (st.lastFund) for (const { b } of books) for (const p of Object.values(b.positions)) { const r = px[`${p.coin}USDT`]?.funding; if (Number.isFinite(r)) p.funding = (p.funding || 0) - p.dir * r * p.notional; }
     st.lastFund = f8;
   }
   // 2. Stops touchés (cours du moment)
-  for (const [key, p] of Object.entries(st.positions)) {
+  for (const { id, b } of books) for (const [key, p] of Object.entries(b.positions)) {
     const price = st.prices[p.coin];
     if (!price) continue;
     if ((p.dir > 0 && price <= p.sl) || (p.dir < 0 && price >= p.sl)) {
       const gap = now - (st.lastPass || 0) > 600; // passage précédent il y a plus de 10 min : sortie au cours du moment
-      events.push({ type: 'close', trade: closePos(st, key, gap ? price : p.sl, p.trail ? 'trailing stop' : 'stop loss', now) });
+      const trade = closePos(b, key, gap ? price : p.sl, p.trail ? 'trailing stop' : 'stop loss', now);
+      if (id === 'main') events.push({ type: 'close', trade }); else events.push({ type: 'pclose', acct: id, trade });
     }
   }
   // 3. Nouvelle bougie 4 h (ou journalière) close : stops suiveurs, sorties, signaux
@@ -196,25 +267,34 @@ async function run({ cfg, store, channel, publish = true }, deps = {}) {
         const bars1d = new1 ? (await kl(sym, D, 80)).filter((b) => b.t + D <= now) : null;
         hist[coin] = { bars4 };
         const s4 = signal4h(bars4);
+        const ev = (id, trade) => events.push(id === 'main' ? { type: 'close', trade } : { type: 'pclose', acct: id, trade });
         if (new4 && s4) {
-          const key = `cx_brk4h:${coin}`, p = st.positions[key];
-          if (p) {
+          const key = `cx_brk4h:${coin}`;
+          for (const { id, b } of books) {
+            const p = b.positions[key];
+            if (!p) continue;
             p.best = p.dir > 0 ? Math.max(p.best, s4.close) : Math.min(p.best, s4.close);
             const tr = p.best - p.dir * 5 * s4.atr;
             if ((p.dir > 0 && tr > p.sl) || (p.dir < 0 && tr < p.sl)) { p.sl = tr; p.trail = true; }
-            if (s4.t + H4 - p.entryT >= 60 * H4) events.push({ type: 'close', trade: closePos(st, key, st.prices[coin] || s4.close, 'time limit (10 days)', now) });
-          } else if (s4.dir) cands.push({ coin, sid: 'cx_brk4h', dir: s4.dir, risk: 2 * s4.atr });
+            if (s4.t + H4 - p.entryT >= 60 * H4) ev(id, closePos(b, key, st.prices[coin] || s4.close, 'time limit (10 days)', now));
+          }
+          if (s4.dir) cands.push({ coin, sid: 'cx_brk4h', dir: s4.dir, risk: 2 * s4.atr });
         }
         const t1 = bars1d && trend1d(bars1d);
         if (t1) {
-          const key = `cx_trend20:${coin}`, p = st.positions[key];
-          if (p && (t1.m === -1 || t1.t + D - p.entryT >= 90 * D)) events.push({ type: 'close', trade: closePos(st, key, st.prices[coin] || bars1d[bars1d.length - 1].c, t1.m === -1 ? 'trend reversed' : 'time limit (90 days)', now) });
-          else if (!p && t1.m === 1 && t1.prev !== 1) cands.push({ coin, sid: 'cx_trend20', dir: 1, risk: 3 * t1.atr });
+          const key = `cx_trend20:${coin}`;
+          for (const { id, b } of books) {
+            const p = b.positions[key];
+            if (p && (t1.m === -1 || t1.t + D - p.entryT >= 90 * D)) ev(id, closePos(b, key, st.prices[coin] || bars1d[bars1d.length - 1].c, t1.m === -1 ? 'trend reversed' : 'time limit (90 days)', now));
+          }
+          if (t1.m === 1 && t1.prev !== 1) cands.push({ coin, sid: 'cx_trend20', dir: 1, risk: 3 * t1.atr });
         }
       } catch (err) {
         console.warn(`[crypto] ${coin} : ${err.message}`);
       }
     }
+    const free = (cd) => books.some(({ b }) => !b.positions[`${cd.sid}:${cd.coin}`]);
+    cands.splice(0, cands.length, ...cands.filter(free));
     if (cands.length) {
       const btc = (await kl('BTCUSDT', H, 1000)).filter((b) => b.t + H <= now);
       for (const cd of cands) {
@@ -237,28 +317,46 @@ async function run({ cfg, store, channel, publish = true }, deps = {}) {
           events.push({ type: 'refused', ...r });
           continue;
         }
+        const key = `${cd.sid}:${cd.coin}`;
+        const pos = (riskEur) => ({ coin: cd.coin, sid: cd.sid, dir: cd.dir, entry: price, entryT: now, sl: price - cd.dir * cd.risk, best: price, riskEur, notional: riskEur / riskPct, pred, green, funding: 0 });
+        // comptes de prop firm : risque fixe en $ (levier 1:100 chez CFT, jamais atteint ici)
+        for (const { id, b, P } of books) {
+          if (id === 'main' || b.positions[key]) continue;
+          const q = pos(P.cap * cfg.cryptoPropRisk / 100);
+          if (Object.values(b.positions).reduce((s, p) => s + p.notional, 0) + q.notional > 100 * b.equity) continue;
+          b.positions[key] = q; events.push({ type: 'popen', acct: id, pos: q });
+        }
+        if (st.positions[key]) continue;
         const riskEur = st.equity * cfg.cryptoAcctRisk / 100, notional = riskEur / riskPct;
         const used = Object.values(st.positions).reduce((s, p) => s + p.notional, 0);
         if (used + notional > cfg.cryptoAcctLev * st.equity) continue;
-        const key = `${cd.sid}:${cd.coin}`;
-        st.positions[key] = { coin: cd.coin, sid: cd.sid, dir: cd.dir, entry: price, entryT: now, sl: price - cd.dir * cd.risk, best: price, riskEur, notional, pred, green, funding: 0 };
+        st.positions[key] = pos(riskEur);
         events.push({ type: 'open', pos: st.positions[key] });
       }
     }
     if (new4) st.last4h = b4;
     if (new1) st.last1d = b1;
   }
+  // 4. Règles des comptes de prop firm (à chaque passage, équité au cours du moment)
+  for (const { id, b, P } of books) if (P) events.push(...propRules(id, b, P, st.prices, now));
   st.lastPass = now;
   store.saveJson(FILE, st);
-  if (publish && channel) for (const ev of events.filter((e) => e.type !== 'refused')) {
+  if (publish && channel) for (const ev of events.filter((e) => !['refused', 'popen', 'pclose'].includes(e.type))) {
     try { await channel.sendText(message(ev, st)); } catch (err) { console.error(`[crypto] envoi impossible : ${err.message}`); }
   }
-  for (const ev of events) console.log(`[crypto] ${ev.type} ${ev.pos?.coin || ev.trade?.coin || ev.coin} ${ev.pos?.sid || ev.trade?.sid || ev.sid}${ev.trade ? ` ${ev.trade.R.toFixed(2)} R` : ''}`);
+  for (const ev of events) console.log(`[crypto] ${ev.acct ? `${ev.acct} ` : ''}${ev.type} ${ev.pos?.coin || ev.trade?.coin || ev.coin || ''} ${ev.pos?.sid || ev.trade?.sid || ev.sid || ''}${ev.trade ? ` ${ev.trade.R.toFixed(2)} R` : ''}${ev.amount ? ` ${ev.amount.toFixed(0)} $` : ''}`);
   return events;
 }
 
 const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const usd = (v) => `${v < 0 ? '−' : ''}$${Math.abs(Math.round(v)).toLocaleString('en-US')}`;
 function message(ev, st) {
+  if (ev.acct) {
+    const P = PROPS[ev.acct];
+    if (ev.type === 'ppass') return `🏁 <b>${esc(P.label)}</b> · evaluation #${ev.attempt} <b>passed</b> in ${ev.days} days (balance ${usd(ev.balance)}) · a new evaluation starts`;
+    if (ev.type === 'pfail') return `❌ <b>${esc(P.label)}</b> · account #${ev.attempt} lost (max loss: ${usd(P.trail)} below the highest balance) · balance ${usd(ev.balance)} · restarting (${usd(P.price)})`;
+    if (ev.type === 'ppayout') return `💸 <b>${esc(P.label)}</b> · payout ${usd(ev.amount)} (${Math.round(P.split * 100)} % of the profit) · total paid ${usd(st.props?.[ev.acct]?.paid || ev.amount)}`;
+  }
   if (ev.type === 'open') {
     const p = ev.pos;
     const light = p.pred === null ? 'no green light model' : `green light ✅ (${p.pred >= 0 ? '+' : ''}${p.pred.toFixed(2)} R expected)`;
@@ -283,7 +381,17 @@ function view(store) {
     closed: (st.closed || []).slice(-100).map((t) => ({ coin: t.coin, sid: t.sid, side: t.dir > 0 ? 'long' : 'short', entry: t.entry, exit: t.exit, entryT: t.entryT, exitT: t.exitT, pnl: t.pnl, R: t.R, reason: t.reason, pred: t.pred })),
     refused: (st.refused || []).slice(-30).map((r) => ({ coin: r.coin, sid: r.sid, side: r.dir > 0 ? 'long' : 'short', price: r.price, pred: r.pred, t: r.t })),
     strategies: Object.entries(STRATS).map(([sid, s]) => ({ sid, name: s.name })),
+    props: Object.entries(st.props || {}).filter(([id]) => PROPS[id]).map(([id, b]) => {
+      const P = PROPS[id], hist = b.history || [];
+      const value = valueOf(b, st.prices || {});
+      return {
+        id, label: P.label, firm: P.firm, phase: P.phase, cap: P.cap, target: P.target || null, floor: b.peak - P.trail, balance: b.equity, value,
+        attempt: b.attempt, since: b.since, passes: hist.filter((h) => h.result === 'pass').length, fails: hist.filter((h) => h.result === 'fail').length,
+        paid: b.paid || 0, payouts: b.payouts || 0, cost: P.price * b.attempt, open: Object.keys(b.positions).length,
+        history: hist.slice(-10), closed: (b.closed || []).slice(-30).map((t) => ({ coin: t.coin, sid: t.sid, side: t.dir > 0 ? 'long' : 'short', entryT: t.entryT, exitT: t.exitT, pnl: t.pnl, R: t.R, reason: t.reason })),
+      };
+    }),
   };
 }
 
-module.exports = { run, view, predict, features, hourly, atrOf, signal4h, trend1d, loadModel, message, FILE, STRATS };
+module.exports = { PROPS, propRules, valueOf, run, view, predict, features, hourly, atrOf, signal4h, trend1d, loadModel, message, FILE, STRATS };
