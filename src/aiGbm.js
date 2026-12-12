@@ -18,7 +18,8 @@ function load(file = FILE) {
 const inLeft = (bits, c) => c >= 0 && c < 256 && ((bits[c >>> 5] >>> (c & 31)) & 1) === 1;
 /** Probabilité que le trade soit gagnant. x : caractéristiques de src/aiFilter.js (avec le contexte), sid « marché:stratégie ». */
 function predict(model, x, sid, market) {
-  const s = model.sids.indexOf(sid), m = model.markets.indexOf(market);
+  // variante « objectif K R » (…_kK, ACCOUNT_TP) : même entrée que la stratégie d'origine → caractéristiques de l'origine
+  const s0 = model.sids.indexOf(sid), s = s0 >= 0 ? s0 : model.sids.indexOf(String(sid).replace(/_k(05|075|1|15|2)$/, '')), m = model.markets.indexOf(market);
   // scikit-learn place les colonnes catégorielles en premier : [stratégie, marché, ...x] ; catégorie inconnue = valeur manquante
   const row = [s < 0 ? NaN : s, m < 0 ? NaN : m, ...x];
   let z = model.base;

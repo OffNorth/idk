@@ -54,7 +54,9 @@ async function buildTrades(cfg, CACHE, { withLucid = false, wrap = null } = {}) 
 
   const all = [];
   // withLucid (Time Machine) : + stratégies propres au compte Lucid (variantes « objectif 0,5 R »)
-  const ids = withLucid ? [...new Set([...A.strategies, ...accountOf({ ...cfg, ftmoEnabled: true, lucidEnabled: true }, 'lucid').strategies, ...(cfg.lucidFundedStrategies || []), ...(cfg.top6LucidStrategies || [])])] : A.strategies;
+  const ids = withLucid ? [...new Set([...A.strategies, ...accountOf({ ...cfg, ftmoEnabled: true, lucidEnabled: true }, 'lucid').strategies, ...(cfg.lucidFundedStrategies || []), ...(cfg.top6LucidStrategies || []), ...(cfg.accountTpSids || []),
+    // + toutes les stratégies des comptes du Monte Carlo (variantes « objectif K R » et originales encore tradées ailleurs)
+    ...['lucid6', 'lucid1', 'bulenox6', 'lucid10', 'bulenox10', 'lucidc', ...require('./ftmoAccount').PROP_IDS].flatMap((id) => accountOf({ ...cfg, ftmoEnabled: true, lucidEnabled: true }, id)?.strategies || [])])] : A.strategies;
   for (const k of ids) {
     const [m, id] = k.split(':');
     const s0 = selectStrategies([id])[0];

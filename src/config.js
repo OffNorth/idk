@@ -521,12 +521,32 @@ module.exports = {
     .map((x) => { const [k, v] = x.split(':'); return [k.trim(), Number(v)]; }).filter(([, v]) => Number.isFinite(v) && v >= 0));
   cfg.accountEvalMul = kv('ACCOUNT_EVAL_MUL', 'bulenox:1.5,tradeify:1.5,bulenox6:1.5,bulenox10:1.5,lucidc:1.5');
   cfg.accountFundedMul = kv('ACCOUNT_FUNDED_MUL', 'bulenox:1.5,tradeify:1.5,bulenox6:1.5,bulenox10:1.5,lucidc:1.5,topstep:2,apex:2,mffu:2');
+  // Objectif de gain par compte et par stratégie (12/12/2026, validé par l'utilisateur, docs/tp-sweep-2026-12-12.txt) : même entrée,
+  // même stop, gain pris à K × le risque. « compte:marché:stratégie=K,… » séparés par « ; ». ACCOUNT_TP= (vide) pour revenir aux originales.
+  // Monte Carlo 1 an (ordre du bot), gain net médian : Lucid 1 trade/jour 1 857 → 3 562 $, MFFU 5 308 → 6 832 $, Bulenox top 6 1 101 → 1 743 $,
+  // Lucid intraday 1 563 → 1 990 $, Lucid top 6+4 783 → 976 $, Lucid top 6 −128 → −46 $, Topstep 13 173 → 13 353 $, Apex 5 580 → 5 640 $ (mieux sur les 2 moitiés).
+  // Bulenox top 6+4 pas changé (2e moitié 2 136 → 2 077 $).
+  cfg.accountTp = Object.fromEntries((process.env.ACCOUNT_TP ?? [
+    'lucid6:nas100:n_crabel4_t05=1.5',
+    'lucid1:nas100:n_orb15_t075=1,gold:g_mom8=2,nas100:n_crabel4_t05=1',
+    'bulenox6:nas100:n_orb15=1,nas100:n_crabel4_t05=1.5',
+    'lucid10:nas100:n_orb10l_t075=1,nas100:n_noise_t1=2,gold:g_mom8=1.5',
+    'lucid:nas100:n_crabel7_15_t075=1.5',
+    'mffu:eurusd:ibs=0.5,nas100:n_orb10l_t075=1,nas100:n_crabel7_15_t075=1.5',
+    'topstep:nas100:n_orb10l_t075=1,nas100:n_crabel7_15_t075=1.5',
+    'apex:nas100:n_orb10l_t075=1,nas100:n_crabel7_15_t075=1.5',
+  ].join(';')).split(';').map((x) => x.trim()).filter(Boolean).map((x) => {
+    const j = x.indexOf(':');
+    return [x.slice(0, j), Object.fromEntries(x.slice(j + 1).split(',').map((y) => y.trim().split('=')).filter(([k, v]) => k && [0.5, 0.75, 1, 1.5, 2].includes(Number(v))).map(([k, v]) => [k, Number(v)]))];
+  }));
+  // « marché:stratégie » → « marché:stratégie_kK » (src/strategies.js tpVariant)
+  cfg.accountTpSids = [...new Set(Object.values(cfg.accountTp).flatMap((o) => Object.entries(o).map(([k, v]) => `${k}_k${String(v).replace('.', '')}`)))];
   cfg.top10 = num('TOP10', 1) === 1;
   cfg.top10Extra = list('TOP10_EXTRA', 'nas100:n_orb10l_t075,nas100:n_wvb05_t075,nas100:n_orb30l_t075,nas100:n_wvb07_t05');
   cfg.trialStrategies = list('TRIAL_STRATEGIES', 'tsla:n_gapgo,ung:n_gapgo');
   if (cfg.ftmoOnly) {
     const all = [...(cfg.ftmoEnabled ? cfg.ftmoStrategies : []), ...(cfg.ftmoEnabled && (cfg.ftmoNasEnabled || cfg.ftmoCombined) ? cfg.ftmoNasStrategies : []),
-      ...(cfg.ftmoEnabled && cfg.lucidEnabled ? [...cfg.lucidIntradayStrategies, ...cfg.lucidDailyStrategies, ...cfg.lucidFundedStrategies] : []), ...(cfg.cryptoEnabled ? cfg.ftmoCryptoStrategies : []), ...(cfg.nasxEnabled ? cfg.ftmoNasxStrategies : []), ...(cfg.top6 ? [...cfg.top6Strategies, ...(cfg.top6Gorb30Tp3 ? ['gold:g_orb30_t2'] : []), ...cfg.top6LucidStrategies, ...(cfg.lucid6Orb15T075 && cfg.top6LucidStrategies.includes('nas100:n_orb15') ? ['nas100:n_orb15_t075'] : []), ...(cfg.top10 ? cfg.top10Extra : [])] : []), ...(cfg.claudeAcct ? cfg.claudeStrategies : []), ...(cfg.extremeAcct ? cfg.extremeStrategies : [])]; // stratégies propres au compte Lucid
+      ...(cfg.ftmoEnabled && cfg.lucidEnabled ? [...cfg.lucidIntradayStrategies, ...cfg.lucidDailyStrategies, ...cfg.lucidFundedStrategies] : []), ...(cfg.cryptoEnabled ? cfg.ftmoCryptoStrategies : []), ...(cfg.nasxEnabled ? cfg.ftmoNasxStrategies : []), ...(cfg.top6 ? [...cfg.top6Strategies, ...(cfg.top6Gorb30Tp3 ? ['gold:g_orb30_t2'] : []), ...cfg.top6LucidStrategies, ...(cfg.lucid6Orb15T075 && cfg.top6LucidStrategies.includes('nas100:n_orb15') ? ['nas100:n_orb15_t075'] : []), ...(cfg.top10 ? cfg.top10Extra : [])] : []), ...(cfg.claudeAcct ? cfg.claudeStrategies : []), ...(cfg.extremeAcct ? cfg.extremeStrategies : []), ...cfg.accountTpSids]; // stratégies propres au compte Lucid ; + variantes « objectif K R » par compte
     // + candidates de l'adaptation automatique (suivies en paper sans être publiées, promues si elles font mieux)
     const cand = cfg.autoAdapt && cfg.adaptStrategies ? cfg.adaptCandidates : [];
     const of = (m) => [...new Set([...all, ...cfg.trialStrategies, ...cand].filter((x) => x.startsWith(`${m}:`)).map((x) => x.slice(m.length + 1))), 'hold'];

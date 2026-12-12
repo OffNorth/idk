@@ -139,7 +139,7 @@ test('tous les comptes simulés sont dans la liste des fichiers recalés au chan
 });
 
 test('Bulenox top 6 : règles Bulenox, 6 meilleures stratégies au risque du compte Lucid top 6', () => {
-  const { cfg } = setup();
+  const cfg = { ...setup().cfg, accountTp: {} }; // listes d'origine (sans ACCOUNT_TP)
   const { accountOf, ftmoAccounts, PROP_IDS, ACCOUNT_FILES } = require('../src/ftmoAccount');
   const a = accountOf(cfg, 'bulenox6'), b = accountOf(cfg, 'bulenox'), l6 = accountOf(cfg, 'lucid6');
   assert.ok(PROP_IDS.includes('bulenox6') && ACCOUNT_FILES.includes('pf-bulenox6.json'));
