@@ -239,7 +239,7 @@ module.exports = {
   top6: num('TOP6', 1) === 1,
   bulenoxTop6: num('BULENOX_TOP6', 1) === 1, // compte Bulenox « top 6 » (règles Bulenox, 6 meilleures stratégies)
   // Autres prop firms futures 50K simulées (01/12/2026) : PROP_FIRMS=bulenox,topstep,apex,tradeify,mffu (vide pour couper)
-  propFirms: list('PROP_FIRMS', 'bulenox,topstep,apex,tradeify,mffu'),
+  propFirms: list('PROP_FIRMS', 'bulenox,topstep,apex,tradeify,mffu,mffur,mffup'),
   // 06/12/2026 : risque par trade intraday des comptes Lucid top 6 et Bulenox top 6 (% de 50 000 $) : Nasdaq 1 % = 500 $, or 0,4 % = 200 $ ; 0 = anciens risques
   top6RiskNasPct: num('TOP6_RISK_NAS_PCT', 1) > 0 ? num('TOP6_RISK_NAS_PCT', 1) : null,
   top6RiskGoldPct: num('TOP6_RISK_GOLD_PCT', 0.6) > 0 ? num('TOP6_RISK_GOLD_PCT', 0.6) : null, // 08/12/2026 : or 300 $ par trade (0,6 % de 50 000 $), demande de l utilisateur (avant 200 $)
@@ -526,7 +526,7 @@ module.exports = {
   const kv = (name, def) => Object.fromEntries((process.env[name] ?? def).split(',').map((x) => x.trim()).filter(Boolean)
     .map((x) => { const [k, v] = x.split(':'); return [k.trim(), Number(v)]; }).filter(([, v]) => Number.isFinite(v) && v >= 0));
   cfg.accountEvalMul = kv('ACCOUNT_EVAL_MUL', 'bulenox:1.5,tradeify:1.5,bulenox6:1.5,bulenox10:1.5,lucidc:1.5');
-  cfg.accountFundedMul = kv('ACCOUNT_FUNDED_MUL', 'bulenox:1.5,tradeify:1.5,bulenox6:1.5,bulenox10:1.5,lucidc:1.5,topstep:2,apex:2,mffu:2');
+  cfg.accountFundedMul = kv('ACCOUNT_FUNDED_MUL', 'bulenox:1.5,tradeify:1.5,bulenox6:1.5,bulenox10:1.5,lucidc:1.5,topstep:2,apex:2,mffu:2,mffur:2,mffup:2');
   // Objectif de gain par compte et par stratégie (12/12/2026, validé par l'utilisateur, docs/tp-sweep-2026-12-12.txt) : même entrée,
   // même stop, gain pris à K × le risque. « compte:marché:stratégie=K,… » séparés par « ; ». ACCOUNT_TP= (vide) pour revenir aux originales.
   // Monte Carlo 1 an (ordre du bot), gain net médian : Lucid 1 trade/jour 1 857 → 3 562 $, MFFU 5 308 → 6 832 $, Bulenox top 6 1 101 → 1 743 $,
@@ -539,6 +539,8 @@ module.exports = {
     'lucid10:nas100:n_orb10l_t075=1,nas100:n_noise_t1=2,gold:g_mom8=1.5',
     'lucid:nas100:n_crabel7_15_t075=1.5',
     'mffu:eurusd:ibs=0.5,nas100:n_orb10l_t075=1,nas100:n_crabel7_15_t075=1.5',
+    'mffur:eurusd:ibs=0.5,nas100:n_orb10l_t075=1,nas100:n_crabel7_15_t075=1.5',
+    'mffup:eurusd:ibs=0.5,nas100:n_orb10l_t075=1,nas100:n_crabel7_15_t075=1.5',
     'topstep:nas100:n_orb10l_t075=1,nas100:n_crabel7_15_t075=1.5',
     'apex:nas100:n_orb10l_t075=1,nas100:n_crabel7_15_t075=1.5',
   ].join(';')).split(';').map((x) => x.trim()).filter(Boolean).map((x) => {

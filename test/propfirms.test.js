@@ -15,7 +15,7 @@ const open = (sl = 25900) => ({ type: 'open', market: { id: 'nas100', name: 'Nas
 test('prop firms futures : 5 comptes (Bulenox, Topstep, Apex, Tradeify, MyFundedFutures), règles propres, contrats MNQ', () => {
   const { cfg } = setup();
   const { accountOf, ftmoAccounts, FIRM_IDS } = require('../src/ftmoAccount');
-  assert.deepStrictEqual(FIRM_IDS, ['bulenox', 'topstep', 'apex', 'tradeify', 'mffu']);
+  assert.deepStrictEqual(FIRM_IDS, ['bulenox', 'topstep', 'apex', 'tradeify', 'mffu', 'mffur', 'mffup']);
   const ids = ftmoAccounts(cfg).map((a) => a.id);
   for (const id of FIRM_IDS) assert.ok(ids.includes(id), id);
   const b = accountOf(cfg, 'bulenox');

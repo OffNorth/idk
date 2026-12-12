@@ -68,16 +68,31 @@ const lucidProgram = (capital, cfg = {}) => ({
  *   journalières ralentit partout).
  */
 const FIRM_RULES = {
+  // 12/12/2026 (vérification des règles officielles, demande de l'utilisateur) : règle de régularité au retrait
+  // (consistency : meilleur jour du cycle ≤ x % du gain du cycle), buffer (seul le gain au-dessus est retirable) ;
+  // docs/firm-rules-2026-12-12.txt
   bulenox: { brand: 'Bulenox', evalMul: 3.75, fundedMul: 1, maxLosses: 2, maxUsd: 2500, lockAt: 100, bestDay: 0, minDays: 1, maxContracts: 70, dayStopUsd: 1100, split: 90, price: '175 $ (≈ 19 $ avec code)',
-    payout: { rule: 'lucid', cycleDays: 10, minDay: 1, share: 0.5, cap: 2000, min: 500 } },
+    payout: { rule: 'lucid', cycleDays: 10, minDay: 1, share: 0.5, cap: 2000, min: 1000, consistency: 40 } },
   topstep: { brand: 'Topstep', evalMul: 3.75, fundedMul: 1, maxLosses: 3, maxUsd: 2000, lockAt: 0, bestDay: 55, minDays: 2, maxContracts: 50, split: 90, price: '49 $ / mois',
     payout: { rule: 'lucid', cycleDays: 5, minDay: 150, share: 0.5, cap: 5000, min: 125 } },
   apex: { brand: 'Apex', evalMul: 3.75, fundedMul: 1, maxLosses: 2, maxUsd: 2000, lockAt: 100, bestDay: 0, minDays: 1, maxContracts: 60, dayStopUsd: 1000, windowDays: 30, split: 100, price: '249 $ (≈ 60 $ avec code) + activation',
-    payout: { rule: 'lucid', cycleDays: 5, minDay: 250, share: 0.5, cap: 2000, min: 500, max: 6 } },
+    payout: { rule: 'lucid', cycleDays: 5, minDay: 250, share: 0.5, cap: 2000, min: 500, max: 6, consistency: 50 } },
+  // Tradeify Growth : solde ≥ 53 000 $ pour retirer (buffer 3 000 $), 1 500 $ max par retrait, régularité 35 %
   tradeify: { brand: 'Tradeify', evalMul: 3.75, fundedMul: 0.5, maxLosses: 2, maxUsd: 2000, lockAt: null, bestDay: 0, minDays: 1, maxContracts: 40, dayStopUsd: 1250, split: 90, price: '145 $ (≈ 99 $ avec code)',
-    payout: { rule: 'lucid', cycleDays: 5, minDay: 150, share: 0.5, cap: 2000, min: 500 } },
-  mffu: { brand: 'MyFundedFutures', evalMul: 3.75, fundedMul: 1, maxLosses: 3, maxUsd: 2000, lockAt: 100, bestDay: 50, minDays: 1, maxContracts: 50, split: 90, price: '153 $ (≈ 92 $ avec code)',
-    payout: { rule: 'lucid', cycleDays: 5, minDay: 150, share: 0.5, cap: 2000, min: 500 } },
+    payout: { rule: 'lucid', cycleDays: 5, minDay: 150, share: 0.5, cap: 1500, min: 500, buffer: 3000, consistency: 35 } },
+  // MyFundedFutures (centre d'aide MFFU, 12/12/2026) : 3 plans 50K suivis à part
+  // Builder (153 $) : pas de régularité en évaluation, perte du jour 1 000 $ (pause), 40 micros ; retrait : 2 jours, au-dessus
+  // d'un buffer de 2 100 $, 2 000 $ max, régularité 50 %, 5 retraits, 80 % pour le trader
+  mffu: { brand: 'MyFundedFutures', label: 'MFFU Builder 50K', evalMul: 3.75, fundedMul: 1, maxLosses: 3, maxUsd: 2000, lockAt: 100, bestDay: 0, minDays: 1, maxContracts: 40, dayStopUsd: 1000, split: 80, price: '153 $ (≈ 92 $ avec code)',
+    payout: { rule: 'lucid', cycleDays: 2, minDay: 1, share: 1, cap: 2000, min: 500, max: 5, buffer: 2100, consistency: 50 } },
+  // Rapid EOD (≈ 138 $) : régularité 30 %, 4 jours minimum, 30 micros, pas de perte du jour ; retrait chaque jour dès 500 $
+  // au-dessus du buffer de 2 100 $, pas de plafond publié, 90 %
+  mffur: { brand: 'MyFundedFutures', label: 'MFFU Rapid EOD 50K', evalMul: 3.75, fundedMul: 1, maxLosses: 3, maxUsd: 2000, lockAt: 100, bestDay: 30, minDays: 4, maxContracts: 30, split: 90, price: '≈ 138 $',
+    payout: { rule: 'lucid', cycleDays: 1, minDay: -Infinity, share: 1, cap: Infinity, min: 500, buffer: 2100 } },
+  // Pro (≈ 133 $) : régularité 50 %, 2 jours minimum, 30 micros ; retrait après 14 jours calendaires (≈ 10 séances) au-dessus
+  // du buffer de 2 100 $, 1 000 $ minimum, 80 %
+  mffup: { brand: 'MyFundedFutures', label: 'MFFU Pro 50K', evalMul: 3.75, fundedMul: 1, maxLosses: 3, maxUsd: 2000, lockAt: 100, bestDay: 50, minDays: 2, maxContracts: 30, split: 80, price: '≈ 133 $',
+    payout: { rule: 'lucid', cycleDays: 10, minDay: -Infinity, share: 1, cap: Infinity, min: 1000, buffer: 2100 } },
 };
 const FIRM_IDS = Object.keys(FIRM_RULES);
 // Comptes de prop firms futures suivis par le bot : les 5 firmes + Bulenox « top 6 » (règles Bulenox, 6 meilleures stratégies)
@@ -180,7 +195,7 @@ function accountOfRaw(cfg, id = 'gold') {
     const Lb = accountOfRaw({ ...cfg, lucidSplit: false }, 'lucid');
     const intra = (st) => !!(st && st.tf && st.tf !== '1d');
     const F = FIRM_RULES[id];
-    return { ...Lb, id, firm: F.brand, futures: true, label: `${F.brand} 50K`, emoji: '🟠', file: `pf-${id}.json`, tag: null, program: firmProgram(id), price: F.price,
+    return { ...Lb, id, firm: F.brand, futures: true, label: F.label || `${F.brand} 50K`, emoji: '🟠', file: `pf-${id}.json`, tag: null, program: firmProgram(id), price: F.price,
       enabled: Lb.enabled && (cfg.propFirms || []).includes(id), maxLosses: F.maxLosses ?? cfg.lucidIntradayMaxLossesDay ?? 2,
       strategies: [...new Set([...Lb.strategies, ...(cfg.lucidFundedStrategies || [])])],
       riskOf: (m, st, phase) => (phase === 'funded' ? (intra(st) ? 0 : Lb.riskOf(m, st, phase) * (F.fundedMul ?? 1))
