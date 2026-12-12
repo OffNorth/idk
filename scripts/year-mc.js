@@ -53,7 +53,17 @@ const DROP = new Set((process.env.DROP || '').split(',').filter(Boolean));
 const AIREF = process.env.AIREF ? new Set(require(path.resolve(process.env.AIREF))[process.env.AIMODEL]) : null;
 // SKIPDIS=1 : pas de trade « dollar » les jours où « l'argent » part dans l'autre sens
 const dir = (x) => (x.l < x.e ? 1 : -1);
-const ALL = MC.days.map((day, k) => {
+// TPV=nas100:n_noise=0.75,gold:g_orb30=1 : ces stratégies avec le gain pris à K × le risque (fichiers de scripts/tp-sweep-build.js)
+const TPV = new Map((process.env.TPV || '').split(',').filter(Boolean).map((x) => { const j = x.lastIndexOf('='); return [x.slice(0, j), x.slice(j + 1)]; }));
+const TPF = {};
+const TPS = {};
+for (const K of new Set(TPV.values())) { TPF[K] = require(path.join(R, `mc-tp-${K}.json`)); TPS[K] = new Set(Object.values(TPF[K]).flat().map((x) => x.s)); }
+const ALL = MC.days.map((day0, k) => {
+  // variante absente du fichier (ex. n_orb15_t075) : prise sur la stratégie d'origine (même entrée, même stop), renommée
+  const day = TPV.size ? [...day0.filter((x) => !TPV.has(x.s)), ...[...TPV].flatMap(([sid, K]) => { const src = TPS[K].has(sid) ? sid : sid.replace(/_t(05|075|1)$/, '');
+    return (TPF[K][dates[k]] || []).filter((x) => x.s === src).map((x) => ({ ...x, s: sid })); })] : [...day0];
+  // SORTO=1 (ou TPV) : trades du jour triés par heure d'entrée puis stratégie, pour comparer une variante à la base sans effet d'ordre
+  if (TPV.size || process.env.SORTO === '1') day.sort((a, b) => a.o - b.o || (a.s < b.s ? -1 : a.s > b.s ? 1 : 0));
   let ex = extra.get(dates[k]) || [];
   if (process.env.SKIPDIS === '1') {
     const ag = ex.find((x) => x.s === 'gold:g_aglead');
