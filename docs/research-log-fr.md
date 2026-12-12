@@ -1767,3 +1767,19 @@ Choix de l'utilisateur, coût connu. Simulé sur 1 an (`docs/room-risk-2026-12-1
   années −816 → −1 360 $, 1re évaluation 36 % ; × 2 sans la limite : −138 $ (ce n'est pas que le risque). C'est surtout l'or g_mom8
   (353 jours sur 488, 1er à s'ouvrir) ; g_mom8 seul plus gros perd sur la 1re moitié. Contredit le test du 09/12 (autres comptes) : à suivre en paper.
   Détail : `docs/one-trade-lucid6-2026-12-11.txt`.
+
+## 12/12/2026 — Objectif de gain par stratégie et par compte (`node scripts/tp-sweep-build.js`, `node scripts/tp-sweep.js`) : en attente de l'accord
+Mêmes entrées, même stop, gain pris à K × le risque (K = 0,5 / 0,75 / 1 / 1,5 / 2), une stratégie à la fois sur chaque compte (Monte Carlo 1 an,
+journées déc. 2024 → nov. 2026), puis les meilleures combinées et vérifiées sur chaque moitié. Détail : `docs/tp-sweep-2026-12-12.txt`.
+Gain net médian (toute la période · 1re moitié · 2e moitié) :
+- Bulenox top 6 (n_orb15 1 R, n_crabel4 1,5 R) : 725 → 1 686 $ · 593 → 1 724 · 506 → 1 686.
+- Lucid 1 trade/jour (n_orb15 1 R, g_mom8 2 R, n_crabel4 1 R) : 1 919 → 3 531 $ · 2 450 → 3 278 · 1 384 → 3 504.
+- MFFU (eurusd ibs 0,5 R, n_orb10l 1 R, n_crabel7_15 1,5 R) : 5 124 → 6 832 $ · 7 016 → 8 724 · 1 340 → 4 664.
+- Bulenox top 6+4 (n_noise 2 R, n_orb10l 1 R) : 3 440 → 4 552 $ · 3 977 → 6 111 · 2 251 → 3 467.
+- Lucid top 6+4 (n_orb10l 1 R, n_noise 2 R, g_mom8 1,5 R) : 1 002 → 1 707 $ · 1 403 → 2 537 · 484 → 1 412.
+- Lucid intraday (n_crabel7_15 1,5 R) : 1 597 → 2 064 $ · 3 137 → 3 531 · 363 → 716.
+- Lucid top 6 (n_crabel4 1,5 R) : −126 → +68 $ · −59 → +52 · −205 → +56.
+- Topstep / Apex (n_orb10l 1 R, n_crabel7_15 1,5 R) : 13 157 → 13 255 $ / 5 520 → 5 700 $ ; 2e moitié 4 206 → 8 608 / 1 340 → 3 400.
+- Bulenox seul ≈ inchangé ; Tradeify et compte Claude : pire sur la 2e moitié → pas retenus.
+Limites : choix faits sur les mêmes 2 ans (les moitiés vérifient la régularité, ce n'est pas un test hors échantillon) ; ~100 combinaisons
+essayées, une partie du gain est de la chance de sélection. L'ordre des trades d'une même minute change à lui seul la médiane de ≈ 70 $.

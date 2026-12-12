@@ -1,0 +1,238 @@
+Balayage objectif de gain · 2024-12-18 → 2026-11-17 · K = 0.5 / 0.75 / 1 / 1.5 / 2 · étape 1 PATHS=400 toute la période
+
+lucidc : base médiane 6798 $ · moyenne 6926 $ · 10 % pires 1747 $ (4 stratégies)
+  nas100:n_orb10l_t075         meilleur K 1    médiane +231 $ · moyenne +208 $ · 10 % pires -698 $
+  russell:rsi2                 meilleur K 0.75 médiane +107 $ · moyenne +30 $ · 10 % pires -30 $
+  spx:rsi2                     meilleur K 0.75 médiane +63 $ · moyenne +13 $ · 10 % pires +40 $
+  nas100:n_wvb05_t075          meilleur K 0.75 médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+
+lucid6 : base médiane -144 $ · moyenne 396 $ · 10 % pires -816 $ (5 stratégies)
+  nas100:n_crabel4_t05         meilleur K 1.5  médiane +294 $ · moyenne +190 $ · 10 % pires +0 $
+  gold:g_mom8                  meilleur K 1.5  médiane +110 $ · moyenne +133 $ · 10 % pires +0 $
+  nas100:n_orb15_t075          meilleur K 1    médiane +68 $ · moyenne +45 $ · 10 % pires +0 $
+  nas100:n_or60_t05            meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  nas100:n_noise_t1            meilleur K 1    médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+
+lucid1 : base médiane 1866 $ · moyenne 2391 $ · 10 % pires -1360 $ (5 stratégies)
+  nas100:n_orb15_t075          meilleur K 1    médiane +782 $ · moyenne +404 $ · 10 % pires +0 $
+  gold:g_mom8                  meilleur K 2    médiane +591 $ · moyenne +344 $ · 10 % pires +136 $
+  nas100:n_crabel4_t05         meilleur K 1    médiane +483 $ · moyenne +275 $ · 10 % pires +136 $
+  nas100:n_noise_t1            meilleur K 0.5  médiane +46 $ · moyenne -133 $ · 10 % pires +136 $
+  nas100:n_or60_t05            meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+
+bulenox6 : base médiane 831 $ · moyenne 1920 $ · 10 % pires -171 $ (5 stratégies)
+  nas100:n_orb15               meilleur K 1    médiane +688 $ · moyenne +637 $ · 10 % pires +19 $
+  nas100:n_crabel4_t05         meilleur K 1.5  médiane +180 $ · moyenne +176 $ · 10 % pires +0 $
+  nas100:n_or60_t05            meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  nas100:n_noise_t1            meilleur K 1    médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  gold:g_mom8                  meilleur K 2    médiane -50 $ · moyenne -111 $ · 10 % pires +0 $
+
+lucid10 : base médiane 895 $ · moyenne 1255 $ · 10 % pires -680 $ (9 stratégies)
+  nas100:n_orb10l_t075         meilleur K 1    médiane +716 $ · moyenne +496 $ · 10 % pires +0 $
+  nas100:n_noise_t1            meilleur K 2    médiane +601 $ · moyenne +468 $ · 10 % pires +0 $
+  gold:g_mom8                  meilleur K 1.5  médiane +327 $ · moyenne +120 $ · 10 % pires +0 $
+  nas100:n_wvb07_t05           meilleur K 1    médiane +160 $ · moyenne +24 $ · 10 % pires +0 $
+  nas100:n_wvb05_t075          meilleur K 1    médiane +39 $ · moyenne +71 $ · 10 % pires +0 $
+  nas100:n_crabel4_t05         meilleur K 0.75 médiane +27 $ · moyenne -48 $ · 10 % pires +0 $
+  nas100:n_orb15               meilleur K 1.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  nas100:n_orb30l_t075         meilleur K 0.75 médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  nas100:n_or60_t05            meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+
+bulenox10 : base médiane 3312 $ · moyenne 4002 $ · 10 % pires -133 $ (9 stratégies)
+  nas100:n_noise_t1            meilleur K 2    médiane +1818 $ · moyenne +1596 $ · 10 % pires +0 $
+  nas100:n_orb10l_t075         meilleur K 1    médiane +598 $ · moyenne +549 $ · 10 % pires +19 $
+  nas100:n_crabel4_t05         meilleur K 1    médiane +212 $ · moyenne +158 $ · 10 % pires -19 $
+  nas100:n_wvb05_t075          meilleur K 0.5  médiane +209 $ · moyenne +87 $ · 10 % pires +0 $
+  nas100:n_orb30l_t075         meilleur K 1.5  médiane +162 $ · moyenne +39 $ · 10 % pires +0 $
+  nas100:n_orb15               meilleur K 0.5  médiane +155 $ · moyenne +3 $ · 10 % pires +0 $
+  nas100:n_or60_t05            meilleur K 2    médiane +136 $ · moyenne +76 $ · 10 % pires -19 $
+  nas100:n_wvb07_t05           meilleur K 0.75 médiane +131 $ · moyenne -29 $ · 10 % pires +0 $
+  gold:g_mom8                  meilleur K 2    médiane -12 $ · moyenne -98 $ · 10 % pires +0 $
+
+lucid : base médiane 1597 $ · moyenne 1703 $ · 10 % pires -680 $ (10 stratégies)
+  nas100:n_crabel7_15_t075     meilleur K 1.5  médiane +467 $ · moyenne +394 $ · 10 % pires +136 $
+  gold:g_nypdl                 meilleur K 2    médiane +111 $ · moyenne +51 $ · 10 % pires +0 $
+  nas100:n_mom10_t05           meilleur K 1    médiane +103 $ · moyenne +212 $ · 10 % pires +0 $
+  nas100:n_or60_t05            meilleur K 0.75 médiane +46 $ · moyenne +126 $ · 10 % pires +0 $
+  nas100:n_orb15_t05           meilleur K 1.5  médiane +40 $ · moyenne -8 $ · 10 % pires +0 $
+  nas100:n_orb10l_t075         meilleur K 0.75 médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  nas100:n_orb30l_t075         meilleur K 0.75 médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  nas100:n_crabel4_t05         meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  nas100:n_wvb05_t075          meilleur K 0.75 médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  nas100:n_wvb07_t05           meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+
+bulenox : base médiane 3543 $ · moyenne 3621 $ · 10 % pires -133 $ (22 stratégies)
+  gold:g_nypdl                 meilleur K 0.75 médiane +19 $ · moyenne +0 $ · 10 % pires -19 $
+  nas100:n_orb10l_t075         meilleur K 1    médiane +19 $ · moyenne +158 $ · 10 % pires -19 $
+  nas100:n_or60_t05            meilleur K 1    médiane +19 $ · moyenne +122 $ · 10 % pires +19 $
+  spx:double7                  meilleur K 0.5  médiane +19 $ · moyenne +209 $ · 10 % pires +1743 $
+  gold:down3                   meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  gold:pctb                    meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  gold:ema_long                meilleur K 0.5  médiane +0 $ · moyenne -72 $ · 10 % pires -19 $
+  gold:g_yieldfall             meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  eurusd:ibs                   meilleur K 0.5  médiane +0 $ · moyenne +227 $ · 10 % pires +0 $
+  spx:down3                    meilleur K 0.5  médiane +0 $ · moyenne -5 $ · 10 % pires +0 $
+  spx:n_goldfall               meilleur K 0.5  médiane +0 $ · moyenne +99 $ · 10 % pires +0 $
+  nas100:n_mom10_t05           meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  nas100:n_orb15_t05           meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  nas100:n_orb30l_t075         meilleur K 0.5  médiane +0 $ · moyenne -98 $ · 10 % pires -19 $
+  nas100:n_crabel4_t05         meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  nas100:n_crabel7_15_t075     meilleur K 0.5  médiane +0 $ · moyenne -105 $ · 10 % pires -38 $
+  nas100:n_wvb05_t075          meilleur K 0.5  médiane +0 $ · moyenne -178 $ · 10 % pires -38 $
+  nas100:n_wvb07_t05           meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  spx:rsi2                     meilleur K 0.5  médiane +0 $ · moyenne +55 $ · 10 % pires +19 $
+  russell:n_low10              meilleur K 0.5  médiane +0 $ · moyenne -44 $ · 10 % pires +0 $
+  silver:double7               meilleur K 0.5  médiane +0 $ · moyenne -81 $ · 10 % pires -19 $
+  russell:rsi2                 meilleur K 0.5  médiane +0 $ · moyenne +22 $ · 10 % pires +19 $
+
+topstep : base médiane 13206 $ · moyenne 12691 $ · 10 % pires -392 $ (22 stratégies)
+  eurusd:ibs                   meilleur K 0.5  médiane +98 $ · moyenne +1226 $ · 10 % pires +0 $
+  nas100:n_orb10l_t075         meilleur K 1    médiane +98 $ · moyenne +716 $ · 10 % pires +0 $
+  nas100:n_or60_t05            meilleur K 0.75 médiane +98 $ · moyenne +471 $ · 10 % pires +0 $
+  spx:double7                  meilleur K 0.5  médiane +98 $ · moyenne +728 $ · 10 % pires +0 $
+  silver:double7               meilleur K 1    médiane +98 $ · moyenne +240 $ · 10 % pires +0 $
+  gold:g_nypdl                 meilleur K 2    médiane +49 $ · moyenne -256 $ · 10 % pires +0 $
+  nas100:n_orb30l_t075         meilleur K 0.5  médiane +49 $ · moyenne -214 $ · 10 % pires +0 $
+  nas100:n_crabel4_t05         meilleur K 1    médiane +49 $ · moyenne +49 $ · 10 % pires +0 $
+  nas100:n_crabel7_15_t075     meilleur K 1.5  médiane +25 $ · moyenne +274 $ · 10 % pires +0 $
+  gold:down3                   meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  gold:pctb                    meilleur K 0.5  médiane +0 $ · moyenne -10 $ · 10 % pires +0 $
+  gold:ema_long                meilleur K 1.5  médiane +0 $ · moyenne -90 $ · 10 % pires +0 $
+  gold:g_yieldfall             meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  spx:down3                    meilleur K 0.5  médiane +0 $ · moyenne +13 $ · 10 % pires +0 $
+  spx:n_goldfall               meilleur K 0.5  médiane +0 $ · moyenne +59 $ · 10 % pires +0 $
+  nas100:n_mom10_t05           meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  nas100:n_orb15_t05           meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  nas100:n_wvb05_t075          meilleur K 0.75 médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  nas100:n_wvb07_t05           meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  spx:rsi2                     meilleur K 0.5  médiane +0 $ · moyenne +187 $ · 10 % pires +0 $
+  russell:n_low10              meilleur K 0.75 médiane +0 $ · moyenne -59 $ · 10 % pires +0 $
+  russell:rsi2                 meilleur K 0.5  médiane +0 $ · moyenne -81 $ · 10 % pires +0 $
+
+apex : base médiane 5520 $ · moyenne 5038 $ · 10 % pires -780 $ (22 stratégies)
+  nas100:n_orb10l_t075         meilleur K 1    médiane +240 $ · moyenne +495 $ · 10 % pires +0 $
+  eurusd:ibs                   meilleur K 0.5  médiane +120 $ · moyenne +467 $ · 10 % pires +0 $
+  nas100:n_crabel7_15_t075     meilleur K 1.5  médiane +120 $ · moyenne +398 $ · 10 % pires +0 $
+  gold:ema_long                meilleur K 1    médiane +60 $ · moyenne +73 $ · 10 % pires +0 $
+  spx:n_goldfall               meilleur K 0.5  médiane +60 $ · moyenne +108 $ · 10 % pires +0 $
+  gold:g_nypdl                 meilleur K 0.5  médiane +60 $ · moyenne -19 $ · 10 % pires +0 $
+  nas100:n_mom10_t05           meilleur K 0.75 médiane +60 $ · moyenne +51 $ · 10 % pires +0 $
+  nas100:n_or60_t05            meilleur K 1    médiane +60 $ · moyenne +190 $ · 10 % pires +0 $
+  nas100:n_crabel4_t05         meilleur K 1    médiane +60 $ · moyenne +87 $ · 10 % pires +0 $
+  nas100:n_wvb05_t075          meilleur K 1    médiane +60 $ · moyenne -200 $ · 10 % pires -60 $
+  nas100:n_wvb07_t05           meilleur K 1    médiane +60 $ · moyenne +13 $ · 10 % pires +0 $
+  spx:double7                  meilleur K 0.5  médiane +60 $ · moyenne +216 $ · 10 % pires +0 $
+  spx:rsi2                     meilleur K 0.5  médiane +60 $ · moyenne +77 $ · 10 % pires +0 $
+  silver:double7               meilleur K 0.75 médiane +60 $ · moyenne +117 $ · 10 % pires +0 $
+  gold:down3                   meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  gold:pctb                    meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  gold:g_yieldfall             meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  spx:down3                    meilleur K 0.5  médiane +0 $ · moyenne -10 $ · 10 % pires +0 $
+  nas100:n_orb15_t05           meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  nas100:n_orb30l_t075         meilleur K 0.5  médiane +0 $ · moyenne -43 $ · 10 % pires +0 $
+  russell:n_low10              meilleur K 0.5  médiane +0 $ · moyenne -84 $ · 10 % pires +0 $
+  russell:rsi2                 meilleur K 0.5  médiane +0 $ · moyenne -19 $ · 10 % pires +0 $
+
+tradeify : base médiane 2214 $ · moyenne 2115 $ · 10 % pires 96 $ (22 stratégies)
+  nas100:n_mom10_t05           meilleur K 1    médiane +99 $ · moyenne +26 $ · 10 % pires +5 $
+  nas100:n_orb10l_t075         meilleur K 1    médiane +99 $ · moyenne +175 $ · 10 % pires +6 $
+  spx:double7                  meilleur K 0.5  médiane +99 $ · moyenne +143 $ · 10 % pires +61 $
+  gold:g_nypdl                 meilleur K 1    médiane +81 $ · moyenne +113 $ · 10 % pires +63 $
+  nas100:n_crabel4_t05         meilleur K 0.75 médiane +81 $ · moyenne +78 $ · 10 % pires -18 $
+  nas100:n_crabel7_15_t075     meilleur K 1    médiane +72 $ · moyenne +28 $ · 10 % pires -18 $
+  nas100:n_or60_t05            meilleur K 1    médiane +52 $ · moyenne +70 $ · 10 % pires -94 $
+  spx:rsi2                     meilleur K 0.75 médiane +8 $ · moyenne +41 $ · 10 % pires +21 $
+  gold:down3                   meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  gold:pctb                    meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  gold:ema_long                meilleur K 0.75 médiane +0 $ · moyenne +28 $ · 10 % pires +0 $
+  gold:g_yieldfall             meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  eurusd:ibs                   meilleur K 0.75 médiane +0 $ · moyenne +6 $ · 10 % pires +0 $
+  spx:down3                    meilleur K 0.5  médiane +0 $ · moyenne +5 $ · 10 % pires +5 $
+  spx:n_goldfall               meilleur K 0.5  médiane +0 $ · moyenne +53 $ · 10 % pires +69 $
+  nas100:n_orb15_t05           meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  nas100:n_orb30l_t075         meilleur K 0.5  médiane +0 $ · moyenne -39 $ · 10 % pires -31 $
+  nas100:n_wvb05_t075          meilleur K 0.5  médiane +0 $ · moyenne -6 $ · 10 % pires -94 $
+  nas100:n_wvb07_t05           meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  russell:n_low10              meilleur K 0.5  médiane +0 $ · moyenne +18 $ · 10 % pires +0 $
+  silver:double7               meilleur K 0.75 médiane +0 $ · moyenne -23 $ · 10 % pires -65 $
+  russell:rsi2                 meilleur K 0.5  médiane +0 $ · moyenne +48 $ · 10 % pires +21 $
+
+mffu : base médiane 5124 $ · moyenne 5415 $ · 10 % pires -736 $ (22 stratégies)
+  eurusd:ibs                   meilleur K 0.5  médiane +1616 $ · moyenne +738 $ · 10 % pires +0 $
+  nas100:n_orb10l_t075         meilleur K 1    médiane +184 $ · moyenne +392 $ · 10 % pires +0 $
+  spx:double7                  meilleur K 0.5  médiane +184 $ · moyenne +423 $ · 10 % pires +0 $
+  gold:g_nypdl                 meilleur K 2    médiane +92 $ · moyenne -111 $ · 10 % pires +0 $
+  nas100:n_mom10_t05           meilleur K 1    médiane +92 $ · moyenne +175 $ · 10 % pires +0 $
+  nas100:n_or60_t05            meilleur K 0.75 médiane +92 $ · moyenne +244 $ · 10 % pires +0 $
+  nas100:n_crabel7_15_t075     meilleur K 1.5  médiane +92 $ · moyenne +266 $ · 10 % pires +0 $
+  gold:down3                   meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  gold:pctb                    meilleur K 0.5  médiane +0 $ · moyenne -1 $ · 10 % pires +0 $
+  gold:ema_long                meilleur K 1.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  gold:g_yieldfall             meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  spx:down3                    meilleur K 0.5  médiane +0 $ · moyenne +15 $ · 10 % pires +0 $
+  spx:n_goldfall               meilleur K 0.5  médiane +0 $ · moyenne +95 $ · 10 % pires +0 $
+  nas100:n_orb15_t05           meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  nas100:n_orb30l_t075         meilleur K 0.5  médiane +0 $ · moyenne -2 $ · 10 % pires +0 $
+  nas100:n_crabel4_t05         meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  nas100:n_wvb05_t075          meilleur K 0.5  médiane +0 $ · moyenne -270 $ · 10 % pires +0 $
+  nas100:n_wvb07_t05           meilleur K 0.5  médiane +0 $ · moyenne +0 $ · 10 % pires +0 $
+  spx:rsi2                     meilleur K 0.5  médiane +0 $ · moyenne +102 $ · 10 % pires +0 $
+  russell:n_low10              meilleur K 0.75 médiane +0 $ · moyenne -9 $ · 10 % pires +0 $
+  silver:double7               meilleur K 1    médiane +0 $ · moyenne +96 $ · 10 % pires +0 $
+  russell:rsi2                 meilleur K 0.5  médiane +0 $ · moyenne -10 $ · 10 % pires +0 $
+
+Étape 2 : 16 pistes vérifiées sur chaque moitié (PATHS=1000)
+  ✅ lucid6     nas100:n_crabel4_t05         K 1.5 : moitié 1 -59 → 52 $ (moy. 588 → 692) · moitié 2 -205 → 56 $ (moy. 263 → 448)
+  ✅ lucid1     nas100:n_orb15_t075          K 1 : moitié 1 2450 → 2852 $ (moy. 2641 → 2889) · moitié 2 1384 → 1999 $ (moy. 2239 → 2576)
+  ✅ lucid1     gold:g_mom8                  K 2 : moitié 1 2450 → 2648 $ (moy. 2641 → 2820) · moitié 2 1384 → 2747 $ (moy. 2239 → 2785)
+  ✅ lucid1     nas100:n_crabel4_t05         K 1 : moitié 1 2450 → 2700 $ (moy. 2641 → 2803) · moitié 2 1384 → 1971 $ (moy. 2239 → 2558)
+  ✅ bulenox6   nas100:n_orb15               K 1 : moitié 1 593 → 1667 $ (moy. 1725 → 2550) · moitié 2 506 → 1151 $ (moy. 1927 → 2485)
+  ✅ bulenox6   nas100:n_crabel4_t05         K 1.5 : moitié 1 593 → 768 $ (moy. 1725 → 1928) · moitié 2 506 → 1236 $ (moy. 1927 → 2394)
+  ✅ lucid10    nas100:n_orb10l_t075         K 1 : moitié 1 1403 → 2479 $ (moy. 1733 → 2414) · moitié 2 484 → 729 $ (moy. 877 → 1140)
+  ✅ lucid10    nas100:n_noise_t1            K 2 : moitié 1 1403 → 1863 $ (moy. 1733 → 2259) · moitié 2 484 → 739 $ (moy. 877 → 1208)
+  ✅ lucid10    gold:g_mom8                  K 1.5 : moitié 1 1403 → 1642 $ (moy. 1733 → 1820) · moitié 2 484 → 748 $ (moy. 877 → 1094)
+  ❌ lucid10    nas100:n_wvb07_t05           K 1 : moitié 1 1403 → 1200 $ (moy. 1733 → 1601) · moitié 2 484 → 638 $ (moy. 877 → 967)
+  ✅ bulenox10  nas100:n_noise_t1            K 2 : moitié 1 3977 → 5929 $ (moy. 4614 → 6411) · moitié 2 2251 → 3333 $ (moy. 3420 → 4374)
+  ✅ bulenox10  nas100:n_orb10l_t075         K 1 : moitié 1 3977 → 4899 $ (moy. 4614 → 5450) · moitié 2 2251 → 2924 $ (moy. 3420 → 3582)
+  ❌ bulenox10  nas100:n_crabel4_t05         K 1 : moitié 1 3977 → 4917 $ (moy. 4614 → 5298) · moitié 2 2251 → 1686 $ (moy. 3420 → 3098)
+  ❌ bulenox10  nas100:n_wvb05_t075          K 0.5 : moitié 1 3977 → 3862 $ (moy. 4614 → 4569) · moitié 2 2251 → 2685 $ (moy. 3420 → 3591)
+  ✅ lucid      nas100:n_crabel7_15_t075     K 1.5 : moitié 1 3137 → 3531 $ (moy. 2851 → 3296) · moitié 2 363 → 716 $ (moy. 840 → 1118)
+  ✅ mffu       eurusd:ibs                   K 0.5 : moitié 1 7016 → 7108 $ (moy. 7195 → 7785) · moitié 2 1340 → 2956 $ (moy. 3265 → 3819)
+
+Étape 3 : changements combinés par compte (PATHS=1000, toute la période / 1re moitié / 2e moitié, gain net médian, moyen, 10 % pires) :
+apex [nas100:n_orb10l_t075=1,nas100:n_crabel7_15_t075=1.5] HALF=0 | base: médian   5520 $ · moyen   5014 $ · 10 % pires    ��780 $  | variante: médian   5 700 $ · moyen   5 726 $ · 10 % pires    −780 $ 
+apex [nas100:n_orb10l_t075=1,nas100:n_crabel7_15_t075=1.5] HALF=1 | base: médian   7580 $ · moyen   6463 $ · 10 % pires    ��720 $  | variante: médian   7 820 $ · moyen   7 364 $ · 10 % pires   1 220 $ 
+apex [nas100:n_orb10l_t075=1,nas100:n_crabel7_15_t075=1.5] HALF=2 | base: médian   1340 $ · moyen   3341 $ · 10 % pires    ��840 $  | variante: médian   3 400 $ · moyen   3 788 $ · 10 % pires    −840 $ 
+bulenox [nas100:n_orb10l_t075=1,nas100:n_crabel7_15_t075=1.5] HALF=0 | base: médian   3543 $ · moyen   3591 $ · 10 % pires    ��133 $  | variante: médian   3 543 $ · moyen   3 798 $ · 10 % pires   1 591 $ 
+bulenox [nas100:n_orb10l_t075=1,nas100:n_crabel7_15_t075=1.5] HALF=1 | base: médian   3562 $ · moyen   4065 $ · 10 % pires   1667 $  | variante: médian   3 581 $ · moyen   4 204 $ · 10 % pires   1 667 $ 
+bulenox [nas100:n_orb10l_t075=1,nas100:n_crabel7_15_t075=1.5] HALF=2 | base: médian   3467 $ · moyen   2639 $ · 10 % pires    ��228 $  | variante: médian   3 486 $ · moyen   2 850 $ · 10 % pires    −228 $ 
+bulenox10 [nas100:n_noise_t1=2,nas100:n_orb10l_t075=1] HALF=0 | base: médian   3440 $ · moyen   4075 $ · 10 % pires    ��133 $  | variante: médian   4 552 $ · moyen   5 271 $ · 10 % pires    −133 $ 
+bulenox10 [nas100:n_noise_t1=2,nas100:n_orb10l_t075=1] HALF=1 | base: médian   3977 $ · moyen   4614 $ · 10 % pires    ��114 $  | variante: médian   6 111 $ · moyen   6 519 $ · 10 % pires     742 $ 
+bulenox10 [nas100:n_noise_t1=2,nas100:n_orb10l_t075=1] HALF=2 | base: médian   2251 $ · moyen   3420 $ · 10 % pires    ��171 $  | variante: médian   3 467 $ · moyen   4 513 $ · 10 % pires    −171 $ 
+bulenox6 [nas100:n_orb15=1,nas100:n_crabel4_t05=1.5] HALF=0 | base: médian     725 $ · moyen   1786 $ · 10 % pires    ��171 $  | variante: médian   1 686 $ · moyen   2 884 $ · 10 % pires    −152 $ 
+bulenox6 [nas100:n_orb15=1,nas100:n_crabel4_t05=1.5] HALF=1 | base: médian     593 $ · moyen   1725 $ · 10 % pires    ��152 $  | variante: médian   1 724 $ · moyen   2 835 $ · 10 % pires    −152 $ 
+bulenox6 [nas100:n_orb15=1,nas100:n_crabel4_t05=1.5] HALF=2 | base: médian     506 $ · moyen   1927 $ · 10 % pires    ��171 $  | variante: médian   1 686 $ · moyen   2 974 $ · 10 % pires    −171 $ 
+lucid [nas100:n_crabel7_15_t075=1.5] HALF=0 | base: médian   1597 $ · moyen   1760 $ · 10 % pires    ��680 $  | variante: médian   2 064 $ · moyen   2 141 $ · 10 % pires    −484 $ 
+lucid [nas100:n_crabel7_15_t075=1.5] HALF=1 | base: médian   3137 $ · moyen   2851 $ · 10 % pires    ��174 $  | variante: médian   3 531 $ · moyen   3 296 $ · 10 % pires      88 $ 
+lucid [nas100:n_crabel7_15_t075=1.5] HALF=2 | base: médian     363 $ · moyen     840 $ · 10 % pires    ��816 $  | variante: médian     716 $ · moyen   1 118 $ · 10 % pires    −680 $ 
+lucid1 [nas100:n_orb15_t075=1,gold:g_mom8=2,nas100:n_crabel4_t05=1] HALF=0 | base: médian   1919 $ · moyen   2466 $ · 10 % pires  ��1360 $  | variante: médian   3 531 $ · moyen   3 440 $ · 10 % pires  −1 224 $ 
+lucid1 [nas100:n_orb15_t075=1,gold:g_mom8=2,nas100:n_crabel4_t05=1] HALF=1 | base: médian   2450 $ · moyen   2641 $ · 10 % pires  ��1224 $  | variante: médian   3 278 $ · moyen   3 298 $ · 10 % pires  −1 224 $ 
+lucid1 [nas100:n_orb15_t075=1,gold:g_mom8=2,nas100:n_crabel4_t05=1] HALF=2 | base: médian   1384 $ · moyen   2239 $ · 10 % pires  ��1496 $  | variante: médian   3 504 $ · moyen   3 480 $ · 10 % pires  −1 224 $ 
+lucid10 [nas100:n_orb10l_t075=1,nas100:n_noise_t1=2,gold:g_mom8=1.5] HALF=0 | base: médian   1002 $ · moyen   1311 $ · 10 % pires    ��680 $  | variante: médian   1 707 $ · moyen   2 021 $ · 10 % pires    −680 $ 
+lucid10 [nas100:n_orb10l_t075=1,nas100:n_noise_t1=2,gold:g_mom8=1.5] HALF=1 | base: médian   1403 $ · moyen   1733 $ · 10 % pires    ��544 $  | variante: médian   2 537 $ · moyen   2 616 $ · 10 % pires    −544 $ 
+lucid10 [nas100:n_orb10l_t075=1,nas100:n_noise_t1=2,gold:g_mom8=1.5] HALF=2 | base: médian     484 $ · moyen     877 $ · 10 % pires    ��952 $  | variante: médian   1 412 $ · moyen   1 722 $ · 10 % pires    −816 $ 
+lucid6 [nas100:n_crabel4_t05=1.5] HALF=0 | base: médian    ��126 $ · moyen     410 $ · 10 % pires    ��816 $  | variante: médian      68 $ · moyen     521 $ · 10 % pires    −816 $ 
+lucid6 [nas100:n_crabel4_t05=1.5] HALF=1 | base: médian     ��59 $ · moyen     588 $ · 10 % pires    ��680 $  | variante: médian      52 $ · moyen     692 $ · 10 % pires    −680 $ 
+lucid6 [nas100:n_crabel4_t05=1.5] HALF=2 | base: médian    ��205 $ · moyen     263 $ · 10 % pires    ��952 $  | variante: médian      56 $ · moyen     448 $ · 10 % pires    −816 $ 
+lucidc [nas100:n_orb10l_t075=1] HALF=0 | base: médian   6796 $ · moyen   6881 $ · 10 % pires   1730 $  | variante: médian   7 166 $ · moyen   7 218 $ · 10 % pires   1 495 $ 
+lucidc [nas100:n_orb10l_t075=1] HALF=1 | base: médian   7359 $ · moyen   7816 $ · 10 % pires   2805 $  | variante: médian   8 366 $ · moyen   9 294 $ · 10 % pires   4 895 $ 
+lucidc [nas100:n_orb10l_t075=1] HALF=2 | base: médian   5274 $ · moyen   5148 $ · 10 % pires    ��781 $  | variante: médian   4 556 $ · moyen   4 303 $ · 10 % pires  −2 176 $ 
+mffu [eurusd:ibs=0.5,nas100:n_orb10l_t075=1,nas100:n_crabel7_15_t075=1.5] HALF=0 | base: médian   5124 $ · moyen   5321 $ · 10 % pires    ��736 $  | variante: médian   6 832 $ · moyen   6 446 $ · 10 % pires    −736 $ 
+mffu [eurusd:ibs=0.5,nas100:n_orb10l_t075=1,nas100:n_crabel7_15_t075=1.5] HALF=1 | base: médian   7016 $ · moyen   7195 $ · 10 % pires    ��460 $  | variante: médian   8 724 $ · moyen   8 413 $ · 10 % pires   1 432 $ 
+mffu [eurusd:ibs=0.5,nas100:n_orb10l_t075=1,nas100:n_crabel7_15_t075=1.5] HALF=2 | base: médian   1340 $ · moyen   3265 $ · 10 % pires    ��828 $  | variante: médian   4 664 $ · moyen   4 473 $ · 10 % pires    −920 $ 
+topstep [nas100:n_orb10l_t075=1,nas100:n_crabel7_15_t075=1.5] HALF=0 | base: médian  13157 $ · moyen  12367 $ · 10 % pires    ��392 $  | variante: médian  13 255 $ · moyen  13 492 $ · 10 % pires    −392 $ 
+topstep [nas100:n_orb10l_t075=1,nas100:n_crabel7_15_t075=1.5] HALF=1 | base: médian  16230 $ · moyen  15645 $ · 10 % pires    ��294 $  | variante: médian  17 589 $ · moyen  16 983 $ · 10 % pires   4 157 $ 
+topstep [nas100:n_orb10l_t075=1,nas100:n_crabel7_15_t075=1.5] HALF=2 | base: médian   4206 $ · moyen   8401 $ · 10 % pires    ��441 $  | variante: médian   8 608 $ · moyen   9 836 $ · 10 % pires    −490 $ 
+tradeify [nas100:n_orb10l_t075=1,nas100:n_crabel7_15_t075=1] HALF=0 | base: médian   2313 $ · moyen   2161 $ · 10 % pires     159 $  | variante: médian   2 313 $ · moyen   2 316 $ · 10 % pires     290 $ 
+tradeify [nas100:n_orb10l_t075=1,nas100:n_crabel7_15_t075=1] HALF=1 | base: médian   2230 $ · moyen   2085 $ · 10 % pires     137 $  | variante: médian   2 313 $ · moyen   2 182 $ · 10 % pires     220 $ 
+tradeify [nas100:n_orb10l_t075=1,nas100:n_crabel7_15_t075=1] HALF=2 | base: médian   2279 $ · moyen   2168 $ · 10 % pires      18 $  | variante: médian   2 214 $ · moyen   2 144 $ · 10 % pires    −180 $ 
