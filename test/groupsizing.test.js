@@ -216,7 +216,7 @@ test('Lucid : 2e évaluation intraday au risque × 5 (LUCID_AGGRESSIVE), évalua
 });
 
 test('01/12/2026 : évaluations intraday, ×5 et combinée arrêtées ; comptes « Top 6 » FTMO et Lucid', () => {
-  const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true, lucidSplit: true };
+  const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true, lucidSplit: true, accountTp: {} }; // listes d'origine (sans ACCOUNT_TP)
   const { accountOf, ftmoAccounts } = require('../src/ftmoAccount');
   const { selectStrategies } = require('../src/strategies');
   const ids = ftmoAccounts(cfg).map((a) => a.id);
@@ -243,7 +243,7 @@ test('01/12/2026 : évaluations intraday, ×5 et combinée arrêtées ; comptes 
 });
 
 test('comptes de comparaison top 6+4 : Lucid et Bulenox avec 4 stratégies Nasdaq de plus, mêmes risques', () => {
-  const cfg = { ...require('../src/config'), accountEvalMul: {}, accountFundedMul: {} }; // risques de base (sans ACCOUNT_EVAL_MUL / ACCOUNT_FUNDED_MUL)
+  const cfg = { ...require('../src/config'), accountEvalMul: {}, accountFundedMul: {}, accountTp: {} }; // risques et listes de base (sans ACCOUNT_EVAL_MUL / ACCOUNT_FUNDED_MUL / ACCOUNT_TP)
   const { accountOf, ftmoAccounts, PROP_IDS, ACCOUNT_FILES } = require('../src/ftmoAccount');
   const { selectStrategies } = require('../src/strategies');
   const st = (s) => selectStrategies([s])[0];
@@ -337,7 +337,7 @@ test('n_orb15_t075 : variante de n_orb15 (même famille, même unité de temps)'
 });
 
 test('11/12/2026 : compte « 1 trade par jour » (lucid1) : stratégies du top 6 Lucid, risque × 2,5, IA en observation', () => {
-  const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true };
+  const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true, accountTp: {} };
   const { accountOf, ftmoAccounts, PROP_IDS, ACCOUNT_FILES } = require('../src/ftmoAccount');
   const a = accountOf(cfg, 'lucid1'), l6 = accountOf(cfg, 'lucid6');
   assert.deepStrictEqual(a.strategies, l6.strategies);
@@ -350,4 +350,40 @@ test('11/12/2026 : compte « 1 trade par jour » (lucid1) : stratégies du top 6
   assert.ok(cfg.aiObserveAccounts.includes('lucid1'), 'testé sans le feu vert : avis seulement');
   assert.ok(ftmoAccounts(cfg).some((x) => x.id === 'lucid1'), 'actif par défaut');
   assert.ok(!ftmoAccounts({ ...cfg, oneDayAcct: false }).some((x) => x.id === 'lucid1'), 'ONE_DAY_ACCT=0 le coupe');
+});
+
+test('12/12/2026 : objectif de gain par compte (ACCOUNT_TP) : variante « …_kK », même entrée, risque de l\'origine, origine plus tradée', () => {
+  const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true };
+  const { accountOf } = require('../src/ftmoAccount');
+  const { selectStrategies } = require('../src/strategies');
+  const off = { ...cfg, accountTp: {} };
+  // réglages par défaut
+  const want = { lucid6: ['nas100:n_crabel4_t05_k15'], bulenox6: ['nas100:n_orb15_k1', 'nas100:n_crabel4_t05_k15'], mffu: ['eurusd:ibs_k05', 'nas100:n_orb10l_t075_k1', 'nas100:n_crabel7_15_t075_k15'],
+    lucid1: ['nas100:n_orb15_t075_k1', 'gold:g_mom8_k2', 'nas100:n_crabel4_t05_k1'], lucid10: ['nas100:n_orb10l_t075_k1', 'nas100:n_noise_t1_k2', 'gold:g_mom8_k15'],
+    lucid: ['nas100:n_crabel7_15_t075_k15'], topstep: ['nas100:n_orb10l_t075_k1', 'nas100:n_crabel7_15_t075_k15'], apex: ['nas100:n_orb10l_t075_k1', 'nas100:n_crabel7_15_t075_k15'] };
+  for (const [id, list] of Object.entries(want)) {
+    const a = accountOf(cfg, id), b = accountOf(off, id);
+    for (const v of list) {
+      const [m, sid] = v.split(':'), o = sid.replace(/_k\d+$/, '');
+      assert.ok(a.strategies.includes(v) && !a.strategies.includes(`${m}:${o}`), `${id} : ${v} remplace ${o}`);
+      assert.ok(b.strategies.includes(`${m}:${o}`), `${id} : ${o} sans ACCOUNT_TP`);
+      const tf = selectStrategies([o])[0].tf;
+      for (const ph of ['eval', 'funded']) {
+        assert.strictEqual(a.riskOf(m, { id: sid, tf }, ph), b.riskOf(m, { id: o, tf }, ph), `${id} ${v} ${ph} : risque de l'origine`);
+        assert.strictEqual(a.riskOf(m, { id: o, tf }, ph), 0, `${id} ${o} ${ph} : plus tradée`);
+      }
+      assert.ok(cfg[`${m === 'nas100' ? 'nas' : m}Strategies`].includes(sid), `${sid} calculée par le bot`);
+    }
+  }
+  for (const id of ['tradeify', 'lucidc', 'bulenox', 'bulenox10']) assert.deepStrictEqual(accountOf(cfg, id).strategies, accountOf(off, id).strategies, `${id} inchangé`);
+  // la variante : même entrée et même stop, gain pris à K × le risque
+  const v = selectStrategies(['n_orb15_k1'])[0], s = selectStrategies(['n_orb15'])[0];
+  assert.ok(v && v.id === 'n_orb15_k1' && v.tf === s.tf && v.tpK === 1 && v.tpOf === 'n_orb15');
+  assert.strictEqual(selectStrategies(['n_orb15_k3']).length, 0, 'K hors liste refusé');
+  // l'IA boosting voit la variante comme l'origine
+  const { predict } = require('../src/aiGbm');
+  if (predict) {
+    const model = { sids: ['nas100:n_orb15'], markets: ['nas100'], base: 0, trees: [{ is_leaf: [0, 1, 1], feature_idx: [0], missing_go_to_left: [1], is_categorical: [0], num_threshold: [0.5], left: [1], right: [2], value: [0, -1, 1], bits: [], bitset_idx: [] }] };
+    assert.strictEqual(predict(model, [], 'nas100:n_orb15_k1', 'nas100'), predict(model, [], 'nas100:n_orb15', 'nas100'));
+  }
 });

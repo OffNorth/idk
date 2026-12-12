@@ -135,7 +135,7 @@ test('Crabel NR4 (n_crabel4_t05, Lucid) : pas de trade sans journée étroite la
 });
 
 test('Williams (cassure de volatilité) : achat au-dessus de l’ouverture + k × amplitude de la veille, stop à l’ouverture ; sur Lucid seulement', () => {
-  const cfg = require('../src/config');
+  const cfg = { ...require('../src/config'), accountTp: {} }; // listes d'origine (sans ACCOUNT_TP)
   const F = require('../src/ftmoAccount').accountOf({ ...cfg, ftmoEnabled: true }, 'gold');
   const L = require('../src/ftmoAccount').accountOf({ ...cfg, ftmoEnabled: true, lucidEnabled: true, lucidSplit: false, lucidFundedRiskMul: 1 }, 'lucid');
   for (const id of ['n_crabel7_15_t075', 'n_wvb05_t075', 'n_wvb07_t05']) assert.ok(L.riskOf('nas100', { id, tf: '5m' }) > 0, id);

@@ -323,11 +323,30 @@ function accountOfRaw(cfg, id = 'gold') {
  * Bulenox 5 343 → 7 124 $, Tradeify 2 763 → 5 022 $, Claude 6 663 → 8 728 $ ; mieux sur les deux moitiés des données.
  */
 function accountOf(cfg, id = 'gold') {
-  const A = accountOfRaw(cfg, id);
+  const A0 = accountOfRaw(cfg, id);
+  const A = withTp(cfg, id, A0);
   const e = cfg.accountEvalMul?.[id] ?? 1, f = cfg.accountFundedMul?.[id] ?? 1;
   if (!A || (e === 1 && f === 1)) return A;
   const r = A.riskOf;
   return { ...A, riskOf: (m, st, phase) => r(m, st, phase) * (phase === 'funded' ? f : e) };
+}
+
+/**
+ * Objectif de gain par compte (ACCOUNT_TP, 12/12/2026) : les stratégies listées pour ce compte sont remplacées par leur variante
+ * « objectif K R » (`…_kK`, même entrée, même stop) ; le risque est celui de la stratégie d'origine.
+ */
+function withTp(cfg, id, A) {
+  const tp = cfg.accountTp?.[id];
+  if (!A || !tp || !Object.keys(tp).length) return A;
+  const orig = {};
+  const strategies = (A.strategies || []).map((k) => {
+    if (tp[k] == null) return k;
+    const v = `${k}_k${String(tp[k]).replace('.', '')}`; orig[v.split(':')[1]] = k.split(':')[1]; return v;
+  });
+  const r = A.riskOf;
+  const replaced = new Set(Object.keys(tp)); // « marché:stratégie » d'origine : plus tradée par ce compte (sa variante la remplace)
+  return { ...A, strategies, tpOrig: orig,
+    riskOf: (m, st, phase) => (st && replaced.has(`${m}:${st.id}`) ? 0 : r(m, st && orig[st.id] ? { ...st, id: orig[st.id] } : st, phase)) };
 }
 
 const ftmoAccounts = (cfg) => ['nas100', 'gold', 'ftmo6', 'lucidf', 'lucid', 'lucid4', 'lucid5', 'lucid6', 'lucid2', 'lucid3', ...PROP_IDS].map((id) => accountOf(cfg, id)).filter((a) => a.enabled);

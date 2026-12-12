@@ -1266,12 +1266,30 @@ function withTf(s, tf) {
 }
 
 /** ids : 'all', ou liste d'ids, éventuellement suffixés d'une unité de temps (« ema@6h »). */
+/**
+ * Variantes « objectif K R » par compte (12/12/2026, docs/tp-sweep-2026-12-12.txt) : `<stratégie>_k05 / _k1 / _k15 / _k2` = même
+ * entrée et même stop, gain pris à 0,5 / 1 / 1,5 / 2 × le risque. Créées à la demande (ACCOUNT_TP dans src/config.js).
+ */
+const TPK = { '05': 0.5, '075': 0.75, 1: 1, 15: 1.5, 2: 2 };
+const tpTag = (k) => String(k).replace('.', '');
+function tpVariant(id) {
+  const m = /^(.+)_k(05|075|1|15|2)$/.exec(id);
+  const s = m && STRATEGIES.find((x) => x.id === m[1]);
+  if (!s) return null;
+  const k = TPK[m[2]], kTxt = String(k).replace('.', ',');
+  const v = { ...s, id, name: `${s.name} (target ${kTxt} R)`, tpOf: m[1], tpK: k,
+    desc: `${s.desc || ''} Variant: same entry and stop, profit taken at ${kTxt} × the risk.`.trim(),
+    evaluate: (x, i) => { const r = s.evaluate(x, i); return r.entry && r.sl > 0 ? { ...r, tp: k * r.sl } : r; } };
+  STRATEGIES.push(v);
+  return v;
+}
+
 function selectStrategies(ids) {
   if (!ids || !ids.length || ids.includes('all')) return STRATEGIES.filter((s) => !s.scalp && !s.markets && !s.intraday);
   const out = [];
   for (const id of ids) {
     const [base, tf] = id.split('@');
-    const s = STRATEGIES.find((x) => x.id === base);
+    const s = STRATEGIES.find((x) => x.id === base) || tpVariant(base);
     if (s && TF_SEC[tf || tfOf(s)]) out.push(tf ? withTf(s, tf) : s);
   }
   return out;
@@ -1285,4 +1303,4 @@ for (const s of process.env.STRATEGY_LANG === 'fr' ? [] : STRATEGIES) {
   if (t) { s.name = t[0]; s.desc = t[1]; }
 }
 
-module.exports = { STRATEGIES, selectStrategies, withTf, tfOf, TF_SEC };
+module.exports = { STRATEGIES, selectStrategies, withTf, tfOf, TF_SEC, tpTag, tpVariant };

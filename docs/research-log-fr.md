@@ -1767,3 +1767,31 @@ Choix de l'utilisateur, coût connu. Simulé sur 1 an (`docs/room-risk-2026-12-1
   années −816 → −1 360 $, 1re évaluation 36 % ; × 2 sans la limite : −138 $ (ce n'est pas que le risque). C'est surtout l'or g_mom8
   (353 jours sur 488, 1er à s'ouvrir) ; g_mom8 seul plus gros perd sur la 1re moitié. Contredit le test du 09/12 (autres comptes) : à suivre en paper.
   Détail : `docs/one-trade-lucid6-2026-12-11.txt`.
+
+## 12/12/2026 — Objectif de gain par stratégie et par compte (`node scripts/tp-sweep-build.js`, `node scripts/tp-sweep.js`) : appliqué en v6.60 (voir plus bas)
+Mêmes entrées, même stop, gain pris à K × le risque (K = 0,5 / 0,75 / 1 / 1,5 / 2), une stratégie à la fois sur chaque compte (Monte Carlo 1 an,
+journées déc. 2024 → nov. 2026), puis les meilleures combinées et vérifiées sur chaque moitié. Détail : `docs/tp-sweep-2026-12-12.txt`.
+Gain net médian (toute la période · 1re moitié · 2e moitié) :
+- Bulenox top 6 (n_orb15 1 R, n_crabel4 1,5 R) : 725 → 1 686 $ · 593 → 1 724 · 506 → 1 686.
+- Lucid 1 trade/jour (n_orb15 1 R, g_mom8 2 R, n_crabel4 1 R) : 1 919 → 3 531 $ · 2 450 → 3 278 · 1 384 → 3 504.
+- MFFU (eurusd ibs 0,5 R, n_orb10l 1 R, n_crabel7_15 1,5 R) : 5 124 → 6 832 $ · 7 016 → 8 724 · 1 340 → 4 664.
+- Bulenox top 6+4 (n_noise 2 R, n_orb10l 1 R) : 3 440 → 4 552 $ · 3 977 → 6 111 · 2 251 → 3 467.
+- Lucid top 6+4 (n_orb10l 1 R, n_noise 2 R, g_mom8 1,5 R) : 1 002 → 1 707 $ · 1 403 → 2 537 · 484 → 1 412.
+- Lucid intraday (n_crabel7_15 1,5 R) : 1 597 → 2 064 $ · 3 137 → 3 531 · 363 → 716.
+- Lucid top 6 (n_crabel4 1,5 R) : −126 → +68 $ · −59 → +52 · −205 → +56.
+- Topstep / Apex (n_orb10l 1 R, n_crabel7_15 1,5 R) : 13 157 → 13 255 $ / 5 520 → 5 700 $ ; 2e moitié 4 206 → 8 608 / 1 340 → 3 400.
+- Bulenox seul ≈ inchangé ; Tradeify et compte Claude : pire sur la 2e moitié → pas retenus.
+Limites : choix faits sur les mêmes 2 ans (les moitiés vérifient la régularité, ce n'est pas un test hors échantillon) ; ~100 combinaisons
+essayées, une partie du gain est de la chance de sélection. L'ordre des trades d'une même minute change à lui seul la médiane de ≈ 70 $.
+
+## 12/12/2026 — v6.60 : objectif de gain par compte (`ACCOUNT_TP`, validé par l'utilisateur)
+- Variantes `…_kK` (même entrée, même stop, gain pris à K × le risque) créées à la demande (`src/strategies.js` tpVariant), risque de la
+  stratégie d'origine, l'origine n'est plus tradée par ce compte ; l'IA boosting voit la variante comme l'origine. `ACCOUNT_TP=` (vide) pour revenir.
+- Recontrôlé dans l'ordre réel du bot (variantes ajoutées en fin de liste, `src/mcDays.json` reconstruit, journées d'origine identiques) :
+  l'ordre des trades d'une même minute compte beaucoup (une position par marché) ; Bulenox top 6+4 ne passe plus (2e moitié 2 136 → 2 077 $) → pas changé.
+- Gain net médian sur 1 an (toute la période · 1re moitié · 2e moitié), avant → après :
+  Lucid 1 trade/jour 1 857 → 3 562 · 2 271 → 3 412 · 1 384 → 3 442 ; MFFU 5 308 → 6 832 · 7 016 → 8 632 · 2 772 → 4 940 ;
+  Bulenox top 6 1 101 → 1 743 · 1 168 → 1 743 · 793 → 1 705 ; Lucid intraday 1 563 → 1 990 · 3 188 → 3 423 · 481 → 666 ;
+  Lucid top 6+4 783 → 976 · 831 → 1 373 · 469 → 914 ; Lucid top 6 −128 → −46 · −94 → −47 · −301 → +96 ;
+  Topstep 13 173 → 13 353 · 15 265 → 17 039 · 4 304 → 8 853 ; Apex 5 580 → 5 640 · 7 700 → 7 760 · 1 340 → 3 400.
+  Réussite de la 1re évaluation : +2 à +6 points (Lucid top 6 36 → 40 %, Bulenox top 6 40 → 45 %, MFFU 46 → 51 %, Topstep 47 → 51 %).
