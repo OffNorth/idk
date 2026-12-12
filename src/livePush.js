@@ -243,6 +243,7 @@ function buildLive(cfg, store, version = '', { withArchive = false, marks = null
     paper: paper.slice(-500),
     aiScore: cfg.autoAdapt ? require('./adapt').aiScore(store.loadJson('ai-samples.json', [])) : null,
     sol,
+    crypto: cfg.cryptoAcct ? require('./cryptoAcct').view(store) : null, // compte crypto à part (100 €, 24 h/24)
     portfolio: cfg.portfolioEnabled ? require('./personalPortfolio').view(store) : null,
   };
 }

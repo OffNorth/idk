@@ -290,6 +290,12 @@ module.exports = {
   // Solana : compte paper à part de 100 € (cassure du range d'ouverture, stop serré / objectif lointain, npm run rr) ;
   // aucun compte FTMO / Lucid ne le suit. SOL=0 pour couper
   solEnabled: num('SOL', 1) === 1,
+  // Compte crypto à part (12/12/2026) : 100 € en paper, 11 cryptos 24 h/24, cassure 4 h + tendance 20 jours, son propre feu vert
+  // (src/cryptoAcct.js, docs/crypto-acct-2026-12-12.txt). CRYPTO_ACCT=0 pour le couper ; CRYPTO_ACCT_AI=record pour noter sans bloquer
+  cryptoAcct: num('CRYPTO_ACCT', 1) === 1,
+  cryptoAcctRisk: num('CRYPTO_ACCT_RISK', 0.25), // % du compte risqué par trade
+  cryptoAcctLev: num('CRYPTO_ACCT_LEV', 5), // levier total maximum
+  cryptoAcctAi: ['block', 'record'].includes(String(process.env.CRYPTO_ACCT_AI || 'block').toLowerCase()) ? String(process.env.CRYPTO_ACCT_AI || 'block').toLowerCase() : 'block',
   // Trader LLM (test paper BTC / ETH / SOL, modèle NVIDIA) : désactivé par défaut ; la clé reste dans le .env du serveur (src/llmTrader.js)
   llmTrader: num('LLM_TRADER', 0) === 1,
   nvidiaKey: (process.env.NVIDIA_API_KEY || '').trim(),
