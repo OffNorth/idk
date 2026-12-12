@@ -239,7 +239,7 @@ module.exports = {
   top6: num('TOP6', 1) === 1,
   bulenoxTop6: num('BULENOX_TOP6', 1) === 1, // compte Bulenox « top 6 » (règles Bulenox, 6 meilleures stratégies)
   // Autres prop firms futures 50K simulées (01/12/2026) : PROP_FIRMS=bulenox,topstep,apex,tradeify,mffu (vide pour couper)
-  propFirms: list('PROP_FIRMS', 'bulenox,topstep,apex,tradeify,mffu,mffur,mffup'),
+  propFirms: list('PROP_FIRMS', 'bulenox,topstep,apex,tradeify,mffu,mffur,mffup,lucidpro,luciddaily'),
   // 06/12/2026 : risque par trade intraday des comptes Lucid top 6 et Bulenox top 6 (% de 50 000 $) : Nasdaq 1 % = 500 $, or 0,4 % = 200 $ ; 0 = anciens risques
   top6RiskNasPct: num('TOP6_RISK_NAS_PCT', 1) > 0 ? num('TOP6_RISK_NAS_PCT', 1) : null,
   top6RiskGoldPct: num('TOP6_RISK_GOLD_PCT', 0.6) > 0 ? num('TOP6_RISK_GOLD_PCT', 0.6) : null, // 08/12/2026 : or 300 $ par trade (0,6 % de 50 000 $), demande de l utilisateur (avant 200 $)

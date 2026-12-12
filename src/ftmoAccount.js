@@ -93,6 +93,17 @@ const FIRM_RULES = {
   // du buffer de 2 100 $, 1 000 $ minimum, 80 %
   mffup: { brand: 'MyFundedFutures', label: 'MFFU Pro 50K', evalMul: 3.75, fundedMul: 1, maxLosses: 3, maxUsd: 2000, lockAt: 100, bestDay: 50, minDays: 2, maxContracts: 30, split: 80, price: '≈ 133 $',
     payout: { rule: 'lucid', cycleDays: 10, minDay: -Infinity, share: 1, cap: Infinity, min: 1000, buffer: 2100 } },
+  // Lucid Trading, autres plans 50K (12/12/2026, demande de l'utilisateur ; support.lucidtrading.com + sites de comparaison) :
+  // marque « Lucid Trading » (et pas 'Lucid') pour rester des comptes à part (pas le compte financé Lucid commun)
+  // LucidPro (≈ 172 $) : pas de régularité en évaluation, 1 jour, 40 micros ; financé : retrait au-dessus du buffer de 2 100 $,
+  // dès 500 $, 2 000 $ max (2 500 $ ensuite, pas modélisé), régularité 40 % par cycle, 5 retraits, 90 %
+  lucidpro: { brand: 'Lucid Trading', label: 'LucidPro 50K', evalMul: 3.75, fundedMul: 1, maxLosses: 3, maxUsd: 2000, lockAt: 100, bestDay: 0, minDays: 1, maxContracts: 40, split: 90, price: '≈ 172 $',
+    payout: { rule: 'lucid', cycleDays: 3, minDay: -Infinity, share: 1, cap: 2000, min: 500, max: 5, buffer: 2100, consistency: 40 } },
+  // LucidDaily (≈ 94–122 $) : régularité 50 % en évaluation (officiel), 2 jours, 40 micros, perte max en fin de journée ;
+  // financé : retrait chaque jour au-dessus du buffer de 2 100 $, dès 500 $, pas de plafond publié, pas de régularité, 90 %
+  // (pas modélisé : annonces US interdites en financé, revue « live » après un jour à + 8 000 $)
+  luciddaily: { brand: 'Lucid Trading', label: 'LucidDaily 50K', evalMul: 3.75, fundedMul: 1, maxLosses: 3, maxUsd: 2000, lockAt: 100, bestDay: 50, minDays: 2, maxContracts: 40, split: 90, price: '≈ 108 $',
+    payout: { rule: 'lucid', cycleDays: 1, minDay: -Infinity, share: 1, cap: Infinity, min: 500, buffer: 2100 } },
 };
 const FIRM_IDS = Object.keys(FIRM_RULES);
 // Comptes de prop firms futures suivis par le bot : les 5 firmes + Bulenox « top 6 » (règles Bulenox, 6 meilleures stratégies)

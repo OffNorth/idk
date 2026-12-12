@@ -1823,3 +1823,5 @@ depuis v6.55, 750 $ fait perdre de l'argent → pas appliqué. Les 4 évaluation
 Demande de l'utilisateur après la vérification des règles. Gain net médian 1 an avant → après : Apex 7 580 → 5 580 $, Bulenox 3 562 → 3 524 $,
 Bulenox top 6 1 729 → 1 350 $, top 6+4 2 915 → 1 724 $, Tradeify 2 511 → 1 152 $. MFFU : Builder 4 708 $, Rapid EOD 11 456 $, Pro 15 052 $
 (les deux derniers probablement optimistes : prix et plafonds non confirmés). Détail : docs/firm-rules-2026-12-12.txt
+Ajout (même version) : LucidPro 50K et LucidDaily 50K en comptes séparés. Gain net médian 1 an : LucidFlex intraday 2 410 $,
+LucidPro 2 912 $, LucidDaily 5 723 $ (2e moitié 982 / 3 256 / 6 219 $). LucidDirect pas ajouté (pas d'évaluation).

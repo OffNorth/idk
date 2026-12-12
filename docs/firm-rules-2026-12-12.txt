@@ -41,3 +41,26 @@ Tradeify 50K gain net médian 1 682 $ · gagnante 83 %	 1re évaluation : réu
 MFFU Builder 50K gain net médian 4 340 $ · gagnante 76 %	 1re évaluation : réussie 53 % · ratée 47 % · réussite médiane en 44 j	 au moins 1 retrait 76 % · 2.7 retraits (4 257 $) · 5.1 évaluations achetées à 92 $ · 1.8 comptes financés perdus
 MFFU Rapid EOD 50K gain net médian 7 708 $ · gagnante 84 %	 1re évaluation : réussie 47 % · ratée 53 % · réussite médiane en 60 j	 au moins 1 retrait 88 % · 7.6 retraits (9 927 $) · 6.2 évaluations achetées à 138 $ · 2.3 comptes financés perdus
 MFFU Pro 50K gain net médian 9 400 $ · gagnante 80 %	 1re évaluation : réussie 51 % · ratée 49 % · réussite médiane en 51 j	 au moins 1 retrait 80 % · 3.0 retraits (12 169 $) · 6.8 évaluations achetées à 133 $ · 2.9 comptes financés perdus
+
+Lucid Trading, autres plans 50K (ajoutés à la demande de l'utilisateur) : support.lucidtrading.com (Flex éval + retraits,
+Pro financé, Daily éval, Direct financé) + stonkjournal / tradeharbor / copilink / phidias pour le reste.
+- LucidFlex (comptes existants) : conforme (régularité 40 %, 40 micros, 5 jours ≥ 150 $, 50 % du gain ≤ 2 000 $, 5 retraits, 90 %)
+- lucidpro   = LucidPro 50K (≈ 172 $) : pas de régularité en éval ; financé : buffer 2 100 $, ≥ 500 $, 2 000 $ max, régularité 40 %, 5 retraits
+- luciddaily = LucidDaily 50K (≈ 108 $) : régularité 50 % en éval (officiel ; d'autres sources disent 40 % ou au choix), 2 jours ;
+  financé : retrait chaque jour au-dessus du buffer de 2 100 $, pas de plafond publié, pas de régularité
+  non modélisé : annonces US interdites en financé (perte du compte), revue « live » après un jour à + 8 000 $
+- LucidDirect (515 $, financé directement, sans évaluation) : pas ajouté (le bot n'a pas de compte qui démarre financé chez une prop firm)
+
+Monte Carlo 1 an, 1000 chemins, feu vert :
+=== HALF=0
+LucidFlex 50K intraday gain net médian 2 410 $ · gagnante 88 %	 1re évaluation : réussie 64 % · ratée 36 % · réussite médiane en 61 j	 au moins 1 retrait 93 % · 3.9 retraits (3 020 $) · 4.3 évaluations achetées à 136 $ · 2.1 comptes financés perdus
+LucidPro 50K gain net médian 2 912 $ · gagnante 86 %	 1re évaluation : réussie 53 % · ratée 47 % · réussite médiane en 52 j	 au moins 1 retrait 87 % · 2.0 retraits (3 408 $) · 3.4 évaluations achetées à 172 $ · 0.9 comptes financés perdus
+LucidDaily 50K gain net médian 5 723 $ · gagnante 92 %	 1re évaluation : réussie 53 % · ratée 47 % · réussite médiane en 52 j	 au moins 1 retrait 93 % · 6.3 retraits (6 134 $) · 3.6 évaluations achetées à 108 $ · 1.0 comptes financés perdus
+=== HALF=1
+LucidFlex 50K intraday gain net médian 3 803 $ · gagnante 95 %	 1re évaluation : réussie 74 % · ratée 26 % · réussite médiane en 53 j	 au moins 1 retrait 97 % · 5.1 retraits (4 107 $) · 3.4 évaluations achetées à 136 $ · 1.6 comptes financés perdus
+LucidPro 50K gain net médian 1 628 $ · gagnante 92 %	 1re évaluation : réussie 63 % · ratée 37 % · réussite médiane en 43 j	 au moins 1 retrait 92 % · 1.6 retraits (2 706 $) · 2.9 évaluations achetées à 172 $ · 0.8 comptes financés perdus
+LucidDaily 50K gain net médian 5 041 $ · gagnante 96 %	 1re évaluation : réussie 63 % · ratée 37 % · réussite médiane en 43 j	 au moins 1 retrait 97 % · 5.2 retraits (5 697 $) · 3.3 évaluations achetées à 108 $ · 1.2 comptes financés perdus
+=== HALF=2
+LucidFlex 50K intraday gain net médian 982 $ · gagnante 73 %	 1re évaluation : réussie 56 % · ratée 44 % · réussite médiane en 72 j	 au moins 1 retrait 88 % · 2.7 retraits (2 040 $) · 5.0 évaluations achetées à 136 $ · 2.2 comptes financés perdus
+LucidPro 50K gain net médian 3 256 $ · gagnante 80 %	 1re évaluation : réussie 46 % · ratée 54 % · réussite médiane en 61 j	 au moins 1 retrait 80 % · 2.3 retraits (4 023 $) · 3.8 évaluations achetées à 172 $ · 0.8 comptes financés perdus
+LucidDaily 50K gain net médian 6 219 $ · gagnante 86 %	 1re évaluation : réussie 46 % · ratée 54 % · réussite médiane en 61 j	 au moins 1 retrait 88 % · 7.3 retraits (6 318 $) · 3.9 évaluations achetées à 108 $ · 0.9 comptes financés perdus
