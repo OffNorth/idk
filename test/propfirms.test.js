@@ -15,13 +15,13 @@ const open = (sl = 25900) => ({ type: 'open', market: { id: 'nas100', name: 'Nas
 test('prop firms futures : 5 comptes (Bulenox, Topstep, Apex, Tradeify, MyFundedFutures), règles propres, contrats MNQ', () => {
   const { cfg } = setup();
   const { accountOf, ftmoAccounts, FIRM_IDS } = require('../src/ftmoAccount');
-  assert.deepStrictEqual(FIRM_IDS, ['bulenox', 'topstep', 'apex', 'tradeify', 'mffu']);
+  assert.deepStrictEqual(FIRM_IDS, ['bulenox', 'topstep', 'apex', 'tradeify', 'mffu', 'mffur', 'mffup', 'lucidpro', 'luciddaily']);
   const ids = ftmoAccounts(cfg).map((a) => a.id);
   for (const id of FIRM_IDS) assert.ok(ids.includes(id), id);
   const b = accountOf(cfg, 'bulenox');
   assert.strictEqual(b.firm, 'Bulenox'); assert.ok(b.futures); assert.strictEqual(b.program.maxUsd, 2500); assert.strictEqual(b.file, 'pf-bulenox.json');
   assert.strictEqual(accountOf(cfg, 'apex').program.windowDays, 30);
-  assert.strictEqual(accountOf(cfg, 'topstep').program.bestDay, 50);
+  assert.strictEqual(accountOf(cfg, 'topstep').program.bestDay, 55);
   assert.ok(!ftmoAccounts({ ...cfg, propFirms: [] }).some((a) => FIRM_IDS.includes(a.id)), 'PROP_FIRMS vide : coupés');
   // évaluation : intraday au risque de l'évaluation Lucid intraday ; financé : journalières seulement
   const st = strategy();
@@ -149,4 +149,13 @@ test('Bulenox top 6 : règles Bulenox, 6 meilleures stratégies au risque du com
   const st = require('../src/strategies').selectStrategies(['n_noise'])[0];
   assert.strictEqual(a.riskOf('nas100', st, 1), l6.riskOf('nas100', st, 1));
   assert.ok(!ftmoAccounts({ ...cfg, bulenoxTop6: false }).some((x) => x.id === 'bulenox6'), 'BULENOX_TOP6=0 : coupé');
+});
+
+test('retrait : règle de régularité (meilleur jour du cycle ≤ consistency % du gain du cycle)', () => {
+  const { payoutConsistent } = require('../src/ftmo');
+  assert.strictEqual(payoutConsistent({}, { a: 900, b: 100 }), true); // pas de règle
+  assert.strictEqual(payoutConsistent({ consistency: 50 }, { a: 400, b: 300, c: 300 }), true);
+  assert.strictEqual(payoutConsistent({ consistency: 40 }, { a: 500, b: 300, c: 200 }), false); // 50 % > 40 %
+  assert.strictEqual(payoutConsistent({ consistency: 50 }, new Map([['a', 600], ['b', -200], ['c', 400]])), false); // 600 > 400
+  assert.strictEqual(payoutConsistent({ consistency: 50 }, { a: -100 }), false);
 });

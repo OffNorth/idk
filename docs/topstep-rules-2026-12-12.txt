@@ -1,0 +1,26 @@
+Topstep 50K : règles officielles vérifiées le 12/12/2026 + plafond de risque ouvert (MC 1 an, 1000 chemins, feu vert)
+
+Sources : help.topstep.com/en/articles/8284197-trading-combine-parameters ; .../8284099-topstep-program-overview
+- Objectif 3 000 $ : OK
+- Perte max 2 000 $ suiveuse sur le solde de fin de journée, bloquée au solde de départ, touchée même en latent : OK (lockAt 0)
+- Pas de perte journalière imposée : OK
+- Minimum 2 jours : OK
+- Règle de constance : 55 % (changée en sept. 2026) — le bot avait 50 % → corrigé (v6.63)
+
+Effet de 50 → 55 % (gain net médian / 1re éval réussie) :
+            50 %                 55 %
+année       14 754 $ / 57 %      14 803 $ / 57 %
+1re moitié  17 706 $ / 68 %      17 706 $ / 68 %
+2e moitié   11 382 $ / 52 %      11 573 $ / 52 %
+
+Plafond de risque ouvert en évaluation (OPENRISK=usd dans scripts/year-mc.js), avec 55 % :
+            aucun     750 $     1 000 $   1 500 $
+année       14 803    13 568    14 803    14 803   (éval 57 / 60 / 57 / 57 %)
+1re moitié  17 706    17 286    17 706    17 706
+2e moitié   11 573     8 902    11 573    11 573
+→ 1 000 et 1 500 $ ne se déclenchent jamais (depuis v6.55, une position par marché + risque réduit selon la marge
+  restante) ; 750 $ coûte de l'argent. Pas appliqué.
+
+Live : les 4 évaluations ratées (01→10/12) ont toutes eu lieu avant v6.55 (fusionnée le 10/12 à 17 h 19 UTC) : jusqu'à
+3 positions Nasdaq ouvertes en même temps, risque ouvert jusqu'à 2 639 $ pour une perte max de 2 000 $. Ce cas
+n'est plus possible avec les règles actuelles.

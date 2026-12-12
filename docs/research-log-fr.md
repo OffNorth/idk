@@ -1810,3 +1810,18 @@ funding réels, janv. 2020 → nov. 2026 ; frais 0,045 % + glissement 0,02 % par
   En vrai, positions trop petites pour un exchange (≈ 5 € par position) : c'est un compte de suivi.
 Détail : `docs/crypto-acct-2026-12-12.txt`. Bot : `src/cryptoAcct.js`, `/crypto`, carte sur le site ; CRYPTO_ACCT=0 pour couper,
 CRYPTO_ACCT_RISK, CRYPTO_ACCT_LEV, CRYPTO_ACCT_AI=record (noter sans bloquer). Prix Binance, Hyperliquid en secours.
+
+## 12/12/2026 — v6.63 : Topstep, règle de constance 55 % (officielle depuis sept. 2026) ; plafond de risque ouvert testé, pas appliqué
+
+Règles Topstep 50K revérifiées sur help.topstep.com : tout correspond sauf la constance (55 %, le bot avait 50 %) → corrigé.
+Effet MC minime (+49 $ médian sur l'année). Plafond de risque ouvert (OPENRISK) : 1 000 / 1 500 $ ne se déclenchent jamais
+depuis v6.55, 750 $ fait perdre de l'argent → pas appliqué. Les 4 évaluations ratées en live datent d'avant v6.55
+(3 positions Nasdaq en même temps, jusqu'à 2 639 $ de risque ouvert). Détail : docs/topstep-rules-2026-12-12.txt
+
+## 12/12/2026 — v6.64 : règles de retrait officielles (Apex 50 %, Bulenox 40 % + 1 000 $ min, Tradeify 35 % + 53 000 $ + 1 500 $ max) ; MFFU en 3 comptes (Builder, Rapid EOD, Pro)
+
+Demande de l'utilisateur après la vérification des règles. Gain net médian 1 an avant → après : Apex 7 580 → 5 580 $, Bulenox 3 562 → 3 524 $,
+Bulenox top 6 1 729 → 1 350 $, top 6+4 2 915 → 1 724 $, Tradeify 2 511 → 1 152 $. MFFU : Builder 4 708 $, Rapid EOD 11 456 $, Pro 15 052 $
+(les deux derniers probablement optimistes : prix et plafonds non confirmés). Détail : docs/firm-rules-2026-12-12.txt
+Ajout (même version) : LucidPro 50K et LucidDaily 50K en comptes séparés. Gain net médian 1 an : LucidFlex intraday 2 410 $,
+LucidPro 2 912 $, LucidDaily 5 723 $ (2e moitié 982 / 3 256 / 6 219 $). LucidDirect pas ajouté (pas d'évaluation).

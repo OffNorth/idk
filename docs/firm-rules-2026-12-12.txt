@@ -1,0 +1,66 @@
+Règles officielles des prop firms vérifiées le 12/12/2026 (demande de l'utilisateur) — appliquées en v6.64
+
+Évaluations : Lucid, Topstep (55 %, v6.63), Apex, Bulenox, Tradeify conformes.
+Retraits (compte financé), ajoutés :
+- Apex : régularité 50 % au retrait (sites de comparaison concordants ; site officiel bloqué en lecture automatique)
+- Bulenox : régularité 40 % au retrait, retrait minimum 1 000 $ (sites de comparaison concordants)
+- Tradeify Growth : régularité 35 %, solde ≥ 53 000 $ (buffer 3 000 $), 1 500 $ max par retrait (centre d'aide Tradeify)
+  approximation : on retire le gain au-dessus du buffer, plafonné ; le plafond monte après 3 retraits chez Tradeify (pas modélisé)
+MyFundedFutures (centre d'aide MFFU) : le bot mélangeait les plans → 3 comptes séparés :
+- mffu  = Builder 50K (153 $) : pas de régularité en éval, perte du jour 1 000 $, 40 micros ; retrait 2 jours, buffer 2 100 $,
+  2 000 $ max, régularité 50 %, 5 retraits, 80 %
+- mffur = Rapid EOD 50K (≈ 138 $) : régularité 30 %, 4 jours min, 30 micros ; retrait quotidien dès 500 $ au-dessus du buffer, 90 %
+- mffup = Pro 50K (≈ 133 $) : régularité 50 %, 2 jours, 30 micros ; retrait après ≈ 10 séances au-dessus du buffer, ≥ 1 000 $, 80 %
+  Rapid / Pro : prix et plafonds de retrait non confirmés (aucun plafond publié) → chiffres probablement optimistes.
+
+Monte Carlo 1 an, 1000 chemins, feu vert (scripts/year-mc.js) :
+=== HALF=0
+Apex 50K gain net médian 5 580 $ · gagnante 83 %	 1re évaluation : réussie 36 % · ratée 19 % · réussite médiane en 50 j	 au moins 1 retrait 83 % · 2.6 retraits (5 277 $) · 6.1 évaluations achetées à 60 $ · 1.4 comptes financés perdus
+Bulenox 50K gain net médian 3 524 $ · gagnante 89 %	 1re évaluation : réussie 50 % · ratée 50 % · réussite médiane en 33 j	 au moins 1 retrait 89 % · 1.8 retraits (3 238 $) · 3.9 évaluations achetées à 19 $ · 1.1 comptes financés perdus
+Bulenox 50K top 6 gain net médian 1 350 $ · gagnante 52 %	 1re évaluation : réussie 43 % · ratée 58 % · réussite médiane en 65 j	 au moins 1 retrait 52 % · 1.0 retraits (1 822 $) · 5.6 évaluations achetées à 19 $ · 1.8 comptes financés perdus
+Bulenox 50K top 6+4 gain net médian 1 724 $ · gagnante 71 %	 1re évaluation : réussie 50 % · ratée 50 % · réussite médiane en 54 j	 au moins 1 retrait 71 % · 1.5 retraits (2 635 $) · 5.4 évaluations achetées à 19 $ · 2.1 comptes financés perdus
+Tradeify 50K gain net médian 1 152 $ · gagnante 83 %	 1re évaluation : réussie 41 % · ratée 59 % · réussite médiane en 31 j	 au moins 1 retrait 87 % · 1.6 retraits (2 010 $) · 6.7 évaluations achetées à 99 $ · 2.1 comptes financés perdus
+MFFU Builder 50K gain net médian 4 708 $ · gagnante 90 %	 1re évaluation : réussie 56 % · ratée 44 % · réussite médiane en 45 j	 au moins 1 retrait 90 % · 3.2 retraits (5 099 $) · 3.9 évaluations achetées à 92 $ · 1.3 comptes financés perdus
+MFFU Rapid EOD 50K gain net médian 11 456 $ · gagnante 92 %	 1re évaluation : réussie 54 % · ratée 46 % · réussite médiane en 53 j	 au moins 1 retrait 94 % · 9.1 retraits (12 839 $) · 5.6 évaluations achetées à 138 $ · 2.5 comptes financés perdus
+MFFU Pro 50K gain net médian 15 052 $ · gagnante 90 %	 1re évaluation : réussie 57 % · ratée 43 % · réussite médiane en 46 j	 au moins 1 retrait 90 % · 4.0 retraits (16 319 $) · 5.9 évaluations achetées à 133 $ · 2.8 comptes financés perdus
+=== HALF=1
+Apex 50K gain net médian 5 820 $ · gagnante 95 %	 1re évaluation : réussie 41 % · ratée 17 % · réussite médiane en 39 j	 au moins 1 retrait 95 % · 3.2 retraits (6 454 $) · 4.4 évaluations achetées à 60 $ · 0.9 comptes financés perdus
+Bulenox 50K gain net médian 3 543 $ · gagnante 96 %	 1re évaluation : réussie 60 % · ratée 40 % · réussite médiane en 25 j	 au moins 1 retrait 96 % · 1.9 retraits (3 445 $) · 3.0 évaluations achetées à 19 $ · 0.8 comptes financés perdus
+Bulenox 50K top 6 gain net médian −76 $ · gagnante 47 %	 1re évaluation : réussie 43 % · ratée 57 % · réussite médiane en 71 j	 au moins 1 retrait 47 % · 0.9 retraits (1 561 $) · 5.4 évaluations achetées à 19 $ · 1.7 comptes financés perdus
+Bulenox 50K top 6+4 gain net médian 1 724 $ · gagnante 71 %	 1re évaluation : réussie 55 % · ratée 45 % · réussite médiane en 53 j	 au moins 1 retrait 71 % · 1.6 retraits (2 702 $) · 5.1 évaluations achetées à 19 $ · 2.0 comptes financés perdus
+Tradeify 50K gain net médian 756 $ · gagnante 75 %	 1re évaluation : réussie 47 % · ratée 54 % · réussite médiane en 26 j	 au moins 1 retrait 79 % · 1.2 retraits (1 569 $) · 6.8 évaluations achetées à 99 $ · 2.4 comptes financés perdus
+MFFU Builder 50K gain net médian 6 032 $ · gagnante 96 %	 1re évaluation : réussie 67 % · ratée 33 % · réussite médiane en 37 j	 au moins 1 retrait 96 % · 3.5 retraits (5 593 $) · 3.0 évaluations achetées à 92 $ · 1.0 comptes financés perdus
+MFFU Rapid EOD 50K gain net médian 14 207 $ · gagnante 97 %	 1re évaluation : réussie 65 % · ratée 35 % · réussite médiane en 44 j	 au moins 1 retrait 98 % · 10.0 retraits (15 571 $) · 5.3 évaluations achetées à 138 $ · 2.7 comptes financés perdus
+MFFU Pro 50K gain net médian 19 601 $ · gagnante 96 %	 1re évaluation : réussie 68 % · ratée 32 % · réussite médiane en 37 j	 au moins 1 retrait 96 % · 4.9 retraits (20 794 $) · 5.2 évaluations achetées à 133 $ · 2.8 comptes financés perdus
+=== HALF=2
+Apex 50K gain net médian 3 460 $ · gagnante 68 %	 1re évaluation : réussie 33 % · ratée 22 % · réussite médiane en 47 j	 au moins 1 retrait 68 % · 2.1 retraits (4 102 $) · 7.6 évaluations achetées à 60 $ · 1.8 comptes financés perdus
+Bulenox 50K gain net médian 1 762 $ · gagnante 76 %	 1re évaluation : réussie 45 % · ratée 56 % · réussite médiane en 38 j	 au moins 1 retrait 76 % · 1.5 retraits (2 714 $) · 5.2 évaluations achetées à 19 $ · 1.5 comptes financés perdus
+Bulenox 50K top 6 gain net médian 1 667 $ · gagnante 57 %	 1re évaluation : réussie 44 % · ratée 56 % · réussite médiane en 59 j	 au moins 1 retrait 57 % · 1.2 retraits (2 179 $) · 5.6 évaluations achetées à 19 $ · 1.8 comptes financés perdus
+Bulenox 50K top 6+4 gain net médian 1 686 $ · gagnante 65 %	 1re évaluation : réussie 48 % · ratée 52 % · réussite médiane en 52 j	 au moins 1 retrait 65 % · 1.4 retraits (2 488 $) · 5.9 évaluations achetées à 19 $ · 2.3 comptes financés perdus
+Tradeify 50K gain net médian 1 682 $ · gagnante 83 %	 1re évaluation : réussie 37 % · ratée 63 % · réussite médiane en 32 j	 au moins 1 retrait 87 % · 1.8 retraits (2 261 $) · 7.2 évaluations achetées à 99 $ · 1.9 comptes financés perdus
+MFFU Builder 50K gain net médian 4 340 $ · gagnante 76 %	 1re évaluation : réussie 53 % · ratée 47 % · réussite médiane en 44 j	 au moins 1 retrait 76 % · 2.7 retraits (4 257 $) · 5.1 évaluations achetées à 92 $ · 1.8 comptes financés perdus
+MFFU Rapid EOD 50K gain net médian 7 708 $ · gagnante 84 %	 1re évaluation : réussie 47 % · ratée 53 % · réussite médiane en 60 j	 au moins 1 retrait 88 % · 7.6 retraits (9 927 $) · 6.2 évaluations achetées à 138 $ · 2.3 comptes financés perdus
+MFFU Pro 50K gain net médian 9 400 $ · gagnante 80 %	 1re évaluation : réussie 51 % · ratée 49 % · réussite médiane en 51 j	 au moins 1 retrait 80 % · 3.0 retraits (12 169 $) · 6.8 évaluations achetées à 133 $ · 2.9 comptes financés perdus
+
+Lucid Trading, autres plans 50K (ajoutés à la demande de l'utilisateur) : support.lucidtrading.com (Flex éval + retraits,
+Pro financé, Daily éval, Direct financé) + stonkjournal / tradeharbor / copilink / phidias pour le reste.
+- LucidFlex (comptes existants) : conforme (régularité 40 %, 40 micros, 5 jours ≥ 150 $, 50 % du gain ≤ 2 000 $, 5 retraits, 90 %)
+- lucidpro   = LucidPro 50K (≈ 172 $) : pas de régularité en éval ; financé : buffer 2 100 $, ≥ 500 $, 2 000 $ max, régularité 40 %, 5 retraits
+- luciddaily = LucidDaily 50K (≈ 108 $) : régularité 50 % en éval (officiel ; d'autres sources disent 40 % ou au choix), 2 jours ;
+  financé : retrait chaque jour au-dessus du buffer de 2 100 $, pas de plafond publié, pas de régularité
+  non modélisé : annonces US interdites en financé (perte du compte), revue « live » après un jour à + 8 000 $
+- LucidDirect (515 $, financé directement, sans évaluation) : pas ajouté (le bot n'a pas de compte qui démarre financé chez une prop firm)
+
+Monte Carlo 1 an, 1000 chemins, feu vert :
+=== HALF=0
+LucidFlex 50K intraday gain net médian 2 410 $ · gagnante 88 %	 1re évaluation : réussie 64 % · ratée 36 % · réussite médiane en 61 j	 au moins 1 retrait 93 % · 3.9 retraits (3 020 $) · 4.3 évaluations achetées à 136 $ · 2.1 comptes financés perdus
+LucidPro 50K gain net médian 2 912 $ · gagnante 86 %	 1re évaluation : réussie 53 % · ratée 47 % · réussite médiane en 52 j	 au moins 1 retrait 87 % · 2.0 retraits (3 408 $) · 3.4 évaluations achetées à 172 $ · 0.9 comptes financés perdus
+LucidDaily 50K gain net médian 5 723 $ · gagnante 92 %	 1re évaluation : réussie 53 % · ratée 47 % · réussite médiane en 52 j	 au moins 1 retrait 93 % · 6.3 retraits (6 134 $) · 3.6 évaluations achetées à 108 $ · 1.0 comptes financés perdus
+=== HALF=1
+LucidFlex 50K intraday gain net médian 3 803 $ · gagnante 95 %	 1re évaluation : réussie 74 % · ratée 26 % · réussite médiane en 53 j	 au moins 1 retrait 97 % · 5.1 retraits (4 107 $) · 3.4 évaluations achetées à 136 $ · 1.6 comptes financés perdus
+LucidPro 50K gain net médian 1 628 $ · gagnante 92 %	 1re évaluation : réussie 63 % · ratée 37 % · réussite médiane en 43 j	 au moins 1 retrait 92 % · 1.6 retraits (2 706 $) · 2.9 évaluations achetées à 172 $ · 0.8 comptes financés perdus
+LucidDaily 50K gain net médian 5 041 $ · gagnante 96 %	 1re évaluation : réussie 63 % · ratée 37 % · réussite médiane en 43 j	 au moins 1 retrait 97 % · 5.2 retraits (5 697 $) · 3.3 évaluations achetées à 108 $ · 1.2 comptes financés perdus
+=== HALF=2
+LucidFlex 50K intraday gain net médian 982 $ · gagnante 73 %	 1re évaluation : réussie 56 % · ratée 44 % · réussite médiane en 72 j	 au moins 1 retrait 88 % · 2.7 retraits (2 040 $) · 5.0 évaluations achetées à 136 $ · 2.2 comptes financés perdus
+LucidPro 50K gain net médian 3 256 $ · gagnante 80 %	 1re évaluation : réussie 46 % · ratée 54 % · réussite médiane en 61 j	 au moins 1 retrait 80 % · 2.3 retraits (4 023 $) · 3.8 évaluations achetées à 172 $ · 0.8 comptes financés perdus
+LucidDaily 50K gain net médian 6 219 $ · gagnante 86 %	 1re évaluation : réussie 46 % · ratée 54 % · réussite médiane en 61 j	 au moins 1 retrait 88 % · 7.3 retraits (6 318 $) · 3.9 évaluations achetées à 108 $ · 0.9 comptes financés perdus

@@ -10,7 +10,7 @@
  */
 const path = require('path');
 const cfg = require('../src/config');
-const { runPhase, ftmoDay, cmeDay } = require('../src/ftmo');
+const { runPhase, ftmoDay, cmeDay, payoutConsistent } = require('../src/ftmo');
 const { accountOf, createFtmo } = require('../src/ftmoAccount');
 const { rng, businessDays, phaseOptions } = require('../src/timeMachine');
 const { backtest } = require('../src/gold');
@@ -70,7 +70,7 @@ const ALL = MC.days.map((day0, k) => {
     if (ag) ex = ex.filter((x) => !(x.s === 'gold:g_usdlead' && dir(x) !== dir(ag)));
   }
   const base = Date.parse(`${dates[k]}T00:00:00Z`) / 1000;
-  return [...day, ...ex].filter((x) => !DROP.has(x.s) && !(AIREF && AIREF.has(`${x.s}:${base + x.o}`)));
+  return [...day, ...ex].filter((x) => !DROP.has(x.s) && !(AIREF && AIREF.has(`${x.s.replace(/_k(05|075|1|15|2)$/, '')}:${base + x.o}`))  /* variante « objectif K R » : même entrée que l'origine */);
 });
 // HALF=1 / 2 : tirer les journées dans la 1re / 2e moitié seulement (choix / vérification)
 const HALF = Number(process.env.HALF || 0), mid = Math.floor(ALL.length / 2);
@@ -89,9 +89,11 @@ const oneADay = (opt, force = false) => { // force : compte « 1 trade par jour 
 const EM = Number(process.env.EM || 1), FX = Number(process.env.FX || 1), PSHARE = process.env.PSHARE ? Number(process.env.PSHARE) : null;
 
 // FM=… : risque des prop firms une fois financées (fundedMul de FIRM_RULES), pour comparer
+// RULES='{"apex":{"payout":{"consistency":50}}}' : règles de firme modifiées pour comparer (fusion dans FIRM_RULES)
+if (process.env.RULES) for (const [id, o] of Object.entries(JSON.parse(process.env.RULES))) { const F = require('../src/ftmoAccount').FIRM_RULES[id]; Object.assign(F, { ...o, payout: { ...F.payout, ...(o.payout || {}) } }); }
 if (process.env.FM) for (const F of Object.values(require('../src/ftmoAccount').FIRM_RULES)) F.fundedMul = Number(process.env.FM);
-const PRICE = { lucid: 136, bulenox: 19, topstep: 49, apex: 60, tradeify: 99, mffu: 92 };
-const priceOf = (A) => PRICE[(A.firm || 'lucid').toLowerCase().replace('myfundedfutures', 'mffu')] ?? PRICE[A.id] ?? 136;
+const PRICE = { lucid: 136, bulenox: 19, topstep: 49, apex: 60, tradeify: 99, mffu: 92, mffur: 138, mffup: 133, lucidpro: 172, luciddaily: 108 };
+const priceOf = (A) => PRICE[A.id] ?? PRICE[(A.firm || 'lucid').toLowerCase().replace('myfundedfutures', 'mffu')] ?? 136;
 
 function yearOf(id) {
   const A = accountOf(cfg, id);
@@ -110,6 +112,10 @@ function yearOf(id) {
   Object.assign(optE, sdOpt);
   if (P.dayStopUsd) optE.dayStopPct = (P.dayStopUsd / cap) * 100;
   const optF = { ...phaseOptions(cfg, A, { ...s0, phase: 'funded', capital: cap }), ...sdOpt, scaling: P.funded?.scaling || null, lockOnPayout: true };
+  // OPENRISK=usd : risque total ouvert plafonné en évaluation (OPENRISKF=usd : en financé) ; ROOMFRAC=f : part de la marge restante
+  if (Number(process.env.OPENRISK) > 0) optE.maxOpenRiskUsd = Number(process.env.OPENRISK);
+  if (Number(process.env.OPENRISKF) > 0) optF.maxOpenRiskUsd = Number(process.env.OPENRISKF);
+  if (Number(process.env.ROOMFRAC) > 0) optE.roomFrac = Number(process.env.ROOMFRAC);
   const pay = PSHARE ? { ...P.payout, share: PSHARE } : P.payout, split = (P.split ?? 90) / 100, price = priceOf(A);
   const now = Date.parse('2027-01-04T00:00:00Z') / 1000;
   const cal = businessDays(now, H); const end = now + H * DAY;
@@ -135,15 +141,17 @@ function yearOf(id) {
       if (r.outcome !== 'target') { t = nextWd(r.at); continue; }
       funded++;
       // compte financé : retraits (règle « lucid » : cycle de jours gagnants ≥ minDay, ≤ share du gain, ≤ cap, ≥ min, max retraits)
-      const f0 = nextWd(r.at); let good = 0, n = 0, cycleStart = -Infinity;
+      const f0 = nextWd(r.at); let good = 0, n = 0, cycleStart = -Infinity; const cyc = new Map();
       const payout = ({ day, balance, capital, dayPnl }) => {
         const gain = balance - capital;
         if ((dayPnl.get(day) || 0) >= pay.minDay) good++;
+        cyc.set(day, dayPnl.get(day) || 0);
         if (pay.max && n >= pay.max) return 0;
         if (good < pay.cycleDays || gain <= 0 || balance <= cycleStart) return 0;
-        const amt = Math.min(gain * pay.share, pay.cap);
-        if (pay.min && amt < pay.min) return 0;
-        good = 0; n++; cycleStart = balance - amt;
+        if (!payoutConsistent(pay, cyc)) return 0;
+        const amt = Math.min((gain - (pay.buffer || 0)) * (pay.buffer ? 1 : pay.share), pay.cap);
+        if (pay.min && !(amt >= pay.min)) return 0;
+        good = 0; n++; cycleStart = balance - amt; cyc.clear();
         return amt;
       };
       const rf = runPhase(TF.filter((x) => x.entryT >= f0), { ...oneADay(optF, A.oneTradeDay), from: f0, until: end, target: Infinity, bestDayPct: 0, payout, start: { balance: cap, peak: cap, eodPeak: cap, dayPnl: {}, days: 0 } });
