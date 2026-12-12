@@ -21,7 +21,7 @@ test('prop firms futures : 5 comptes (Bulenox, Topstep, Apex, Tradeify, MyFunded
   const b = accountOf(cfg, 'bulenox');
   assert.strictEqual(b.firm, 'Bulenox'); assert.ok(b.futures); assert.strictEqual(b.program.maxUsd, 2500); assert.strictEqual(b.file, 'pf-bulenox.json');
   assert.strictEqual(accountOf(cfg, 'apex').program.windowDays, 30);
-  assert.strictEqual(accountOf(cfg, 'topstep').program.bestDay, 50);
+  assert.strictEqual(accountOf(cfg, 'topstep').program.bestDay, 55);
   assert.ok(!ftmoAccounts({ ...cfg, propFirms: [] }).some((a) => FIRM_IDS.includes(a.id)), 'PROP_FIRMS vide : coupés');
   // évaluation : intraday au risque de l'évaluation Lucid intraday ; financé : journalières seulement
   const st = strategy();

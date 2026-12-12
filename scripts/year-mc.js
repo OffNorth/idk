@@ -110,6 +110,10 @@ function yearOf(id) {
   Object.assign(optE, sdOpt);
   if (P.dayStopUsd) optE.dayStopPct = (P.dayStopUsd / cap) * 100;
   const optF = { ...phaseOptions(cfg, A, { ...s0, phase: 'funded', capital: cap }), ...sdOpt, scaling: P.funded?.scaling || null, lockOnPayout: true };
+  // OPENRISK=usd : risque total ouvert plafonné en évaluation (OPENRISKF=usd : en financé) ; ROOMFRAC=f : part de la marge restante
+  if (Number(process.env.OPENRISK) > 0) optE.maxOpenRiskUsd = Number(process.env.OPENRISK);
+  if (Number(process.env.OPENRISKF) > 0) optF.maxOpenRiskUsd = Number(process.env.OPENRISKF);
+  if (Number(process.env.ROOMFRAC) > 0) optE.roomFrac = Number(process.env.ROOMFRAC);
   const pay = PSHARE ? { ...P.payout, share: PSHARE } : P.payout, split = (P.split ?? 90) / 100, price = priceOf(A);
   const now = Date.parse('2027-01-04T00:00:00Z') / 1000;
   const cal = businessDays(now, H); const end = now + H * DAY;

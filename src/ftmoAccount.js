@@ -70,7 +70,7 @@ const lucidProgram = (capital, cfg = {}) => ({
 const FIRM_RULES = {
   bulenox: { brand: 'Bulenox', evalMul: 3.75, fundedMul: 1, maxLosses: 2, maxUsd: 2500, lockAt: 100, bestDay: 0, minDays: 1, maxContracts: 70, dayStopUsd: 1100, split: 90, price: '175 $ (≈ 19 $ avec code)',
     payout: { rule: 'lucid', cycleDays: 10, minDay: 1, share: 0.5, cap: 2000, min: 500 } },
-  topstep: { brand: 'Topstep', evalMul: 3.75, fundedMul: 1, maxLosses: 3, maxUsd: 2000, lockAt: 0, bestDay: 50, minDays: 2, maxContracts: 50, split: 90, price: '49 $ / mois',
+  topstep: { brand: 'Topstep', evalMul: 3.75, fundedMul: 1, maxLosses: 3, maxUsd: 2000, lockAt: 0, bestDay: 55, minDays: 2, maxContracts: 50, split: 90, price: '49 $ / mois',
     payout: { rule: 'lucid', cycleDays: 5, minDay: 150, share: 0.5, cap: 5000, min: 125 } },
   apex: { brand: 'Apex', evalMul: 3.75, fundedMul: 1, maxLosses: 2, maxUsd: 2000, lockAt: 100, bestDay: 0, minDays: 1, maxContracts: 60, dayStopUsd: 1000, windowDays: 30, split: 100, price: '249 $ (≈ 60 $ avec code) + activation',
     payout: { rule: 'lucid', cycleDays: 5, minDay: 250, share: 0.5, cap: 2000, min: 500, max: 6 } },
