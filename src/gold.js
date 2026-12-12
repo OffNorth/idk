@@ -151,8 +151,8 @@ function hitInCandle(pos, c) {
 
 /** Met à jour le meilleur prix et resserre le stop suiveur éventuel. */
 function trailStop(strategy, pos, ind, i) {
-  const c = ind.closes[i];
-  pos.best = pos.side === 'long' ? Math.max(pos.best, c) : Math.min(pos.best, c);
+  const c = ind.closes?.[i];
+  if (Number.isFinite(c)) pos.best = pos.side === 'long' ? Math.max(pos.best, c) : Math.min(pos.best, c);
   if (!strategy.trail) return;
   const next = strategy.trail(pos, ind, i);
   if (!Number.isFinite(next)) return;
@@ -508,4 +508,4 @@ class MarketTrader {
   }
 }
 
-module.exports = { dailyTrend, MarketTrader, backtest, unrealized, fetchHistory, fetchBacktestData, fetchCandles, cachedHistory, rollingHistory, fetchEurUsd, hitInCandle, closePos };
+module.exports = { dailyTrend, MarketTrader, backtest, unrealized, fetchHistory, fetchBacktestData, fetchCandles, cachedHistory, rollingHistory, fetchEurUsd, hitInCandle, closePos, trailStop };
