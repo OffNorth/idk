@@ -9,7 +9,7 @@ const { execFileSync } = require('child_process');
 const path = require('path');
 const PATHS = process.env.PATHS || '1000';
 const VARIANTS = (process.env.VARIANTS || 'base,em0.75,em1.25,em1.5,em2,fx0.75,fx1.25,fx1.5,fx2,fx2.5').split(',');
-const n = (s) => Number(String(s).replace(/[  ]/g, '').replace('−', '-'));
+const n = (s) => Number(String(s).replace(/[^\d−-]/g, '').replace('−', '-'));
 function run(v, half) {
   const env = { ...process.env, PATHS, HALF: String(half) };
   const m = /^(em|fx)([\d.]+)$/.exec(v); if (m) env[m[1].toUpperCase()] = m[2];
@@ -17,7 +17,7 @@ function run(v, half) {
   const out = execFileSync('node', [path.join(__dirname, 'year-mc.js')], { env, encoding: 'utf8', maxBuffer: 1 << 26 });
   const res = {}; const L = out.split('\n');
   for (let i = 0; i < L.length; i++) {
-    const a = /^(.+?)\s+gain net médian\s+([−\d  ]+) \$.*10 % pires\s+([−\d  ]+) \$/.exec(L[i]);
+    const a = /^(.+?)\s+gain net médian\s+([^$]+)\$.*10 % pires\s+([^$]+)\$/.exec(L[i]);
     if (!a) continue;
     const b = /réussie (\d+) %.*réussite médiane en (\d+) j/.exec(L[i + 1] || '');
     res[a[1].trim()] = { med: n(a[2]), p10: n(a[3]), pass: b ? +b[1] : NaN, days: b ? +b[2] : NaN };
