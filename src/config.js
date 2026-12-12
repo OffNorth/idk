@@ -295,6 +295,10 @@ module.exports = {
   cryptoAcct: num('CRYPTO_ACCT', 1) === 1,
   cryptoAcctRisk: num('CRYPTO_ACCT_RISK', 0.25), // % du compte risqué par trade
   cryptoAcctLev: num('CRYPTO_ACCT_LEV', 5), // levier total maximum
+  // Comptes Crypto Fund Trader « Break » 50K (évaluation + financé) sur les mêmes signaux (12/12/2026, demande de l'utilisateur ;
+  // docs/crypto-prop-2026-12-12.txt). CRYPTO_PROP=0 pour les couper ; CRYPTO_PROP_RISK = % du capital risqué par trade
+  cryptoProp: num('CRYPTO_PROP', 1) === 1,
+  cryptoPropRisk: num('CRYPTO_PROP_RISK', 1),
   cryptoAcctAi: ['block', 'record'].includes(String(process.env.CRYPTO_ACCT_AI || 'block').toLowerCase()) ? String(process.env.CRYPTO_ACCT_AI || 'block').toLowerCase() : 'block',
   // Trader LLM (test paper BTC / ETH / SOL, modèle NVIDIA) : désactivé par défaut ; la clé reste dans le .env du serveur (src/llmTrader.js)
   llmTrader: num('LLM_TRADER', 0) === 1,
