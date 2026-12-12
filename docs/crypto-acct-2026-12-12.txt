@@ -1,0 +1,15 @@
+5224 trades (cx_brk4h 3920, cx_trend20 1304)
+Feu vert, test glissant (modèle entraîné sur les trades finis avant le 1er janvier, refus des 25% les plus faibles, seuil des 2 ans d'avant) :
+  2022 : 791 trades, tous -0.018 R → gardés +0.033 R (84%), refusés -0.279 R
+  2023 : 772 trades, tous +0.299 R → gardés +0.287 R (83%), refusés +0.354 R
+  2024 : 783 trades, tous +0.289 R → gardés +0.384 R (78%), refusés -0.052 R
+  2025 : 838 trades, tous +0.020 R → gardés +0.043 R (80%), refusés -0.076 R
+  2026 : 789 trades, tous +0.042 R → gardés +0.197 R (79%), refusés -0.539 R
+  sans feu vert  2020  +147 2021  +440 2022    +6 2023  +203 2024  +260 2025    +8 2026   +36 | pire baisse -174 R
+  avec feu vert  2020  +147 2021  +440 2022   +42 2023  +173 2024  +250 2025   +21 2026  +125 | pire baisse -112 R
+  risque 0.25% sans feu vert  2022-23   +23%/an, pire baisse -24%, ×1.50
+  risque 0.25% sans feu vert  2024-26   +19%/an, pire baisse -36%, ×1.67
+  risque 0.25% avec feu vert  2022-23   +25%/an, pire baisse -17%, ×1.57
+  risque 0.25% avec feu vert  2024-26   +31%/an, pire baisse -24%, ×2.20
+
+Modèle : 200 arbres, seuil -0.373 R attendu → src/cryptoAcct.json

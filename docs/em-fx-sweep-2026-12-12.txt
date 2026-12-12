@@ -1,0 +1,176 @@
+Monte Carlo 1 an, 1000 trajectoires, journées déc. 2024 → nov. 2026 ; EM / FX = risque × en évaluation / financé, en plus des réglages.
+Gain net médian (tout · 1re moitié · 2e moitié), écart à la base · [10 % pires] · 1re éval réussie · durée médiane ; ✅ = mieux sur les 2 moitiés
+
+LucidFlex 50K Claude   base 6796 · 7359 · 5274 $ [1730] · 47 % · 29 j
+   em0.75      5734 (-1062) · -826 · -808  [-680] · 56 % · 44 j
+   em1.25      7358 (+562) · +1028 · +1164  [3400] · 42 % · 19 j ✅
+   em1.5       7711 (+915) · +1335 · +1313  [3718] · 33 % · 15 j ✅
+   em2         7573 (+777) · +1311 · +1730  [3352] · 28 % · 12 j ✅
+   fx0.75      5216 (-1580) · -1298 · -924  [1596] · 47 % · 29 j
+   fx1.25      7681 (+885) · +867 · +1127  [1054] · 47 % · 29 j ✅
+   fx1.5       8035 (+1239) · +1024 · +1893  [-947] · 47 % · 29 j ✅
+   fx2         8048 (+1252) · +961 · +2094  [-2040] · 47 % · 29 j ✅
+   fx2.5       7912 (+1116) · +825 · +1958  [-2176] · 47 % · 29 j ✅
+
+LucidFlex 50K top 6   base -46 · -47 · 96 $ [-816] · 40 % · 103 j
+   em0.75      -245 (-199) · -225 · -307  [-544] · 42 % · 127 j
+   em1.25        94 (+140) · +104 · +63  [-1088] · 37 % · 88 j ✅
+   em1.5        208 (+254) · +385 · -67  [-1360] · 31 % · 81 j
+   em2           14 (+60) · +215 · -101  [-1904] · 25 % · 68 j
+   fx0.75       116 (+162) · +106 · +88  [-816] · 40 % · 103 j ✅
+   fx1.25      -136 (-90) · -167 · -103  [-816] · 40 % · 103 j
+   fx1.5       -272 (-226) · -225 · -325  [-816] · 40 % · 103 j
+   fx2         -479 (-433) · -361 · -640  [-952] · 40 % · 103 j
+   fx2.5       -544 (-498) · -497 · -776  [-952] · 40 % · 103 j
+
+LucidFlex 50K 1 trade/day   base 3562 · 3412 · 3442 $ [-1224] · 42 % · 53 j
+   em0.75      2483 (-1079) · -702 · -1056  [-952] · 48 % · 75 j
+   em1.25      3718 (+156) · +33 · +159  [-1496] · 33 % · 46 j ✅
+   em1.5       3611 (+49) · +188 · -54  [-1743] · 26 % · 40 j
+   em2         3294 (-268) · -188 · -56  [-2371] · 19 % · 33 j
+   fx0.75      2733 (-829) · -800 · -923  [-848] · 42 % · 53 j
+   fx1.25      3794 (+232) · +308 · +674  [-1496] · 42 % · 53 j ✅
+   fx1.5       3768 (+206) · +528 · +321  [-1632] · 42 % · 53 j ✅
+   fx2         3434 (-128) · +58 · +870  [-1768] · 42 % · 53 j ✅
+   fx2.5       2104 (-1458) · -1172 · -658  [-1768] · 42 % · 53 j
+
+Bulenox 50K top 6   base 1743 · 1743 · 1705 $ [-152] · 45 % · 67 j
+   em0.75       753 (-990) · -1166 · -857  [-114] · 49 % · 86 j
+   em1.25      2810 (+1067) · +1077 · +907  [-209] · 41 % · 50 j ✅
+   em1.5       3391 (+1648) · +1770 · +1679  [-247] · 38 % · 39 j ✅
+   em2         4893 (+3150) · +3303 · +3140  [721] · 34 % · 24 j ✅
+   fx0.75      1941 (+198) · +756 · +0  [-114] · 45 % · 67 j
+   fx1.25      1648 (-95) · -76 · -38  [-171] · 45 % · 67 j
+   fx1.5        -76 (-1819) · -555 · -487  [-171] · 45 % · 67 j
+   fx2         -114 (-1857) · -1857 · -1838  [-190] · 45 % · 67 j
+   fx2.5       -133 (-1876) · -1857 · -1857  [-190] · 45 % · 67 j
+
+LucidFlex 50K top 6+4   base 976 · 1373 · 914 $ [-680] · 46 % · 82 j
+   em0.75       567 (-409) · -702 · -561  [-544] · 48 % · 113 j
+   em1.25      1304 (+328) · +351 · -51  [-952] · 40 % · 73 j
+   em1.5       1398 (+422) · +663 · -133  [-1023] · 34 % · 65 j
+   em2         1502 (+526) · +428 · -111  [-1496] · 27 % · 54 j
+   fx0.75      1094 (+118) · +89 · -52  [-680] · 46 % · 82 j
+   fx1.25       858 (-118) · -223 · -373  [-816] · 46 % · 82 j
+   fx1.5        850 (-126) · -306 · -641  [-952] · 46 % · 82 j
+   fx2          821 (-155) · -1107 · -226  [-952] · 46 % · 82 j
+   fx2.5       -408 (-1384) · -1781 · -1458  [-1088] · 46 % · 82 j
+
+Bulenox 50K top 6+4   base 2918 · 3231 · 2136 $ [-152] · 50 % · 53 j
+   em0.75      1743 (-1175) · -1450 · -911  [-114] · 55 % · 71 j
+   em1.25      3846 (+928) · +856 · +1274  [-171] · 45 % · 39 j ✅
+   em1.5       4983 (+2065) · +1858 · +1916  [424] · 40 % · 31 j ✅
+   em2         6001 (+3083) · +3257 · +3030  [1701] · 37 % · 22 j ✅
+   fx0.75      3050 (+132) · -105 · +547  [343] · 50 % · 53 j
+   fx1.25      3429 (+511) · +2 · +1190  [-171] · 50 % · 53 j ✅
+   fx1.5       2378 (-540) · -1545 · -507  [-190] · 50 % · 53 j
+   fx2         -114 (-3032) · -3307 · -2269  [-190] · 50 % · 53 j
+   fx2.5       -133 (-3051) · -3345 · -2288  [-209] · 50 % · 53 j
+
+LucidFlex 50K intraday   base 1990 · 3423 · 666 $ [-408] · 55 % · 73 j
+   em0.75      1030 (-960) · -613 · -458  [-408] · 67 % · 102 j
+   em1.25      2590 (+600) · +278 · +281  [-392] · 46 % · 61 j ✅
+   em1.5       2755 (+765) · +429 · +446  [-431] · 39 % · 51 j ✅
+   em2         3013 (+1023) · +473 · +767  [-305] · 34 % · 38 j ✅
+   fx0.75      1951 (-39) · -454 · +217  [-209] · 55 % · 73 j
+   fx1.25      2089 (+99) · -3 · -31  [-680] · 55 % · 73 j
+   fx1.5       2341 (+351) · +397 · +78  [-680] · 55 % · 73 j ✅
+   fx2         2844 (+854) · +878 · -78  [-816] · 55 % · 73 j
+   fx2.5       2680 (+690) · +1446 · -1074  [-952] · 55 % · 73 j
+
+Bulenox 50K   base 3543 · 3581 · 3486 $ [-171] · 43 % · 39 j
+   em0.75      3524 (-19) · -19 · -1781  [-133] · 48 % · 60 j
+   em1.25      3581 (+38) · +1705 · +19  [1610] · 40 % · 26 j ✅
+   em1.5       5305 (+1762) · +1743 · +57  [1629] · 39 % · 18 j ✅
+   em2         5305 (+1762) · +1743 · +1762  [3353] · 35 % · 9 j ✅
+   fx0.75      3543 (+0) · -38 · +38  [1629] · 43 % · 39 j
+   fx1.25      3543 (+0) · +1762 · -19  [-190] · 43 % · 39 j
+   fx1.5       3543 (+0) · +1781 · -1819  [-190] · 43 % · 39 j
+   fx2         3505 (-38) · +1781 · -1838  [-228] · 43 % · 39 j
+   fx2.5       3486 (-57) · +1762 · -1914  [-228] · 43 % · 39 j
+
+Topstep 50K   base 13353 · 17039 · 8853 $ [-343] · 51 % · 52 j
+   em0.75     11521 (-1832) · -3588 · -4598  [-245] · 63 % · 68 j
+   em1.25     16263 (+2910) · +765 · +4206  [2883] · 44 % · 39 j ✅
+   em1.5      17371 (+4018) · +814 · +4353  [3814] · 39 % · 32 j ✅
+   em2        19136 (+5783) · +3299 · +7838  [8069] · 33 % · 22 j ✅
+   fx0.75     10634 (-2719) · -4348 · -769  [-343] · 51 % · 52 j
+   fx1.25     17755 (+4402) · +5363 · -147  [-392] · 51 % · 52 j
+   fx1.5      17755 (+4402) · +9814 · -4696  [-392] · 51 % · 52 j
+   fx2        13255 (-98) · +9814 · -9147  [-441] · 51 % · 52 j
+   fx2.5      13157 (-196) · +9765 · -9196  [-490] · 51 % · 52 j
+
+Apex 50K   base 5640 · 7760 · 3400 $ [-780] · 28 % · 58 j
+   em0.75      3640 (-2000) · -2000 · -4000  [-720] · 24 % · 78 j
+   em1.25      7700 (+2060) · +180 · +2180  [-780] · 34 % · 39 j ✅
+   em1.5       7820 (+2180) · +1940 · +4000  [1160] · 34 % · 31 j ✅
+   em2         9760 (+4120) · +2120 · +5700  [3280] · 35 % · 17 j ✅
+   fx0.75      5520 (-120) · -1880 · -182  [-780] · 28 % · 58 j
+   fx1.25      7520 (+1880) · +2000 · -1880  [-780] · 28 % · 58 j
+   fx1.5       5640 (+0) · +2120 · -2120  [-780] · 28 % · 58 j
+   fx2         5400 (-240) · +2000 · -4120  [-840] · 28 % · 58 j
+   fx2.5       3400 (-2240) · +1940 · -4180  [-840] · 28 % · 58 j
+
+Tradeify 50K   base 2214 · 2054 · 2283 $ [117] · 34 % · 36 j
+   em0.75      1592 (-622) · -828 · -1077  [-792] · 37 % · 52 j
+   em1.25      2412 (+198) · +87 · +123  [117] · 30 % · 24 j ✅
+   em1.5       2821 (+607) · +259 · +880  [414] · 29 % · 15 j ✅
+   em2         3124 (+910) · +475 · +1038  [533] · 28 % · 9 j ✅
+   fx0.75      1834 (-380) · -206 · -516  [216] · 34 % · 36 j
+   fx1.25      2035 (-179) · +259 · -1473  [-1188] · 34 % · 36 j
+   fx1.5       1818 (-396) · +259 · -1770  [-1287] · 34 % · 36 j
+   fx2          414 (-1800) · +160 · -3570  [-1683] · 34 % · 36 j
+   fx2.5        216 (-1998) · -1442 · -3669  [-1782] · 34 % · 36 j
+
+MyFundedFutures 50K   base 6832 · 8632 · 4940 $ [-736] · 51 % · 53 j
+   em0.75      5124 (-1708) · -1616 · -3416  [-460] · 63 % · 68 j
+   em1.25      8448 (+1616) · +92 · +1616  [788] · 42 % · 39 j ✅
+   em1.5       8448 (+1616) · +92 · +1616  [788] · 39 % · 31 j ✅
+   em2         8816 (+1984) · +1248 · +3140  [2680] · 33 % · 22 j ✅
+   fx0.75      5216 (-1616) · -1708 · -828  [-644] · 51 % · 53 j
+   fx1.25      6924 (+92) · +1892 · -460  [-736] · 51 % · 53 j
+   fx1.5       6924 (+92) · +1984 · -1984  [-736] · 51 % · 53 j
+   fx2         5216 (-1616) · +1892 · -5400  [-828] · 51 % · 53 j
+   fx2.5       4848 (-1984) · +184 · -5584  [-920] · 51 % · 53 j
+
+
+=== Vérification de la proposition : ACCOUNT_EVAL_MUL=bulenox:3,tradeify:3,bulenox6:3,bulenox10:3,lucidc:3,topstep:2,apex:2,mffu:2,lucid:2,lucid6:1.25,lucid1:1.25 (lucid10 inchangé) ===
+--- HALF=0
+LucidFlex 50K Claude gain net médian 7 573 $ · moyen 8 168 $ · 10 % pires 3 352 $ · 10 % meilleurs 14 049 $ · année gagnante 98 %	 1re évaluation : réussie 28 % · ratée 73 % · encore en cours 0 % · réussite m�
+LucidFlex 50K top 6 gain net médian 94 $ · moyen 582 $ · 10 % pires −1 088 $ · 10 % meilleurs 3 041 $ · année gagnante 52 %	 1re évaluation : réussie 37 % · ratée 64 % · encore en cours 0 % · réussite médiane e
+LucidFlex 50K 1 trade/day gain net médian 3 718 $ · moyen 3 415 $ · 10 % pires −1 496 $ · 10 % meilleurs 7 634 $ · année gagnante 79 %	 1re évaluation : réussie 33 % · ratée 67 % · encore en cours 0 % · réus
+Bulenox 50K top 6 gain net médian 4 893 $ · moyen 5 391 $ · 10 % pires 721 $ · 10 % meilleurs 10 667 $ · année gagnante 95 %	 1re évaluation : réussie 34 % · ratée 66 % · encore en cours 0 % · réussite médiane 
+LucidFlex 50K top 6+4 gain net médian 976 $ · moyen 1 402 $ · 10 % pires −680 $ · 10 % meilleurs 4 310 $ · année gagnante 68 %	 1re évaluation : réussie 46 % · ratée 54 % · encore en cours 0 % · réussite médian
+Bulenox 50K top 6+4 gain net médian 6 001 $ · moyen 6 245 $ · 10 % pires 1 701 $ · 10 % meilleurs 10 955 $ · année gagnante 98 %	 1re évaluation : réussie 37 % · ratée 63 % · encore en cours 0 % · réussite mé
+LucidFlex 50K intraday gain net médian 3 013 $ · moyen 2 825 $ · 10 % pires −305 $ · 10 % meilleurs 5 628 $ · année gagnante 87 %	 1re évaluation : réussie 34 % · ratée 67 % · encore en cours 0 % · réussite m�
+Bulenox 50K gain net médian 5 305 $ · moyen 4 968 $ · 10 % pires 3 353 $ · 10 % meilleurs 7 162 $ · année gagnante 99 %	 1re évaluation : réussie 35 % · ratée 65 % · encore en cours 0 % · réussite médiane en 
+Topstep 50K gain net médian 19 136 $ · moyen 19 361 $ · 10 % pires 8 069 $ · 10 % meilleurs 31 255 $ · année gagnante 98 %	 1re évaluation : réussie 33 % · ratée 67 % · encore en cours 0 % · réussite médiane 
+Apex 50K gain net médian 9 760 $ · moyen 8 781 $ · 10 % pires 3 280 $ · 10 % meilleurs 11 880 $ · année gagnante 99 %	 1re évaluation : réussie 35 % · ratée 65 % · encore en cours 0 % · réussite médiane en 17
+Tradeify 50K gain net médian 3 124 $ · moyen 3 022 $ · 10 % pires 533 $ · 10 % meilleurs 5 565 $ · année gagnante 93 %	 1re évaluation : réussie 28 % · ratée 72 % · encore en cours 0 % · réussite médiane en 9 j
+MyFundedFutures 50K gain net médian 8 816 $ · moyen 8 718 $ · 10 % pires 2 680 $ · 10 % meilleurs 14 032 $ · année gagnante 97 %	 1re évaluation : réussie 33 % · ratée 67 % · encore en cours 0 % · réussite mé
+--- HALF=1
+LucidFlex 50K Claude gain net médian 8 670 $ · moyen 9 199 $ · 10 % pires 4 178 $ · 10 % meilleurs 15 197 $ · année gagnante 99 %	 1re évaluation : réussie 31 % · ratée 69 % · encore en cours 0 % · réussite m�
+LucidFlex 50K top 6 gain net médian 57 $ · moyen 657 $ · 10 % pires −952 $ · 10 % meilleurs 3 315 $ · année gagnante 51 %	 1re évaluation : réussie 36 % · ratée 64 % · encore en cours 0 % · réussite médiane en 88
+LucidFlex 50K 1 trade/day gain net médian 3 445 $ · moyen 3 381 $ · 10 % pires −1 379 $ · 10 % meilleurs 7 644 $ · année gagnante 81 %	 1re évaluation : réussie 37 % · ratée 63 % · encore en cours 0 % · réus
+Bulenox 50K top 6 gain net médian 5 046 $ · moyen 5 263 $ · 10 % pires 1 129 $ · 10 % meilleurs 9 730 $ · année gagnante 95 %	 1re évaluation : réussie 37 % · ratée 63 % · encore en cours 0 % · réussite média
+LucidFlex 50K top 6+4 gain net médian 1 373 $ · moyen 1 727 $ · 10 % pires −680 $ · 10 % meilleurs 4 625 $ · année gagnante 71 %	 1re évaluation : réussie 52 % · ratée 48 % · encore en cours 0 % · réussite mé
+Bulenox 50K top 6+4 gain net médian 6 488 $ · moyen 6 667 $ · 10 % pires 2 272 $ · 10 % meilleurs 11 255 $ · année gagnante 99 %	 1re évaluation : réussie 45 % · ratée 55 % · encore en cours 0 % · réussite mé
+LucidFlex 50K intraday gain net médian 3 896 $ · moyen 3 921 $ · 10 % pires 1 338 $ · 10 % meilleurs 6 432 $ · année gagnante 96 %	 1re évaluation : réussie 40 % · ratée 60 % · encore en cours 0 % · réussite m
+Bulenox 50K gain net médian 5 324 $ · moyen 4 920 $ · 10 % pires 3 391 $ · 10 % meilleurs 7 162 $ · année gagnante 100 %	 1re évaluation : réussie 40 % · ratée 60 % · encore en cours 0 % · réussite médiane en
+Topstep 50K gain net médian 20 338 $ · moyen 20 566 $ · 10 % pires 11 381 $ · 10 % meilleurs 31 304 $ · année gagnante 100 %	 1re évaluation : réussie 38 % · ratée 62 % · encore en cours 0 % · réussite médian
+Apex 50K gain net médian 9 880 $ · moyen 9 479 $ · 10 % pires 5 400 $ · 10 % meilleurs 11 940 $ · année gagnante 100 %	 1re évaluation : réussie 41 % · ratée 58 % · encore en cours 1 % · réussite médiane en 1
+Tradeify 50K gain net médian 2 529 $ · moyen 2 449 $ · 10 % pires 18 $ · 10 % meilleurs 4 836 $ · année gagnante 90 %	 1re évaluation : réussie 32 % · ratée 68 % · encore en cours 0 % · réussite médiane en 8 j
+MyFundedFutures 50K gain net médian 9 880 $ · moyen 9 461 $ · 10 % pires 4 388 $ · 10 % meilleurs 14 308 $ · année gagnante 99 %	 1re évaluation : réussie 38 % · ratée 62 % · encore en cours 0 % · réussite mé
+--- HALF=2
+LucidFlex 50K Claude gain net médian 7 004 $ · moyen 7 185 $ · 10 % pires 1 851 $ · 10 % meilleurs 12 892 $ · année gagnante 95 %	 1re évaluation : réussie 25 % · ratée 76 % · encore en cours 0 % · réussite m�
+LucidFlex 50K top 6 gain net médian 159 $ · moyen 529 $ · 10 % pires −1 088 $ · 10 % meilleurs 2 622 $ · année gagnante 54 %	 1re évaluation : réussie 31 % · ratée 69 % · encore en cours 0 % · réussite médiane 
+LucidFlex 50K 1 trade/day gain net médian 3 601 $ · moyen 3 451 $ · 10 % pires −1 473 $ · 10 % meilleurs 7 757 $ · année gagnante 81 %	 1re évaluation : réussie 35 % · ratée 65 % · encore en cours 0 % · réus
+Bulenox 50K top 6 gain net médian 4 845 $ · moyen 5 315 $ · 10 % pires 271 $ · 10 % meilleurs 10 868 $ · année gagnante 93 %	 1re évaluation : réussie 36 % · ratée 64 % · encore en cours 0 % · réussite médiane 
+LucidFlex 50K top 6+4 gain net médian 914 $ · moyen 1 194 $ · 10 % pires −952 $ · 10 % meilleurs 3 727 $ · année gagnante 69 %	 1re évaluation : réussie 39 % · ratée 62 % · encore en cours 0 % · réussite médian
+Bulenox 50K top 6+4 gain net médian 5 166 $ · moyen 5 696 $ · 10 % pires 917 $ · 10 % meilleurs 10 858 $ · année gagnante 95 %	 1re évaluation : réussie 36 % · ratée 64 % · encore en cours 0 % · réussite médian
+LucidFlex 50K intraday gain net médian 1 433 $ · moyen 1 552 $ · 10 % pires −1 075 $ · 10 % meilleurs 4 410 $ · année gagnante 76 %	 1re évaluation : réussie 30 % · ratée 70 % · encore en cours 0 % · réussit
+Bulenox 50K gain net médian 5 248 $ · moyen 4 471 $ · 10 % pires 1 534 $ · 10 % meilleurs 7 143 $ · année gagnante 96 %	 1re évaluation : réussie 34 % · ratée 66 % · encore en cours 0 % · réussite médiane en 
+Topstep 50K gain net médian 16 691 $ · moyen 15 978 $ · 10 % pires −882 $ · 10 % meilleurs 30 283 $ · année gagnante 89 %	 1re évaluation : réussie 30 % · ratée 70 % · encore en cours 0 % · réussite médiane e
+Apex 50K gain net médian 9 100 $ · moyen 7 427 $ · 10 % pires 320 $ · 10 % meilleurs 11 880 $ · année gagnante 91 %	 1re évaluation : réussie 33 % · ratée 66 % · encore en cours 1 % · réussite médiane en 17 j
+Tradeify 50K gain net médian 3 321 $ · moyen 3 387 $ · 10 % pires 736 $ · 10 % meilleurs 6 067 $ · année gagnante 94 %	 1re évaluation : réussie 27 % · ratée 73 % · encore en cours 0 % · réussite médiane en 9 j
+MyFundedFutures 50K gain net médian 8 080 $ · moyen 7 140 $ · 10 % pires −592 $ · 10 % meilleurs 13 940 $ · année gagnante 87 %	 1re évaluation : réussie 30 % · ratée 70 % · encore en cours 0 % · réussite méd

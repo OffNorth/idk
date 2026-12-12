@@ -67,6 +67,8 @@ function tick() {
       .then(async (out) => {
         console.log(`[${new Date().toISOString()}] événements : ${Object.entries(out.byMarket).map(([m, n]) => `${m} ${n}`).join(' · ') || 'aucun marché actif'}`);
         if (!paused) await game.tick();
+        // Compte crypto à part (100 €, 24 h/24, son propre feu vert) : src/cryptoAcct.js
+        await require('./src/cryptoAcct').run({ cfg, store, channel, publish: !paused }).catch((err) => console.error('[crypto] échec du passage :', err.message));
         if (!llmBusy) { // en arrière-plan : un modèle lent ne retarde ni les comptes simulés ni la mise à jour du site
           llmBusy = true;
           const L = require('./src/llmTrader');
@@ -260,6 +262,18 @@ bot.command(['portefeuille', 'myportfolio'], (ctx) => ctx.reply(require('./src/p
 // Bilan du matin à la demande : /brief
 bot.command(['brief', 'matin'], (ctx) => ctx.reply(require('./src/weekly').morningBrief(cfg, store) || 'No active account.', HTML));
 // Test paper du trader LLM (NVIDIA) : /llm
+bot.command(['crypto', 'cx'], (ctx) => ctx.reply(cryptoReport(), HTML));
+function cryptoReport() {
+  const v = require('./src/cryptoAcct').view(store);
+  if (!cfg.cryptoAcct) return 'Crypto account is off (CRYPTO_ACCT=0).';
+  if (!v) return '🪙 Crypto account (€100): waiting for its first pass.';
+  const s = (x) => `${x < 0 ? '−' : '+'}€${Math.abs(x).toFixed(2)}`;
+  const last = v.closed.slice(-5).reverse().map((t) => `• ${t.coin} ${t.side} ${t.R >= 0 ? '+' : ''}${t.R.toFixed(2)} R (${s(t.pnl)}), ${t.reason}`);
+  return [`🪙 <b>Crypto account</b> · €${v.value.toFixed(2)} (start €${v.start}, ${s(v.value - v.start)})`, '4h breakout (both ways) + 20-day trend (buys) on 11 coins, 24/7 · own green light',
+    `Open (${v.open.length}): ${v.open.map((p) => `${p.coin} ${p.side} ${s(p.unrealized)}`).join(', ') || 'none'}`,
+    `Closed: ${v.closed.length} · refused by the green light: ${v.refused.length}`, ...(last.length ? ['Last trades:', ...last] : [])].join('\n');
+}
+
 bot.command('llm', (ctx) => ctx.reply(require('./src/llmTrader').report(cfg, store), HTML));
 // /llmday : rapport du jour de l'IA (preuves chiffrées, modèles comparés)
 bot.command('llmday', (ctx) => ctx.reply(require('./src/llmTrader').dayReportNow(cfg, store), HTML));
@@ -509,6 +523,7 @@ console.log(`Démarrage du bot (version ${version()}, commit ${require('./src/ve
   await step('commandes du menu', bot.api.setMyCommands([
     { command: 'menu', description: '🎛 Interactive panel (Nasdaq; /menu gold for gold)' },
     { command: 'chart', description: '🕯 Candlestick chart: /chart (Nasdaq) · /chart gold' },
+    { command: 'crypto', description: '🪙 Crypto account (€100, 24/7, own green light)' },
     { command: 'accounts', description: '🗂 All simulated accounts at a glance (FTMO, Lucid, other prop firms)' },
     { command: 'ftmo', description: '🏦 Simulated FTMO accounts: /ftmo (Nasdaq) · /ftmo gold' },
     { command: 'lucid', description: '🟣 Lucid accounts: /lucid (intraday) · /lucid daily · /lucid combined · /lucid funded' },

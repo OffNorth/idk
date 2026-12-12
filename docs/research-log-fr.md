@@ -1795,3 +1795,18 @@ essayées, une partie du gain est de la chance de sélection. L'ordre des trades
   Lucid top 6+4 783 → 976 · 831 → 1 373 · 469 → 914 ; Lucid top 6 −128 → −46 · −94 → −47 · −301 → +96 ;
   Topstep 13 173 → 13 353 · 15 265 → 17 039 · 4 304 → 8 853 ; Apex 5 580 → 5 640 · 7 700 → 7 760 · 1 340 → 3 400.
   Réussite de la 1re évaluation : +2 à +6 points (Lucid top 6 36 → 40 %, Bulenox top 6 40 → 45 %, MFFU 46 → 51 %, Topstep 47 → 51 %).
+
+## 12/12/2026 — v6.62 : compte crypto à part, 100 €, 24 h/24, son propre feu vert (`python3 scripts/crypto-acct-research.py`, `crypto-acct-portfolio.py`, `crypto-acct-export.py`)
+Demande de l'utilisateur. 11 cryptos (BTC, ETH, SOL, XRP, ADA, DOGE, LTC, LINK, DOT, BCH, AVAX), contrats perpétuels Binance, bougies 1 h / 4 h et
+funding réels, janv. 2020 → nov. 2026 ; frais 0,045 % + glissement 0,02 % par côté. Réglages choisis sur 2020–2023, jugés sur 2024 → nov. 2026.
+- 60 variantes (cassures 1 h / 4 h, tendance N jours, croisements de moyennes, retours à la moyenne) : les retours à la moyenne perdent partout ;
+  les stratégies de tendance tiennent hors échantillon. Retenues : cassure 4 h (20 bougies, stop 2 ATR, suiveur 5 ATR, dans les 2 sens :
+  +0,12 R/trade sur 2024–26, 9 cryptos sur 11 positives) + tendance 20 jours en achats (+0,11 R/trade).
+- Les 11 cryptos bougent ensemble : les pertes s'additionnent (2026 : jusqu'à −98 R avant de finir à +30 R). D'où 0,25 % de risque par trade.
+- Feu vert (boosting, R attendu, entraîné sur les seuls trades de ce compte, refus des 25 % les plus faibles), test glissant année par année :
+  gardés mieux que tous en 2022, 2024, 2025, 2026, pas en 2023 (+0,29 contre +0,30 R). Pire baisse en R −174 → −112.
+- Portefeuille 100 €, 0,25 % par trade, levier total ≤ 5 × : 2024 → nov. 2026 +19 %/an (pire baisse −36 %) sans feu vert, **+31 %/an (−24 %)** avec.
+- Limites : le choix de la combinaison (parmi 5) et du risque a été fait en voyant aussi 2024–26 ; 2025 et 2026 sont presque plats sans feu vert.
+  En vrai, positions trop petites pour un exchange (≈ 5 € par position) : c'est un compte de suivi.
+Détail : `docs/crypto-acct-2026-12-12.txt`. Bot : `src/cryptoAcct.js`, `/crypto`, carte sur le site ; CRYPTO_ACCT=0 pour couper,
+CRYPTO_ACCT_RISK, CRYPTO_ACCT_LEV, CRYPTO_ACCT_AI=record (noter sans bloquer). Prix Binance, Hyperliquid en secours.
