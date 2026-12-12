@@ -150,3 +150,12 @@ test('Bulenox top 6 : règles Bulenox, 6 meilleures stratégies au risque du com
   assert.strictEqual(a.riskOf('nas100', st, 1), l6.riskOf('nas100', st, 1));
   assert.ok(!ftmoAccounts({ ...cfg, bulenoxTop6: false }).some((x) => x.id === 'bulenox6'), 'BULENOX_TOP6=0 : coupé');
 });
+
+test('retrait : règle de régularité (meilleur jour du cycle ≤ consistency % du gain du cycle)', () => {
+  const { payoutConsistent } = require('../src/ftmo');
+  assert.strictEqual(payoutConsistent({}, { a: 900, b: 100 }), true); // pas de règle
+  assert.strictEqual(payoutConsistent({ consistency: 50 }, { a: 400, b: 300, c: 300 }), true);
+  assert.strictEqual(payoutConsistent({ consistency: 40 }, { a: 500, b: 300, c: 200 }), false); // 50 % > 40 %
+  assert.strictEqual(payoutConsistent({ consistency: 50 }, new Map([['a', 600], ['b', -200], ['c', 400]])), false); // 600 > 400
+  assert.strictEqual(payoutConsistent({ consistency: 50 }, { a: -100 }), false);
+});

@@ -331,4 +331,14 @@ function rStats(trades) {
   };
 }
 
-module.exports = { runPhase, challengeStats, fundedRun, rStats, rMultiple, stopPct, ftmoDay, cmeDay, effectiveTarget };
+/**
+ * Règle de régularité au retrait (compte financé) : le meilleur jour du cycle (depuis le dernier retrait) ne dépasse pas
+ * pay.consistency % du gain du cycle (Apex 50 %, Bulenox 40 %, Tradeify 35 %…). cyc : Map ou objet jour → gain du jour.
+ */
+function payoutConsistent(pay, cyc) {
+  if (!(pay && pay.consistency > 0)) return true;
+  const v = [...(cyc instanceof Map ? cyc.values() : Object.values(cyc || {}))];
+  const tot = v.reduce((a, b) => a + b, 0), best = Math.max(0, ...v);
+  return tot > 0 && best <= (tot * pay.consistency) / 100;
+}
+module.exports = { runPhase, challengeStats, fundedRun, rStats, rMultiple, stopPct, ftmoDay, cmeDay, effectiveTarget, payoutConsistent };

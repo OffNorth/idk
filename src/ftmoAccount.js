@@ -7,7 +7,7 @@
  * Deux comptes indépendants : « gold » (data/ftmo.json, stratégies FTMO_STRATEGIES) et « nas100 »
  * (data/ftmo-nas.json, stratégies FTMO_NAS_STRATEGIES).
  */
-const { ftmoDay, cmeDay, effectiveTarget } = require('./ftmo');
+const { ftmoDay, cmeDay, effectiveTarget, payoutConsistent } = require('./ftmo');
 const { RULES } = require('./sizing');
 
 /**
@@ -459,12 +459,16 @@ function createFtmo({ cfg, store, account = 'gold' }) {
     let amount = 0;
     if (PAY.rule === 'lucid') {
       if ((s.dayPnl?.[prevDay] || 0) >= PAY.minDay) f.good = (f.good || 0) + 1;
+      if (prevDay != null) { f.cyc = f.cyc || {}; f.cyc[prevDay] = s.dayPnl?.[prevDay] || 0; }
       if (PAY.max && f.payouts.length >= PAY.max) return; // 5 retraits au plus (le compte passe ensuite en réel chez Lucid)
       // gain net positif sur le cycle (depuis le dernier retrait)
       if ((f.good || 0) < PAY.cycleDays || gain <= 0 || s.balance <= (f.cycleStart ?? s.capital) || Object.keys(s.open).length) return;
-      amount = Math.min(gain * PAY.share, PAY.cap);
-      if (amount < (PAY.min || 0)) return;
-      f.good = 0;
+      // règle de régularité au retrait (meilleur jour du cycle ≤ consistency % du gain du cycle)
+      if (!payoutConsistent(PAY, f.cyc)) return;
+      // buffer : seul le gain au-dessus de capital + buffer est retirable (MFFU, Tradeify)
+      amount = Math.min(PAY.buffer ? gain - PAY.buffer : gain * PAY.share, PAY.cap);
+      if (!(amount >= (PAY.min || 0)) || !(amount > 0)) return;
+      f.good = 0; f.cyc = {};
     } else {
       const last = f.payouts.length ? f.payouts[f.payouts.length - 1].t : f.since;
       if (t - last < PAY.every * 86400 || gain <= 0 || Object.keys(s.open).length) return;
