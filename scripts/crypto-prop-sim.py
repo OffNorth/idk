@@ -46,7 +46,7 @@ def build(use_keep=True):
         thr = np.quantile(m.predict(X[ref]), E_.REFUSE); keep[te] = m.predict(X[te]) >= thr
     tr = tr[(tr.entry >= Y(2022))].copy(); keep = keep[tr.index.values]
     if use_keep: tr = tr[keep]
-    t0 = Y(2022) // HOUR * HOUR; t1 = int(tr.exit.max()) // HOUR * HOUR + HOUR
+    t0 = int(Y(2022)) // HOUR * HOUR; t1 = int(tr.exit.max()) // HOUR * HOUR + HOUR
     NH = (t1 - t0) // HOUR + 1
     out = []
     for r in tr.itertuples():
@@ -150,7 +150,7 @@ if __name__ == '__main__':
         t0, NH, trades = build(use_keep)
         eng = Engine(t0, NH, trades)
         starts = list(range(0, NH - 365 * 24, 14 * 24))
-        half = (Y(2024) - t0) // HOUR
+        half = (int(Y(2024)) - t0) // HOUR
         print(f"\n=== {'AVEC' if use_keep else 'SANS'} feu vert · {len(trades)} trades depuis 2022 · {len(starts)} départs (toutes les 2 semaines) · compte 50 000 $ ===")
         for name, P in PLANS.items():
             for r in risks:
