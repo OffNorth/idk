@@ -70,7 +70,7 @@ const ALL = MC.days.map((day0, k) => {
     if (ag) ex = ex.filter((x) => !(x.s === 'gold:g_usdlead' && dir(x) !== dir(ag)));
   }
   const base = Date.parse(`${dates[k]}T00:00:00Z`) / 1000;
-  return [...day, ...ex].filter((x) => !DROP.has(x.s) && !(AIREF && AIREF.has(`${x.s}:${base + x.o}`)));
+  return [...day, ...ex].filter((x) => !DROP.has(x.s) && !(AIREF && AIREF.has(`${x.s.replace(/_k(05|075|1|15|2)$/, '')}:${base + x.o}`))  /* variante « objectif K R » : même entrée que l'origine */);
 });
 // HALF=1 / 2 : tirer les journées dans la 1re / 2e moitié seulement (choix / vérification)
 const HALF = Number(process.env.HALF || 0), mid = Math.floor(ALL.length / 2);
