@@ -24,7 +24,7 @@ function compute(candles) {
     if (done || m < 600 || m > 810 || !(hi > lo)) continue;
     if (b.h > hi) { entry[i] = { dir: 1, level: Math.max(hi, b.o), t: b.t }; done = true; } else if (b.l < lo) { entry[i] = { dir: -1, level: Math.min(lo, b.o), t: b.t }; done = true; }
   }
-  return { entry, dayEnd };
+  return { entry, dayEnd, closes: candles.map((b) => b.c) }; // closes : suivi du meilleur cours d'une position ouverte (trailStop)
 }
 
 const make = (id, slPct, tpPct, positionPct, name) => ({
