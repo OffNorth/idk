@@ -58,7 +58,7 @@ const rMultiple = (t) => t.pnlPct / Math.max(1e-9, stopPct(t));
  * Retourne l'issue (target / daily / maxloss / open), le solde et le nombre de jours de trading.
  */
 function runPhase(trades, { capital = 100_000, target = 10, riskPct = 1, leverage = 30, dailyPct = 5, maxPct = 10, minDays = 4, from = 0, dayStopPct = 0, maxOpen = Infinity, riskMul = 1, sizer = null, trailingMax = false, bestDayPct = 0, levCap = null,
-  maxLossUsd = null, eodTrailing = false, lockAt = null, contracts = false, maxContracts = Infinity, minOneRisk = 0, dayOf = ftmoDay, until = Infinity, payout = null, effTarget = true, start = null, dayProfitCapUsd = Infinity, maxLossesPerDay = Infinity, abandonBelow = null, scaling = null, lockOnPayout = false, dayCapFn = null, dayLockUsd = Infinity, maxSameDir = Infinity, sameDirKey = null, maxOpenRiskUsd = Infinity, onePerMarket = false, roomFrac = 0, roomScale = false } = {}) {
+  maxLossUsd = null, eodTrailing = false, lockAt = null, contracts = false, maxContracts = Infinity, minOneRisk = 0, dayOf = ftmoDay, until = Infinity, payout = null, effTarget = true, start = null, dayProfitCapUsd = Infinity, maxLossesPerDay = Infinity, abandonBelow = null, scaling = null, lockOnPayout = false, dayCapFn = null, dayLockUsd = Infinity, maxSameDir = Infinity, sameDirKey = null, maxOpenRiskUsd = Infinity, onePerMarket = false, roomFrac = 0, roomScale = false, log = null } = {}) {
   const maxLoss = maxLossUsd ?? (capital * maxPct) / 100;
   let taken = 0, peakB = capital, maxDd = 0; // plus forte baisse depuis un plus haut ($), pour la recherche
   const events = [];
@@ -172,15 +172,17 @@ function runPhase(trades, { capital = 100_000, target = 10, riskPct = 1, leverag
     let floor = (eodTrailing ? eodPeak : trailingMax ? peak : capital) - maxLoss;
     if (lockAt !== null) floor = Math.min(floor, capital + lockAt); // Lucid : le seuil ne monte plus au-delà de capital + lockAt
     if (lockOnPayout && lockAt !== null && paid.length) floor = capital + lockAt; // Lucid financé : bloqué dès le 1er retrait
+    // log (site : Monte Carlo animé) : chaque trade fermé { t, tr, gain, balance }
     if (e.tr.worstPct !== undefined) {
       const worst = balance + (notional * e.tr.worstPct) / 100;
-      if (worst <= dayStart - (capital * dailyPct) / 100) return { outcome: 'daily', at: e.t, balance: worst, days: days.size, taken, maxDd, paid };
-      if (worst <= floor) return { outcome: 'maxloss', at: e.t, balance: worst, days: days.size, taken, maxDd, paid };
+      if (worst <= dayStart - (capital * dailyPct) / 100) { if (log) log.push({ t: e.t, tr: e.tr, gain: worst - balance, balance: worst }); return { outcome: 'daily', at: e.t, balance: worst, days: days.size, taken, maxDd, paid }; }
+      if (worst <= floor) { if (log) log.push({ t: e.t, tr: e.tr, gain: worst - balance, balance: worst }); return { outcome: 'maxloss', at: e.t, balance: worst, days: days.size, taken, maxDd, paid }; }
     }
     let gain = (notional * e.tr.pnlPct) / 100 - fees;
     // Recherche : journée verrouillée à +dayLockUsd (positions fermées quand le gain du jour atteint ce niveau)
     if (gain > 0 && Number.isFinite(dayLockUsd)) gain = Math.min(gain, Math.max(0, dayLockUsd - (balance - dayStart)));
     balance += gain;
+    if (log) log.push({ t: e.t, tr: e.tr, gain, balance });
     if (gain < 0) dayLosses++;
     dayPnl.set(d, (dayPnl.get(d) || 0) + gain);
     peak = Math.max(peak, balance);

@@ -237,6 +237,20 @@ module.exports = {
   // « Top 6 » : un compte FTMO et une évaluation Lucid avec seulement les 6 stratégies qui ont le plus rapporté en paper
   // du 19/11 au 30/11/2026 (1 000 $ par trade). TOP6=0 pour couper
   top6: num('TOP6', 1) === 1,
+  // Comptes « Ultra Prime » (13/12/2026) : un par prop firm (id = base + « u »), stratégies retirées par base ; risques dans ACCOUNT_EVAL_MUL / ACCOUNT_FUNDED_MUL
+  ultraAccounts: list('ULTRA_ACCOUNTS', 'bulenox,topstep,apex,tradeify,mffu,mffur,mffup,lucidpro,luciddaily,lucid'),
+  ultra: JSON.parse(process.env.ULTRA_DROP || JSON.stringify({
+    bulenox: { drop: ['nas100:n_orb15_t05', 'nas100:n_wvb07_t05', 'gold:g_yieldfall'] },
+    topstep: { drop: ['nas100:n_or60_t05', 'nas100:n_orb15_t05', 'gold:g_nypdl', 'nas100:n_crabel7_15_t075_k15', 'eurusd:ibs'] },
+    apex: { drop: ['nas100:n_orb15_t05', 'gold:g_nypdl', 'nas100:n_crabel4_t05', 'spx:double7'] },
+    tradeify: { drop: ['nas100:n_orb15_t05', 'eurusd:ibs', 'spx:n_goldfall'] },
+    mffu: { drop: ['nas100:n_orb15_t05', 'gold:g_nypdl', 'spx:double7'] },
+    mffur: { drop: ['gold:g_nypdl', 'nas100:n_crabel7_15_t075_k15', 'spx:n_goldfall'] },
+    mffup: { drop: ['gold:g_nypdl', 'spx:down3'] },
+    lucidpro: { drop: ['nas100:n_wvb07_t05', 'nas100:n_orb15_t05', 'gold:g_nypdl', 'nas100:n_crabel4_t05'] },
+    luciddaily: { drop: ['gold:g_nypdl'] },
+    lucid: { drop: ['nas100:n_orb15_t05', 'nas100:n_crabel4_t05'] },
+  })),
   bulenoxTop6: num('BULENOX_TOP6', 1) === 1, // compte Bulenox « top 6 » (règles Bulenox, 6 meilleures stratégies)
   // Autres prop firms futures 50K simulées (01/12/2026) : PROP_FIRMS=bulenox,topstep,apex,tradeify,mffu (vide pour couper)
   propFirms: list('PROP_FIRMS', 'bulenox,topstep,apex,tradeify,mffu,mffur,mffup,lucidpro,luciddaily'),
@@ -529,8 +543,8 @@ module.exports = {
   // docs/optimize-year-2026-12-09.txt) : « id:× » séparés par des virgules ; ACCOUNT_EVAL_MUL= / ACCOUNT_FUNDED_MUL= (vide) pour revenir à × 1
   const kv = (name, def) => Object.fromEntries((process.env[name] ?? def).split(',').map((x) => x.trim()).filter(Boolean)
     .map((x) => { const [k, v] = x.split(':'); return [k.trim(), Number(v)]; }).filter(([, v]) => Number.isFinite(v) && v >= 0));
-  cfg.accountEvalMul = kv('ACCOUNT_EVAL_MUL', 'bulenox:1.5,tradeify:1.5,bulenox6:1.5,bulenox10:1.5,lucidc:1.5');
-  cfg.accountFundedMul = kv('ACCOUNT_FUNDED_MUL', 'bulenox:1.5,tradeify:1.5,bulenox6:1.5,bulenox10:1.5,lucidc:1.5,topstep:2,apex:2,mffu:2,mffur:2,mffup:2');
+  cfg.accountEvalMul = kv('ACCOUNT_EVAL_MUL', 'bulenox:1.5,tradeify:1.5,bulenox6:1.5,bulenox10:1.5,lucidc:1.5,bulenoxu:3.75,topstepu:3,apexu:3,tradeifyu:2.25,mffuu:3,mffuru:3,mffupu:3,lucidprou:3,luciddailyu:3,lucidu:2');
+  cfg.accountFundedMul = kv('ACCOUNT_FUNDED_MUL', 'bulenox:1.5,tradeify:1.5,bulenox6:1.5,bulenox10:1.5,lucidc:1.5,bulenoxu:1.875,topstepu:3,apexu:2.5,tradeifyu:1.5,mffuu:2.5,mffuru:2.5,mffupu:3,lucidprou:1.25,luciddailyu:1.5,lucidu:1.25,topstep:2,apex:2,mffu:2,mffur:2,mffup:2');
   // Objectif de gain par compte et par stratégie (12/12/2026, validé par l'utilisateur, docs/tp-sweep-2026-12-12.txt) : même entrée,
   // même stop, gain pris à K × le risque. « compte:marché:stratégie=K,… » séparés par « ; ». ACCOUNT_TP= (vide) pour revenir aux originales.
   // Monte Carlo 1 an (ordre du bot), gain net médian : Lucid 1 trade/jour 1 857 → 3 562 $, MFFU 5 308 → 6 832 $, Bulenox top 6 1 101 → 1 743 $,

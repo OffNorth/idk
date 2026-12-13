@@ -1,0 +1,22 @@
+Comptes « Ultra Prime » (13/12/2026) — un par prop firm, mêmes règles que le compte de base, risque et stratégies réglés au Monte Carlo 1 an
+(scripts/year-mc.js, feu vert « boosting gagnant »). Recherche : risque éval × {1, 1,5, 2, 3} et financé × {0,75…1,5} (500 parcours),
+réglage gardé seulement s'il fait mieux que la base sur les deux moitiés des journées ; puis retrait d'une stratégie à la fois (gardé si
+mieux sur l'année et les deux moitiés). Vérifié sur 1 000 parcours avec le vrai compte (ACCTS=<id>u).
+
+Multiplicateurs totaux (ACCOUNT_EVAL_MUL / ACCOUNT_FUNDED_MUL) et stratégies retirées (ULTRA_DROP) : voir src/config.js.
+
+Gain net médian 1 an — année / 1re moitié / 2e moitié (base → Ultra Prime) :
+  Topstep        14 803 / 17 706 / 11 573  →  30 863 / 35 706 / 22 255
+  MFFU Pro       15 052 / 19 601 /  9 400  →  43 688 / 54 744 / 28 966   (27,9 évaluations achetées / an, 7 comptes financés perdus)
+  MFFU Rapid EOD 11 456 / 14 207 /  7 708  →  21 102 / 26 555 / 13 776   (26 évaluations / an)
+  LucidDaily      5 723 /  5 041 /  6 219  →  15 133 / 16 869 / 12 043
+  Apex            5 580 /  5 820 /  3 460  →   9 220 / 11 340 /  7 340
+  MFFU Builder    4 708 /  6 032 /  4 340  →   7 264 /  7 540 /  6 988
+  Bulenox         3 524 /  3 543 /  1 762  →   5 248 /  5 343 /  3 562
+  LucidFlex       2 410 /  3 803 /    982  →   4 485 /  5 281 /  3 054
+  LucidPro        2 912 /  1 628 /  3 256  →   4 196 /  3 508 /  4 368
+  Tradeify        1 152 /    756 /  1 682  →   1 666 /  1 413 /  2 205
+
+Principe commun : risque bien plus fort pendant l'évaluation (réussie en 5 à 29 j au lieu de 33 à 61 j, mais ratée plus souvent),
+plus fort aussi une fois financé. Limites : beaucoup plus d'évaluations achetées (coût inclus) et de comptes financés perdus ;
+frais d'activation / de réinitialisation non simulés ; règles anti-« gambling » des firmes non vérifiées ; simulation, pas une prévision.
