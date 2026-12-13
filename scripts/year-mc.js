@@ -50,6 +50,8 @@ const nA = addLead(A9, 'gold:g_aglead');
 // DROP=gold:g_nypdl,gold:g_mom8 : retirer ces stratégies de toutes les journées (pour comparer)
 const DROP = new Set((process.env.DROP || '').split(',').filter(Boolean));
 // AIREF=fichier.json AIMODEL=nom : trades refusés par une IA (scripts/ai-gbm.py, OUT=…), clé « marché:stratégie:entrée »
+const PATHLOG = process.env.PATHLOG || null, PATHN = Number(process.env.PATHN || 40);
+const MK = [], SK = [], idx = (l, v) => { let i = l.indexOf(v); if (i < 0) { i = l.length; l.push(v); } return i; };
 const AIREF = process.env.AIREF ? new Set(require(path.resolve(process.env.AIREF))[process.env.AIMODEL]) : null;
 // SKIPDIS=1 : pas de trade « dollar » les jours où « l'argent » part dans l'autre sens
 const dir = (x) => (x.l < x.e ? 1 : -1);
@@ -130,11 +132,18 @@ function yearOf(id) {
     }));
     const TE = trades('eval'), TF = trades('funded');
     let t = now, bought = 0, paid = 0, nPay = 0, funded = 0, lostF = 0, first = null, passAt = null;
+    // PATHLOG=dossier : les PATHN premiers parcours, trade par trade (site : Monte Carlo animé)
+    const rec = PATHLOG && k < PATHN ? [] : null;
+    const dd = (ts) => Math.round(((ts - now) / DAY) * 1000) / 1000;
+    const logT = (l, ph) => { for (const x of l) rec.push(['T', dd(x.t), idx(MK, x.tr.market), idx(SK, x.tr.sid), x.tr.side === 'long' ? 1 : -1, Math.round(x.gain), Math.round(x.balance), ph]); };
     const flow = Array(12).fill(0), mo = (ts) => Math.min(11, Math.floor((ts - now) / (DAY * 365 / 12))); // flux par mois (MONTHLY=1)
     while (t < end) {
       bought++; flow[mo(t)] -= price;
       const until = P.windowDays ? Math.min(end, t + P.windowDays * DAY) : end;
-      const r = runPhase(TE.filter((x) => x.entryT >= t && x.entryT < until), { ...oneADay(optE, A.oneTradeDay), from: t, until, start: { balance: cap, peak: cap, eodPeak: cap, dayPnl: {}, days: 0 } });
+      const elog = rec ? [] : null;
+      if (rec) rec.push(['B', dd(t), price]);
+      const r = runPhase(TE.filter((x) => x.entryT >= t && x.entryT < until), { ...oneADay(optE, A.oneTradeDay), from: t, until, log: elog, start: { balance: cap, peak: cap, eodPeak: cap, dayPnl: {}, days: 0 } });
+      if (rec) { logT(elog, 'e'); rec.push([r.outcome === 'target' ? 'P' : r.outcome === 'open' ? 'X' : 'F', dd(r.at), r.outcome]); }
       if (!first) first = r.outcome;
       if (r.outcome === 'target' && passAt == null) passAt = (r.at - now) / DAY;
       if (r.outcome === 'open') { if (!P.windowDays || until >= end) break; t = nextWd(until); continue; }
@@ -154,14 +163,31 @@ function yearOf(id) {
         good = 0; n++; cycleStart = balance - amt; cyc.clear();
         return amt;
       };
-      const rf = runPhase(TF.filter((x) => x.entryT >= f0), { ...oneADay(optF, A.oneTradeDay), from: f0, until: end, target: Infinity, bestDayPct: 0, payout, start: { balance: cap, peak: cap, eodPeak: cap, dayPnl: {}, days: 0 } });
+      const flog = rec ? [] : null;
+      const rf = runPhase(TF.filter((x) => x.entryT >= f0), { ...oneADay(optF, A.oneTradeDay), from: f0, until: end, target: Infinity, bestDayPct: 0, payout, log: flog, start: { balance: cap, peak: cap, eodPeak: cap, dayPnl: {}, days: 0 } });
+      if (rec) {
+        const evs = [...flog.map((x) => ({ t: x.t, x })), ...rf.paid.map((p) => ({ t: p.t, p }))].sort((a, b) => a.t - b.t || (a.p ? -1 : 1));
+        rec.push(['S', dd(f0)]);
+        for (const e of evs) { if (e.x) logT([e.x], 'f'); else rec.push(['W', dd(e.t), Math.round(e.p.amount), Math.round(e.p.amount * split)]); }
+        if (rf.outcome !== 'open') rec.push(['L', dd(rf.at), rf.outcome]);
+      }
       const got = rf.paid.reduce((a, p) => a + p.amount, 0);
       paid += got * split; nPay += rf.paid.length;
       for (const p of rf.paid) flow[mo(p.t)] += p.amount * split;
       if (rf.outcome === 'open') break;
       lostF++; t = nextWd(rf.at);
     }
-    out.push({ net: paid - bought * price, paid, bought, nPay, funded, lostF, first, passAt, flow });
+    out.push({ net: paid - bought * price, paid, bought, nPay, funded, lostF, first, passAt, flow, rec });
+  }
+  if (PATHLOG) {
+    const nets = out.map((x) => Math.round(x.net)).sort((a, b) => a - b), qq = (p) => nets[Math.floor((nets.length - 1) * p)];
+    const doc = { id, label: A.label, firm: A.firm, price, cap, split, days: H, maxLoss: P.maxUsd ?? null, target: (cap * (P.target ?? 6)) / 100, gen: new Date().toISOString().slice(0, 10),
+      stats: { paths: out.length, med: qq(0.5), p10: qq(0.1), p90: qq(0.9), pos: Math.round((100 * out.filter((x) => x.net > 0).length) / out.length),
+        firstPass: Math.round((100 * out.filter((x) => x.first === 'target').length) / out.length), passDays: Math.round(([...out.filter((x) => x.passAt != null).map((x) => x.passAt)].sort((a, b) => a - b)[Math.floor((out.filter((x) => x.passAt != null).length - 1) / 2)] ?? NaN)),
+        nPay: Math.round(out.reduce((a, x) => a + x.nPay, 0) / out.length * 10) / 10, lostF: Math.round(out.reduce((a, x) => a + x.lostF, 0) / out.length * 10) / 10, bought: Math.round(out.reduce((a, x) => a + x.bought, 0) / out.length * 10) / 10 },
+      nets, M: MK, S: SK, paths: out.filter((x) => x.rec).map((x) => ({ net: Math.round(x.net), ev: x.rec })) };
+    require('fs').mkdirSync(PATHLOG, { recursive: true });
+    require('fs').writeFileSync(path.join(PATHLOG, `${id}.json`), JSON.stringify(doc));
   }
   const q = (l, p) => [...l].sort((a, b) => a - b)[Math.floor((l.length - 1) * p)];
   const avg = (f) => out.reduce((a, x) => a + f(x), 0) / out.length;
