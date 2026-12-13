@@ -107,7 +107,7 @@ const FIRM_RULES = {
 };
 const FIRM_IDS = Object.keys(FIRM_RULES);
 // Comptes de prop firms futures suivis par le bot : les 5 firmes + Bulenox « top 6 » (règles Bulenox, 6 meilleures stratégies)
-const PROP_IDS = [...FIRM_IDS, 'bulenox6', 'lucid10', 'bulenox10', 'lucidc', 'lucidx', 'lucid1'];
+const PROP_IDS = [...FIRM_IDS, 'bulenox6', 'lucid10', 'bulenox10', 'lucidc', 'lucidx', 'lucid1', 'bulenoxu'];
 const firmProgram = (id) => {
   const F = FIRM_RULES[id];
   return {
@@ -198,6 +198,17 @@ function accountOfRaw(cfg, id = 'gold') {
     const L6 = accountOfRaw({ ...cfg, top6: true, lucid6Orb15T075: false }, 'lucid6');
     return { ...B, id: 'bulenox6', label: 'Bulenox 50K top 6', file: 'pf-bulenox6.json', tag: 'top6', maxSameDir: 0,
       enabled: B.enabled && !!cfg.top6 && cfg.bulenoxTop6 !== false, strategies: L6.strategies, maxLosses: L6.maxLosses, riskOf: L6.riskOf };
+  }
+  if (id === 'bulenoxu') {
+    // Bulenox « Ultra Prime » (demande de l'utilisateur, 13/12/2026) : règles, programme et stratégies du compte Bulenox, sans 3 stratégies
+    // (BULENOX_ULTRA_DROP), risque plus fort en évaluation et en financé (ACCOUNT_EVAL_MUL / ACCOUNT_FUNDED_MUL bulenoxu).
+    // Monte Carlo 1 an (1 000 parcours) : médiane 3 524 → 5 248 $, 10 % pires −133 → +1 724 $, éval réussie en 5 j au lieu de 33 j,
+    // 6,2 évaluations achetées au lieu de 3,9 ; mieux sur les deux moitiés des journées. BULENOX_ULTRA=0 pour le couper.
+    const B = accountOfRaw(cfg, 'bulenox');
+    const drop = new Set(cfg.bulenoxUltraDrop || []);
+    return { ...B, id: 'bulenoxu', label: 'Bulenox 50K Ultra Prime', emoji: '💎', file: 'pf-bulenoxu.json', tag: 'ultra',
+      enabled: B.enabled && cfg.bulenoxUltra !== false, strategies: B.strategies.filter((k) => !drop.has(k)),
+      riskOf: (m, st, phase) => (st && drop.has(`${m}:${st.id}`) ? 0 : B.riskOf(m, st, phase)) };
   }
   if (FIRM_RULES[id]) {
     // Prop firm futures (Bulenox, Topstep, Apex, Tradeify, MyFundedFutures) : stratégies et risques de l'ancienne

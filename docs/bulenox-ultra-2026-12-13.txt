@@ -1,0 +1,16 @@
+Bulenox 50K « Ultra Prime » (13/12/2026) — recherche Monte Carlo 1 an (scripts/year-mc.js, 1 000 parcours, feu vert « boosting gagnant »)
+
+Point de départ : compte Bulenox (55 stratégies, risque × 1,5 éval / × 1,5 financé).
+1. Retrait d'une stratégie à la fois (23 qui tradent) : effets faibles (< 4 % du gain moyen). Retirées car mieux sur les deux moitiés :
+   nas100:n_orb15_t05, nas100:n_wvb07_t05, gold:g_yieldfall (gain moyen +128 $ ; 1re moitié +294, 2e +29).
+2. Risque : éval × {0,75…4}, financé × {0,5…2}. Le gain monte jusqu'à éval × 2,5 puis plafonne (plafond de 70 micros).
+   Financé × 1,25 : meilleur compromis sur la 2e moitié (× 1,5 et × 2 : meilleur en 1re moitié, moins bon en 2e).
+   Retenu : éval × 2,5 et financé × 1,25 en plus du compte Bulenox → ACCOUNT_EVAL_MUL bulenoxu 3,75, ACCOUNT_FUNDED_MUL bulenoxu 1,875.
+
+Résultat (année / 1re moitié / 2e moitié des journées) :
+  Bulenox      médiane 3 524 / 3 543 / 1 762 $ · moyen 3 163 / 3 389 / 2 616 $ · 10 % pires −133 / 1 686 / −190 $ · année gagnante 89 / 96 / 76 %
+  Ultra Prime  médiane 5 248 / 5 343 / 3 562 $ · moyen 4 788 / 5 359 / 3 967 $ · 10 % pires 1 724 / 3 334 / 1 477 $ · année gagnante 99 / 100 / 96 %
+  Ultra Prime : éval réussie en 5 j (médiane) au lieu de 33 j, mais 1re éval réussie 37 % au lieu de 50 % → 6,2 évaluations achetées / an au lieu de 3,9.
+
+Limites : le gain repose sur des évaluations bon marché (19 $ avec code) ; au prix plein (175 $) il faut retirer ≈ 970 $ (contre ≈ 610 $ pour Bulenox).
+Risque par trade très fort en évaluation (taille limitée par le plafond de contrats). Simulation, pas une prévision.
