@@ -107,7 +107,10 @@ const FIRM_RULES = {
 };
 const FIRM_IDS = Object.keys(FIRM_RULES);
 // Comptes de prop firms futures suivis par le bot : les 5 firmes + Bulenox « top 6 » (règles Bulenox, 6 meilleures stratégies)
-const PROP_IDS = [...FIRM_IDS, 'bulenox6', 'lucid10', 'bulenox10', 'lucidc', 'lucidx', 'lucid1', 'bulenoxu'];
+// Comptes « Ultra Prime » (13/12/2026) : un par prop firm, id = base + « u »
+const ULTRA_BASE = Object.fromEntries([...FIRM_IDS, 'lucid'].map((b) => [`${b}u`, b]));
+const ULTRA_IDS = Object.keys(ULTRA_BASE);
+const PROP_IDS = [...FIRM_IDS, 'bulenox6', 'lucid10', 'bulenox10', 'lucidc', 'lucidx', 'lucid1', ...ULTRA_IDS];
 const firmProgram = (id) => {
   const F = FIRM_RULES[id];
   return {
@@ -199,16 +202,14 @@ function accountOfRaw(cfg, id = 'gold') {
     return { ...B, id: 'bulenox6', label: 'Bulenox 50K top 6', file: 'pf-bulenox6.json', tag: 'top6', maxSameDir: 0,
       enabled: B.enabled && !!cfg.top6 && cfg.bulenoxTop6 !== false, strategies: L6.strategies, maxLosses: L6.maxLosses, riskOf: L6.riskOf };
   }
-  if (id === 'bulenoxu') {
-    // Bulenox « Ultra Prime » (demande de l'utilisateur, 13/12/2026) : règles, programme et stratégies du compte Bulenox, sans 3 stratégies
-    // (BULENOX_ULTRA_DROP), risque plus fort en évaluation et en financé (ACCOUNT_EVAL_MUL / ACCOUNT_FUNDED_MUL bulenoxu).
-    // Monte Carlo 1 an (1 000 parcours) : médiane 3 524 → 5 248 $, 10 % pires −133 → +1 724 $, éval réussie en 5 j au lieu de 33 j,
-    // 6,2 évaluations achetées au lieu de 3,9 ; mieux sur les deux moitiés des journées. BULENOX_ULTRA=0 pour le couper.
-    const B = accountOfRaw(cfg, 'bulenox');
-    const drop = new Set(cfg.bulenoxUltraDrop || []);
-    return { ...B, id: 'bulenoxu', label: 'Bulenox 50K Ultra Prime', emoji: '💎', file: 'pf-bulenoxu.json', tag: 'ultra',
-      enabled: B.enabled && cfg.bulenoxUltra !== false, strategies: B.strategies.filter((k) => !drop.has(k)),
-      riskOf: (m, st, phase) => (st && drop.has(`${m}:${st.id}`) ? 0 : B.riskOf(m, st, phase)) };
+  if (ULTRA_IDS.includes(id)) {
+    // « Ultra Prime » (demande de l'utilisateur, 13/12/2026) : un compte par prop firm, mêmes règles, programme et stratégies que le
+    // compte de base (ULTRA_BASE), quelques stratégies en moins (cfg.ultra[base].drop) et un risque réglé au Monte Carlo 1 an
+    // (ACCOUNT_EVAL_MUL / ACCOUNT_FUNDED_MUL « <id>u » ; voir docs/ultra-prime-2026-12-13.txt). ULTRA_ACCOUNTS=… pour choisir les bases.
+    const base = ULTRA_BASE[id], B = accountOfRaw(cfg, base); // LucidFlex : l'évaluation intraday (compte « lucid » du Monte Carlo)
+    const on = base === 'lucid' ? cfg.lucidEnabled : B.enabled; // stratégies retirées : dans accountOf (après les objectifs ACCOUNT_TP de la base)
+    return { ...B, id, label: `${B.label.replace(/ intraday$/, '')} Ultra Prime`, emoji: '💎', file: `pf-${id}.json`, tag: 'ultra',
+      enabled: !!on && (cfg.ultraAccounts || []).includes(base) };
   }
   if (FIRM_RULES[id]) {
     // Prop firm futures (Bulenox, Topstep, Apex, Tradeify, MyFundedFutures) : stratégies et risques de l'ancienne
@@ -361,7 +362,12 @@ function accountOfRaw(cfg, id = 'gold') {
  */
 function accountOf(cfg, id = 'gold') {
   const A0 = accountOfRaw(cfg, id);
-  const A = withTp(cfg, id, A0);
+  let A = withTp(cfg, id, A0);
+  if (A && ULTRA_BASE[id]) {
+    // Ultra Prime : stratégies retirées (noms après ACCOUNT_TP, ex. …_k15)
+    const drop = new Set(cfg.ultra?.[ULTRA_BASE[id]]?.drop || []), r0 = A.riskOf;
+    A = { ...A, strategies: A.strategies.filter((k) => !drop.has(k)), riskOf: (m, st, phase) => (st && drop.has(`${m}:${st.id}`) ? 0 : r0(m, st, phase)) };
+  }
   const e = cfg.accountEvalMul?.[id] ?? 1, f = cfg.accountFundedMul?.[id] ?? 1;
   if (!A || (e === 1 && f === 1)) return A;
   const r = A.riskOf;
@@ -373,7 +379,7 @@ function accountOf(cfg, id = 'gold') {
  * « objectif K R » (`…_kK`, même entrée, même stop) ; le risque est celui de la stratégie d'origine.
  */
 function withTp(cfg, id, A) {
-  const tp = cfg.accountTp?.[id];
+  const tp = cfg.accountTp?.[id] ?? cfg.accountTp?.[ULTRA_BASE[id]]; // Ultra Prime : objectifs de la base
   if (!A || !tp || !Object.keys(tp).length) return A;
   const orig = {};
   const strategies = (A.strategies || []).map((k) => {
@@ -1219,4 +1225,4 @@ function shiftOpen(store, marketId, shift) {
   }
 }
 
-module.exports = { PROP_IDS, ACCOUNT_FILES, lucidAfterPayoutMul, shiftOpen, openOn, createFtmo, accountOf, ftmoAccounts, TARGET, PROGRAMS, programOf, MICRO, lucidProgram, FTMO_PAYOUT, financerReport, resetReport, dailyReport, FIRM_RULES, FIRM_IDS, firmProgram };
+module.exports = { ULTRA_IDS, ULTRA_BASE, PROP_IDS, ACCOUNT_FILES, lucidAfterPayoutMul, shiftOpen, openOn, createFtmo, accountOf, ftmoAccounts, TARGET, PROGRAMS, programOf, MICRO, lucidProgram, FTMO_PAYOUT, financerReport, resetReport, dailyReport, FIRM_RULES, FIRM_IDS, firmProgram };

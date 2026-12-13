@@ -169,7 +169,7 @@ test('Bulenox Ultra Prime : règles Bulenox, 3 stratégies en moins, risque × 2
   assert.strictEqual(u.label, 'Bulenox 50K Ultra Prime'); assert.strictEqual(u.firm, 'Bulenox');
   assert.strictEqual(u.program.maxUsd, 2500); assert.strictEqual(u.program.dayStopUsd, 1100); assert.deepStrictEqual(u.program.payout, b.program.payout);
   const drop = ['nas100:n_orb15_t05', 'nas100:n_wvb07_t05', 'gold:g_yieldfall'];
-  assert.deepStrictEqual(cfg.bulenoxUltraDrop, drop);
+  assert.deepStrictEqual(cfg.ultra.bulenox.drop, drop);
   assert.deepStrictEqual(u.strategies, b.strategies.filter((k) => !drop.includes(k)));
   const [or60, orb15] = require('../src/strategies').selectStrategies(['n_or60_t05', 'n_orb15_t05']);
   const close = (x, y) => assert.ok(Math.abs(x - y) < 1e-9, `${x} ≠ ${y}`);
@@ -177,5 +177,21 @@ test('Bulenox Ultra Prime : règles Bulenox, 3 stratégies en moins, risque × 2
   close(u.riskOf('nas100', or60, 'eval'), b.riskOf('nas100', or60, 'eval') * 2.5);
   close(u.riskOf('nas100', or60, 'funded'), b.riskOf('nas100', or60, 'funded') * 1.25);
   assert.strictEqual(u.riskOf('nas100', orb15, 'eval'), 0, 'stratégie retirée : pas de risque');
-  assert.ok(!ftmoAccounts({ ...cfg, bulenoxUltra: false }).some((x) => x.id === 'bulenoxu'), 'BULENOX_ULTRA=0 : coupé');
+  assert.ok(!ftmoAccounts({ ...cfg, ultraAccounts: [] }).some((x) => x.id === 'bulenoxu'), 'ULTRA_ACCOUNTS vide : coupé');
+});
+
+test('Ultra Prime : un compte par prop firm, objectifs de la base, stratégies retirées', () => {
+  const cfg = setup().cfg;
+  const { accountOf, ftmoAccounts, ULTRA_IDS, ULTRA_BASE, ACCOUNT_FILES } = require('../src/ftmoAccount');
+  assert.strictEqual(ULTRA_IDS.length, 10);
+  for (const id of ULTRA_IDS) {
+    const u = accountOf(cfg, id), b = accountOf(cfg, ULTRA_BASE[id]), drop = cfg.ultra[ULTRA_BASE[id]].drop;
+    assert.ok(ACCOUNT_FILES.includes(`pf-${id}.json`) && /Ultra Prime$/.test(u.label), id);
+    assert.ok(ftmoAccounts(cfg).some((x) => x.id === id), `${id} actif`);
+    assert.deepStrictEqual(u.strategies, b.strategies.filter((k) => !drop.includes(k)), `${id} : liste de la base moins les retraits`);
+    for (const k of drop) assert.ok(b.strategies.includes(k), `${id} : ${k} existe dans la base`);
+    assert.deepStrictEqual(u.program, b.program, `${id} : mêmes règles`);
+  }
+  // topstep : variante d'objectif de la base (…_k15) bien retirée
+  assert.ok(!accountOf(cfg, 'topstepu').strategies.includes('nas100:n_crabel7_15_t075_k15'));
 });
