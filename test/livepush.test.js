@@ -84,3 +84,30 @@ test('interface en direct : événements des comptes (évaluation réussie, comp
   assert.strictEqual(ev.at(-1).kind, 'failed');
   assert.strictEqual(new Set(ev.map((e) => e.id)).size, ev.length, 'identifiants uniques');
 });
+
+test('historique complet : tous les trades (sans la limite de 300), envoyés une fois avec la clé du bot puis seulement les nouveaux', async () => {
+  const { cfg, store } = setup();
+  const L = require('../src/livePush');
+  store.saveJson('ftmo-archive.json', Array.from({ length: 900 }, (_, i) => ({ market: 'gold', sid: 'g_mom8', side: 'long', entry: 1, exit: 2, entryT: 1000 + i * 10, exitT: 1005 + i * 10, pnl: 10, attempt: 1, reason: 'x'.repeat(400) })));
+  const all = L.buildTrades(cfg, store).filter((x) => x.acct === 'ftmo');
+  assert.strictEqual(all.length, 900);
+  assert.strictEqual(all[0].t.attempt, 1);
+  const calls = [];
+  const ok = async (url, o) => { calls.push({ url, body: JSON.parse(o.body), key: o.headers['x-bot-key'] }); return { ok: true, text: async () => '' }; };
+  await L.pushTrades(cfg, store, { fetchImpl: ok });
+  assert.ok(calls.length >= 2, 'découpé en paquets');
+  assert.ok(calls.every((c) => /action=trades_put/.test(c.url) && c.key === store.loadJson('bot-push-key.json').key));
+  const sent = calls.flatMap((c) => c.body.trades).filter((x) => x.acct === 'ftmo');
+  assert.strictEqual(sent.length, 900);
+  assert.ok(calls.every((c) => JSON.stringify(c.body).length < 400_000));
+  // 2e passage : seulement le dernier (même heure de sortie que le curseur), rien de neuf
+  calls.length = 0;
+  await L.pushTrades(cfg, store, { fetchImpl: ok });
+  assert.strictEqual(calls.flatMap((c) => c.body.trades).filter((x) => x.acct === 'ftmo').length, 1);
+  // échec réseau : le curseur ne bouge pas
+  const arch = store.loadJson('ftmo-archive.json'); arch.push({ ...arch[0], entryT: 99_000, exitT: 99_005 }); store.saveJson('ftmo-archive.json', arch);
+  await assert.rejects(L.pushTrades(cfg, store, { fetchImpl: async () => ({ ok: false, status: 500, text: async () => 'err' }) }));
+  calls.length = 0;
+  await L.pushTrades(cfg, store, { fetchImpl: ok });
+  assert.ok(calls.flatMap((c) => c.body.trades).some((x) => x.t.exitT === 99_005));
+});

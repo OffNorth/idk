@@ -13,7 +13,7 @@ const SYMBOL = { btc: 'BTC-USD', eth: 'ETH-USD', gold: 'GC=F', nas100: '^NDX', s
 const r6 = (v) => (Number.isFinite(v) ? Number(v.toPrecision(8)) : null);
 
 /** Compte FTMO / Lucid simulé → objet compact pour le site. */
-function accountView(cfg, store, id, prices) {
+function accountView(cfg, store, id, prices, full = false) {
   const { createFtmo, accountOf } = require('./ftmoAccount');
   const A = accountOf(cfg, id);
   if (!A.enabled) return null;
@@ -72,13 +72,13 @@ function accountView(cfg, store, id, prices) {
       notional: Math.round(p.notional), n: p.n || null, contract: p.contract || null, risk: Math.round(p.risk || 0),
       pnl: r6(st.openPnl(p)), ai: p.ai ? Math.round(p.ai.p * 100) : null,
     })),
-    closed: (s.closed || []).slice(-150).map((t) => ({
+    closed: (s.closed || []).slice(full ? 0 : -150).map((t) => ({
       market: t.market, sid: t.sid, name: t.name, side: t.side, entry: r6(t.entry), exit: r6(t.exit), sl: r6(t.sl), sl0: r6(t.sl0 ?? t.sl), tp: r6(t.tp0), entryT: t.entryT, exitT: t.exitT,
       pnl: Math.round(t.pnl), risk: t.risk ? Math.round(t.risk) : null, reason: t.reason, n: t.n || null,
     })),
     history: (s.history || []).slice(-5),
     // Trades des challenges précédents (archive), les plus récents
-    archive: f.archived().slice(-300).map((t) => ({
+    archive: f.archived().slice(full ? 0 : -300).map((t) => ({
       market: t.market, sid: t.sid, name: t.name, side: t.side, entry: r6(t.entry), exit: r6(t.exit), sl: r6(t.sl), sl0: r6(t.sl0 ?? t.sl), tp: r6(t.tp0), entryT: t.entryT, exitT: t.exitT,
       pnl: Math.round(t.pnl), risk: t.risk ? Math.round(t.risk) : null, reason: t.reason, n: t.n || null, attempt: t.attempt,
     })),
@@ -140,7 +140,7 @@ function toChartScale(list, off, open = false) {
 }
 
 /** Compte « trader LLM » (test paper BTC / ETH / SOL, src/llmTrader.js) au même format que les comptes simulés ; null si le test n'a jamais tourné. */
-function llmAccountView(cfg, store, prices, marks = {}, stocks = false) {
+function llmAccountView(cfg, store, prices, marks = {}, stocks = false, full = false) {
   const L = require('./llmTrader');
   const cfgP = stocks ? require('./llmStocks').stocksCfg(cfg) : cfg;
   const c = { ...L.settings(cfgP, store), ...(cfgP.llmAfter || {}) };
@@ -154,7 +154,7 @@ function llmAccountView(cfg, store, prices, marks = {}, stocks = false) {
     const pnl = (p.side === 'long' ? px - p.entry : p.entry - px) * p.qty;
     return { market: mid(coin), sid: p.strat?.slug || 'llm', name: p.strat?.name || 'LLM trader', side: p.side, entry: r6(p.entry), sl: r6(p.sl), sl0: r6(p.sl), tp: r6(p.tp), entryT: p.entryT, signal: null, notional: Math.round(p.qty * p.entry), n: null, contract: null, risk: Math.round(p.risk), pnl: r6(pnl), ai: p.conf ? Math.round(p.conf * 100) : null };
   });
-  const closed = (st.closed || []).slice(-150).map((t) => ({ market: mid(t.coin), sid: t.strat?.slug || 'llm', name: t.strat?.name || 'LLM trader', side: t.side, entry: r6(t.entry), exit: r6(t.exit), sl: null, sl0: null, tp: null, entryT: t.entryT, exitT: t.exitT, pnl: Math.round(t.pnl), risk: t.risk ? Math.round(t.risk) : null, reason: t.why, thesis: t.reason || null, idea: t.strat?.idea || null, conf: t.conf ?? null, second: t.second || null, n: null }));
+  const closed = (st.closed || []).slice(full ? 0 : -150).map((t) => ({ market: mid(t.coin), sid: t.strat?.slug || 'llm', name: t.strat?.name || 'LLM trader', side: t.side, entry: r6(t.entry), exit: r6(t.exit), sl: null, sl0: null, tp: null, entryT: t.entryT, exitT: t.exitT, pnl: Math.round(t.pnl), risk: t.risk ? Math.round(t.risk) : null, reason: t.why, thesis: t.reason || null, idea: t.strat?.idea || null, conf: t.conf ?? null, second: t.second || null, n: null }));
   const unreal = open.reduce((x, p) => x + p.pnl, 0);
   const realized = st.balance - st.capital;
   // IA bourse : évaluation façon LucidFlex 50K (objectif, perte max suiveuse, jours, meilleur jour : src/llmStocks.js)
@@ -183,12 +183,12 @@ function stockMarkets(markets, accounts, store) {
 }
 
 /** État complet envoyé au site. */
-function buildLive(cfg, store, version = '', { withArchive = false, marks = null } = {}) {
+function buildLive(cfg, store, version = '', { withArchive = false, marks = null, full = false } = {}) {
   const markets = activeMarkets(cfg);
   const prices = Object.fromEntries(markets.map((m) => [m.id, store.loadJson(m.file, {}).lastPrice || null]));
-  const accounts = ['gold', 'ftmo6', 'lucid', 'lucid4', 'lucid5', 'lucid6', 'lucid2', 'lucid3', 'lucidf', ...require('./ftmoAccount').PROP_IDS].map((id) => accountView(cfg, store, id, prices)).filter(Boolean);
-  { const la = llmAccountView(cfg, store, prices, marks || freshMarks(store)); if (la) accounts.push(la); } // test paper du trader LLM (BTC / ETH / SOL)
-  { const ls = llmAccountView(cfg, store, prices, freshMarks(store, 'llm-stocks-marks.json'), true); if (ls) accounts.push(ls); } // IA bourse (or, indices, actions : src/llmStocks.js)
+  const accounts = ['gold', 'ftmo6', 'lucid', 'lucid4', 'lucid5', 'lucid6', 'lucid2', 'lucid3', 'lucidf', ...require('./ftmoAccount').PROP_IDS].map((id) => accountView(cfg, store, id, prices, full)).filter(Boolean);
+  { const la = llmAccountView(cfg, store, prices, marks || freshMarks(store), false, full); if (la) accounts.push(la); } // test paper du trader LLM (BTC / ETH / SOL)
+  { const ls = llmAccountView(cfg, store, prices, freshMarks(store, 'llm-stocks-marks.json'), true, full); if (ls) accounts.push(ls); } // IA bourse (or, indices, actions : src/llmStocks.js)
   const adapt = cfg.autoAdapt ? require('./adapt').summary(cfg, store) : '';
   // Trades paper des stratégies suivies (tous marchés, depuis le démarrage), 500 les plus récents
   // (comptes FTMO et Lucid : l'analyse du dimanche lit aussi les stratégies propres à Lucid)
@@ -277,6 +277,7 @@ async function pushLive(cfg, store, { now = Date.now(), version = '', fetchImpl 
     live.events = trackEvents(store, live.accounts, now);
     // diagnostic de l'envoi de l'archive (lisible sur le site, sans accès à la console du serveur)
     live.diag.archive = { ok: lastArchive > 0 && !lastArchiveError, at: lastArchive || null, error: lastArchiveError || null };
+    live.diag.trades = { ok: lastTrades > 0 && !lastTradesError, error: lastTradesError || null };
     const body = JSON.stringify(live);
     const res = await fetchImpl(`${cfg.livePushUrl || URL_DEFAULT}?action=put&slot=main`, {
       method: 'POST', headers: { 'content-type': 'application/json', 'x-bot-key': keyOf(store) }, body, signal: AbortSignal.timeout(8000),
@@ -298,6 +299,12 @@ async function pushLive(cfg, store, { now = Date.now(), version = '', fetchImpl 
         lastArchiveError = msg; lastArchive = now - 480_000;
       }
       }
+    }
+    // Historique complet (table des trades) : toutes les 5 minutes, seulement les nouveaux trades
+    if (now - lastTrades > 300_000) {
+      lastTrades = now;
+      try { await pushTrades(cfg, store, { version, fetchImpl }); if (lastTradesError) console.log('[interface] historique des trades envoyé de nouveau'); lastTradesError = ''; }
+      catch (err) { const msg = String(err.message || err).slice(0, 160); if (msg !== lastTradesError) console.warn(`[interface] envoi de l'historique des trades impossible : ${msg}`); lastTradesError = msg; lastTrades = now - 180_000; }
     }
     if (lastError) console.log('[interface] envoi rétabli');
     lastError = '';
@@ -321,6 +328,45 @@ function buildArchive(cfg, store, version = '') {
     keep = Math.floor(keep * 0.7);
   } while (JSON.stringify(out).length > 380_000 && keep > 5);
   return out;
+}
+
+/**
+ * Historique complet (table Supabase marches.bot_trades, lue par le site compte par compte) : tous les trades fermés,
+ * sans les limites de l'état (150 derniers) ni de l'archive (380 Ko). Retourne [{ acct, t }].
+ */
+function buildTrades(cfg, store, version = '') {
+  const full = buildLive(cfg, store, version, { withArchive: true, full: true });
+  const out = [];
+  for (const a of full.accounts) {
+    for (const t of a.closed) out.push({ acct: a.id, t: { ...t, attempt: t.attempt ?? a.attempt } });
+    for (const t of a.archive) out.push({ acct: a.id, t });
+  }
+  return out;
+}
+/**
+ * Envoie les trades fermés depuis le dernier envoi réussi (curseur par compte dans data/trades-sync.json ; le 1er envoi
+ * reprend tout l'historique), par paquets de 300 Ko au plus. Un trade déjà envoyé est seulement remplacé.
+ */
+async function pushTrades(cfg, store, { version = '', fetchImpl = globalThis.fetch } = {}) {
+  const cur = store.loadJson('trades-sync.json', {}) || {};
+  const todo = buildTrades(cfg, store, version).filter(({ acct, t }) => Number.isFinite(t.exitT) && t.exitT >= (cur[acct] || 0));
+  if (!todo.length) return 0;
+  const chunks = []; let c = [], size = 0;
+  for (const x of todo) {
+    const n = JSON.stringify(x).length + 1;
+    if (c.length && size + n > 300_000) { chunks.push(c); c = []; size = 0; }
+    c.push(x); size += n;
+  }
+  if (c.length) chunks.push(c);
+  for (const part of chunks) {
+    const r = await fetchImpl(`${cfg.livePushUrl || URL_DEFAULT}?action=trades_put`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-bot-key': keyOf(store) }, body: JSON.stringify({ trades: part }), signal: AbortSignal.timeout(30000),
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status} ${(await r.text().catch(() => '')).slice(0, 120)}`);
+    for (const { acct, t } of part) cur[acct] = Math.max(cur[acct] || 0, t.exitT);
+    store.saveJson('trades-sync.json', cur);
+  }
+  return todo.length;
 }
 
 /**
@@ -351,6 +397,8 @@ function trackEvents(store, accounts, now = Date.now()) {
 
 let lastArchive = 0;
 let lastArchiveError = '';
-const resetThrottle = () => { lastPush = 0; lastArchive = 0; };
+let lastTrades = 0;
+let lastTradesError = '';
+const resetThrottle = () => { lastPush = 0; lastArchive = 0; lastTrades = 0; };
 
-module.exports = { feedOffsets, toChartScale, buildLive, buildArchive, trackEvents, pushLive, keyOf, resetThrottle, SYMBOL };
+module.exports = { feedOffsets, toChartScale, buildLive, buildArchive, buildTrades, pushTrades, trackEvents, pushLive, keyOf, resetThrottle, SYMBOL };
