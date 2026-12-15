@@ -3,6 +3,20 @@
  */
 const HTML = { parse_mode: 'HTML', link_preview_options: { is_disabled: true } };
 
+const isParseError = (err) => /can't parse entities/i.test(err?.description || err?.message || '');
+/** Texte HTML Telegram → texte simple (balises retirées, entités décodées), pour le renvoi après une erreur de HTML. */
+function plainText(html) {
+  return String(html ?? '').replace(/<\/?(b|strong|i|em|u|ins|s|strike|del|a|code|pre|span|tg-spoiler|tg-emoji|blockquote)(\s[^<>]*)?>/gi, '')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+}
+/** Passage autour de l'octet fautif (« … at byte offset N ») : pour retrouver le message à corriger. */
+function badSnippet(err, html) {
+  const m = /byte offset (\d+)/i.exec(err?.description || err?.message || '');
+  if (!m) return null;
+  const buf = Buffer.from(String(html ?? ''), 'utf8'), at = Number(m[1]);
+  return buf.subarray(Math.max(0, at - 60), at + 40).toString('utf8');
+}
+
 function explainTelegramError(err) {
   const d = err?.description || err?.message || String(err);
   if (/upgraded to a supergroup/i.test(d)) return `${d} → the group became a "supergroup": its ID changed (new ID: ${err?.parameters?.migrate_to_chat_id ?? '?'}); put it in TELEGRAM_CHANNEL_ID.`;
@@ -56,7 +70,23 @@ function createChannel(api, cfg, store, { onError = null, dm = null } = {}) {
    * ne le reçoit pas (pas de canal, erreur) — ou toujours avec TRADE_DM=always.
    */
   async function sendText(text, extra = {}, opts = {}) {
-    return withCopy(opts, () => api.sendMessage(cfg.channelId, text, { ...HTML, ...extra }), () => dm({ text, extra }));
+    return withCopy(opts, () => htmlOrPlain(text, (body, html) => api.sendMessage(cfg.channelId, body, html ? { ...HTML, ...extra } : { ...extra, parse_mode: undefined, link_preview_options: HTML.link_preview_options })), () => dm({ text, extra }));
+  }
+
+  /**
+   * Envoi en HTML ; si Telegram refuse le HTML (« can't parse entities », ex. un « < » non échappé), renvoi aussitôt en
+   * texte simple pour ne pas perdre le message, et passage fautif gardé (store « channelHtmlFallback », diag) pour corriger la source.
+   */
+  async function htmlOrPlain(html, send) {
+    try {
+      return await send(html, true);
+    } catch (err) {
+      if (!isParseError(err)) throw err;
+      const info = { at: Date.now(), error: err?.description || err?.message || String(err), snippet: badSnippet(err, html), count: (store.getMeta('channelHtmlFallback')?.count || 0) + 1 };
+      store.setMeta('channelHtmlFallback', info);
+      console.warn(`[canal] HTML refusé, renvoi en texte simple : ${info.error}${info.snippet ? ` · près de : ${JSON.stringify(info.snippet)}` : ''}`);
+      return send(plainText(html), false);
+    }
   }
 
   async function withCopy(opts, toGroup, toDm) {
@@ -81,7 +111,7 @@ function createChannel(api, cfg, store, { onError = null, dm = null } = {}) {
     const id = String(cfg.channelId || '');
     return {
       set: !!id, id: id ? `${id.slice(0, 4)}…${id.slice(-3)}` : null, lastOk: store.getMeta('channelLastOk') || null,
-      lastError: store.getMeta('channelLastError') || null, skipped: store.getMeta('channelSkipped') || 0, moved: !!store.getMeta('channelMoved'),
+      lastError: store.getMeta('channelLastError') || null, htmlFallback: store.getMeta('channelHtmlFallback') || null, skipped: store.getMeta('channelSkipped') || 0, moved: !!store.getMeta('channelMoved'),
     };
   }
 
@@ -108,7 +138,7 @@ function createChannel(api, cfg, store, { onError = null, dm = null } = {}) {
   /** Image PNG (Buffer) avec légende HTML (extra : boutons…). */
   async function sendPhoto(png, caption, extra = {}, opts = {}) {
     const { InputFile } = require('grammy');
-    return withCopy(opts, () => api.sendPhoto(cfg.channelId, new InputFile(png, 'image.png'), { caption, parse_mode: 'HTML', ...extra }), () => dm({ png, caption, extra }));
+    return withCopy(opts, () => htmlOrPlain(caption, (cap, html) => api.sendPhoto(cfg.channelId, new InputFile(png, 'image.png'), html ? { caption: cap, parse_mode: 'HTML', ...extra } : { ...extra, caption: cap, parse_mode: undefined })), () => dm({ png, caption, extra }));
   }
 
   /** Le graphique du portefeuille est-il dû (selon CHART_HOURS) ? */
@@ -156,4 +186,4 @@ function createChannel(api, cfg, store, { onError = null, dm = null } = {}) {
   return { sendText, sendPhoto, summaryDue, markSummary, chartDue, markChart, check, status, diag };
 }
 
-module.exports = { createChannel, explainTelegramError, HTML };
+module.exports = { createChannel, explainTelegramError, HTML, plainText };
