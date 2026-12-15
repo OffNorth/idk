@@ -1,0 +1,22 @@
+Alpha Standard 50K et Bulenox 1 trade/jour — 16/12/2026, demande de l'utilisateur
+
+Règles Alpha Futures (help.alpha-futures.com, pages de juil. 2026, lues le 15/12/2026) : Standard 50K 129 $ / mois, objectif 3 000 $,
+perte max 2 000 $ en fin de journée bloquée au capital, pas de perte du jour en évaluation, régularité 50 % en évaluation, 50 micros ;
+financé : 50 % du gain tous les 5 jours gagnants ≥ 200 $, 500 à 3 000 $ par retrait, régularité 40 %, 90 % ; pas d'ordre 2 min autour
+des annonces fortes (modélisé : à plat autour, comme LucidDaily). Non publiés : jours minimum, buffer. Zero 50K (169 $) moins bon.
+
+Monte Carlo 1 an (1 000 trajectoires, feu vert « boosting gagnant »), gain net médian / 10 % pires années, 1re évaluation réussie :
+Autres firmes testées (risques des comptes Ultra, meilleure base) : Alpha Zero 8 436 / 2 738, FundedNext Flex 8 550 / 2 850,
+FundedNext Rapid Pro 7 800 / 2 475 (Bolt 9 micros, Legacy sans prix, Elite Trader Funding 347 $ / mois, Take Profit Trader : règles illisibles).
+
+Alpha Standard, grille 3 bases (LucidPro, Bulenox, Apex Ultra) × éval 0,5 / 0,75 / 1 / 1,25 × financé 0,5 / 0,75 / 1, choix sur la 1re moitié :
+  Bulenox Ultra × 0,75 / × 1     année 14 067 / 4 746 (29 %)   1re moitié 15 765 / 6 294   2e moitié 11 884 / 2 245
+  LucidPro Ultra × 1 / × 1       année 11 366 / 3 217 (30 %)   1re moitié 13 267 / 6 057   2e moitié  9 488 / 1 714
+  18 évaluations achetées par an en médiane (≈ 2 350 $, compté une fois par évaluation : réussite médiane en 10 j).
+
+Bulenox 1 trade/jour (Bulenox Ultra, seulement le 1er trade de la journée) :
+  Bulenox Ultra actuel           année 10 572 / 5 020 (37 %)   1re moitié 12 524 / 6 991   2e moitié  7 124 / 3 258
+  1 trade/jour, × 1,5 éval       année 10 661 / 5 362 (43 %)   1re moitié 10 781 / 6 187   2e moitié 10 458 / 5 210
+  1 trade/jour, même risque      année 10 382 / 4 944 (36 %)   2e moitié 9 344 / 4 944 ; × 2 : 10 344 / 3 391, 5,6 financés perdus
+  Gain égal sur l'année, plus régulier entre les 2 moitiés ; à comparer en paper avec Bulenox Ultra.
+Les comptes du bot (alphas, bulenox1) redonnent exactement ces chiffres (scripts/year-mc.js ACCTS=alphas,bulenox1).

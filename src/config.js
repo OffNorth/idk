@@ -554,6 +554,15 @@ module.exports = {
   // 15/12/2026 : comptes sans ROOM_RISK_SCALE (Monte Carlo 1 an : Topstep 4 786 → 6 723 $ de gain net médian, Topstep Ultra 100K
   // 35 324 → 36 352 $, 10 % pires de la 2e moitié 52 → 1 142 $ et 1 011 → 2 169 $) ; « none » pour la remettre partout
   cfg.roomRiskOff = list('ROOM_RISK_OFF', 'topstep,topstepu');
+  // 16/12/2026 : Alpha Standard 50K (alphas) : stratégies et risques de ALPHA_BASE, × ALPHA_EVAL_MUL / × ALPHA_FUNDED_MUL ;
+  // Réglage (Monte Carlo 1 an, grille 3 bases × éval 0,5 / 0,75 / 1 / 1,25 × financé 0,5 / 0,75 / 1, choisi sur la 1re moitié des données) :
+  // Bulenox Ultra × 0,75 / × 1 : 1re moitié 15 765 / 6 294 $ (gain net médian / 10 % pires), 2e moitié 11 884 / 2 245 $ (LucidPro Ultra × 1 : 9 488 / 1 714 $)
+  // Bulenox 1 trade par jour (bulenox1) : Bulenox Ultra Prime, × ONE_DAY_BULENOX_EVAL_MUL / × ONE_DAY_BULENOX_FUNDED_MUL (src/ftmoAccount.js)
+  cfg.alphaBase = process.env.ALPHA_BASE || 'bulenoxu';
+  cfg.alphaEvalMul = num('ALPHA_EVAL_MUL', 0.75);
+  cfg.alphaFundedMul = num('ALPHA_FUNDED_MUL', 1);
+  cfg.oneDayBulenoxEvalMul = num('ONE_DAY_BULENOX_EVAL_MUL', 1.5);
+  cfg.oneDayBulenoxFundedMul = num('ONE_DAY_BULENOX_FUNDED_MUL', 1);
   cfg.disabledAccounts = list('DISABLED_ACCOUNTS', 'lucidf,bulenox,apex,tradeify,mffu,mffur,mffup,lucidpro,luciddaily,tradeifyu,mffuru,mffupu,lucidu,bulenox6,bulenox10,lucid6,lucid10,lucidc,lucidx,lucid1');
   cfg.selectStrategies = list('SELECT_STRATEGIES', 'nas100:n_crabel7_15_t075_k15,eurusd:ibs_k05,russell:rsi2,nas100:n_orb15_t075');
   cfg.selectRiskPct = num('SELECT_RISK_PCT', 0.75);

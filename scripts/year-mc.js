@@ -53,6 +53,11 @@ const DROP = new Set((process.env.DROP || '').split(',').filter(Boolean));
 const INTRA = process.env.INTRA === '1', FK = Number(process.env.FK || 0.5);
 const PATHLOG = process.env.PATHLOG || null, PATHN = Number(process.env.PATHN || 40);
 const MK = [], SK = [], idx = (l, v) => { let i = l.indexOf(v); if (i < 0) { i = l.length; l.push(v); } return i; };
+// AIQ=fichier.json AISIZE=règle : taille selon la confiance de l'IA (quantile hors échantillon du trade, clé « marché:stratégie:entrée ») ;
+// règle « q1:m1,q2:m2,… » = multiplicateur m du risque sous chaque quantile q (dernier = au-dessus), m 0 = refusé
+const AIQ = process.env.AIQ ? require(path.resolve(process.env.AIQ)) : null;
+const AISIZE = (process.env.AISIZE || '').split(',').filter(Boolean).map((x) => x.split(':').map(Number));
+const aiMul = (key) => { const q = AIQ?.[key]; if (q === undefined || !AISIZE.length) return 1; for (const [lim, m] of AISIZE) if (q < lim) return m; return AISIZE[AISIZE.length - 1][1]; };
 const AIREF = process.env.AIREF ? new Set(require(path.resolve(process.env.AIREF))[process.env.AIMODEL]) : null;
 // SKIPDIS=1 : pas de trade « dollar » les jours où « l'argent » part dans l'autre sens
 const dir = (x) => (x.l < x.e ? 1 : -1);
@@ -74,6 +79,7 @@ const ALL = MC.days.map((day0, k) => {
   }
   const base = Date.parse(`${dates[k]}T00:00:00Z`) / 1000;
   const kept = [...day, ...ex].filter((x) => !DROP.has(x.s) && !(AIREF && AIREF.has(`${x.s.replace(/_k(05|075|1|15|2)$/, '')}:${base + x.o}`))  /* variante « objectif K R » : même entrée que l'origine */);
+  if (AIQ) for (let j = kept.length - 1; j >= 0; j--) { const mul = aiMul(`${kept[j].s.replace(/_k(05|075|1|15|2)$/, '')}:${base + kept[j].o}`); if (mul === 0) kept.splice(j, 1); else if (mul !== 1) kept[j] = { ...kept[j], aiMul: mul }; }
   kept.date = dates[k]; kept.base = base; // date réelle (annonces du jour, NEWS)
   return kept;
 });
@@ -97,7 +103,7 @@ const EM = Number(process.env.EM || 1), FX = Number(process.env.FX || 1), PSHARE
 // RULES='{"apex":{"payout":{"consistency":50}}}' : règles de firme modifiées pour comparer (fusion dans FIRM_RULES)
 if (process.env.RULES) for (const [id, o] of Object.entries(JSON.parse(process.env.RULES))) { const F = require('../src/ftmoAccount').FIRM_RULES[id]; Object.assign(F, { ...o, payout: { ...F.payout, ...(o.payout || {}) } }); }
 if (process.env.FM) for (const F of Object.values(require('../src/ftmoAccount').FIRM_RULES)) F.fundedMul = Number(process.env.FM);
-const PRICE = { lucid: 136, bulenox: 19, topstep: 49, apex: 60, tradeify: 99, mffu: 92, mffur: 138, mffup: 133, lucidpro: 172, luciddaily: 108, luciddaily100s: 200 };
+const PRICE = { lucid: 136, bulenox: 19, topstep: 49, apex: 60, tradeify: 99, mffu: 92, mffur: 138, mffup: 133, lucidpro: 172, luciddaily: 108, luciddaily100s: 200, alphas: 129, bulenox1: 19, ...JSON.parse(process.env.PRICES || '{}') }; // PRICES='{"mffuu":79}' : prix d'évaluation modifiés pour comparer
 // comptes passés en 100K (ACCOUNTS_100K, 15/12/2026) : prix estimé de l'évaluation 100K
 const PRICE100 = { topstepu: 99, luciddailyu: 200 };
 const priceOf = (A) => (A.capital === 100_000 && PRICE100[A.id]) || (PRICE[A.id] ?? PRICE[require('../src/ftmoAccount').ULTRA_BASE[A.id]] ?? PRICE[require('../src/ftmoAccount').SELECT_BASE[A.id]] ?? PRICE[(A.firm || 'lucid').toLowerCase().replace('myfundedfutures', 'mffu')] ?? 136);
@@ -117,7 +123,7 @@ function yearOf(id) {
     // les stratégies intraday de l'évaluation au risque d'évaluation × FK (au lieu des journalières)
     const riskPct = INTRA ? (!x.i ? 0 : phase === 'funded' ? A.riskOf(m, st, 'eval') * FK : A.riskOf(m, st, phase) * EM)
       : A.riskOf(m, st, phase) * (phase === 'funded' ? FX : EM);
-    return riskPct > 0 ? [{ ...x, m, riskPct }] : [];
+    return riskPct > 0 ? [{ ...x, m, riskPct: riskPct * (x.aiMul ?? 1) }] : [];
   }));
   const D = { eval: daysFor('eval'), funded: daysFor('funded') };
   const optE = phaseOptions(cfg, A, { ...s0, phase: 'eval', capital: cap });
@@ -155,7 +161,7 @@ function yearOf(id) {
       const until = P.windowDays ? Math.min(end, t + P.windowDays * DAY) : end;
       const elog = rec ? [] : null;
       if (rec) rec.push(['B', dd(t), price]);
-      const r = runPhase(TE.filter((x) => x.entryT >= t && x.entryT < until), { ...oneADay(optE, A.oneTradeDay), from: t, until, log: elog, start: { balance: cap, peak: cap, eodPeak: cap, dayPnl: {}, days: 0 } });
+      const r = runPhase(TE.filter((x) => x.entryT >= t && x.entryT < until), { ...oneADay(optE, !!A.oneTradeDay && A.oneTradeDay !== 'funded'), from: t, until, log: elog, start: { balance: cap, peak: cap, eodPeak: cap, dayPnl: {}, days: 0 } });
       if (rec) { logT(elog, 'e'); rec.push([r.outcome === 'target' ? 'P' : r.outcome === 'open' ? 'X' : 'F', dd(r.at), r.outcome]); }
       if (!first) first = r.outcome;
       if (r.outcome === 'target' && passAt == null) passAt = (r.at - now) / DAY;
@@ -177,7 +183,7 @@ function yearOf(id) {
         return amt;
       };
       const flog = rec ? [] : null;
-      const rf = runPhase(TF.filter((x) => x.entryT >= f0), { ...oneADay(optF, A.oneTradeDay), from: f0, until: end, target: Infinity, bestDayPct: 0, payout, log: flog, start: { balance: cap, peak: cap, eodPeak: cap, dayPnl: {}, days: 0 } });
+      const rf = runPhase(TF.filter((x) => x.entryT >= f0), { ...oneADay(optF, !!A.oneTradeDay && A.oneTradeDay !== 'eval'), from: f0, until: end, target: Infinity, bestDayPct: 0, payout, log: flog, start: { balance: cap, peak: cap, eodPeak: cap, dayPnl: {}, days: 0 } });
       if (rec) {
         const evs = [...flog.map((x) => ({ t: x.t, x })), ...rf.paid.map((p) => ({ t: p.t, p }))].sort((a, b) => a.t - b.t || (a.p ? -1 : 1));
         rec.push(['S', dd(f0)]);

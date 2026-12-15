@@ -113,7 +113,7 @@ const ULTRA_IDS = Object.keys(ULTRA_BASE);
 // Comptes « sélectifs » (15/12/2026) : id = base + « s » (LucidDaily 100K : luciddaily100s)
 const SELECT_BASE = { bulenoxs: 'bulenox', topsteps: 'topstep', apexs: 'apex', mffus: 'mffu', mffurs: 'mffur', mffups: 'mffup', lucidpros: 'lucidpro', luciddailys: 'luciddaily', luciddaily100s: 'luciddaily' };
 const SELECT_IDS = Object.keys(SELECT_BASE);
-const PROP_IDS = [...FIRM_IDS, 'bulenox6', 'lucid10', 'bulenox10', 'lucidc', 'lucidx', 'lucid1', ...SELECT_IDS, ...ULTRA_IDS];
+const PROP_IDS = [...FIRM_IDS, 'bulenox6', 'lucid10', 'bulenox10', 'lucidc', 'lucidx', 'lucid1', ...SELECT_IDS, ...ULTRA_IDS, 'alphas', 'bulenox1'];
 const firmProgram = (id) => {
   const F = FIRM_RULES[id];
   return {
@@ -387,7 +387,37 @@ function accountOfRaw(cfg, id = 'gold') {
  * financé, les stratégies intraday de l'évaluation au risque d'évaluation × FUNDED_INTRA_FK[compte] (choisi au Monte Carlo 1 an, INTRA=1)
  * au lieu des journalières. DISABLED_ACCOUNTS : comptes coupés (10 % pires années négatives sur la 2e moitié des données).
  */
+/**
+ * Comptes dérivés d'un compte existant (16/12/2026, demande de l'utilisateur) : stratégies et risques du compte de base
+ * (après ACCOUNT_TP, Ultra Prime, ACCOUNT_EVAL_MUL / ACCOUNT_FUNDED_MUL et le passage intraday NO_OVERNIGHT), risque × eval / × funded.
+ *  - alphas : Alpha Futures Standard 50K (help.alpha-futures.com, pages de juil. 2026, vérifiées le 15/12/2026) : 129 $ / mois, objectif
+ *    3 000 $, perte max 2 000 $ en fin de journée bloquée au capital, pas de perte du jour en évaluation, régularité 50 % en évaluation,
+ *    50 micros ; financé : retrait de 50 % du gain tous les 5 jours gagnants ≥ 200 $, 500 à 3 000 $, régularité 40 %, 90 % ; pas d'ordre
+ *    exécuté 2 min autour des annonces fortes (compte à plat autour, comme LucidDaily). Non publiés : jours minimum, buffer.
+ *  - bulenox1 : Bulenox Ultra Prime, 1 seul trade par jour (le 1er qui s'ouvre), risque × 1,5 en évaluation (compte à comparer).
+ */
+const ALPHA_STANDARD = { brand: 'Alpha Futures', maxUsd: 2000, lockAt: 0, bestDay: 50, minDays: 1, maxContracts: 50, split: 90,
+  payout: { rule: 'lucid', cycleDays: 5, minDay: 200, share: 0.5, cap: 3000, min: 500, consistency: 40 } };
+function derivedAccount(cfg, id) {
+  const one = id === 'bulenox1', base = one ? 'bulenoxu' : cfg.alphaBase || 'lucidprou';
+  const B = accountOf({ ...cfg, disabledAccounts: [] }, base);
+  if (!B) return null;
+  const e = one ? cfg.oneDayBulenoxEvalMul ?? 1.5 : cfg.alphaEvalMul ?? 1, f = one ? cfg.oneDayBulenoxFundedMul ?? 1 : cfg.alphaFundedMul ?? 1, r = B.riskOf;
+  const common = { ...B, id, file: `pf-${id}.json`, riskOf: (m, st, phase) => r(m, st, phase) * (phase === 'funded' ? f : e) };
+  if (one) return { ...common, label: 'Bulenox 50K 1 trade/day', emoji: '1️⃣', tag: 'oneday', oneTradeDay: true };
+  const F = ALPHA_STANDARD, P = B.program || {};
+  return { ...common, label: 'Alpha Standard 50K', emoji: '🅰️', tag: 'alpha', firm: F.brand, price: '129 $ / mois', newsFlat: ['funded'],
+    program: { ...P, key: 'alphas50k', label: `${F.brand} evaluation`, firm: F.brand, target: 6, maxUsd: F.maxUsd, lockAt: F.lockAt, eod: true, bestDay: F.bestDay,
+      minDays: F.minDays, maxContracts: F.maxContracts, split: F.split, dayStopUsd: undefined, windowDays: undefined, payout: F.payout,
+      funded: { ...(P.funded || {}), label: `${F.brand} funded` } } };
+}
+const DERIVED_IDS = ['alphas', 'bulenox1'];
+
 function accountOf(cfg, id = 'gold') {
+  if (DERIVED_IDS.includes(id)) {
+    const D = derivedAccount(cfg, id);
+    return D && { ...D, enabled: !!D.enabled && !(cfg.disabledAccounts || []).includes(id) };
+  }
   let A = accountOfTp(cfg, id);
   if (A && A.futures && cfg.noOvernight !== false) {
     const fk = cfg.fundedIntraFk?.[id], r = A.riskOf, intra = (st) => !!(st && st.tf && st.tf !== '1d');
@@ -1282,4 +1312,4 @@ function shiftOpen(store, marketId, shift) {
   }
 }
 
-module.exports = { ULTRA_IDS, ULTRA_BASE, SELECT_IDS, SELECT_BASE, PROP_IDS, ACCOUNT_FILES, lucidAfterPayoutMul, shiftOpen, openOn, createFtmo, accountOf, ftmoAccounts, TARGET, PROGRAMS, programOf, MICRO, lucidProgram, FTMO_PAYOUT, financerReport, resetReport, dailyReport, FIRM_RULES, FIRM_IDS, firmProgram };
+module.exports = { DERIVED_IDS, ULTRA_IDS, ULTRA_BASE, SELECT_IDS, SELECT_BASE, PROP_IDS, ACCOUNT_FILES, lucidAfterPayoutMul, shiftOpen, openOn, createFtmo, accountOf, ftmoAccounts, TARGET, PROGRAMS, programOf, MICRO, lucidProgram, FTMO_PAYOUT, financerReport, resetReport, dailyReport, FIRM_RULES, FIRM_IDS, firmProgram };
