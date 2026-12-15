@@ -1,0 +1,48 @@
+Compte Bulenox « sélectif » (bulenoxs) — 15/12/2026, demande de l'utilisateur
+=============================================================================
+But : peu de trades (1 à 3 par semaine), les plus sûrs, avec le feu vert de l'IA, sur un compte Bulenox 50K.
+
+Méthode
+- 9 stratégies candidates, choisies sur la 1re moitié seulement (≥ 0,2 R par trade après feu vert, déc. 2024 → nov. 2025) :
+  gold:g_gap, nas100:n_crabel7_15_t075_k15, gold:g_nypdl, eurusd:ibs_k05, russell:rsi2, russell:n_low10, spx:rsi2, spx:double7, nas100:n_orb15_t075
+- Toutes les combinaisons de 1 à 5 stratégies avec ≤ 3,6 trades par semaine, risque intraday 0,5 / 0,75 / 1 / 1,5 % (journalières × 15),
+  avec et sans « 1 trade par jour » : 1 492 réglages, Monte Carlo 1 an (scripts/year-mc.js, 300 chemins, feu vert « boosting gagnant »).
+- 162 réglages forts sur la 1re moitié (10 % pires > 500 $, 1re évaluation ≥ 80 %) recalculés sur la 2e moitié.
+- Retenu : le meilleur sur les deux moitiés ensemble (10 % pires années de la moins bonne moitié).
+  Attention : eurusd:ibs gagne 100 % de ses trades sur la 1re moitié (64 % sur la 2e) : les réglages à 1,5 % paraissaient bien meilleurs
+  sur la 1re moitié et ne tiennent pas sur la 2e.
+
+Réglage : nas100:n_crabel7_15_t075_k15, eurusd:ibs_k05, russell:rsi2, nas100:n_orb15_t075 ; intraday 0,75 % (375 $), journalières 11,25 ;
+même risque en évaluation et une fois financé ; ≈ 3,3 trades par semaine (2 ans de données, après feu vert).
+
+Monte Carlo 1 an, 1 000 chemins (gain net médian · 10 % pires · année gagnante · 1re évaluation · évals achetées · financés perdus)
+-- HALF=0
+Bulenox 50K selective        gain net médian   5 324 $ · moyen   4 778 $ · 10 % pires   2 790 $ · 10 % meilleurs   7 181 $ · année gagnante 100 %
+                             1re évaluation : réussie 82 % · ratée 18 % · encore en cours 0 % · réussite médiane en 36 j
+                             financé au moins 1 fois 100 % · au moins 1 retrait 100 % · 2.8 retraits (4 807 $) · 1.6 évaluations achetées à 19 $ · 0.3 comptes financés perdus
+Bulenox 50K                  gain net médian   3 524 $ · moyen   3 163 $ · 10 % pires    −133 $ · 10 % meilleurs   5 381 $ · année gagnante  89 %
+                             1re évaluation : réussie 50 % · ratée 50 % · encore en cours 0 % · réussite médiane en 33 j
+                             financé au moins 1 fois 100 % · au moins 1 retrait 89 % · 1.8 retraits (3 238 $) · 3.9 évaluations achetées à 19 $ · 1.1 comptes financés perdus
+Bulenox 50K Ultra Prime      gain net médian   5 248 $ · moyen   4 788 $ · 10 % pires   1 724 $ · 10 % meilleurs   7 162 $ · année gagnante  99 %
+                             1re évaluation : réussie 37 % · ratée 63 % · encore en cours 0 % · réussite médiane en 5 j
+                             financé au moins 1 fois 100 % · au moins 1 retrait 99 % · 2.7 retraits (4 907 $) · 6.2 évaluations achetées à 19 $ · 1.3 comptes financés perdus
+-- HALF=1
+Bulenox 50K selective        gain net médian   6 132 $ · moyen   6 064 $ · 10 % pires   3 581 $ · 10 % meilleurs   8 645 $ · année gagnante 100 %
+                             1re évaluation : réussie 86 % · ratée 14 % · encore en cours 0 % · réussite médiane en 30 j
+                             financé au moins 1 fois 100 % · au moins 1 retrait 100 % · 3.8 retraits (6 091 $) · 1.4 évaluations achetées à 19 $ · 0.2 comptes financés perdus
+Bulenox 50K                  gain net médian   3 543 $ · moyen   3 389 $ · 10 % pires   1 686 $ · 10 % meilleurs   5 381 $ · année gagnante  96 %
+                             1re évaluation : réussie 60 % · ratée 40 % · encore en cours 0 % · réussite médiane en 25 j
+                             financé au moins 1 fois 100 % · au moins 1 retrait 96 % · 1.9 retraits (3 445 $) · 3.0 évaluations achetées à 19 $ · 0.8 comptes financés perdus
+Bulenox 50K Ultra Prime      gain net médian   5 343 $ · moyen   5 359 $ · 10 % pires   3 334 $ · 10 % meilleurs   7 181 $ · année gagnante 100 %
+                             1re évaluation : réussie 38 % · ratée 62 % · encore en cours 0 % · réussite médiane en 5 j
+                             financé au moins 1 fois 100 % · au moins 1 retrait 100 % · 3.0 retraits (5 452 $) · 4.9 évaluations achetées à 19 $ · 0.9 comptes financés perdus
+-- HALF=2
+Bulenox 50K selective        gain net médian   3 564 $ · moyen   3 522 $ · 10 % pires   1 724 $ · 10 % meilleurs   5 381 $ · année gagnante  97 %
+                             1re évaluation : réussie 79 % · ratée 22 % · encore en cours 0 % · réussite médiane en 40 j
+                             financé au moins 1 fois 100 % · au moins 1 retrait 97 % · 2.0 retraits (3 557 $) · 1.8 évaluations achetées à 19 $ · 0.4 comptes financés perdus
+Bulenox 50K                  gain net médian   1 762 $ · moyen   2 616 $ · 10 % pires    −190 $ · 10 % meilleurs   5 381 $ · année gagnante  76 %
+                             1re évaluation : réussie 45 % · ratée 56 % · encore en cours 0 % · réussite médiane en 38 j
+                             financé au moins 1 fois 100 % · au moins 1 retrait 76 % · 1.5 retraits (2 714 $) · 5.2 évaluations achetées à 19 $ · 1.5 comptes financés perdus
+Bulenox 50K Ultra Prime      gain net médian   3 562 $ · moyen   3 967 $ · 10 % pires   1 477 $ · 10 % meilleurs   7 048 $ · année gagnante  96 %
+                             1re évaluation : réussie 36 % · ratée 64 % · encore en cours 0 % · réussite médiane en 5 j
+                             financé au moins 1 fois 100 % · au moins 1 retrait 96 % · 2.3 retraits (4 138 $) · 9.0 évaluations achetées à 19 $ · 2.3 comptes financés perdus

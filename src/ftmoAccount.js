@@ -110,7 +110,7 @@ const FIRM_IDS = Object.keys(FIRM_RULES);
 // Comptes « Ultra Prime » (13/12/2026) : un par prop firm, id = base + « u »
 const ULTRA_BASE = Object.fromEntries([...FIRM_IDS, 'lucid'].map((b) => [`${b}u`, b]));
 const ULTRA_IDS = Object.keys(ULTRA_BASE);
-const PROP_IDS = [...FIRM_IDS, 'bulenox6', 'lucid10', 'bulenox10', 'lucidc', 'lucidx', 'lucid1', ...ULTRA_IDS];
+const PROP_IDS = [...FIRM_IDS, 'bulenox6', 'lucid10', 'bulenox10', 'lucidc', 'lucidx', 'lucid1', 'bulenoxs', ...ULTRA_IDS];
 const firmProgram = (id) => {
   const F = FIRM_RULES[id];
   return {
@@ -201,6 +201,19 @@ function accountOfRaw(cfg, id = 'gold') {
     const L6 = accountOfRaw({ ...cfg, top6: true, lucid6Orb15T075: false }, 'lucid6');
     return { ...B, id: 'bulenox6', label: 'Bulenox 50K top 6', file: 'pf-bulenox6.json', tag: 'top6', maxSameDir: 0,
       enabled: B.enabled && !!cfg.top6 && cfg.bulenoxTop6 !== false, strategies: L6.strategies, maxLosses: L6.maxLosses, riskOf: L6.riskOf };
+  }
+  if (id === 'bulenoxs') {
+    // Bulenox « sélectif » (demande de l'utilisateur, 15/12/2026 : peu de trades, les plus sûrs, avec le feu vert) : règles et programme
+    // Bulenox 50K, seulement SELECT_STRATEGIES (≈ 3 trades par semaine), intraday à SELECT_RISK_PCT % (0,75 % = 375 $), journalières à
+    // × SELECT_DAILY_MUL (15 : 11,25, comme le compte de base) ; même risque en évaluation et une fois financé. Choisi parmi 9 stratégies
+    // (≥ 0,2 R par trade sur la 1re moitié), 1 492 réglages calculés sur la 1re moitié, vérifiés sur la 2e (docs/bulenox-selectif-2026-12-15.txt).
+    // Monte Carlo 1 an : gain net médian 5 324 $ (Bulenox 3 524, Ultra 5 248), 10 % pires années 2 790 $ (−133 / 1 724),
+    // 1re évaluation 82 % (50 / 37 %), 1,6 évaluation achetée par an, 0,3 compte financé perdu. SELECT_ACCT=0 pour le couper.
+    const B = accountOfRaw(cfg, 'bulenox'), list = cfg.selectStrategies || [], set = new Set(list);
+    const r = cfg.selectRiskPct ?? 0.75, dm = cfg.selectDailyMul ?? 15;
+    return { ...B, id, label: 'Bulenox 50K selective', emoji: '🎯', file: 'pf-bulenoxs.json', tag: 'selective', strategies: list,
+      enabled: B.enabled && cfg.selectAcct !== false,
+      riskOf: (m, st) => (!st || !set.has(`${m}:${st.id}`) ? 0 : st.tf && st.tf !== '1d' ? r : r * dm) };
   }
   if (ULTRA_IDS.includes(id)) {
     // « Ultra Prime » (demande de l'utilisateur, 13/12/2026) : un compte par prop firm, mêmes règles, programme et stratégies que le
