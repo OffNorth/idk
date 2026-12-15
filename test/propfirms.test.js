@@ -195,3 +195,21 @@ test('Ultra Prime : un compte par prop firm, objectifs de la base, stratégies r
   // topstep : variante d'objectif de la base (…_k15) bien retirée
   assert.ok(!accountOf(cfg, 'topstepu').strategies.includes('nas100:n_crabel7_15_t075_k15'));
 });
+
+test('15/12/2026 : compte Bulenox « sélectif » (bulenoxs) : 4 stratégies, 0,75 % intraday, × 15 journalières, même risque financé, feu vert', () => {
+  const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true };
+  const { accountOf, ftmoAccounts, PROP_IDS, ACCOUNT_FILES } = require('../src/ftmoAccount');
+  const a = accountOf(cfg, 'bulenoxs'), b = accountOf(cfg, 'bulenox');
+  assert.deepStrictEqual(a.strategies, ['nas100:n_crabel7_15_t075_k15', 'eurusd:ibs_k05', 'russell:rsi2', 'nas100:n_orb15_t075']);
+  assert.ok(a.firm === 'Bulenox' && a.program.maxUsd === b.program.maxUsd && a.program.dayStopUsd === 1100 && a.tag === 'selective');
+  assert.ok(PROP_IDS.includes('bulenoxs') && ACCOUNT_FILES.includes('pf-bulenoxs.json'));
+  for (const ph of ['eval', 'funded']) {
+    assert.strictEqual(a.riskOf('nas100', { id: 'n_orb15_t075', tf: '5m' }, ph), 0.75);
+    assert.strictEqual(a.riskOf('nas100', { id: 'n_crabel7_15_t075_k15', tf: '5m' }, ph), 0.75);
+    assert.strictEqual(a.riskOf('russell', { id: 'rsi2', tf: '1d' }, ph), 11.25);
+    assert.strictEqual(a.riskOf('nas100', { id: 'n_wvb05_t075', tf: '5m' }, ph), 0, 'hors liste : pas tradée');
+  }
+  assert.ok(!(cfg.aiObserveAccounts || []).includes('bulenoxs'), 'feu vert actif');
+  assert.ok(ftmoAccounts({ ...cfg, propFirms: ['bulenox'] }).some((x) => x.id === 'bulenoxs'), 'actif avec Bulenox');
+  assert.ok(!ftmoAccounts({ ...cfg, propFirms: ['bulenox'], selectAcct: false }).some((x) => x.id === 'bulenoxs'), 'SELECT_ACCT=0 le coupe');
+});
