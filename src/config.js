@@ -333,6 +333,7 @@ module.exports = {
   llmStocks: num('LLM_STOCKS', 1) === 1,
   llmStocksMarkets: list('LLM_STOCKS_MARKETS', 'xyz:GOLD,xyz:XYZ100,xyz:SP500,xyz:NVDA,xyz:TSLA,xyz:AAPL').map((x) => (/^xyz:/i.test(x) ? 'xyz:' + x.slice(4).toUpperCase() : 'xyz:' + x.toUpperCase())),
   llmStocksFee: num('LLM_STOCKS_FEE', 0.0009),
+  llmStocksRoom: num('LLM_STOCKS_ROOM', 0.9), // 15/12/2026 : IA bourse, risque ouvert total ≤ 90 % de la marge avant la perte max (0 = sans limite)
   llmStocksMinConf: num('LLM_STOCKS_MIN_CONF', 0.45), // 09/12/2026 : IA bourse, confiance minimum 45 % (crypto : LLM_MIN_CONF, 55 %)
   llmCompare: list('LLM_COMPARE', '').filter(Boolean), // modèles comparés au principal (chacun son compte fictif), aussi réglable par /llmkey compare
   llmDailyHourUtc: num('LLM_DAILY_HOUR_UTC', 21), // rapport du soir de l'IA (heure UTC ; -1 = aucun)
