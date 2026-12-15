@@ -533,6 +533,17 @@ module.exports = {
   // Topstep, Apex, MFFU et les comptes simulés Lucid imposent d'être à plat chaque soir (règles officielles, docs/bulenox-selectif-2026-12-15.txt) ;
   // sans ces 2 stratégies, le compte ne rapporte presque rien (Bulenox 5 324 → 916 $ médian, 2e moitié −19 $). SELECT_ACCT=1 pour les remettre.
   cfg.selectAcct = num('SELECT_ACCT', 0) === 1;
+  // Pas de position gardée la nuit sur les comptes futures (15/12/2026, docs/no-overnight-2026-12-15.txt) : NO_OVERNIGHT=0 pour l'ancien
+  // fonctionnement (journalières une fois financé). FUNDED_INTRA_FK : une fois financé, risque intraday = risque d'évaluation × k
+  // (Monte Carlo 1 an, INTRA=1, meilleur de 0,25 / 0,5 / 0,75 / 1 sur l'année entière).
+  cfg.noOvernight = num('NO_OVERNIGHT', 1) === 1;
+  cfg.fundedIntraFk = Object.fromEntries((process.env.FUNDED_INTRA_FK ?? 'bulenox=0.75,topstep=1,apex=1,tradeify=0.5,mffu=1,mffur=1,mffup=1,lucidpro=1,luciddaily=1,'
+    + 'bulenoxu=0.5,topstepu=1,apexu=0.5,tradeifyu=0.25,mffuu=0.75,mffuru=0.5,mffupu=1,lucidprou=0.5,luciddailyu=1,lucidu=1,'
+    + 'bulenox6=0.75,bulenox10=0.5,lucid6=0.5,lucid10=0.75,lucidc=1,lucidx=1,lucid1=1')
+    .split(',').filter(Boolean).map((x) => x.split('=')).map(([k, v]) => [k.trim(), Number(v)]));
+  // Comptes coupés (même jour, demande de l'utilisateur) : 10 % pires années négatives sur la 2e moitié des données en intraday seulement.
+  // Gardés : bulenoxu, apexu, topstepu, luciddailyu, mffuu, lucidprou, topstep. lucidf (financé Lucid, journalières seulement) : plus rien à trader.
+  cfg.disabledAccounts = list('DISABLED_ACCOUNTS', 'lucidf,bulenox,apex,tradeify,mffu,mffur,mffup,lucidpro,luciddaily,tradeifyu,mffuru,mffupu,lucidu,bulenox6,bulenox10,lucid6,lucid10,lucidc,lucidx,lucid1');
   cfg.selectStrategies = list('SELECT_STRATEGIES', 'nas100:n_crabel7_15_t075_k15,eurusd:ibs_k05,russell:rsi2,nas100:n_orb15_t075');
   cfg.selectRiskPct = num('SELECT_RISK_PCT', 0.75);
   // autres firmes (même jour) : risque intraday par compte (Monte Carlo 1 an, le meilleur sur la 2e moitié ; Tradeify écarté)

@@ -1,0 +1,40 @@
+Pas de position gardée la nuit — 15/12/2026, demande de l'utilisateur
+=====================================================================
+Règles (sites officiels quand trouvés) : Bulenox (centre d'aide, Qualification : nuit strictement interdite, à plat 15 h 59 CT),
+Topstep (help.topstep.com : à plat 15 h 10 CT), Apex (à plat 16 h 59 ET, sites tiers concordants), MFFU Builder (centre d'aide) et
+Rapid (page officielle) : interdit ; Lucid (FAQ officielle) : comptes simulés à plat 16 h 45 ET. MFFU Pro et LucidDaily : non confirmés,
+traités comme interdits.
+
+Avant : une fois financés, les comptes de prop firms ne tradaient que des journalières (2 à 11 jours de détention) → interdit.
+Maintenant (NO_OVERNIGHT=1) : journalières à 0 sur les comptes futures ; une fois financé, stratégies intraday de l'évaluation au risque
+d'évaluation × FUNDED_INTRA_FK (meilleur de 0,25 / 0,5 / 0,75 / 1 sur l'année entière, Monte Carlo 1 an, scripts/year-mc.js INTRA=1).
+Comptes coupés (DISABLED_ACCOUNTS) : 10 % pires années négatives sur la 2e moitié des données.
+
+Monte Carlo 1 an, 1 000 chemins : avant (gain net médian / 10 % pires) | intraday seulement, k | 1re moitié | 2e moitié (1re éval, évals achetées)
+MFFU Pro 50K Ultra Prime        43688 /  18850 | ×1     18158 /    512 |  24820 /   5948 |  11781 /  -3272 (26 %, 53.4) coupé
+Topstep 50K Ultra Prime         30863 /  13833 | ×1     26357 /  11124 |  37261 /  21095 |  17383 /   3985 (26 %, 55.3) GARDÉ
+MFFU Rapid EOD 50K Ultra Prime  21102 /   6552 | ×0.5    7447 /   -904 |  10482 /   3075 |   3763 /  -4259 (16 %, 30.7) coupé
+LucidDaily 50K Ultra Prime      15133 /   7307 | ×1     16855 /   6002 |  21649 /   9715 |  12224 /   3174 (28 %, 53.6) GARDÉ
+MFFU Pro 50K                    15052 /   -103 | ×1      4636 /   -533 |   6866 /   1371 |   2582 /  -1197 (51 %, 5.6) coupé
+Topstep 50K                     14803 /   -294 | ×1      4786 /    802 |   7241 /   2290 |   3166 /     52 (52 %, 7.4) GARDÉ
+MFFU Rapid EOD 50K              11456 /    561 | ×1      4392 /   -580 |   7125 /   1080 |   2552 /  -1104 (47 %, 5.4) coupé
+Apex 50K Ultra Prime             9220 /   3700 | ×0.5   11700 /   8706 |  11820 /   9556 |  11400 /   7406 (31 %, 18.0) GARDÉ
+MFFU Builder 50K Ultra Prime     7264 /   3653 | ×0.75   7356 /   4596 |   7448 /   5884 |   6969 /   1949 (30 %, 22.6) GARDÉ
+LucidFlex 50K Claude             6761 /   1002 | ×1      5339 /    239 |   7011 /   3518 |   2051 /  -2040 (33 %, 13.6) coupé
+LucidDaily 50K                   5723 /    435 | ×1      3755 /   -756 |   5712 /    665 |   1943 /   -864 (46 %, 5.7) coupé
+Apex 50K                         5580 /   -720 | ×1      5691 /    152 |   7779 /   1512 |   3663 /   -780 (33 %, 9.0) coupé
+Bulenox 50K Ultra Prime          5248 /   1724 | ×0.5   10572 /   5020 |  12524 /   6991 |   7124 /   3258 (36 %, 12.3) GARDÉ
+MFFU Builder 50K                 4708 /   -288 | ×1      3304 /     18 |   3681 /   1617 |   2813 /   -736 (53 %, 5.5) coupé
+LucidFlex 50K Ultra Prime        4485 /    680 | ×1      6496 /    -98 |   7396 /   2199 |   5588 /   -961 (37 %, 12.5) coupé
+LucidPro 50K Ultra Prime         4196 /    768 | ×0.5    6955 /   3164 |   7541 /   4497 |   6306 /   1391 (34 %, 15.9) GARDÉ
+LucidFlex 50K 1 trade/day        3597 /  -1133 | ×1      3597 /  -1133 |   3297 /  -1164 |   3728 /  -1088 (46 %, 7.6) coupé
+Bulenox 50K                      3524 /   -133 | ×0.75   6178 /   1158 |   8789 /   3448 |   3603 /   -209 (45 %, 7.5) coupé
+LucidPro 50K                     2912 /  -1032 | ×1      3300 /  -1204 |   4204 /    -43 |   1521 /  -1548 (46 %, 5.6) coupé
+LucidFlex 50K intraday           2410 /   -190 | ×1      2402 /   -128 |   3708 /    848 |   1095 /   -544 (56 %, 5.0) coupé
+Bulenox 50K top 6+4              1724 /   -152 | ×0.5    2130 /   -114 |   2356 /   -114 |   1743 /    -95 (48 %, 4.1) coupé
+Tradeify 50K Ultra Prime         1666 /   -318 | ×0.25   1968 /   -251 |   2779 /    160 |   1121 /   -433 (31 %, 8.0) coupé
+Bulenox 50K top 6                1350 /   -171 | ×0.75   1686 /   -152 |   1465 /   -133 |   1686 /   -152 (44 %, 5.2) coupé
+Tradeify 50K                     1152 /   -891 | ×0.5    2020 /   -817 |   3292 /    230 |    910 /  -1287 (37 %, 9.8) coupé
+LucidFlex 50K top 6+4             807 /   -816 | ×0.75    954 /   -680 |   1083 /   -680 |    867 /   -816 (41 %, 5.4) coupé
+LucidFlex 50K top 6              -173 /   -816 | ×0.5     -42 /   -680 |   -264 /   -680 |     30 /   -816 (37 %, 4.5) coupé
+LucidFlex 50K extreme (lucidx) : intraday ×1 10 % pires −227 $ ; ×0,5 2e moitié −816 $ → coupé. lucidf (financé Lucid, journalières seulement) : coupé.

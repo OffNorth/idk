@@ -381,7 +381,23 @@ function accountOfRaw(cfg, id = 'gold') {
  * MFFU 8 170 → 12 140 $, Apex 7 700 → 11 640 $, Bulenox top 6+4 6 683 → 11 717 $ (× 1,5 / × 1,5), Bulenox top 6 4 137 → 6 991 $,
  * Bulenox 5 343 → 7 124 $, Tradeify 2 763 → 5 022 $, Claude 6 663 → 8 728 $ ; mieux sur les deux moitiés des données.
  */
+/**
+ * Pas de position gardée la nuit (NO_OVERNIGHT, 15/12/2026, demande de l'utilisateur) : Bulenox, Topstep, Apex, MFFU et les comptes
+ * simulés Lucid imposent d'être à plat chaque soir (docs/no-overnight-2026-12-15.txt). Comptes futures : journalières à 0 ; une fois
+ * financé, les stratégies intraday de l'évaluation au risque d'évaluation × FUNDED_INTRA_FK[compte] (choisi au Monte Carlo 1 an, INTRA=1)
+ * au lieu des journalières. DISABLED_ACCOUNTS : comptes coupés (10 % pires années négatives sur la 2e moitié des données).
+ */
 function accountOf(cfg, id = 'gold') {
+  let A = accountOfTp(cfg, id);
+  if (A && A.futures && cfg.noOvernight !== false) {
+    const fk = cfg.fundedIntraFk?.[id], r = A.riskOf, intra = (st) => !!(st && st.tf && st.tf !== '1d');
+    A = { ...A, noOvernight: true, riskOf: (m, st, phase) => (!intra(st) ? 0 : phase === 'funded' && fk != null ? r(m, st, 'eval') * fk : r(m, st, phase)) };
+  }
+  if (A && (cfg.disabledAccounts || []).includes(id)) A = { ...A, enabled: false };
+  return A;
+}
+
+function accountOfTp(cfg, id = 'gold') {
   const A0 = accountOfRaw(cfg, id);
   let A = withTp(cfg, id, A0);
   if (A && ULTRA_BASE[id]) {
