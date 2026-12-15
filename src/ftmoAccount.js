@@ -113,7 +113,8 @@ const ULTRA_IDS = Object.keys(ULTRA_BASE);
 // Comptes « sélectifs » (15/12/2026) : id = base + « s » (LucidDaily 100K : luciddaily100s)
 const SELECT_BASE = { bulenoxs: 'bulenox', topsteps: 'topstep', apexs: 'apex', mffus: 'mffu', mffurs: 'mffur', mffups: 'mffup', lucidpros: 'lucidpro', luciddailys: 'luciddaily', luciddaily100s: 'luciddaily' };
 const SELECT_IDS = Object.keys(SELECT_BASE);
-const PROP_IDS = [...FIRM_IDS, 'bulenox6', 'lucid10', 'bulenox10', 'lucidc', 'lucidx', 'lucid1', ...SELECT_IDS, ...ULTRA_IDS, 'alphas', 'bulenox1'];
+const ONE_DAY_BASE = { bulenox1: 'bulenoxu', topstep1: 'topstep', topstepu1: 'topstepu', apexu1: 'apexu', mffuu1: 'mffuu', lucidprou1: 'lucidprou', luciddailyu1: 'luciddailyu', alphas1: 'alphas' };
+const PROP_IDS = [...FIRM_IDS, 'bulenox6', 'lucid10', 'bulenox10', 'lucidc', 'lucidx', 'lucid1', ...SELECT_IDS, ...ULTRA_IDS, 'alphas', ...Object.keys(ONE_DAY_BASE)];
 const firmProgram = (id) => {
   const F = FIRM_RULES[id];
   return {
@@ -398,20 +399,21 @@ function accountOfRaw(cfg, id = 'gold') {
  */
 const ALPHA_STANDARD = { brand: 'Alpha Futures', maxUsd: 2000, lockAt: 0, bestDay: 50, minDays: 1, maxContracts: 50, split: 90,
   payout: { rule: 'lucid', cycleDays: 5, minDay: 200, share: 0.5, cap: 3000, min: 500, consistency: 40 } };
+// Versions « 1 trade par jour » (16/12/2026, demande de l'utilisateur) : id → compte de base ; risque × éval / × financé dans ONE_DAY_MULS
 function derivedAccount(cfg, id) {
-  const one = id === 'bulenox1', base = one ? 'bulenoxu' : cfg.alphaBase || 'lucidprou';
+  const oneBase = ONE_DAY_BASE[id], base = oneBase || cfg.alphaBase || 'bulenoxu';
   const B = accountOf({ ...cfg, disabledAccounts: [] }, base);
   if (!B) return null;
-  const e = one ? cfg.oneDayBulenoxEvalMul ?? 1.5 : cfg.alphaEvalMul ?? 1, f = one ? cfg.oneDayBulenoxFundedMul ?? 1 : cfg.alphaFundedMul ?? 1, r = B.riskOf;
-  const common = { ...B, id, file: `pf-${id}.json`, riskOf: (m, st, phase) => r(m, st, phase) * (phase === 'funded' ? f : e) };
-  if (one) return { ...common, label: 'Bulenox 50K 1 trade/day', emoji: '1️⃣', tag: 'oneday', oneTradeDay: true };
+  const m = oneBase ? cfg.oneDayMuls?.[id] || { eval: 1, funded: 1 } : { eval: cfg.alphaEvalMul ?? 1, funded: cfg.alphaFundedMul ?? 1 }, r = B.riskOf;
+  const common = { ...B, id, file: `pf-${id}.json`, riskOf: (mk, st, phase) => r(mk, st, phase) * (phase === 'funded' ? m.funded : m.eval) };
+  if (oneBase) return { ...common, label: `${String(B.label || '').replace(/ Ultra Prime$/, '')} 1 trade/day`, emoji: '1️⃣', tag: 'oneday', oneTradeDay: true, oneDayBase: base };
   const F = ALPHA_STANDARD, P = B.program || {};
   return { ...common, label: 'Alpha Standard 50K', emoji: '🅰️', tag: 'alpha', firm: F.brand, price: '129 $ / mois', newsFlat: ['funded'],
     program: { ...P, key: 'alphas50k', label: `${F.brand} evaluation`, firm: F.brand, target: 6, maxUsd: F.maxUsd, lockAt: F.lockAt, eod: true, bestDay: F.bestDay,
       minDays: F.minDays, maxContracts: F.maxContracts, split: F.split, dayStopUsd: undefined, windowDays: undefined, payout: F.payout,
       funded: { ...(P.funded || {}), label: `${F.brand} funded` } } };
 }
-const DERIVED_IDS = ['alphas', 'bulenox1'];
+const DERIVED_IDS = ['alphas', ...Object.keys(ONE_DAY_BASE)];
 
 function accountOf(cfg, id = 'gold') {
   if (DERIVED_IDS.includes(id)) {
@@ -932,7 +934,7 @@ function createFtmo({ cfg, store, account = 'gold' }) {
         // Lucid financé : × LUCID_FUNDED_RISK_MUL jusqu'au 1er retrait, puis × LUCID_FUNDED_RISK_MUL_AFTER (npm run lucid-ideas3)
         const afterPay = A.futures && s.phase === 'funded' && s.funded?.payouts?.length ? lucidAfterPayoutMul(cfg) : 1;
         // Risque adapté à la perte max restante (ROOM_RISK_SCALE, évaluation) : × marge restante / perte max, entre 0,25 et 1
-        const roomMul = cfg.roomRiskScale && !(cfg.roomRiskOff || []).includes(A.id) && (s.phase !== 'funded' || cfg.roomRiskFunded)
+        const roomMul = cfg.roomRiskScale && !(cfg.roomRiskOff || []).includes(A.oneDayBase || A.id) && (s.phase !== 'funded' || cfg.roomRiskFunded)
           ? require('./sizing').cushionMul((s.balance - maxFloor(s)) / (P.maxUsd || (s.capital * P.max) / 100)) : 1;
         let notional = Math.min((s.balance * riskPct * mul * wAdapt * cushion * afterPay * roomMul) / stopPct, s.balance * cap);
         let lots = null;
@@ -1312,4 +1314,4 @@ function shiftOpen(store, marketId, shift) {
   }
 }
 
-module.exports = { DERIVED_IDS, ULTRA_IDS, ULTRA_BASE, SELECT_IDS, SELECT_BASE, PROP_IDS, ACCOUNT_FILES, lucidAfterPayoutMul, shiftOpen, openOn, createFtmo, accountOf, ftmoAccounts, TARGET, PROGRAMS, programOf, MICRO, lucidProgram, FTMO_PAYOUT, financerReport, resetReport, dailyReport, FIRM_RULES, FIRM_IDS, firmProgram };
+module.exports = { ONE_DAY_BASE, DERIVED_IDS, ULTRA_IDS, ULTRA_BASE, SELECT_IDS, SELECT_BASE, PROP_IDS, ACCOUNT_FILES, lucidAfterPayoutMul, shiftOpen, openOn, createFtmo, accountOf, ftmoAccounts, TARGET, PROGRAMS, programOf, MICRO, lucidProgram, FTMO_PAYOUT, financerReport, resetReport, dailyReport, FIRM_RULES, FIRM_IDS, firmProgram };

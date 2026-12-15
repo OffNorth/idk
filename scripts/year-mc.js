@@ -103,10 +103,10 @@ const EM = Number(process.env.EM || 1), FX = Number(process.env.FX || 1), PSHARE
 // RULES='{"apex":{"payout":{"consistency":50}}}' : règles de firme modifiées pour comparer (fusion dans FIRM_RULES)
 if (process.env.RULES) for (const [id, o] of Object.entries(JSON.parse(process.env.RULES))) { const F = require('../src/ftmoAccount').FIRM_RULES[id]; Object.assign(F, { ...o, payout: { ...F.payout, ...(o.payout || {}) } }); }
 if (process.env.FM) for (const F of Object.values(require('../src/ftmoAccount').FIRM_RULES)) F.fundedMul = Number(process.env.FM);
-const PRICE = { lucid: 136, bulenox: 19, topstep: 49, apex: 60, tradeify: 99, mffu: 92, mffur: 138, mffup: 133, lucidpro: 172, luciddaily: 108, luciddaily100s: 200, alphas: 129, bulenox1: 19, ...JSON.parse(process.env.PRICES || '{}') }; // PRICES='{"mffuu":79}' : prix d'évaluation modifiés pour comparer
+const PRICE = { lucid: 136, bulenox: 19, topstep: 49, apex: 60, tradeify: 99, mffu: 92, mffur: 138, mffup: 133, lucidpro: 172, luciddaily: 108, luciddaily100s: 200, alphas: 129, ...JSON.parse(process.env.PRICES || '{}') }; // PRICES='{"mffuu":79}' : prix d'évaluation modifiés pour comparer
 // comptes passés en 100K (ACCOUNTS_100K, 15/12/2026) : prix estimé de l'évaluation 100K
 const PRICE100 = { topstepu: 99, luciddailyu: 200 };
-const priceOf = (A) => (A.capital === 100_000 && PRICE100[A.id]) || (PRICE[A.id] ?? PRICE[require('../src/ftmoAccount').ULTRA_BASE[A.id]] ?? PRICE[require('../src/ftmoAccount').SELECT_BASE[A.id]] ?? PRICE[(A.firm || 'lucid').toLowerCase().replace('myfundedfutures', 'mffu')] ?? 136);
+const priceOf = (A) => (A.oneDayBase ? priceOf(accountOf(cfg, A.oneDayBase)) : null) ?? ((A.capital === 100_000 && PRICE100[A.id]) || (PRICE[A.id] ?? PRICE[require('../src/ftmoAccount').ULTRA_BASE[A.id]] ?? PRICE[require('../src/ftmoAccount').SELECT_BASE[A.id]] ?? PRICE[(A.firm || 'lucid').toLowerCase().replace('myfundedfutures', 'mffu')] ?? 136));
 
 function yearOf(id) {
   const A = accountOf(cfg, id);
@@ -137,6 +137,7 @@ function yearOf(id) {
   if (Number(process.env.OPENRISK) > 0) optE.maxOpenRiskUsd = Number(process.env.OPENRISK);
   if (Number(process.env.OPENRISKF) > 0) optF.maxOpenRiskUsd = Number(process.env.OPENRISKF);
   if (Number(process.env.ROOMFRAC) > 0) optE.roomFrac = Number(process.env.ROOMFRAC);
+  if (Number(process.env.ROOMFRACF) > 0) optF.roomFrac = Number(process.env.ROOMFRACF); // ROOMFRACF=f : idem une fois financé
   const pay = PSHARE ? { ...P.payout, share: PSHARE } : P.payout, split = (P.split ?? 90) / 100, price = priceOf(A);
   const now = Date.parse('2027-01-04T00:00:00Z') / 1000;
   const cal = businessDays(now, H); const end = now + H * DAY;

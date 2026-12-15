@@ -1,0 +1,17 @@
+Versions « 1 trade par jour » de tous les comptes — 16/12/2026, demande de l'utilisateur
+
+Chaque compte actif : seulement le 1er trade qui s'ouvre dans la journée (évaluation et financé), risque du compte de base × éval / × financé.
+Grille éval 1 / 1,5 / 2 × financé 1 / 1,5, choisie sur la 1re moitié des données (10 % pires années), vérifiée sur la 2e.
+Monte Carlo 1 an, 1 000 trajectoires, feu vert « boosting gagnant ». Gain net médian / 10 % pires années (1re éval réussie).
+
+Compte                 réglage   année              1re moitié          2e moitié           compte de base (année · 2e moitié)
+Topstep 50K            × 2 / 1,5  9 049 / 3 836 (34 %)  8 678 / 4 512   9 330 / 4 139      6 723 / 2 318 · 4 841 / 1 142
+Apex Ultra             × 2 / 1,5 11 820 / 10 200 (36 %) 11 760 / 10 800 11 700 / 6 560    11 700 / 8 706 · 11 400 / 7 406
+MFFU Builder Ultra     × 2 / 1,5  7 632 / 5 424 (35 %)  7 540 / 5 976   7 632 / 3 988      7 356 / 4 596 · 6 969 / 1 949
+LucidPro Ultra         × 2 / 1,5  6 577 / 4 068 (39 %)  6 236 / 4 306   6 797 / 3 161      6 955 / 3 164 · 6 306 / 1 391
+LucidDaily Ultra 100K  × 1 / 1,5 27 721 / 8 930 (29 %) 37 867 / 17 452 18 571 / 1 849    24 358 / 7 969 · 18 512 / 3 999
+Bulenox Ultra (16/12)  × 1,5 / 1 10 661 / 5 362 (43 %) 10 781 / 6 187  10 458 / 5 210    10 572 / 5 020 · 7 124 / 3 258
+Coupés (10 % pires années négatives sur la 2e moitié, comme les comptes coupés le 15/12) :
+Topstep Ultra 100K     × 1 / 1,5  1re moitié 71 400 / 33 823, 2e moitié 21 555 / −3 791 (base 21 539 / 2 169)
+Alpha Standard         × 1 / 1,5  1re moitié 17 485 / 5 511, 2e moitié 9 678 / −792 (base 11 884 / 2 245)
+Les versions prennent les réglages de marge de leur compte de base (ROOM_RISK_OFF : Topstep). Les comptes du bot redonnent ces chiffres.
