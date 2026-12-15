@@ -532,6 +532,10 @@ module.exports = {
   cfg.selectAcct = num('SELECT_ACCT', 1) === 1;
   cfg.selectStrategies = list('SELECT_STRATEGIES', 'nas100:n_crabel7_15_t075_k15,eurusd:ibs_k05,russell:rsi2,nas100:n_orb15_t075');
   cfg.selectRiskPct = num('SELECT_RISK_PCT', 0.75);
+  // autres firmes (même jour) : risque intraday par compte (Monte Carlo 1 an, le meilleur sur la 2e moitié ; Tradeify écarté)
+  cfg.selectAccounts = list('SELECT_ACCOUNTS', 'bulenoxs,topsteps,apexs,mffus,mffurs,mffups,lucidpros,luciddailys,luciddaily100s');
+  cfg.selectRisk = Object.fromEntries((process.env.SELECT_RISK ?? 'bulenoxs=0.75,topsteps=1,apexs=1,mffus=1,mffurs=1,mffups=1,lucidpros=1,luciddailys=1,luciddaily100s=0.75')
+    .split(',').filter(Boolean).map((x) => x.split('=')).map(([k, v]) => [k.trim(), Number(v)]));
   cfg.selectDailyMul = num('SELECT_DAILY_MUL', 15);
   cfg.extremeStrategies = list('EXTREME_STRATEGIES', 'nas100:n_orb10l_t075,nas100:n_wvb05_t075,russell:rsi2,spx:rsi2,nas100:n_orb30l_t075,nas100:n_wvb07_t05'); // Claude + 2 Nasdaq du top 6+4
   cfg.extremeRiskMul = num('EXTREME_RISK_MUL', 4);

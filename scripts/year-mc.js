@@ -94,8 +94,8 @@ const EM = Number(process.env.EM || 1), FX = Number(process.env.FX || 1), PSHARE
 // RULES='{"apex":{"payout":{"consistency":50}}}' : règles de firme modifiées pour comparer (fusion dans FIRM_RULES)
 if (process.env.RULES) for (const [id, o] of Object.entries(JSON.parse(process.env.RULES))) { const F = require('../src/ftmoAccount').FIRM_RULES[id]; Object.assign(F, { ...o, payout: { ...F.payout, ...(o.payout || {}) } }); }
 if (process.env.FM) for (const F of Object.values(require('../src/ftmoAccount').FIRM_RULES)) F.fundedMul = Number(process.env.FM);
-const PRICE = { lucid: 136, bulenox: 19, topstep: 49, apex: 60, tradeify: 99, mffu: 92, mffur: 138, mffup: 133, lucidpro: 172, luciddaily: 108 };
-const priceOf = (A) => PRICE[A.id] ?? PRICE[require('../src/ftmoAccount').ULTRA_BASE[A.id]] ?? PRICE[(A.firm || 'lucid').toLowerCase().replace('myfundedfutures', 'mffu')] ?? 136;
+const PRICE = { lucid: 136, bulenox: 19, topstep: 49, apex: 60, tradeify: 99, mffu: 92, mffur: 138, mffup: 133, lucidpro: 172, luciddaily: 108, luciddaily100s: 200 };
+const priceOf = (A) => PRICE[A.id] ?? PRICE[require('../src/ftmoAccount').ULTRA_BASE[A.id]] ?? PRICE[require('../src/ftmoAccount').SELECT_BASE[A.id]] ?? PRICE[(A.firm || 'lucid').toLowerCase().replace('myfundedfutures', 'mffu')] ?? 136;
 
 function yearOf(id) {
   const A = accountOf(cfg, id);
