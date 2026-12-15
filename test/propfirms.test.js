@@ -197,7 +197,7 @@ test('Ultra Prime : un compte par prop firm, objectifs de la base, stratégies r
 });
 
 test('15/12/2026 : compte Bulenox « sélectif » (bulenoxs) : 4 stratégies, 0,75 % intraday, × 15 journalières, même risque financé, feu vert', () => {
-  const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true };
+  const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true, selectAcct: true };
   const { accountOf, ftmoAccounts, PROP_IDS, ACCOUNT_FILES } = require('../src/ftmoAccount');
   const a = accountOf(cfg, 'bulenoxs'), b = accountOf(cfg, 'bulenox');
   assert.deepStrictEqual(a.strategies, ['nas100:n_crabel7_15_t075_k15', 'eurusd:ibs_k05', 'russell:rsi2', 'nas100:n_orb15_t075']);
@@ -215,7 +215,7 @@ test('15/12/2026 : compte Bulenox « sélectif » (bulenoxs) : 4 stratégies, 0,
 });
 
 test('15/12/2026 : comptes sélectifs des autres firmes (+ LucidDaily 100K) : règles de la base, risque par compte, Tradeify écarté', () => {
-  const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true };
+  const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true, selectAcct: true };
   const { accountOf, ftmoAccounts, SELECT_BASE, PROP_IDS } = require('../src/ftmoAccount');
   const st = { id: 'n_orb15_t075', tf: '5m' }, d = { id: 'rsi2', tf: '1d' };
   for (const [id, base] of Object.entries(SELECT_BASE)) {
@@ -232,4 +232,11 @@ test('15/12/2026 : comptes sélectifs des autres firmes (+ LucidDaily 100K) : r�
   const on = ftmoAccounts(cfg).filter((x) => x.tag === 'selective').map((x) => x.id);
   assert.ok(on.length >= 1 && on.every((x) => cfg.selectAccounts.includes(x)));
   assert.ok(!ftmoAccounts({ ...cfg, selectAccounts: ['bulenoxs'] }).some((x) => x.id === 'topsteps'), 'SELECT_ACCOUNTS choisit');
+});
+
+test('15/12/2026 : comptes sélectifs coupés par défaut (positions de plusieurs jours interdites par les prop firms)', () => {
+  const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true };
+  const { ftmoAccounts } = require('../src/ftmoAccount');
+  assert.strictEqual(cfg.selectAcct, false);
+  assert.ok(!ftmoAccounts(cfg).some((x) => x.tag === 'selective'));
 });

@@ -83,3 +83,14 @@ LucidDaily 100K selective gain net médian 15 846 $ · moyen 15 722 $ · 10 
 
 Tableau détaillé des firmes (actuel / Ultra / sélectif) :
  120 simulations
+
+Positions de nuit (vérifié le 15/12/2026, demande de l'utilisateur) : comptes sélectifs COUPÉS par défaut (SELECT_ACCT=0)
+- Durée des positions (2 ans) : n_orb15_t075 1,2 h médiane, n_crabel7_15_t075_k15 3,2 h ; eurusd:ibs_k05 48 h (jusqu'à 7 j),
+  russell:rsi2 72 h (jusqu'à 11 j) → nuit et week-end.
+- Règles : Bulenox (centre d'aide officiel, compte Qualification) : garder une position la nuit est strictement interdit, à plat à 15 h 59 CT ;
+  Topstep (help.topstep.com) : à plat à 15 h 10 CT chaque jour ; Apex : à plat à 16 h 59 ET (sites tiers concordants) ;
+  MFFU Builder (centre d'aide) et Rapid (page officielle) : interdit ; Lucid (FAQ officielle) : comptes simulés à plat à 16 h 45 ET
+  (LucidDaily pas nommé explicitement). MFFU Pro et LucidDaily : non confirmés officiellement, traités comme interdits.
+- Sans les 2 journalières (intraday seulement), Monte Carlo 1 an : Bulenox 916 $ médian (2e moitié −19 $), Topstep 528 $ (51 $),
+  LucidDaily 50K 519 $ (−108 $), LucidDaily 100K 853 $ (−200 $), MFFU Builder 444 $ (−92 $) ; évaluation réussie en ≈ 4 mois.
+- Même problème pour la phase financée des comptes de prop firms du Monte Carlo (journalières seulement une fois financé) : à revoir.

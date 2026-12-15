@@ -529,7 +529,10 @@ module.exports = {
   cfg.oneDayAcct = num('ONE_DAY_ACCT', 1) === 1; // compte « 1 trade par jour » (lucid1, paper, 11/12/2026)
   cfg.oneDayRiskMul = num('ONE_DAY_RISK_MUL', 2.5);
   // Bulenox « sélectif » (bulenoxs, 15/12/2026) : ≈ 3 trades par semaine, avec le feu vert (docs/bulenox-selectif-2026-12-15.txt)
-  cfg.selectAcct = num('SELECT_ACCT', 1) === 1;
+  // 15/12/2026 (soir) : coupés par défaut. eurusd:ibs et russell:rsi2 gardent la position 2 à 3 jours (nuit, week-end), or Bulenox,
+  // Topstep, Apex, MFFU et les comptes simulés Lucid imposent d'être à plat chaque soir (règles officielles, docs/bulenox-selectif-2026-12-15.txt) ;
+  // sans ces 2 stratégies, le compte ne rapporte presque rien (Bulenox 5 324 → 916 $ médian, 2e moitié −19 $). SELECT_ACCT=1 pour les remettre.
+  cfg.selectAcct = num('SELECT_ACCT', 0) === 1;
   cfg.selectStrategies = list('SELECT_STRATEGIES', 'nas100:n_crabel7_15_t075_k15,eurusd:ibs_k05,russell:rsi2,nas100:n_orb15_t075');
   cfg.selectRiskPct = num('SELECT_RISK_PCT', 0.75);
   // autres firmes (même jour) : risque intraday par compte (Monte Carlo 1 an, le meilleur sur la 2e moitié ; Tradeify écarté)
