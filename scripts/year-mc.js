@@ -50,6 +50,7 @@ const nA = addLead(A9, 'gold:g_aglead');
 // DROP=gold:g_nypdl,gold:g_mom8 : retirer ces stratégies de toutes les journées (pour comparer)
 const DROP = new Set((process.env.DROP || '').split(',').filter(Boolean));
 // AIREF=fichier.json AIMODEL=nom : trades refusés par une IA (scripts/ai-gbm.py, OUT=…), clé « marché:stratégie:entrée »
+const INTRA = process.env.INTRA === '1', FK = Number(process.env.FK || 0.5);
 const PATHLOG = process.env.PATHLOG || null, PATHN = Number(process.env.PATHN || 40);
 const MK = [], SK = [], idx = (l, v) => { let i = l.indexOf(v); if (i < 0) { i = l.length; l.push(v); } return i; };
 const AIREF = process.env.AIREF ? new Set(require(path.resolve(process.env.AIREF))[process.env.AIMODEL]) : null;
@@ -103,7 +104,11 @@ function yearOf(id) {
   const s0 = createFtmo({ cfg, store, account: id }).load();
   const cap = s0.capital;
   const daysFor = (phase) => DAYS.map((day) => day.flatMap((x) => {
-    const [m, sid] = x.s.split(':'); const riskPct = A.riskOf(m, { id: sid, tf: x.i ? '5m' : '1d' }, phase) * (phase === 'funded' ? FX : EM);
+    const [m, sid] = x.s.split(':'), st = { id: sid, tf: x.i ? '5m' : '1d' };
+    // INTRA=1 (15/12/2026) : pas de position gardée la nuit (règles des prop firms futures) : journalières à 0 ; une fois financé,
+    // les stratégies intraday de l'évaluation au risque d'évaluation × FK (au lieu des journalières)
+    const riskPct = INTRA ? (!x.i ? 0 : phase === 'funded' ? A.riskOf(m, st, 'eval') * FK : A.riskOf(m, st, phase) * EM)
+      : A.riskOf(m, st, phase) * (phase === 'funded' ? FX : EM);
     return riskPct > 0 ? [{ ...x, m, riskPct }] : [];
   }));
   const D = { eval: daysFor('eval'), funded: daysFor('funded') };
