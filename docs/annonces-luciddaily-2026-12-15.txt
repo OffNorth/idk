@@ -1,0 +1,17 @@
+Annonces USD à fort impact : LucidDaily financé à plat autour (bot v6.74, 15/12/2026)
+
+Règle (support.lucidtrading.com, « LucidDaily Funded Account ») : sur un LucidDaily financé, trader une annonce USD à fort
+impact (« red folder ») est une faute éliminatoire : il faut être à plat de 1 min avant à 1 min après. LucidFlex / LucidPro :
+annonces permises d'après plusieurs sites (non confirmé par Lucid) ; évaluation LucidDaily : sources en désaccord.
+
+Bot : comptes luciddaily, luciddailyu, luciddailys, luciddaily100s, phase financée (LUCID_NEWS_PHASES=funded ; eval possible),
+LUCID_NEWS_FLAT=0 pour couper. Calendrier : ForexFactory (semaine en cours, USD « High »), relu toutes les 6 h ;
+indisponible plus de 24 h → calendrier approximatif (src/newsCal.js). Fenêtre : de 5 min avant (le bot passe toutes les
+3 min) à 2 min après : positions fermées, pas d'entrée.
+
+Simulation (year-mc, NEWS=1 par défaut ; trades intraday encore ouverts dans une fenêtre retirés, calendrier approximatif),
+LucidDaily Ultra, 1 000 trajectoires, gain net médian / 10 % pires :
+  sans filtre : année 16 855 / 6 002 · 1re moitié 21 649 / 9 715 · 2e moitié 12 224 / 3 174
+  avec filtre : année 18 328 / 7 625 · 1re moitié 23 145 / 11 308 · 2e moitié 14 072 / 4 578
+Le filtre ne coûte rien ici (les trades pris pendant les annonces perdaient en moyenne). Limites : calendrier approximatif,
+trades retirés comptés à 0 (la vraie sortie forcée a un résultat), simulation seulement.

@@ -544,6 +544,8 @@ module.exports = {
     .split(',').filter(Boolean).map((x) => x.split('=')).map(([k, v]) => [k.trim(), Number(v)]));
   // Comptes coupés (même jour, demande de l'utilisateur) : 10 % pires années négatives sur la 2e moitié des données en intraday seulement.
   // Gardés : bulenoxu, apexu, topstepu, luciddailyu, mffuu, lucidprou, topstep. lucidf (financé Lucid, journalières seulement) : plus rien à trader.
+  cfg.lucidNewsFlat = num('LUCID_NEWS_FLAT', 1) === 1; // 15/12/2026 : LucidDaily financé à plat autour des annonces USD fortes (src/newsCal.js)
+  cfg.lucidNewsPhases = list('LUCID_NEWS_PHASES', 'funded');
   cfg.disabledAccounts = list('DISABLED_ACCOUNTS', 'lucidf,bulenox,apex,tradeify,mffu,mffur,mffup,lucidpro,luciddaily,tradeifyu,mffuru,mffupu,lucidu,bulenox6,bulenox10,lucid6,lucid10,lucidc,lucidx,lucid1');
   cfg.selectStrategies = list('SELECT_STRATEGIES', 'nas100:n_crabel7_15_t075_k15,eurusd:ibs_k05,russell:rsi2,nas100:n_orb15_t075');
   cfg.selectRiskPct = num('SELECT_RISK_PCT', 0.75);
