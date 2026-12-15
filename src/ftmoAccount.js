@@ -396,6 +396,18 @@ function accountOf(cfg, id = 'gold') {
   // 15/12/2026 : LucidDaily financé : à plat autour des annonces USD à fort impact (règle éliminatoire, src/newsCal.js) ;
   // LUCID_NEWS_FLAT=0 coupe, LUCID_NEWS_PHASES=funded,eval l'applique aussi en évaluation
   if (A && cfg.lucidNewsFlat !== false && (id === 'luciddaily' || ULTRA_BASE[id] === 'luciddaily' || SELECT_BASE[id] === 'luciddaily')) A = { ...A, newsFlat: cfg.lucidNewsPhases || ['funded'] };
+  // 15/12/2026 (demande de l'utilisateur) : comptes en version 100K (ACCOUNTS_100K « id=mul:contrats ») : capital 100 000 $, perte max
+  // 3 000 $, plafond de contrats du 100K, buffer Lucid 3 100 $, risque × mul (évaluation et financé). Monte Carlo 1 an : Topstep Ultra
+  // 26 357 → 37 196 $ de gain net médian, LucidDaily Ultra 18 328 → 28 746 $ (avant le prix plus élevé des évaluations 100K).
+  // Nouveau programme (clé …100k) : le compte repart d'une nouvelle évaluation, l'ancienne reste dans l'historique.
+  const big = A && cfg.accounts100k?.[id];
+  if (big) {
+    const r = A.riskOf, P = A.program || {}, lucid = /^lucid/.test(ULTRA_BASE[id] || SELECT_BASE[id] || id);
+    A = { ...A, capital: 100_000, label: String(A.label || '').replace(/ 50K/, ' 100K'), price: big.price || A.price,
+      program: { ...P, key: /50k/.test(P.key || '') ? P.key.replace('50k', '100k') : `${P.key || id}-100k`, maxUsd: 3000, maxContracts: big.contracts,
+        ...(lucid ? { payout: { ...P.payout, buffer: 3100 } } : {}) },
+      riskOf: (m, st, phase) => r(m, st, phase) * big.mul };
+  }
   if (A && (cfg.disabledAccounts || []).includes(id)) A = { ...A, enabled: false };
   return A;
 }
