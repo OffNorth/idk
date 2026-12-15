@@ -1,0 +1,13 @@
+Comptes 100K (bot v6.75, 15/12/2026)
+
+Topstep Ultra et LucidDaily Ultra passent en 100K (ACCOUNTS_100K=topstepu=0.75:100,luciddailyu=0.75:60) : capital 100 000 $,
+perte max 3 000 $, 100 / 60 micros, buffer Lucid 3 100 $, risque × 0,75 en évaluation et en financé. Nouvelle évaluation
+(programme …100k) ; l'ancienne reste dans l'historique. Règles 100K et prix (99 $ / mois, ≈ 200 $) d'après des sites tiers.
+
+Monte Carlo 1 an, 1 000 trajectoires, gain net médian / 10 % pires (prix des évaluations déduits, activation non comptée) :
+  Topstep Ultra    50K : 26 357 / 11 124 · 2e moitié 17 383 / 3 985
+                   100K : 35 324 / 12 813 · 2e moitié 21 061 / 1 011
+  LucidDaily Ultra 50K : 18 328 /  7 625 · 2e moitié 14 072 / 4 578 (avec le filtre d'annonces)
+                   100K : 24 358 /  7 969 · 2e moitié 18 512 / 3 999
+Médiane nettement plus haute, 10 % pires de la 2e moitié plus bas (surtout Topstep). Autres comptes testés en 100K
+(Bulenox, Apex, MFFU, LucidPro, Topstep normal) : pas mieux qu'en 50K (retraits plafonnés) : restent en 50K.

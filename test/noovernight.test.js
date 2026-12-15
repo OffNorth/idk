@@ -29,3 +29,23 @@ test('15/12/2026 : comptes coupés (10 % pires années négatives sur la 2e moit
     'bulenox6', 'bulenox10', 'lucid6', 'lucid10', 'lucidc', 'lucidx', 'lucid1', 'lucidf']) assert.ok(!on.has(id), `${id} coupé`);
   assert.ok(ftmoAccounts({ ...cfg, disabledAccounts: [] }).some((a) => a.id === 'bulenox'), 'DISABLED_ACCOUNTS vide : remis');
 });
+
+test('15/12/2026 : Topstep Ultra et LucidDaily Ultra en 100K (capital, perte max 3 000 $, contrats, risque × 0,75, nouvelle évaluation)', () => {
+  const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true };
+  const { accountOf } = require('../src/ftmoAccount');
+  const st = { id: 'n_orb15', tf: '5m' };
+  for (const [id, c] of [['topstepu', 100], ['luciddailyu', 60]]) {
+    const a = accountOf(cfg, id), b = accountOf({ ...cfg, accounts100k: {} }, id);
+    assert.strictEqual(a.capital, 100_000, id);
+    assert.ok(/100K/.test(a.label) && /100k/.test(a.program.key) && a.program.key !== b.program.key, `${id} : nouveau programme`);
+    assert.strictEqual(a.program.maxUsd, 3000);
+    assert.strictEqual(a.program.maxContracts, c);
+    const m = a.strategies.map((k) => k.split(':')).find(([mk, s]) => b.riskOf(mk, { id: s, tf: '5m' }, 'eval') > 0);
+    for (const ph of ['eval', 'funded']) assert.ok(Math.abs(a.riskOf(m[0], { id: m[1], tf: '5m' }, ph) - b.riskOf(m[0], { id: m[1], tf: '5m' }, ph) * 0.75) < 1e-9, `${id} ${ph}`);
+    assert.strictEqual(b.capital ?? 50_000, 50_000);
+  }
+  assert.strictEqual(accountOf(cfg, 'luciddailyu').program.payout.buffer, 3100);
+  assert.ok(accountOf(cfg, 'luciddailyu').newsFlat, 'annonces toujours actives');
+  assert.ok(!accountOf(cfg, 'apexu').program.key.includes('100k'), 'les autres restent en 50K');
+  void st;
+});
