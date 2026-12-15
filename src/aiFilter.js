@@ -253,10 +253,7 @@ function judge(cfg, sig, paperAcc, marketClosed, ctxData = null) {
     const xg = gbm.extra ? [...x, ...(sig.extra || new Array(gbm.extra).fill(0))] : x;
     const p = require('./aiGbm').predict(gbm, xg, sig.sid, sig.market);
     const min = Number.isFinite(cfg.aiGbmMin) ? cfg.aiGbmMin : gbm.min;
-    // Stratégie absente de l'apprentissage (ex. silver:n_wvb05_t075, nasx:x_vp1x) : l'IA ne la connaît pas → jamais refusée,
-    // comme dans les simulations (scripts/year-mc.js ne refuse que des trades jugés hors échantillon) ; avis gardé pour l'apprentissage
-    const unknown = !require('./aiGbm').knows(gbm, sig.sid, sig.market);
-    return { p, ok: unknown || p >= min, min, unknown, kind: 'gbm', x, version: `gbm-${gbm.date}` }; // x sans les indices en plus (apprentissage de l'IA logistique)
+    return { p, ok: p >= min, min, kind: 'gbm', x, version: `gbm-${gbm.date}` }; // x sans les indices en plus (apprentissage de l'IA logistique)
   }
   const p = predict(model, x);
   const min = Number.isFinite(cfg.ftmoAiMin) ? cfg.ftmoAiMin : model.min;

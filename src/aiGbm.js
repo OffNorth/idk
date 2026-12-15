@@ -17,8 +17,6 @@ function load(file = FILE) {
 }
 const inLeft = (bits, c) => c >= 0 && c < 256 && ((bits[c >>> 5] >>> (c & 31)) & 1) === 1;
 /** Probabilité que le trade soit gagnant. x : caractéristiques de src/aiFilter.js (avec le contexte), sid « marché:stratégie ». */
-/** Stratégie vue à l'apprentissage (sid « marché:stratégie », variante …_kK ramenée à son origine) et marché connu. */
-const knows = (model, sid, market) => model.markets.includes(market) && (model.sids.includes(sid) || model.sids.includes(String(sid).replace(/_k(05|075|1|15|2)$/, '')));
 function predict(model, x, sid, market) {
   // variante « objectif K R » (…_kK, ACCOUNT_TP) : même entrée que la stratégie d'origine → caractéristiques de l'origine
   const s0 = model.sids.indexOf(sid), s = s0 >= 0 ? s0 : model.sids.indexOf(String(sid).replace(/_k(05|075|1|15|2)$/, '')), m = model.markets.indexOf(market);
@@ -62,4 +60,4 @@ function extraFeatures(cfg, store, sig) {
   }
   return [ev.includes('fomc') ? 1 : 0, ev.includes('cpi') ? 1 : 0, ev.includes('nfp') ? 1 : 0, n, nm, nms, new Date(sig.entryT * 1000).getUTCDate()];
 }
-module.exports = { load, predict, knows, extraFeatures, FILE };
+module.exports = { load, predict, extraFeatures, FILE };
