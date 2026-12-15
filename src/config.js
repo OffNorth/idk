@@ -551,6 +551,9 @@ module.exports = {
     const [id, v] = x.split('='), [mul, c] = v.split(':');
     return [id, { mul: Number(mul) || 1, contracts: Number(c) || 60, price: { topstepu: '99 $ / mois', luciddailyu: '≈ 200 $' }[id] }];
   }));
+  // 15/12/2026 : comptes sans ROOM_RISK_SCALE (Monte Carlo 1 an : Topstep 4 786 → 6 723 $ de gain net médian, Topstep Ultra 100K
+  // 35 324 → 36 352 $, 10 % pires de la 2e moitié 52 → 1 142 $ et 1 011 → 2 169 $) ; « none » pour la remettre partout
+  cfg.roomRiskOff = list('ROOM_RISK_OFF', 'topstep,topstepu');
   cfg.disabledAccounts = list('DISABLED_ACCOUNTS', 'lucidf,bulenox,apex,tradeify,mffu,mffur,mffup,lucidpro,luciddaily,tradeifyu,mffuru,mffupu,lucidu,bulenox6,bulenox10,lucid6,lucid10,lucidc,lucidx,lucid1');
   cfg.selectStrategies = list('SELECT_STRATEGIES', 'nas100:n_crabel7_15_t075_k15,eurusd:ibs_k05,russell:rsi2,nas100:n_orb15_t075');
   cfg.selectRiskPct = num('SELECT_RISK_PCT', 0.75);

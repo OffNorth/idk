@@ -49,3 +49,15 @@ test('15/12/2026 : Topstep Ultra et LucidDaily Ultra en 100K (capital, perte max
   assert.ok(!accountOf(cfg, 'apexu').program.key.includes('100k'), 'les autres restent en 50K');
   void st;
 });
+
+test('15/12/2026 : ROOM_RISK_SCALE coupé sur Topstep et Topstep Ultra seulement (ROOM_RISK_OFF)', () => {
+  const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true };
+  const { phaseOptions } = require('../src/timeMachine');
+  const { accountOf } = require('../src/ftmoAccount');
+  assert.deepStrictEqual(cfg.roomRiskOff, ['topstep', 'topstepu']);
+  for (const [id, on] of [['topstep', false], ['topstepu', false], ['luciddailyu', true], ['apexu', true]]) {
+    const A = accountOf(cfg, id);
+    assert.strictEqual(phaseOptions(cfg, A, { phase: 'eval', capital: A.capital ?? 50_000 }).roomScale, on, id);
+  }
+  assert.strictEqual(phaseOptions({ ...cfg, roomRiskOff: [] }, accountOf(cfg, 'topstep'), { phase: 'eval', capital: 50_000 }).roomScale, true);
+});
