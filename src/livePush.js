@@ -101,7 +101,7 @@ function diagOf(cfg, store) {
   return {
     group: {
       set: !!id, id: id ? `${id.slice(0, 4)}…${id.slice(-3)}` : null, lastOk: store.getMeta('channelLastOk') || null,
-      lastError: store.getMeta('channelLastError') || null, skippedNoId: store.getMeta('channelSkipped') || 0, moved: !!store.getMeta('channelMoved'),
+      lastError: store.getMeta('channelLastError') || null, htmlFallback: store.getMeta('channelHtmlFallback') || null, skippedNoId: store.getMeta('channelSkipped') || 0, moved: !!store.getMeta('channelMoved'),
     },
     paused: !!store.getMeta('paused'),
     tradeMessages: cfg.ftmoTradeMessages !== false,
