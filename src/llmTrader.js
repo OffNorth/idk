@@ -505,7 +505,13 @@ function openPos(cfg, st, coin, d, ctx, t) {
   const atr = ctx.atr15m, entry = d.action === 'long' ? ctx.price * (1 + SLIP) : ctx.price * (1 - SLIP);
   const dist = d.sl_atr * atr; if (!(dist > 0)) return null;
   const tpR = cfg.llmTpR > 0 ? cfg.llmTpR : d.tp_r; // 06/12/2026 : objectif fixe à 1 R (LLM_TP_R, 0 = celui choisi par le modèle)
-  const risk = st.balance * (cfg.llmRiskPct / 100) * (d.sizeMult ?? 1);
+  let risk = st.balance * (cfg.llmRiskPct / 100) * (d.sizeMult ?? 1);
+  // 15/12/2026 : plafond du compte (IA bourse façon Lucid) : le risque de toutes les positions ouvertes reste sous la marge
+  // avant la perte max (cfg.llmRiskRoom). Trade réduit au reste de la marge, refusé si le reste est sous 25 % du risque voulu.
+  if (cfg.llmRiskRoom) {
+    const room = cfg.llmRiskRoom(st);
+    if (room < risk) { if (!(room >= risk * 0.25)) { d.roomRefused = { want: risk, room: Math.max(0, room) }; return null; } d.roomCapped = { want: risk, room }; risk = room; }
+  }
   let qty = risk / dist; if ((qty * entry) > st.balance * MAX_LEV) qty = (st.balance * MAX_LEV) / entry;
   const realRisk = qty * dist;
   const pos = { side: d.action, entry, sl: d.action === 'long' ? entry - dist : entry + dist, tp: d.action === 'long' ? entry + dist * tpR : entry - dist * tpR, qty, risk: realRisk, entryT: t, checkT: t, fees: entry * qty * (cfg.llmFee ?? FEE), feeRate: cfg.llmFee ?? FEE, conf: d.confidence, reason: d.reason, strat: d.strat, second: d.second, guard: d.guard, sizeMult: d.sizeMult, sit: d.sit, volMult: d.volMult };
@@ -620,7 +626,7 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
         d.volMult = volMult(cfg, ctx.volatility_ratio_vs_recent_median); d.sit = sitOf(ctx);
         d.sizeMult = +(sizeMult(cfg, st, d.confidence) * d.volMult).toFixed(2);
         if (veto) { st.vetoed = [...(st.vetoed || []), { t: tNow, coin, side: d.action, strat: d.strat?.name, why: veto.why }].slice(-50); msgs.push(`${cfg.llmTag || '🧠 <b>LLM'} ${esc(nameOf(cfg, coin))}</b> wanted a ${d.action} but it was refused: ${esc(veto.why)}`); decLines.push(`${esc(nameOf(cfg, coin))}: ⛔ wanted a ${d.action} (${Math.round(d.confidence * 100)}%) but it was refused — ${esc(veto.why)}`); }
-        else { const p = openPos(cfg, st, coin, d, ctx, tNow); if (p) decLines.push(`${esc(nameOf(cfg, coin))}: ✅ takes a ${d.action} (${Math.round(d.confidence * 100)}%) — ${esc(sayWhy(d.reason))}`); if (p) msgs.push(msgOpen(coin, p, cfg) + (d.second === 'disagree' ? ' · ⚠️ 2nd opinion disagrees' : d.second === 'agree' ? ' · ✅ 2nd opinion agrees' : '') + (d.guard && d.guard.length ? `\n🚩 guard: ${esc(d.guard.join('; '))}` : '') + (d.sizeMult && d.sizeMult !== 1 ? ` · size ×${d.sizeMult}${d.volMult && d.volMult !== 1 ? ` (volatility ×${ctx.volatility_ratio_vs_recent_median})` : ''}` : '')); }
+        else { const p = openPos(cfg, st, coin, d, ctx, tNow); if (!p && d.roomRefused) decLines.push(`${esc(nameOf(cfg, coin))}: 🛑 wanted a ${d.action} but the open risk would exceed the room before the max loss (room left $${Math.round(d.roomRefused.room)})`); if (p) decLines.push(`${esc(nameOf(cfg, coin))}: ✅ takes a ${d.action} (${Math.round(d.confidence * 100)}%) — ${esc(sayWhy(d.reason))}`); if (p) msgs.push(msgOpen(coin, p, cfg) + (d.second === 'disagree' ? ' · ⚠️ 2nd opinion disagrees' : d.second === 'agree' ? ' · ✅ 2nd opinion agrees' : '') + (d.guard && d.guard.length ? `\n🚩 guard: ${esc(d.guard.join('; '))}` : '') + (d.sizeMult && d.sizeMult !== 1 ? ` · size ×${d.sizeMult}${d.volMult && d.volMult !== 1 ? ` (volatility ×${ctx.volatility_ratio_vs_recent_median})` : ''}` : '') + (d.roomCapped ? ` · 🛑 cut to $${Math.round(d.roomCapped.room)} risk (room before the max loss)` : '')); }
       }
       if (!(pos && d.action === 'close') && !(!pos && !ended && (d.action === 'long' || d.action === 'short') && d.confidence >= cfg.llmMinConf && st.balance > 0)) {
         const conf = Math.round(d.confidence * 100);
@@ -974,4 +980,4 @@ function report(cfg0, store) {
   return lines.join('\n');
 }
 
-module.exports = { closePos, SYSTEM, REVIEW_SYSTEM, NEWS_FEEDS, newsDigest, closeManual, judgeLessons, similarTrades, sitOf, volRatio, volMult, oiTrack, positioning, dayReport, dayReportNow, modelStats, modelAdvice, runCompare, logModel, replay, volAlerts, coherence, sizeMult, noteMistake, benchSummary, benchStep, newsDigest, cryptoDigest, askAbout, calibration, secondOpinion, aiDaySummary, userStrat, richer, runLlmTrader, report, setKey, settings, stratStats, extrasOf, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };
+module.exports = { openPos, closePos, SYSTEM, REVIEW_SYSTEM, NEWS_FEEDS, newsDigest, closeManual, judgeLessons, similarTrades, sitOf, volRatio, volMult, oiTrack, positioning, dayReport, dayReportNow, modelStats, modelAdvice, runCompare, logModel, replay, volAlerts, coherence, sizeMult, noteMistake, benchSummary, benchStep, newsDigest, cryptoDigest, askAbout, calibration, secondOpinion, aiDaySummary, userStrat, richer, runLlmTrader, report, setKey, settings, stratStats, extrasOf, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };

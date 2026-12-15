@@ -124,6 +124,16 @@ async function propStep(st, now, { closePos, msgs, msgClose, mids }) {
 }
 
 /** Ligne /llmstocks : où en est l'évaluation façon Lucid. */
+/**
+ * 15/12/2026 : marge de risque pour une nouvelle position : (solde − plancher de perte max) × part (LLM_STOCKS_ROOM, 0,9 :
+ * 10 % gardés pour les frais et le glissement) moins le risque des positions déjà ouvertes. Avant, l'IA pouvait ouvrir
+ * jusqu'à 6 positions dont les stops cumulés dépassaient la marge (111 % le 15/12).
+ */
+function riskRoom(st, part = 0.9) {
+  if (!st.prop) return Infinity;
+  const used = Object.values(st.positions || {}).reduce((x, q) => x + (q.risk || 0), 0);
+  return (st.balance - st.prop.floor) * part - used;
+}
 function propLine(st) {
   const v = propView(st); if (!v) return null;
   return `🟣 LucidFlex-style evaluation #${v.attempt}: ${Math.round(v.progress * 100)}% of the +$3,000 target · max loss floor $${Math.round(v.floor).toLocaleString('en-US')} · ${v.days}/${v.minDays} days · best day ${v.bestDayPct}% (≤ 40%) · passed ${v.passes}, failed ${v.fails}`;
@@ -138,8 +148,9 @@ function stocksCfg(cfg) {
     llmSystem: system, llmReviewSystem: review, llmAsset: 'a stock, index or gold perpetual', llmName: nameOf, llmPeers: markets,
     llmNewsFeeds: FEEDS, llmNewsKey: 'market_news_headlines_unverified', llmExtraCtx: sessionCtx, llmIsOpen: isOpen, llmForceClose: forceClose, llmCloseWhy: 'closed before the market close',
     llmTag: '📈 <b>AI stocks', llmTitle: '📈 <b>AI stocks decisions', llmCompare: [], llmProp: propStep, llmPropLine: propLine, llmCapital: LUCID.capital,
+    llmRiskRoom: cfg.llmStocksRoom > 0 ? (st) => riskRoom(st, cfg.llmStocksRoom) : null,
   };
   return { ...cfg, llmCoins: markets, llmAfter: after };
 }
 
-module.exports = { propStep, propView, LUCID, stocksCfg, isOpen, forceClose, sessionCtx, nameOf, FEEDS };
+module.exports = { riskRoom, propStep, propView, LUCID, stocksCfg, isOpen, forceClose, sessionCtx, nameOf, FEEDS };

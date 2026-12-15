@@ -58,3 +58,26 @@ test('IA bourse : confiance minimum 45 % (la crypto garde la sienne)', () => {
   assert.strictEqual(S.stocksCfg(cfg0).llmAfter.llmMinConf, 0.45);
   assert.strictEqual(cfg0.llmMinConf, 0.55);
 });
+
+test('IA bourse : risque ouvert plafonné sous la marge avant la perte max (15/12/2026)', () => {
+  const L = require('../src/llmTrader'), cfg0 = require('../src/config');
+  const c = { ...S.stocksCfg(cfg0).llmAfter, llmRiskPct: 1 };
+  assert.ok(c.llmRiskRoom, 'limite active par défaut (LLM_STOCKS_ROOM 0,9)');
+  // solde 49 000, plancher 48 000 : marge 1 000 × 0,9 = 900 ; déjà 700 de risque ouvert → reste 200
+  const st = { balance: 49_000, prop: { floor: 48_000 }, positions: { 'xyz:GOLD': { risk: 400 }, 'xyz:NVDA': { risk: 300 } } };
+  assert.strictEqual(Math.round(S.riskRoom(st, 0.9)), 200);
+  const d = { action: 'long', sl_atr: 1, tp_r: 1, confidence: 0.8 }, ctx = { price: 100, atr15m: 1 };
+  const p = L.openPos(c, st, 'xyz:SP500', d, ctx, 1); // voulu 490 $ → réduit à 200 $
+  assert.ok(p && Math.abs(p.risk - 200) < 1, `risque ${p && p.risk}`);
+  assert.ok(d.roomCapped);
+  // reste 0 → refusé
+  const d2 = { action: 'short', sl_atr: 1, tp_r: 1, confidence: 0.8 };
+  assert.strictEqual(L.openPos(c, st, 'xyz:AAPL', d2, ctx, 1), null);
+  assert.ok(d2.roomRefused);
+  assert.ok(!st.positions['xyz:AAPL']);
+  // assez de marge : taille normale
+  const st2 = { balance: 50_000, prop: { floor: 48_000 }, positions: {} }, d3 = { action: 'long', sl_atr: 1, tp_r: 1, confidence: 0.8 };
+  assert.ok(Math.abs(L.openPos(c, st2, 'xyz:TSLA', d3, ctx, 1).risk - 500) < 1);
+  // LLM_STOCKS_ROOM=0 : pas de limite ; l'IA crypto n'a pas de limite
+  assert.strictEqual(S.stocksCfg({ ...cfg0, llmStocksRoom: 0 }).llmAfter.llmRiskRoom, null);
+});
