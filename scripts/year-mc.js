@@ -53,6 +53,11 @@ const DROP = new Set((process.env.DROP || '').split(',').filter(Boolean));
 const INTRA = process.env.INTRA === '1', FK = Number(process.env.FK || 0.5);
 const PATHLOG = process.env.PATHLOG || null, PATHN = Number(process.env.PATHN || 40);
 const MK = [], SK = [], idx = (l, v) => { let i = l.indexOf(v); if (i < 0) { i = l.length; l.push(v); } return i; };
+// AIQ=fichier.json AISIZE=règle : taille selon la confiance de l'IA (quantile hors échantillon du trade, clé « marché:stratégie:entrée ») ;
+// règle « q1:m1,q2:m2,… » = multiplicateur m du risque sous chaque quantile q (dernier = au-dessus), m 0 = refusé
+const AIQ = process.env.AIQ ? require(path.resolve(process.env.AIQ)) : null;
+const AISIZE = (process.env.AISIZE || '').split(',').filter(Boolean).map((x) => x.split(':').map(Number));
+const aiMul = (key) => { const q = AIQ?.[key]; if (q === undefined || !AISIZE.length) return 1; for (const [lim, m] of AISIZE) if (q < lim) return m; return AISIZE[AISIZE.length - 1][1]; };
 const AIREF = process.env.AIREF ? new Set(require(path.resolve(process.env.AIREF))[process.env.AIMODEL]) : null;
 // SKIPDIS=1 : pas de trade « dollar » les jours où « l'argent » part dans l'autre sens
 const dir = (x) => (x.l < x.e ? 1 : -1);
@@ -74,6 +79,7 @@ const ALL = MC.days.map((day0, k) => {
   }
   const base = Date.parse(`${dates[k]}T00:00:00Z`) / 1000;
   const kept = [...day, ...ex].filter((x) => !DROP.has(x.s) && !(AIREF && AIREF.has(`${x.s.replace(/_k(05|075|1|15|2)$/, '')}:${base + x.o}`))  /* variante « objectif K R » : même entrée que l'origine */);
+  if (AIQ) for (let j = kept.length - 1; j >= 0; j--) { const mul = aiMul(`${kept[j].s.replace(/_k(05|075|1|15|2)$/, '')}:${base + kept[j].o}`); if (mul === 0) kept.splice(j, 1); else if (mul !== 1) kept[j] = { ...kept[j], aiMul: mul }; }
   kept.date = dates[k]; kept.base = base; // date réelle (annonces du jour, NEWS)
   return kept;
 });
@@ -117,7 +123,7 @@ function yearOf(id) {
     // les stratégies intraday de l'évaluation au risque d'évaluation × FK (au lieu des journalières)
     const riskPct = INTRA ? (!x.i ? 0 : phase === 'funded' ? A.riskOf(m, st, 'eval') * FK : A.riskOf(m, st, phase) * EM)
       : A.riskOf(m, st, phase) * (phase === 'funded' ? FX : EM);
-    return riskPct > 0 ? [{ ...x, m, riskPct }] : [];
+    return riskPct > 0 ? [{ ...x, m, riskPct: riskPct * (x.aiMul ?? 1) }] : [];
   }));
   const D = { eval: daysFor('eval'), funded: daysFor('funded') };
   const optE = phaseOptions(cfg, A, { ...s0, phase: 'eval', capital: cap });
