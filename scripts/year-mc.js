@@ -73,7 +73,9 @@ const ALL = MC.days.map((day0, k) => {
     if (ag) ex = ex.filter((x) => !(x.s === 'gold:g_usdlead' && dir(x) !== dir(ag)));
   }
   const base = Date.parse(`${dates[k]}T00:00:00Z`) / 1000;
-  return [...day, ...ex].filter((x) => !DROP.has(x.s) && !(AIREF && AIREF.has(`${x.s.replace(/_k(05|075|1|15|2)$/, '')}:${base + x.o}`))  /* variante « objectif K R » : même entrée que l'origine */);
+  const kept = [...day, ...ex].filter((x) => !DROP.has(x.s) && !(AIREF && AIREF.has(`${x.s.replace(/_k(05|075|1|15|2)$/, '')}:${base + x.o}`))  /* variante « objectif K R » : même entrée que l'origine */);
+  kept.date = dates[k]; kept.base = base; // date réelle (annonces du jour, NEWS)
+  return kept;
 });
 // HALF=1 / 2 : tirer les journées dans la 1re / 2e moitié seulement (choix / vérification)
 const HALF = Number(process.env.HALF || 0), mid = Math.floor(ALL.length / 2);
@@ -103,7 +105,11 @@ function yearOf(id) {
   const P = A.program;
   const s0 = createFtmo({ cfg, store, account: id }).load();
   const cap = s0.capital;
+  // NEWS=1 (défaut) : compte à plat autour des annonces USD fortes (A.newsFlat, LucidDaily financé) : trade intraday encore
+  // ouvert dans une fenêtre (5 min avant → 2 min après, calendrier approximatif de src/newsCal.js) retiré (gain inconnu à la sortie forcée)
+  const NC = require('../src/newsCal'), NEWS = process.env.NEWS !== '0';
   const daysFor = (phase) => DAYS.map((day) => day.flatMap((x) => {
+    if (NEWS && A.newsFlat?.includes(phase) && x.i && NC.overlaps(NC.approxEvents(day.date), day.base + x.o, day.base + x.o + x.d)) return [];
     const [m, sid] = x.s.split(':'), st = { id: sid, tf: x.i ? '5m' : '1d' };
     // INTRA=1 (15/12/2026) : pas de position gardée la nuit (règles des prop firms futures) : journalières à 0 ; une fois financé,
     // les stratégies intraday de l'évaluation au risque d'évaluation × FK (au lieu des journalières)

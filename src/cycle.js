@@ -60,6 +60,8 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
   } catch (err) {
     console.warn('[exécution] cours après délai indisponible :', err.message);
   }
+  // Calendrier des annonces USD fortes (LucidDaily financé, src/newsCal.js) : relu toutes les 6 h, une erreur n'arrête rien
+  if (accts.some((a) => a.newsFlat)) { try { const c = await require('./newsCal').refresh(store); if (c.error) console.warn('[annonces] calendrier indisponible :', c.error); } catch (err) { console.warn('[annonces]', err.message); } }
   const refusedSeen = new Set(); // signaux bloqués par l'IA déjà annoncés pendant ce passage
   for (const acct of accts) {
     try {

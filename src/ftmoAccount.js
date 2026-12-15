@@ -101,7 +101,7 @@ const FIRM_RULES = {
     payout: { rule: 'lucid', cycleDays: 3, minDay: -Infinity, share: 1, cap: 2000, min: 500, max: 5, buffer: 2100, consistency: 40 } },
   // LucidDaily (≈ 94–122 $) : régularité 50 % en évaluation (officiel), 2 jours, 40 micros, perte max en fin de journée ;
   // financé : retrait chaque jour au-dessus du buffer de 2 100 $, dès 500 $, pas de plafond publié, pas de régularité, 90 %
-  // (pas modélisé : annonces US interdites en financé, revue « live » après un jour à + 8 000 $)
+  // annonces US fortes interdites en financé : à plat autour (src/newsCal.js, 15/12/2026) ; pas modélisé : revue « live » après un jour à + 8 000 $
   luciddaily: { brand: 'Lucid Trading', label: 'LucidDaily 50K', evalMul: 3.75, fundedMul: 1, maxLosses: 3, maxUsd: 2000, lockAt: 100, bestDay: 50, minDays: 2, maxContracts: 40, split: 90, price: '≈ 108 $',
     payout: { rule: 'lucid', cycleDays: 1, minDay: -Infinity, share: 1, cap: Infinity, min: 500, buffer: 2100 } },
 };
@@ -393,6 +393,9 @@ function accountOf(cfg, id = 'gold') {
     const fk = cfg.fundedIntraFk?.[id], r = A.riskOf, intra = (st) => !!(st && st.tf && st.tf !== '1d');
     A = { ...A, noOvernight: true, riskOf: (m, st, phase) => (!intra(st) ? 0 : phase === 'funded' && fk != null ? r(m, st, 'eval') * fk : r(m, st, phase)) };
   }
+  // 15/12/2026 : LucidDaily financé : à plat autour des annonces USD à fort impact (règle éliminatoire, src/newsCal.js) ;
+  // LUCID_NEWS_FLAT=0 coupe, LUCID_NEWS_PHASES=funded,eval l'applique aussi en évaluation
+  if (A && cfg.lucidNewsFlat !== false && (id === 'luciddaily' || ULTRA_BASE[id] === 'luciddaily' || SELECT_BASE[id] === 'luciddaily')) A = { ...A, newsFlat: cfg.lucidNewsPhases || ['funded'] };
   if (A && (cfg.disabledAccounts || []).includes(id)) A = { ...A, enabled: false };
   return A;
 }
@@ -784,6 +787,10 @@ function createFtmo({ cfg, store, account = 'gold' }) {
     if (aiMode === 'block' && (cfg.aiObserveAccounts || []).includes(A.id)) aiMode = 'observe'; // AI_OBSERVE_ACCOUNTS : avis seulement
     const prevDay = rollDay(s, t);
     if (prevDay && s.phase === 'funded') payoutCheck(s, prevDay, t, out);
+    // Annonce USD à fort impact proche (A.newsFlat, LucidDaily financé) : positions fermées, pas de nouvelle entrée
+    const NC = require('./newsCal');
+    const news = A.newsFlat?.includes(s.phase) ? NC.flatWindow(NC.eventsNear(store, t).events, t) : null;
+    if (news && Object.keys(s.open).length) { closeAll(s, prices, t, `flat for US news: ${news.title}`, out); s.newsFlat = (s.newsFlat || 0) + 1; }
     if (s.waitDay && s.day !== s.waitDay) s.waitDay = null; // nouveau challenge : reprise le jour suivant
 
     for (const ev of events) {
@@ -815,6 +822,7 @@ function createFtmo({ cfg, store, account = 'gold' }) {
         // FTMO pendant l'évaluation, même gestion (FTMO_DAY_PROFIT_CAP_PCT, FTMO_MAX_LOSSES_DAY ; npm run ftmo-lucidlike)
         // Compte « 1 trade par jour » (A.oneTradeDay) : plus rien après le 1er trade ouvert de la journée
         if (A.oneTradeDay && s.lastEntryDay === dayOf(p.entryT || t)) { s.oneDaySkip = (s.oneDaySkip || 0) + 1; continue; }
+        if (news) { s.newsSkip = (s.newsSkip || 0) + 1; continue; } // fenêtre d'annonce : pas d'entrée
         if (s.phase !== 'funded' && A.dayMgmt !== false) {
           const lucid = A.futures;
           const capPct = lucid ? cfg.lucidDayProfitCapPct : cfg.ftmoDayProfitCapPct;
