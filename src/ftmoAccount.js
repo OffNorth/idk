@@ -110,7 +110,10 @@ const FIRM_IDS = Object.keys(FIRM_RULES);
 // Comptes « Ultra Prime » (13/12/2026) : un par prop firm, id = base + « u »
 const ULTRA_BASE = Object.fromEntries([...FIRM_IDS, 'lucid'].map((b) => [`${b}u`, b]));
 const ULTRA_IDS = Object.keys(ULTRA_BASE);
-const PROP_IDS = [...FIRM_IDS, 'bulenox6', 'lucid10', 'bulenox10', 'lucidc', 'lucidx', 'lucid1', 'bulenoxs', ...ULTRA_IDS];
+// Comptes « sélectifs » (15/12/2026) : id = base + « s » (LucidDaily 100K : luciddaily100s)
+const SELECT_BASE = { bulenoxs: 'bulenox', topsteps: 'topstep', apexs: 'apex', mffus: 'mffu', mffurs: 'mffur', mffups: 'mffup', lucidpros: 'lucidpro', luciddailys: 'luciddaily', luciddaily100s: 'luciddaily' };
+const SELECT_IDS = Object.keys(SELECT_BASE);
+const PROP_IDS = [...FIRM_IDS, 'bulenox6', 'lucid10', 'bulenox10', 'lucidc', 'lucidx', 'lucid1', ...SELECT_IDS, ...ULTRA_IDS];
 const firmProgram = (id) => {
   const F = FIRM_RULES[id];
   return {
@@ -202,17 +205,22 @@ function accountOfRaw(cfg, id = 'gold') {
     return { ...B, id: 'bulenox6', label: 'Bulenox 50K top 6', file: 'pf-bulenox6.json', tag: 'top6', maxSameDir: 0,
       enabled: B.enabled && !!cfg.top6 && cfg.bulenoxTop6 !== false, strategies: L6.strategies, maxLosses: L6.maxLosses, riskOf: L6.riskOf };
   }
-  if (id === 'bulenoxs') {
-    // Bulenox « sélectif » (demande de l'utilisateur, 15/12/2026 : peu de trades, les plus sûrs, avec le feu vert) : règles et programme
-    // Bulenox 50K, seulement SELECT_STRATEGIES (≈ 3 trades par semaine), intraday à SELECT_RISK_PCT % (0,75 % = 375 $), journalières à
-    // × SELECT_DAILY_MUL (15 : 11,25, comme le compte de base) ; même risque en évaluation et une fois financé. Choisi parmi 9 stratégies
-    // (≥ 0,2 R par trade sur la 1re moitié), 1 492 réglages calculés sur la 1re moitié, vérifiés sur la 2e (docs/bulenox-selectif-2026-12-15.txt).
-    // Monte Carlo 1 an : gain net médian 5 324 $ (Bulenox 3 524, Ultra 5 248), 10 % pires années 2 790 $ (−133 / 1 724),
-    // 1re évaluation 82 % (50 / 37 %), 1,6 évaluation achetée par an, 0,3 compte financé perdu. SELECT_ACCT=0 pour le couper.
-    const B = accountOfRaw(cfg, 'bulenox'), list = cfg.selectStrategies || [], set = new Set(list);
-    const r = cfg.selectRiskPct ?? 0.75, dm = cfg.selectDailyMul ?? 15;
-    return { ...B, id, label: 'Bulenox 50K selective', emoji: '🎯', file: 'pf-bulenoxs.json', tag: 'selective', strategies: list,
-      enabled: B.enabled && cfg.selectAcct !== false,
+  if (SELECT_BASE[id]) {
+    // Comptes « sélectifs » (demande de l'utilisateur, 15/12/2026 : peu de trades, les plus sûrs, avec le feu vert) : règles et programme
+    // de la prop firm de base (SELECT_BASE), seulement SELECT_STRATEGIES (≈ 3 trades par semaine), intraday à SELECT_RISK[base] % du capital,
+    // journalières à × SELECT_DAILY_MUL (15 : 11,25 pour 0,75 %, comme le compte de base) ; même risque en évaluation et une fois financé.
+    // Bulenox (bulenoxs) : choisi parmi 9 stratégies (≥ 0,2 R par trade sur la 1re moitié), 1 492 réglages calculés sur la 1re moitié,
+    // vérifiés sur la 2e ; autres firmes : mêmes stratégies, risque 0,5 / 0,75 / 1 % le meilleur sur la 2e moitié (docs/bulenox-selectif-2026-12-15.txt).
+    // Monte Carlo 1 an, Bulenox : gain net médian 5 324 $ (Bulenox 3 524, Ultra 5 248), 10 % pires années 2 790 $ (−133 / 1 724),
+    // 1re évaluation 82 % (50 / 37 %). LucidDaily 100K (luciddaily100s) : règles LucidDaily, capital 100 000 $, perte max 3 000 $,
+    // 60 micros (sites de comparaison, à vérifier chez Lucid). SELECT_ACCT=0 pour tous les couper, SELECT_ACCOUNTS pour choisir.
+    const base = SELECT_BASE[id], B = accountOfRaw(cfg, base), list = cfg.selectStrategies || [], set = new Set(list);
+    const r = cfg.selectRisk?.[id] ?? cfg.selectRiskPct ?? 0.75, dm = cfg.selectDailyMul ?? 15;
+    const big = id === 'luciddaily100s';
+    const program = big ? { ...B.program, key: 'luciddaily100k', maxUsd: 3000, maxContracts: 60, payout: { ...B.program.payout, buffer: 3100 } } : B.program;
+    return { ...B, id, label: `${(B.label || '').replace(/ 50K/, big ? ' 100K' : ' 50K')} selective`, emoji: '🎯', file: `pf-${id}.json`, tag: 'selective', strategies: list,
+      ...(big ? { capital: 100_000 } : {}), program,
+      enabled: B.enabled && cfg.selectAcct !== false && (cfg.selectAccounts || []).includes(id),
       riskOf: (m, st) => (!st || !set.has(`${m}:${st.id}`) ? 0 : st.tf && st.tf !== '1d' ? r : r * dm) };
   }
   if (ULTRA_IDS.includes(id)) {
@@ -1238,4 +1246,4 @@ function shiftOpen(store, marketId, shift) {
   }
 }
 
-module.exports = { ULTRA_IDS, ULTRA_BASE, PROP_IDS, ACCOUNT_FILES, lucidAfterPayoutMul, shiftOpen, openOn, createFtmo, accountOf, ftmoAccounts, TARGET, PROGRAMS, programOf, MICRO, lucidProgram, FTMO_PAYOUT, financerReport, resetReport, dailyReport, FIRM_RULES, FIRM_IDS, firmProgram };
+module.exports = { ULTRA_IDS, ULTRA_BASE, SELECT_IDS, SELECT_BASE, PROP_IDS, ACCOUNT_FILES, lucidAfterPayoutMul, shiftOpen, openOn, createFtmo, accountOf, ftmoAccounts, TARGET, PROGRAMS, programOf, MICRO, lucidProgram, FTMO_PAYOUT, financerReport, resetReport, dailyReport, FIRM_RULES, FIRM_IDS, firmProgram };

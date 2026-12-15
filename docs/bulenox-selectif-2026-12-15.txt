@@ -46,3 +46,40 @@ Bulenox 50K                  gain net médian   1 762 $ · moyen   2 616 $ �
 Bulenox 50K Ultra Prime      gain net médian   3 562 $ · moyen   3 967 $ · 10 % pires   1 477 $ · 10 % meilleurs   7 048 $ · année gagnante  96 %
                              1re évaluation : réussie 36 % · ratée 64 % · encore en cours 0 % · réussite médiane en 5 j
                              financé au moins 1 fois 100 % · au moins 1 retrait 96 % · 2.3 retraits (4 138 $) · 9.0 évaluations achetées à 19 $ · 2.3 comptes financés perdus
+
+Autres prop firms (même jour, demande de l'utilisateur) : mêmes 4 stratégies, risque intraday 0,5 / 0,75 / 1 %, comparés au compte actuel et à l'Ultra
+(1 000 chemins, année entière / 1re moitié / 2e moitié) ; retenu : le meilleur sur la 2e moitié. Tradeify écarté (2e moitié : 10 % pires −693 à −891 $).
+LucidDaily 100K : règles de sites de comparaison (objectif 6 000 $, perte max 3 000 $, 60 micros, prix ≈ 200 $ ; à vérifier chez Lucid),
+contrats du financé comme le 50K (sous-estime sans doute le financé).
+
+Comptes du bot (année entière, puis 2e moitié : 1re évaluation)
+Bulenox 50K selective gain net médian 5 324 $ · moyen 4 778 $ · 10 % pires 2 790 $ · 10 % meilleurs 7 181 $ · année gagnante 100 %
+ 1re évaluation : réussie 82 % · ratée 18 % · encore en cours 0 % · réussite médiane en 36 j
+ 2e moitié : 1re évaluation réussie 79 %
+Topstep 50K selective gain net médian 7 747 $ · moyen 8 040 $ · 10 % pires 3 427 $ · 10 % meilleurs 12 867 $ · année gagnante 100 %
+ 1re évaluation : réussie 72 % · ratée 28 % · encore en cours 0 % · réussite médiane en 40 j
+ 2e moitié : 1re évaluation réussie 59 %
+Apex 50K selective gain net médian 5 820 $ · moyen 5 581 $ · 10 % pires 3 132 $ · 10 % meilleurs 7 940 $ · année gagnante 99 %
+ 1re évaluation : réussie 51 % · ratée 20 % · encore en cours 30 % · réussite médiane en 30 j
+ 2e moitié : 1re évaluation réussie 45 %
+MFFU Builder 50K selective gain net médian 6 308 $ · moyen 6 140 $ · 10 % pires 3 141 $ · 10 % meilleurs 7 908 $ · année gagnante 99 %
+ 1re évaluation : réussie 74 % · ratée 26 % · encore en cours 0 % · réussite médiane en 30 j
+ 2e moitié : 1re évaluation réussie 61 %
+MFFU Rapid EOD 50K selective gain net médian 6 649 $ · moyen 6 697 $ · 10 % pires 2 304 $ · 10 % meilleurs 11 138 $ · année gagnante 97 %
+ 1re évaluation : réussie 70 % · ratée 30 % · encore en cours 0 % · réussite médiane en 78 j
+ 2e moitié : 1re évaluation réussie 55 %
+MFFU Pro 50K selective gain net médian 7 802 $ · moyen 7 946 $ · 10 % pires 3 868 $ · 10 % meilleurs 12 029 $ · année gagnante 99 %
+ 1re évaluation : réussie 72 % · ratée 29 % · encore en cours 0 % · réussite médiane en 45 j
+ 2e moitié : 1re évaluation réussie 56 %
+LucidPro 50K selective gain net médian 6 856 $ · moyen 6 142 $ · 10 % pires 2 950 $ · 10 % meilleurs 8 828 $ · année gagnante 99 %
+ 1re évaluation : réussie 74 % · ratée 26 % · encore en cours 0 % · réussite médiane en 30 j
+ 2e moitié : 1re évaluation réussie 61 %
+LucidDaily 50K selective gain net médian 7 959 $ · moyen 8 137 $ · 10 % pires 4 040 $ · 10 % meilleurs 12 338 $ · année gagnante 100 %
+ 1re évaluation : réussie 72 % · ratée 29 % · encore en cours 0 % · réussite médiane en 45 j
+ 2e moitié : 1re évaluation réussie 56 %
+LucidDaily 100K selective gain net médian 15 846 $ · moyen 15 722 $ · 10 % pires 8 078 $ · 10 % meilleurs 23 097 $ · année gagnante 100 %
+ 1re évaluation : réussie 71 % · ratée 29 % · encore en cours 0 % · réussite médiane en 45 j
+ 2e moitié : 1re évaluation réussie 54 %
+
+Tableau détaillé des firmes (actuel / Ultra / sélectif) :
+ 120 simulations

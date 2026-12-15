@@ -213,3 +213,23 @@ test('15/12/2026 : compte Bulenox « sélectif » (bulenoxs) : 4 stratégies, 0,
   assert.ok(ftmoAccounts({ ...cfg, propFirms: ['bulenox'] }).some((x) => x.id === 'bulenoxs'), 'actif avec Bulenox');
   assert.ok(!ftmoAccounts({ ...cfg, propFirms: ['bulenox'], selectAcct: false }).some((x) => x.id === 'bulenoxs'), 'SELECT_ACCT=0 le coupe');
 });
+
+test('15/12/2026 : comptes sélectifs des autres firmes (+ LucidDaily 100K) : règles de la base, risque par compte, Tradeify écarté', () => {
+  const cfg = { ...require('../src/config'), ftmoEnabled: true, lucidEnabled: true };
+  const { accountOf, ftmoAccounts, SELECT_BASE, PROP_IDS } = require('../src/ftmoAccount');
+  const st = { id: 'n_orb15_t075', tf: '5m' }, d = { id: 'rsi2', tf: '1d' };
+  for (const [id, base] of Object.entries(SELECT_BASE)) {
+    const a = accountOf(cfg, id), b = accountOf(cfg, base);
+    assert.ok(PROP_IDS.includes(id) && a.firm === b.firm && a.tag === 'selective' && a.file === `pf-${id}.json`, id);
+    assert.deepStrictEqual(a.strategies, cfg.selectStrategies);
+    const r = cfg.selectRisk[id];
+    for (const ph of ['eval', 'funded']) { assert.strictEqual(a.riskOf('nas100', st, ph), r); assert.strictEqual(a.riskOf('russell', d, ph), r * 15); }
+  }
+  assert.ok(!SELECT_BASE.tradeifys, 'Tradeify : pas de compte sélectif (moins bon que l\'actuel sur la 2e moitié)');
+  assert.strictEqual(cfg.selectRisk.topsteps, 1);
+  const L = accountOf(cfg, 'luciddaily100s');
+  assert.ok(L.capital === 100_000 && L.program.maxUsd === 3000 && L.program.maxContracts === 60 && L.program.payout.buffer === 3100 && /100K/.test(L.label));
+  const on = ftmoAccounts(cfg).filter((x) => x.tag === 'selective').map((x) => x.id);
+  assert.ok(on.length >= 1 && on.every((x) => cfg.selectAccounts.includes(x)));
+  assert.ok(!ftmoAccounts({ ...cfg, selectAccounts: ['bulenoxs'] }).some((x) => x.id === 'topsteps'), 'SELECT_ACCOUNTS choisit');
+});
