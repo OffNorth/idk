@@ -557,13 +557,16 @@ module.exports = {
   // 16/12/2026 : Alpha Standard 50K (alphas) : stratégies et risques de ALPHA_BASE, × ALPHA_EVAL_MUL / × ALPHA_FUNDED_MUL ;
   // Réglage (Monte Carlo 1 an, grille 3 bases × éval 0,5 / 0,75 / 1 / 1,25 × financé 0,5 / 0,75 / 1, choisi sur la 1re moitié des données) :
   // Bulenox Ultra × 0,75 / × 1 : 1re moitié 15 765 / 6 294 $ (gain net médian / 10 % pires), 2e moitié 11 884 / 2 245 $ (LucidPro Ultra × 1 : 9 488 / 1 714 $)
-  // Bulenox 1 trade par jour (bulenox1) : Bulenox Ultra Prime, × ONE_DAY_BULENOX_EVAL_MUL / × ONE_DAY_BULENOX_FUNDED_MUL (src/ftmoAccount.js)
+  // Versions 1 trade par jour (bulenox1, topstep1…, src/ftmoAccount.js ONE_DAY_BASE) : risque du compte de base × ONE_DAY_MULS
   cfg.alphaBase = process.env.ALPHA_BASE || 'bulenoxu';
   cfg.alphaEvalMul = num('ALPHA_EVAL_MUL', 0.75);
   cfg.alphaFundedMul = num('ALPHA_FUNDED_MUL', 1);
-  cfg.oneDayBulenoxEvalMul = num('ONE_DAY_BULENOX_EVAL_MUL', 1.5);
-  cfg.oneDayBulenoxFundedMul = num('ONE_DAY_BULENOX_FUNDED_MUL', 1);
-  cfg.disabledAccounts = list('DISABLED_ACCOUNTS', 'lucidf,bulenox,apex,tradeify,mffu,mffur,mffup,lucidpro,luciddaily,tradeifyu,mffuru,mffupu,lucidu,bulenox6,bulenox10,lucid6,lucid10,lucidc,lucidx,lucid1');
+  // Versions « 1 trade par jour » : « id=risque éval:risque financé » (× le compte de base), Monte Carlo 1 an (docs/one-trade-all-2026-12-16.txt)
+  cfg.oneDayMuls = Object.fromEntries(list('ONE_DAY_MULS', 'bulenox1=1.5:1,topstep1=2:1.5,apexu1=2:1.5,mffuu1=2:1.5,lucidprou1=2:1.5,luciddailyu1=1:1.5,topstepu1=1:1.5,alphas1=1:1.5').filter((x) => x.includes('=')).map((x) => {
+    const [id, v] = x.split('='), [e, f] = v.split(':').map(Number);
+    return [id, { eval: e > 0 ? e : 1, funded: f > 0 ? f : 1 }];
+  }));
+  cfg.disabledAccounts = list('DISABLED_ACCOUNTS', 'lucidf,bulenox,apex,tradeify,mffu,mffur,mffup,lucidpro,luciddaily,tradeifyu,mffuru,mffupu,lucidu,bulenox6,bulenox10,lucid6,lucid10,lucidc,lucidx,lucid1,topstepu1,alphas1');
   cfg.selectStrategies = list('SELECT_STRATEGIES', 'nas100:n_crabel7_15_t075_k15,eurusd:ibs_k05,russell:rsi2,nas100:n_orb15_t075');
   cfg.selectRiskPct = num('SELECT_RISK_PCT', 0.75);
   // autres firmes (même jour) : risque intraday par compte (Monte Carlo 1 an, le meilleur sur la 2e moitié ; Tradeify écarté)

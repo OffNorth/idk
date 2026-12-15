@@ -35,3 +35,21 @@ test('comptes dérivés actifs, coupés par DISABLED_ACCOUNTS', () => {
   assert.ok(ids.includes('alphas') && ids.includes('bulenox1'));
   assert.strictEqual(accountOf({ ...cfg, disabledAccounts: ['alphas'] }, 'alphas').enabled, false);
 });
+
+test('versions 1 trade/jour : compte de base, 1 trade par jour, risque × ONE_DAY_MULS, réglages de marge de la base', () => {
+  const { ONE_DAY_BASE } = require('../src/ftmoAccount');
+  for (const [id, base] of Object.entries(ONE_DAY_BASE)) {
+    const A = accountOf({ ...cfg, disabledAccounts: [] }, id), B = accountOf({ ...cfg, disabledAccounts: [] }, base), m = cfg.oneDayMuls[id];
+    assert.ok(A.oneTradeDay && A.oneDayBase === base, id);
+    assert.deepStrictEqual(A.strategies, B.strategies);
+    assert.strictEqual(A.capital, B.capital);
+    const [mk, sid] = A.strategies[0].split(':'), st = { id: sid, tf: '5m' };
+    assert.strictEqual(A.riskOf(mk, st, 'eval'), B.riskOf(mk, st, 'eval') * m.eval, id);
+    assert.strictEqual(A.riskOf(mk, st, 'funded'), B.riskOf(mk, st, 'funded') * m.funded, id);
+  }
+  const ids = ftmoAccounts(cfg).map((a) => a.id);
+  for (const id of ['topstep1', 'apexu1', 'mffuu1', 'lucidprou1', 'luciddailyu1']) assert.ok(ids.includes(id), id);
+  for (const id of ['topstepu1', 'alphas1']) assert.ok(!ids.includes(id), id); // 10 % pires années négatives sur la 2e moitié
+  const { phaseOptions } = require('../src/timeMachine');
+  if (phaseOptions) assert.strictEqual(phaseOptions({ ...cfg, roomRiskScale: true }, accountOf(cfg, 'topstep1'), { phase: 'eval', capital: 50000 }).roomScale, false);
+});
