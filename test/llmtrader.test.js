@@ -650,3 +650,24 @@ test('rapport : « Confidence check » avec la tranche « < 60% » ne casse pas 
   assert.match(rep, /Confidence check: &lt; 60%/);
   assert.ok(!/<(?!\/?(b|i|code)>)/.test(rep), 'aucun « < » brut en dehors des balises autorisées');
 });
+
+test('IA : bascule sur le modèle de secours si le principal est « DEGRADED » (400) ou si le réseau coupe (15/12/2026)', async () => {
+  const L = require('../src/llmTrader');
+  assert.ok(L.isTransient({ status: 400, message: 'NVIDIA API 400 {"title":"Bad Request","detail":"Function id x: DEGRADED function cannot be invoked"}' }));
+  assert.ok(L.isTransient(new Error('fetch failed')));
+  assert.ok(L.isTransient({ status: 503, message: '' }));
+  assert.ok(!L.isTransient({ status: 400, message: 'NVIDIA API 400 bad json' }));
+  assert.ok(!L.isTransient({ status: 401, message: 'NVIDIA API 401 (invalid or unauthorized key)' }));
+  const real = global.fetch, seen = [];
+  global.fetch = async (url, o) => {
+    const m = JSON.parse(o.body).model; seen.push(m);
+    if (m === 'main/model') return { ok: false, status: 400, text: async () => '{"detail":"Function id abc: DEGRADED function cannot be invoked"}' };
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: '{"action":"wait"}' } }] }), text: async () => '' };
+  };
+  try {
+    const meta = {};
+    await L.askWithFallback({ nvidiaKey: 'k', llmModel: 'main/model', llmFallbackModel: 'backup/model', llmTimeoutSec: 5 }, {}, { meta });
+    assert.deepStrictEqual([seen[0], seen[seen.length - 1]], ['main/model', 'backup/model']);
+    assert.strictEqual(meta.model, 'backup/model');
+  } finally { global.fetch = real; }
+});

@@ -421,12 +421,15 @@ async function askModel(cfg, ctx, fetcher = fetch, { system = SYSTEM, maxTokens 
 }
 
 const TRANSIENT = new Set([429, 500, 502, 503, 504]);
+// 15/12/2026 : panne passagère aussi pour « DEGRADED function » (NVIDIA renvoie alors un 400) et les coupures réseau (fetch failed…) :
+// le modèle de secours prend le relais au lieu de laisser l'IA sans décision.
+const isTransient = (e) => TRANSIENT.has(e?.status) || /abort|timeout|fetch failed|degraded|econnreset|enotfound|eai_again|socket hang up|network/i.test(String(e?.message || ''));
 /** Appel du modèle ; si le principal est surchargé (503, 429…), un essai avec le modèle de secours. */
 async function askWithFallback(cfg, ctx, opts = {}) {
   if (opts.meta) opts.meta.model = cfg.llmModel;
   try { return await askModel(cfg, ctx, fetch, opts); }
   catch (e) {
-    if ((TRANSIENT.has(e.status) || /abort|timeout/i.test(String(e.message))) && cfg.llmFallbackModel && cfg.llmFallbackModel !== cfg.llmModel) { if (opts.meta) opts.meta.model = cfg.llmFallbackModel; return askModel({ ...cfg, llmModel: cfg.llmFallbackModel }, ctx, fetch, opts); }
+    if (isTransient(e) && cfg.llmFallbackModel && cfg.llmFallbackModel !== cfg.llmModel) { if (opts.meta) opts.meta.model = cfg.llmFallbackModel; return askModel({ ...cfg, llmModel: cfg.llmFallbackModel }, ctx, fetch, opts); }
     throw e;
   }
 }
@@ -640,7 +643,7 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       const text = String(err.message).replace(cfg.nvidiaKey, '***').slice(0, 200);
       console.warn(`[llm] ${coin} : ${text}`);
       // même panne sur la même crypto = un seul message par 3 h (les chiffres changent d'un essai à l'autre, timeouts compris)
-      const transient = TRANSIENT.has(err.status) || /abort|timeout/i.test(String(err.message)), key = `${coin}:${text.replace(/\d+/g, '#').slice(0, 80)}`;
+      const transient = isTransient(err), key = `${coin}:${text.replace(/\d+/g, '#').slice(0, 80)}`;
       st.errAlerts = st.errAlerts || {};
       if (now - (st.errAlerts[key] || 0) > 3 * 3600) { msgs.push(`⚠️ <b>${cfg.llmTitle ? 'AI stocks' : 'LLM trader'}</b> ${esc(nameOf(cfg, coin))}: ${esc(text)}${transient ? ' (NVIDIA server busy or slow, it keeps trying; set a backup model with /llmkey fallback <name>)' : ''}`); st.errAlerts[key] = now; }
       for (const k of Object.keys(st.errAlerts)) if (now - st.errAlerts[k] > 86400) delete st.errAlerts[k];
@@ -980,4 +983,4 @@ function report(cfg0, store) {
   return lines.join('\n');
 }
 
-module.exports = { openPos, closePos, SYSTEM, REVIEW_SYSTEM, NEWS_FEEDS, newsDigest, closeManual, judgeLessons, similarTrades, sitOf, volRatio, volMult, oiTrack, positioning, dayReport, dayReportNow, modelStats, modelAdvice, runCompare, logModel, replay, volAlerts, coherence, sizeMult, noteMistake, benchSummary, benchStep, newsDigest, cryptoDigest, askAbout, calibration, secondOpinion, aiDaySummary, userStrat, richer, runLlmTrader, report, setKey, settings, stratStats, extrasOf, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };
+module.exports = { askWithFallback, isTransient, openPos, closePos, SYSTEM, REVIEW_SYSTEM, NEWS_FEEDS, newsDigest, closeManual, judgeLessons, similarTrades, sitOf, volRatio, volMult, oiTrack, positioning, dayReport, dayReportNow, modelStats, modelAdvice, runCompare, logModel, replay, volAlerts, coherence, sizeMult, noteMistake, benchSummary, benchStep, newsDigest, cryptoDigest, askAbout, calibration, secondOpinion, aiDaySummary, userStrat, richer, runLlmTrader, report, setKey, settings, stratStats, extrasOf, parseDecision, context, askModel, closePos, checkStops, openPos, loadState };
