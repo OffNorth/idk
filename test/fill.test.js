@@ -1,3 +1,5 @@
+// Ancien fonctionnement (positions de nuit permises, tous les comptes actifs) : le nouveau est testé dans test/noovernight.test.js
+process.env.NO_OVERNIGHT ??= '0'; process.env.DISABLED_ACCOUNTS ??= 'none';
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
