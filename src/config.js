@@ -562,7 +562,7 @@ module.exports = {
   cfg.alphaEvalMul = num('ALPHA_EVAL_MUL', 0.75);
   cfg.alphaFundedMul = num('ALPHA_FUNDED_MUL', 1);
   // Versions « 1 trade par jour » : « id=risque éval:risque financé » (× le compte de base), Monte Carlo 1 an (docs/one-trade-all-2026-12-16.txt)
-  cfg.oneDayMuls = Object.fromEntries(list('ONE_DAY_MULS', 'bulenox1=1.5:1,topstep1=2:1.5,apexu1=2:1.5,mffuu1=2:1.5,lucidprou1=2:1.5,luciddailyu1=1:1.5,topstepu1=1:1.5,alphas1=1:1.5').filter((x) => x.includes('=')).map((x) => {
+  cfg.oneDayMuls = Object.fromEntries(list('ONE_DAY_MULS', 'bulenox1=1.5:1,topstep1=2:1.5,apexu1=2:1.5,mffuu1=2:1.5,lucidprou1=2:1.5,luciddailyu1=1:1.5,luciddaily1=1:1.5,topstepu1=1:1.5,alphas1=1:1.5').filter((x) => x.includes('=')).map((x) => {
     const [id, v] = x.split('='), [e, f] = v.split(':').map(Number);
     return [id, { eval: e > 0 ? e : 1, funded: f > 0 ? f : 1 }];
   }));

@@ -15,3 +15,9 @@ Coupés (10 % pires années négatives sur la 2e moitié, comme les comptes coup
 Topstep Ultra 100K     × 1 / 1,5  1re moitié 71 400 / 33 823, 2e moitié 21 555 / −3 791 (base 21 539 / 2 169)
 Alpha Standard         × 1 / 1,5  1re moitié 17 485 / 5 511, 2e moitié 9 678 / −792 (base 11 884 / 2 245)
 Les versions prennent les réglages de marge de leur compte de base (ROOM_RISK_OFF : Topstep). Les comptes du bot redonnent ces chiffres.
+
+17/12/2026 — LucidDaily 50K 1 trade/day (luciddaily1, demande de l'utilisateur) : LucidDaily Ultra Prime en 50K (pas de passage 100K),
+1 trade par jour, risque × 1 éval / × 1,5 financé (comme luciddailyu1). Monte Carlo 1 an, éval 108 $ :
+  toutes les données : gain net médian 20 376 $ · 10 % pires 8 081 $ ; 2e moitié : 14 403 $ · 3 993 $
+  perte max suiveuse intraday (pic latent + 0,5 R, hypothèse prudente) : 2e moitié 13 381 $ · 2 972 $
+  (LucidDaily 100K 1 trade/day, même hypothèse : 16 652 $ · 1 153 $)
