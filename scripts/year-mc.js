@@ -106,7 +106,7 @@ if (process.env.FM) for (const F of Object.values(require('../src/ftmoAccount').
 const PRICE = { lucid: 136, bulenox: 19, topstep: 49, apex: 60, tradeify: 99, mffu: 92, mffur: 138, mffup: 133, lucidpro: 172, luciddaily: 108, luciddaily100s: 200, alphas: 129, ...JSON.parse(process.env.PRICES || '{}') }; // PRICES='{"mffuu":79}' : prix d'évaluation modifiés pour comparer
 // comptes passés en 100K (ACCOUNTS_100K, 15/12/2026) : prix estimé de l'évaluation 100K
 const PRICE100 = { topstepu: 99, luciddailyu: 200 };
-const priceOf = (A) => (A.oneDayBase ? priceOf(accountOf(cfg, A.oneDayBase)) : null) ?? ((A.capital === 100_000 && PRICE100[A.id]) || (PRICE[A.id] ?? PRICE[require('../src/ftmoAccount').ULTRA_BASE[A.id]] ?? PRICE[require('../src/ftmoAccount').SELECT_BASE[A.id]] ?? PRICE[(A.firm || 'lucid').toLowerCase().replace('myfundedfutures', 'mffu')] ?? 136));
+const priceOf = (A) => (A.oneDayBase ? priceOf({ ...accountOf(cfg, A.oneDayBase), capital: A.capital }) : null) ?? ((A.capital === 100_000 && PRICE100[A.id]) || (PRICE[A.id] ?? PRICE[require('../src/ftmoAccount').ULTRA_BASE[A.id]] ?? PRICE[require('../src/ftmoAccount').SELECT_BASE[A.id]] ?? PRICE[(A.firm || 'lucid').toLowerCase().replace('myfundedfutures', 'mffu')] ?? 136));
 
 function yearOf(id) {
   const A = accountOf(cfg, id);

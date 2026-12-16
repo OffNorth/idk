@@ -113,7 +113,9 @@ const ULTRA_IDS = Object.keys(ULTRA_BASE);
 // Comptes « sélectifs » (15/12/2026) : id = base + « s » (LucidDaily 100K : luciddaily100s)
 const SELECT_BASE = { bulenoxs: 'bulenox', topsteps: 'topstep', apexs: 'apex', mffus: 'mffu', mffurs: 'mffur', mffups: 'mffup', lucidpros: 'lucidpro', luciddailys: 'luciddaily', luciddaily100s: 'luciddaily' };
 const SELECT_IDS = Object.keys(SELECT_BASE);
-const ONE_DAY_BASE = { bulenox1: 'bulenoxu', topstep1: 'topstep', topstepu1: 'topstepu', apexu1: 'apexu', mffuu1: 'mffuu', lucidprou1: 'lucidprou', luciddailyu1: 'luciddailyu', alphas1: 'alphas' };
+const ONE_DAY_BASE = { bulenox1: 'bulenoxu', topstep1: 'topstep', topstepu1: 'topstepu', apexu1: 'apexu', mffuu1: 'mffuu', lucidprou1: 'lucidprou', luciddailyu1: 'luciddailyu', luciddaily1: 'luciddailyu', alphas1: 'alphas' };
+// Versions 1 trade/jour gardées en 50K même si leur compte de base est passé en 100K (ACCOUNTS_100K) : LucidDaily 50K 1 trade/day (17/12/2026)
+const ONE_DAY_50K = new Set(['luciddaily1']);
 const PROP_IDS = [...FIRM_IDS, 'bulenox6', 'lucid10', 'bulenox10', 'lucidc', 'lucidx', 'lucid1', ...SELECT_IDS, ...ULTRA_IDS, 'alphas', ...Object.keys(ONE_DAY_BASE)];
 const firmProgram = (id) => {
   const F = FIRM_RULES[id];
@@ -402,7 +404,7 @@ const ALPHA_STANDARD = { brand: 'Alpha Futures', maxUsd: 2000, lockAt: 0, bestDa
 // Versions « 1 trade par jour » (16/12/2026, demande de l'utilisateur) : id → compte de base ; risque × éval / × financé dans ONE_DAY_MULS
 function derivedAccount(cfg, id) {
   const oneBase = ONE_DAY_BASE[id], base = oneBase || cfg.alphaBase || 'bulenoxu';
-  const B = accountOf({ ...cfg, disabledAccounts: [] }, base);
+  const B = accountOf({ ...cfg, disabledAccounts: [], ...(ONE_DAY_50K.has(id) ? { accounts100k: {} } : {}) }, base);
   if (!B) return null;
   const m = oneBase ? cfg.oneDayMuls?.[id] || { eval: 1, funded: 1 } : { eval: cfg.alphaEvalMul ?? 1, funded: cfg.alphaFundedMul ?? 1 }, r = B.riskOf;
   const common = { ...B, id, file: `pf-${id}.json`, riskOf: (mk, st, phase) => r(mk, st, phase) * (phase === 'funded' ? m.funded : m.eval) };
@@ -1314,4 +1316,4 @@ function shiftOpen(store, marketId, shift) {
   }
 }
 
-module.exports = { ONE_DAY_BASE, DERIVED_IDS, ULTRA_IDS, ULTRA_BASE, SELECT_IDS, SELECT_BASE, PROP_IDS, ACCOUNT_FILES, lucidAfterPayoutMul, shiftOpen, openOn, createFtmo, accountOf, ftmoAccounts, TARGET, PROGRAMS, programOf, MICRO, lucidProgram, FTMO_PAYOUT, financerReport, resetReport, dailyReport, FIRM_RULES, FIRM_IDS, firmProgram };
+module.exports = { ONE_DAY_BASE, ONE_DAY_50K, DERIVED_IDS, ULTRA_IDS, ULTRA_BASE, SELECT_IDS, SELECT_BASE, PROP_IDS, ACCOUNT_FILES, lucidAfterPayoutMul, shiftOpen, openOn, createFtmo, accountOf, ftmoAccounts, TARGET, PROGRAMS, programOf, MICRO, lucidProgram, FTMO_PAYOUT, financerReport, resetReport, dailyReport, FIRM_RULES, FIRM_IDS, firmProgram };
