@@ -11,7 +11,7 @@
 const path = require('path');
 const cfg = require('../src/config');
 const { runPhase, ftmoDay, cmeDay, payoutConsistent } = require('../src/ftmo');
-const { accountOf, createFtmo } = require('../src/ftmoAccount');
+const { accountOf, createFtmo, programOf } = require('../src/ftmoAccount');
 const { rng, businessDays, phaseOptions } = require('../src/timeMachine');
 const { backtest } = require('../src/gold');
 
@@ -108,8 +108,14 @@ const PRICE = { lucid: 136, bulenox: 19, topstep: 49, apex: 60, tradeify: 99, mf
 const PRICE100 = { topstepu: 99, luciddailyu: 200 };
 const priceOf = (A) => (A.oneDayBase ? priceOf({ ...accountOf(cfg, A.oneDayBase), capital: A.capital }) : null) ?? ((A.capital === 100_000 && PRICE100[A.id]) || (PRICE[A.id] ?? PRICE[require('../src/ftmoAccount').ULTRA_BASE[A.id]] ?? PRICE[require('../src/ftmoAccount').SELECT_BASE[A.id]] ?? PRICE[(A.firm || 'lucid').toLowerCase().replace('myfundedfutures', 'mffu')] ?? 136));
 
+// Comptes FTMO (gold, nas100, ftmo6 ; 17/12/2026) : challenge en 2 étapes (+10 % puis +5 %, perte du jour 5 %, perte max 10 %
+// fixe), financé : tout le gain retiré tous les 14 jours, 80 % pour le trader, prix de l'évaluation remboursé au 1er retrait
+const FTMO_IDS = new Set(['gold', 'nas100', 'ftmo6']);
+const isFtmo = (A) => !A.program && (FTMO_IDS.has(A.id) || A.firm === 'FTMO');
+const FTMO_PRICE = { 10000: 89, 25000: 250, 50000: 345, 100000: 540, 200000: 1080 };
 function yearOf(id) {
-  const A = accountOf(cfg, id);
+  const A0 = accountOf(cfg, id), FT = isFtmo(A0);
+  const A = FT ? { ...A0, firm: 'FTMO', program: { ...programOf(cfg), split: 80, payout: { rule: 'ftmo', every: Number(process.env.FTMO_EVERY || 14) } } } : A0;
   const P = A.program;
   const s0 = createFtmo({ cfg, store, account: id }).load();
   const cap = s0.capital;
@@ -126,19 +132,20 @@ function yearOf(id) {
     return riskPct > 0 ? [{ ...x, m, riskPct: riskPct * (x.aiMul ?? 1) }] : [];
   }));
   const D = { eval: daysFor('eval'), funded: daysFor('funded') };
-  const optE = phaseOptions(cfg, A, { ...s0, phase: 'eval', capital: cap });
+  const optE = phaseOptions(cfg, A0, { ...s0, phase: FT ? 1 : 'eval', capital: cap });
+  const optE2 = FT && programOf(cfg).steps === 2 ? phaseOptions(cfg, A0, { ...s0, phase: 2, capital: cap }) : null;
   // SAMEDIR=n : pas plus de n positions ouvertes dans le même sens sur les indices (ensemble) / sur chaque autre marché
   const SD = Number(process.env.SAMEDIR || 0), grp = (m) => (['nas100', 'spx', 'dow', 'russell', 'nasx'].includes(m) ? 'idx' : m);
   const sdOpt = SD > 0 ? { maxSameDir: SD, sameDirKey: process.env.SDKEY === 'market' ? (tr) => tr.market : (tr) => grp(tr.market) } : {};
-  Object.assign(optE, sdOpt);
+  Object.assign(optE, sdOpt); if (optE2) Object.assign(optE2, sdOpt);
   if (P.dayStopUsd) optE.dayStopPct = (P.dayStopUsd / cap) * 100;
-  const optF = { ...phaseOptions(cfg, A, { ...s0, phase: 'funded', capital: cap }), ...sdOpt, scaling: P.funded?.scaling || null, lockOnPayout: true };
+  const optF = { ...phaseOptions(cfg, A0, { ...s0, phase: 'funded', capital: cap }), ...sdOpt, scaling: P.funded?.scaling || null, lockOnPayout: !FT };
   // OPENRISK=usd : risque total ouvert plafonné en évaluation (OPENRISKF=usd : en financé) ; ROOMFRAC=f : part de la marge restante
   if (Number(process.env.OPENRISK) > 0) optE.maxOpenRiskUsd = Number(process.env.OPENRISK);
   if (Number(process.env.OPENRISKF) > 0) optF.maxOpenRiskUsd = Number(process.env.OPENRISKF);
   if (Number(process.env.ROOMFRAC) > 0) optE.roomFrac = Number(process.env.ROOMFRAC);
   if (Number(process.env.ROOMFRACF) > 0) optF.roomFrac = Number(process.env.ROOMFRACF); // ROOMFRACF=f : idem une fois financé
-  const pay = PSHARE ? { ...P.payout, share: PSHARE } : P.payout, split = (P.split ?? 90) / 100, price = priceOf(A);
+  const pay = PSHARE ? { ...P.payout, share: PSHARE } : P.payout, split = (P.split ?? 90) / 100, price = FT ? (FTMO_PRICE[cap] ?? 540) : priceOf(A);
   const now = Date.parse('2027-01-04T00:00:00Z') / 1000;
   const cal = businessDays(now, H); const end = now + H * DAY;
   const rand = rng(20261209);
@@ -162,7 +169,11 @@ function yearOf(id) {
       const until = P.windowDays ? Math.min(end, t + P.windowDays * DAY) : end;
       const elog = rec ? [] : null;
       if (rec) rec.push(['B', dd(t), price]);
-      const r = runPhase(TE.filter((x) => x.entryT >= t && x.entryT < until), { ...oneADay(optE, !!A.oneTradeDay && A.oneTradeDay !== 'funded'), from: t, until, log: elog, start: { balance: cap, peak: cap, eodPeak: cap, dayPnl: {}, days: 0 } });
+      let r = runPhase(TE.filter((x) => x.entryT >= t && x.entryT < until), { ...oneADay(optE, !!A.oneTradeDay && A.oneTradeDay !== 'funded'), from: t, until, log: elog, start: { balance: cap, peak: cap, eodPeak: cap, dayPnl: {}, days: 0 } });
+      if (optE2 && r.outcome === 'target') { // FTMO : 2e étape (vérification, +5 %) le jour ouvré suivant
+        const t2 = nextWd(r.at);
+        r = runPhase(TE.filter((x) => x.entryT >= t2 && x.entryT < end), { ...optE2, from: t2, until: end, log: elog, start: { balance: cap, peak: cap, eodPeak: cap, dayPnl: {}, days: 0 } });
+      }
       if (rec) { logT(elog, 'e'); rec.push([r.outcome === 'target' ? 'P' : r.outcome === 'open' ? 'X' : 'F', dd(r.at), r.outcome]); }
       if (!first) first = r.outcome;
       if (r.outcome === 'target' && passAt == null) passAt = (r.at - now) / DAY;
@@ -171,8 +182,10 @@ function yearOf(id) {
       funded++;
       // compte financé : retraits (règle « lucid » : cycle de jours gagnants ≥ minDay, ≤ share du gain, ≤ cap, ≥ min, max retraits)
       const f0 = nextWd(r.at); let good = 0, n = 0, cycleStart = -Infinity; const cyc = new Map();
-      const payout = ({ day, balance, capital, dayPnl }) => {
+      let lastPay = f0;
+      const payout = ({ day, t: tp, balance, capital, dayPnl }) => {
         const gain = balance - capital;
+        if (pay.rule === 'ftmo') { if (tp - lastPay < pay.every * DAY || gain <= 0) return 0; lastPay = tp; n++; return gain; }
         if ((dayPnl.get(day) || 0) >= pay.minDay) good++;
         cyc.set(day, dayPnl.get(day) || 0);
         if (pay.max && n >= pay.max) return 0;
@@ -192,7 +205,7 @@ function yearOf(id) {
         if (rf.outcome !== 'open') rec.push(['L', dd(rf.at), rf.outcome]);
       }
       const got = rf.paid.reduce((a, p) => a + p.amount, 0);
-      paid += got * split; nPay += rf.paid.length;
+      paid += got * split + (FT && rf.paid.length ? price : 0); nPay += rf.paid.length; // FTMO : évaluation remboursée au 1er retrait
       for (const p of rf.paid) flow[mo(p.t)] += p.amount * split;
       if (rf.outcome === 'open') break;
       lostF++; t = nextWd(rf.at);
@@ -201,7 +214,7 @@ function yearOf(id) {
   }
   if (PATHLOG) {
     const nets = out.map((x) => Math.round(x.net)).sort((a, b) => a - b), qq = (p) => nets[Math.floor((nets.length - 1) * p)];
-    const doc = { id, label: A.label, firm: A.firm, price, cap, split, days: H, maxLoss: P.maxUsd ?? null, target: (cap * (P.target ?? 6)) / 100, gen: new Date().toISOString().slice(0, 10),
+    const doc = { id, label: A.label, firm: A.firm, price, cap, split, days: H, maxLoss: P.maxUsd ?? (FT ? cap * P.max / 100 : null), target: (cap * (P.target ?? (FT ? 10 : 6))) / 100, gen: new Date().toISOString().slice(0, 10),
       stats: { paths: out.length, med: qq(0.5), p10: qq(0.1), p90: qq(0.9), pos: Math.round((100 * out.filter((x) => x.net > 0).length) / out.length),
         firstPass: Math.round((100 * out.filter((x) => x.first === 'target').length) / out.length), passDays: Math.round(([...out.filter((x) => x.passAt != null).map((x) => x.passAt)].sort((a, b) => a - b)[Math.floor((out.filter((x) => x.passAt != null).length - 1) / 2)] ?? NaN)),
         nPay: Math.round(out.reduce((a, x) => a + x.nPay, 0) / out.length * 10) / 10, lostF: Math.round(out.reduce((a, x) => a + x.lostF, 0) / out.length * 10) / 10, bought: Math.round(out.reduce((a, x) => a + x.bought, 0) / out.length * 10) / 10 },
@@ -225,7 +238,7 @@ console.log(`[EM ${EM} · FX ${FX} · PSHARE ${PSHARE ?? 'règle'} · HALF ${HAL
 console.log('Gain net = retraits reçus (part du trader) − évaluations achetées ; sans frais d\'activation ni abonnement.\n');
 const IDS = (process.env.ACCTS || 'lucidc,lucid6,lucid1,bulenox6,lucid10,bulenox10,lucid,bulenox,topstep,apex,tradeify,mffu').split(',');
 for (const id of IDS) {
-  const A = accountOf(cfg, id); if (!A || !A.program || !A.program.payout) { console.log(`${id} : pas de règles de retrait, ignoré`); continue; }
+  const A = accountOf(cfg, id); if (!A || ((!A.program || !A.program.payout) && !isFtmo(A))) { console.log(`${id} : pas de règles de retrait, ignoré`); continue; }
   const r = yearOf(id);
   console.log(`${r.label.padEnd(28)} gain net médian ${usd(r.med).padStart(9)} · moyen ${usd(r.mean).padStart(9)} · 10 % pires ${usd(r.p10).padStart(9)} · 10 % meilleurs ${usd(r.p90).padStart(9)} · ${H === 365 ? "année" : "période"} gagnante ${r.pos.toFixed(0).padStart(3)} %`);
   console.log(`${''.padEnd(28)} 1re évaluation : réussie ${r.firstPass.toFixed(0)} % · ratée ${r.firstFail.toFixed(0)} % · encore en cours ${r.firstOpen.toFixed(0)} % · réussite médiane en ${r.passDays.toFixed(0)} j`);
