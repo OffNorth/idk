@@ -915,7 +915,7 @@ function dayReport(cfg0, st, now) {
     L.push(`📏 Since ${new Date(bm.since * 1000).toISOString().slice(0, 10)}: AI ${sg(bm.llm)} · holding ${sg(bm.hold)} · EMA bot ${sg(bm.ema)}`);
   }
   const conf = new Map(); for (const t of tr) { const k = confBand(t.conf); if (!k) continue; const x = conf.get(k) || { n: 0, w: 0, r: 0 }; x.n++; x.w += t.pnl > 0; x.r += t.r; conf.set(k, x); }
-  if (conf.size) L.push('By confidence today: ' + [...conf].map(([k, x]) => `${k} ${x.n} tr ${x.w} won ${x.r >= 0 ? '+' : ''}${x.r.toFixed(2)} R`).join(' · '));
+  if (conf.size) L.push('By confidence today: ' + [...conf].map(([k, x]) => `${esc(k)} ${x.n} tr ${x.w} won ${x.r >= 0 ? '+' : ''}${x.r.toFixed(2)} R`).join(' · '));
   const fl = tr.filter((t) => t.guard?.length); if (fl.length) L.push(`🚩 Guard flagged ${fl.length} of today's trades, ${fl.filter((t) => t.pnl > 0).length} won.`);
   const ps = (st.pauses || []).filter((x) => x.t >= since); if (ps.length) L.push(`⏸ Safety stop triggered today: ${esc(ps[ps.length - 1].why)}.`);
   const ms = modelStats(st, since);
