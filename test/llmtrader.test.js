@@ -671,3 +671,10 @@ test('IA : bascule sur le modèle de secours si le principal est « DEGRADED » 
     assert.strictEqual(meta.model, 'backup/model');
   } finally { global.fetch = real; }
 });
+
+test('rapport du soir : la tranche « < 60% » est échappée pour le HTML de Telegram', () => {
+  const st = { closed: [{ coin: 'BTC', side: 'long', pnl: -10, r: -0.1, exitT: NOW - 3600, entryT: NOW - 7200, why: 'stop', conf: 0.5 }], decisions: [], positions: {}, balance: 10000 };
+  const msg = L.dayReport({ llmModel: 'm', llmCoins: ['BTC'], llmCompare: [] }, st, NOW);
+  assert.match(msg, /By confidence today: &lt; 60% 1 tr/);
+  assert.ok(!/[^&]< 60%/.test(msg), 'pas de « < » brut');
+});
