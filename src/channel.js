@@ -141,6 +141,13 @@ function createChannel(api, cfg, store, { onError = null, dm = null } = {}) {
     return withCopy(opts, () => htmlOrPlain(caption, (cap, html) => api.sendPhoto(cfg.channelId, new InputFile(png, 'image.png'), html ? { caption: cap, parse_mode: 'HTML', ...extra } : { ...extra, caption: cap, parse_mode: undefined })), () => dm({ png, caption, extra }));
   }
 
+  /** Vidéo MP4 (Buffer) avec légende HTML ; envoyée en fichier si Telegram refuse la vidéo. */
+  async function sendVideo(mp4, caption, extra = {}, opts = {}) {
+    const { InputFile } = require('grammy');
+    const send = () => htmlOrPlain(caption, (cap, html) => api.sendVideo(cfg.channelId, new InputFile(mp4, 'trade.mp4'), { supports_streaming: true, width: 1080, height: 1920, ...(html ? { caption: cap, parse_mode: 'HTML', ...extra } : { ...extra, caption: cap, parse_mode: undefined }) }));
+    return withCopy(opts, () => send().catch((err) => (/wrong|failed to get|too big/i.test(String(err.description || err.message)) ? api.sendDocument(cfg.channelId, new InputFile(mp4, 'trade.mp4'), { caption: plainText(caption) }) : Promise.reject(err))), () => dm({ text: caption, extra }));
+  }
+
   /** Le graphique du portefeuille est-il dû (selon CHART_HOURS) ? */
   function chartDue() {
     if (!cfg.channelId || cfg.chartHours <= 0) return false;
@@ -183,7 +190,7 @@ function createChannel(api, cfg, store, { onError = null, dm = null } = {}) {
     }
   }
 
-  return { sendText, sendPhoto, summaryDue, markSummary, chartDue, markChart, check, status, diag };
+  return { sendText, sendPhoto, sendVideo, summaryDue, markSummary, chartDue, markChart, check, status, diag };
 }
 
 module.exports = { createChannel, explainTelegramError, HTML, plainText };

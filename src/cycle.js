@@ -63,6 +63,7 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
   // Calendrier des annonces USD fortes (LucidDaily financé, src/newsCal.js) : relu toutes les 6 h, une erreur n'arrête rien
   if (accts.some((a) => a.newsFlat)) { try { const c = await require('./newsCal').refresh(store); if (c.error) console.warn('[annonces] calendrier indisponible :', c.error); } catch (err) { console.warn('[annonces]', err.message); } }
   const refusedSeen = new Set(); // signaux bloqués par l'IA déjà annoncés pendant ce passage
+  const reels = []; // trades fermés à l'objectif : vidéo automatique (REEL_AUTO)
   for (const acct of accts) {
     try {
       const ftmo = books[acct.id];
@@ -89,6 +90,7 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
             ? { reply_markup: { inline_keyboard: [[...(button.reply_markup?.inline_keyboard?.[0] || []), { text: '🎬 Video', callback_data: `v:t:${acct.id === 'gold' || acct.id === 'nas100' ? 'ftmo' : acct.id}:${msg.p.exitT}:${msg.p.sid}`.slice(0, 64) }]] } }
             : button;
           if (publish && cfg.ftmoTradeMessages !== false) await safeSend(channel, text, extra, { dm: true });
+          if (msg.type === 'trade') reels.push({ trade: msg.p, account: acct.label });
           continue;
         }
         if (msg.type === 'fundedStart') {
@@ -132,6 +134,11 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
     } catch (err) {
       console.error('[ftmo]', err.message);
     }
+  }
+
+  // Vidéos des trades gagnants (serveur seulement : ffmpeg ; en arrière-plan, le passage n'attend pas)
+  if (publish && ui && cfg.reelAuto && reels.length && channel.sendVideo) {
+    try { require('./tradeReel').autoSend(cfg, store, channel, reels); } catch (err) { console.warn('[vidéo]', err.message); }
   }
 
   // Portefeuille perso simulé : une fois par jour après la clôture de New York (achats / ventes des poches du bot)

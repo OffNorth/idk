@@ -213,19 +213,19 @@ function prepareReel(trade, data, { account = '', handle = '' } = {}) {
 }
 
 /** Vidéo MP4 (Buffer) : images envoyées à ffmpeg, léger flou de mouvement, agrandi en 1080×1920. */
-async function encodeReel(bin, reel, { blur = true } = {}) {
+async function encodeReel(bin, reel, { blur = true, out: [ow, oh] = [1080, 1920] } = {}) {
   const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'reel-'));
   const out = path.join(dir, 'reel.mp4');
   try {
     await new Promise((resolve, reject) => {
-      const vf = `${blur ? "tmix=frames=3:weights='1 2 1'," : ''}scale=1080:1920:flags=lanczos,setsar=1,setdar=9/16,format=yuv420p`;
+      const vf = `${blur ? "tmix=frames=3:weights='1 2 1'," : ''}scale=${ow}:${oh}:flags=lanczos,setsar=1,setdar=9/16,format=yuv420p`;
       const ff = spawn(bin, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${W}x${H}`, '-r', String(FPS), '-i', 'pipe:0',
         '-vf', vf, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-threads', '1', '-aspect', '9:16', '-movflags', '+faststart', out], { stdio: ['pipe', 'ignore', 'pipe'] });
       let err = '';
       ff.stderr.on('data', (x) => { err = (err + x).slice(-3000); });
       const timer = setTimeout(() => ff.kill('SIGKILL'), 240_000);
       ff.on('error', reject);
-      ff.on('close', (code, signal) => { clearTimeout(timer); code === 0 ? resolve() : reject(new Error(`ffmpeg: ${signal || err.trim().split('\n').pop() || code}`)); });
+      ff.on('close', (code, signal) => { clearTimeout(timer); code === 0 ? resolve() : reject(Object.assign(new Error(`ffmpeg: ${signal || err.trim().split('\n').pop() || code}`), { killed: !!signal || code === null })); });
       ff.stdin.on('error', () => {});
       (async () => { for (let f = 0; f < reel.frames; f++) if (!ff.stdin.write(Buffer.from(reel.frame(f)))) await new Promise((r) => ff.stdin.once('drain', r)); ff.stdin.end(); })().catch(reject);
     });
@@ -238,7 +238,43 @@ async function makeReel(cfg, trade, { fetcher, account = '', handle = '', ffmpeg
   const bin = ffmpeg || await ensureFfmpeg(cfg);
   const data = await candlesFor(trade, fetcher);
   if (data.candles.length < 20) throw new Error('candles unavailable for this trade');
-  return encodeReel(bin, prepareReel(trade, data, { account, handle }));
+  const reel = prepareReel(trade, data, { account, handle });
+  try { return await encodeReel(bin, reel); } catch (err) {
+    if (!err.killed) throw err;
+    return encodeReel(bin, reel, { out: [720, 1280] }); // serveur à court de mémoire : version plus légère
+  }
 }
 
-module.exports = { makeReel, prepareReel, encodeReel, candlesFor, intervalFor };
+const NAME_CAP = (m) => (NAME[m] || m).replace(/\w\S*/g, (w) => w[0] + w.slice(1).toLowerCase());
+const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+let chain = Promise.resolve();
+/**
+ * Envoi automatique (REEL_AUTO=1) : une vidéo par trade gagnant fermé à l'objectif, une seule même si le trade est copié
+ * sur plusieurs comptes (celui qui gagne le plus). items : [{ trade, account }]. Vidéos préparées une par une, en
+ * arrière-plan (le passage du bot n'attend pas). Clés déjà envoyées gardées (meta reelSent) : pas de doublon.
+ */
+function autoSend(cfg, store, channel, items, { make = makeReel } = {}) {
+  const best = new Map();
+  for (const it of items) {
+    const t = it.trade;
+    if (!(t && t.reason === 'take profit' && t.pnl > 0 && t.exitT && SYMBOL[t.market])) continue;
+    const k = `${t.market}:${t.sid}:${t.entryT}`;
+    if (!best.has(k) || best.get(k).trade.pnl < t.pnl) best.set(k, it);
+  }
+  const sent = store.getMeta('reelSent') || [];
+  const todo = [...best].filter(([k]) => !sent.includes(k));
+  if (!todo.length) return chain;
+  store.setMeta('reelSent', [...sent, ...todo.map(([k]) => k)].slice(-300));
+  for (const [k, { trade: t, account }] of todo) {
+    chain = chain.then(async () => {
+      const mp4 = await make(cfg, t, { account });
+      const cap = `🎬 <b>${esc(NAME_CAP(t.market))}</b> · ${t.side} · take profit <b>${usd(t.pnl, 0)}</b>${account ? ` · ${esc(account)}` : ''}\n<i>Simulated account: no real money.</i>`;
+      await channel.sendVideo(mp4, cap);
+      store.setMeta('reelLast', { at: Date.now(), key: k, ok: true });
+      console.log(`[vidéo] trade ${k} envoyé (${Math.round(mp4.length / 1024)} Ko)`);
+    }).catch((err) => { store.setMeta('reelLast', { at: Date.now(), key: k, ok: false, error: String(err.message).slice(0, 200) }); console.warn(`[vidéo] trade ${k} : ${err.message}`); });
+  }
+  return chain;
+}
+
+module.exports = { makeReel, prepareReel, encodeReel, candlesFor, intervalFor, autoSend };
