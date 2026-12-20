@@ -3,7 +3,7 @@
  * bougies blanches sur fond noir, zone d'objectif verte, zone de stop rouge, ligne d'entrée bleue avec le gain qui
  * défile, gros titre au début et résultat à la fin. Dessiné image par image avec le moteur d'images du bot
  * (src/draw.js) sur les vraies bougies du marché (Yahoo), assemblé par ffmpeg (léger flou de mouvement).
- * Trades des comptes simulés : la mention « DEMO » reste visible.
+ * Avant l'ouverture de l'indice, le graphique est complété par le contrat future (recalé sur l'indice) ou la séance précédente.
  */
 const fs = require('fs');
 const path = require('path');
@@ -35,11 +35,31 @@ function intervalFor(trade, now = Date.now() / 1000) {
   for (const [iv, sec, maxAge] of [['1m', 60, 6.5 * 86400], ['2m', 120, 58 * 86400], ['5m', 300, 58 * 86400], ['15m', 900, 58 * 86400], ['1h', 3600, 700 * 86400]]) if (span / sec <= 160 && age < maxAge) return { iv, sec };
   return { iv: '1d', sec: 86400 };
 }
+const PRE_N = 60; // bougies voulues avant l'entrée
+const FUT = { nas100: 'NQ=F', spx: 'ES=F', dow: 'YM=F', russell: 'RTY=F' };
 async function candlesFor(trade, fetcher = require('./yahoo').fetchYahoo) {
   const { iv, sec } = intervalFor(trade);
   const p1 = trade.entryT - 70 * sec, p2 = trade.exitT + 12 * sec;
+  const ok = (c) => Number.isFinite(c.o) && Number.isFinite(c.h) && Number.isFinite(c.l) && Number.isFinite(c.c);
   const all = await fetcher(SYMBOL[trade.market], iv, { period1: p1, period2: p2, attempts: 2, timeoutMs: 20_000 });
-  return { interval: iv, sec, candles: all.filter((c) => c.t >= p1 && c.t <= p2 && Number.isFinite(c.c)) };
+  let K = all.filter((c) => c.t >= p1 && c.t <= p2 && ok(c));
+  const before = K.filter((c) => c.t < trade.entryT).length;
+  if (K.length && before < PRE_N) {
+    // marché ouvert depuis peu (indice) : bougies d'avant prises sur le contrat future, recalées sur l'indice à l'ouverture ;
+    // sans future (actions) : fin de la séance précédente
+    let extra = [];
+    try {
+      if (FUT[trade.market]) {
+        const fut = (await fetcher(FUT[trade.market], iv, { period1: K[0].t - (PRE_N + 10) * sec, period2: K[0].t + 5 * sec, attempts: 2, timeoutMs: 20_000 })).filter(ok);
+        const ref = fut.find((c) => c.t >= K[0].t) || fut.at(-1);
+        if (ref) { const basis = K[0].o - ref.o; extra = fut.filter((c) => c.t < K[0].t).map((c) => ({ ...c, o: c.o + basis, h: c.h + basis, l: c.l + basis, c: c.c + basis })); }
+      } else {
+        extra = (await fetcher(SYMBOL[trade.market], iv, { period1: K[0].t - 4 * 86400, period2: K[0].t - 1, attempts: 2, timeoutMs: 20_000 })).filter((c) => c.t < K[0].t && ok(c));
+      }
+    } catch { /* tant pis : graphique plus court à gauche */ }
+    K = [...extra.slice(-(PRE_N - before)), ...K];
+  }
+  return { interval: iv, sec, candles: K };
 }
 
 /** Texte en grand : rendu dans la plus grande police (56 px) puis agrandi (bilinéaire) ; retourne le masque. */
@@ -77,9 +97,10 @@ function prepareReel(trade, data, { account = '', handle = '' } = {}) {
   const k = Math.abs(trade.exit - trade.entry) > 1e-9 ? trade.pnl / ((trade.exit - trade.entry) * dir) : 0; // $ par point
   const pnlAt = (px) => (px - trade.entry) * dir * k;
   // temps du marché affiché selon l'image : avant l'entrée, puis le trade (rythme régulier), puis pause sur le résultat
-  const t0 = Math.min(trade.entryT - 3 * sec, Math.max(K[0].t + 4 * sec, trade.entryT - 40 * sec)), nPre = Math.round(PRE_S * FPS), nTr = Math.round(TRADE_S * FPS), nHold = Math.round(HOLD_S * FPS);
+  const iE0 = Math.max(0, K.findIndex((c) => c.t + sec > trade.entryT)), i0 = Math.max(0, iE0 - 30), nPre = Math.round(PRE_S * FPS), nTr = Math.round(TRADE_S * FPS), nHold = Math.round(HOLD_S * FPS);
   const frames = nPre + nTr + nHold;
-  const tOf = (f) => (f < nPre ? t0 + (trade.entryT - t0) * (f / nPre) : f < nPre + nTr ? trade.entryT + (trade.exitT - trade.entryT) * Math.pow((f - nPre) / nTr, 0.92) : trade.exitT);
+  const preT = (f) => { const x = i0 + (iE0 - i0) * (f / nPre), j = Math.floor(x); return j >= iE0 ? trade.entryT : Math.min(trade.entryT, K[j].t + (x - j) * sec); };
+  const tOf = (f) => (f < nPre ? preT(f) : f < nPre + nTr ? trade.entryT + (trade.exitT - trade.entryT) * Math.pow((f - nPre) / nTr, 0.92) : trade.exitT);
   // bougie en cours de formation : o → bas/haut → c selon la fraction écoulée
   const at = (t) => {
     let i = K.findIndex((c) => c.t + sec > t); if (i < 0) i = K.length - 1;
@@ -122,8 +143,8 @@ function prepareReel(trade, data, { account = '', handle = '' } = {}) {
     }
     // heures
     const every = Math.max(1, Math.round((15 * 60) / sec));
-    for (let i = Math.ceil((s.x - SPAN) / every) * every; i < s.x; i += every) {
-      if (i < 0 || !K[i]) continue;
+    for (let i = Math.max(0, Math.floor(s.x - SPAN)); i < s.x; i++) {
+      if (!K[i] || Math.round(K[i].t / sec) % every) continue; // heures rondes (quarts d'heure en 1 min)
       cv.text(hm(K[i].t), X(i), CHART.b + 10, { size: 13, color: C.mute, align: 'center' });
     }
     const entered = s.t >= trade.entryT;
@@ -174,8 +195,7 @@ function prepareReel(trade, data, { account = '', handle = '' } = {}) {
     cv.text(fmtPx(s.px, d), W - 8, yP - 9, { style: 'b', size: 15, color: [0, 0, 0], align: 'right' });
     // bandeau du haut et du bas
     cv.fillRect(0, 0, W, 64, [10, 10, 10]); cv.line(0, 64, W, 64, [40, 40, 40], 1);
-    const nw = cv.text(`${NAME[trade.market] || trade.market} · ${data.interval}`, 18, 14, { style: 'b', size: 18, color: C.ink });
-    cv.text('DEMO', 18 + nw + 10, 17, { size: 13, color: C.mute }); // trades simulés : mention discrète gardée
+    cv.text(`${NAME[trade.market] || trade.market} · ${data.interval}`, 18, 14, { style: 'b', size: 18, color: C.ink });
     cv.text(`${long ? 'LONG' : 'SHORT'} ${trade.n ?? ''} · ${trade.sid}`, 18, 39, { size: 13, color: C.mute, maxWidth: W - 160 });
     const dt = new Date(s.t * 1000), clock = `${dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: 'Europe/Paris' })} ${dt.toLocaleTimeString('en-GB', { timeZone: 'Europe/Paris' })}`;
     cv.text(clock, W - 18, 16, { size: 15, color: C.ink, align: 'right' });
