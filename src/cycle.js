@@ -64,6 +64,7 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
   if (accts.some((a) => a.newsFlat)) { try { const c = await require('./newsCal').refresh(store); if (c.error) console.warn('[annonces] calendrier indisponible :', c.error); } catch (err) { console.warn('[annonces]', err.message); } }
   const refusedSeen = new Set(); // signaux bloqués par l'IA déjà annoncés pendant ce passage
   const reels = []; // trades fermés à l'objectif : vidéo automatique (REEL_AUTO)
+  const calls = []; // ouvertures et clôtures des comptes : calls Discord (DISCORD_WEBHOOK_URL), un par signal
   for (const acct of accts) {
     try {
       const ftmo = books[acct.id];
@@ -90,6 +91,7 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
             ? { reply_markup: { inline_keyboard: [[...(button.reply_markup?.inline_keyboard?.[0] || []), { text: '🎬 Video', callback_data: `v:t:${acct.id === 'gold' || acct.id === 'nas100' ? 'ftmo' : acct.id}:${msg.p.exitT}:${msg.p.sid}`.slice(0, 64) }]] } }
             : button;
           if (publish && cfg.ftmoTradeMessages !== false) await safeSend(channel, text, extra, { dm: true });
+          if (msg.type === 'open' || msg.type === 'trade') calls.push({ type: msg.type, p: msg.p, account: acct.label });
           if (msg.type === 'trade') reels.push({ trade: msg.p, account: acct.label });
           continue;
         }
@@ -134,6 +136,10 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
     } catch (err) {
       console.error('[ftmo]', err.message);
     }
+  }
+
+  if (publish && cfg.discordWebhook && calls.length) {
+    try { require('./discord').sendCalls(cfg, store, calls); } catch (err) { console.warn('[discord]', err.message); }
   }
 
   // Vidéos des trades gagnants (serveur seulement : ffmpeg ; en arrière-plan, le passage n'attend pas)

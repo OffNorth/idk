@@ -172,6 +172,9 @@ module.exports = {
   // Un message dans le groupe à chaque ouverture et clôture du compte FTMO simulé (0 = seulement réussite / échec)
   ftmoTradeMessages: num('FTMO_TRADE_MESSAGES', 1) === 1,
   reelAuto: num('REEL_AUTO', 1) === 1, // 20/12/2026 : vidéo verticale envoyée au groupe après chaque objectif touché (src/tradeReel.js)
+  // Calls Discord : webhook du salon (secret, .env du serveur) ; vidéos des trades gagnants aussi (DISCORD_REELS)
+  discordWebhook: process.env.DISCORD_WEBHOOK_URL || '',
+  discordReels: num('DISCORD_REELS', 1) === 1,
   // Stop suiveur du compte FTMO (npm run ftmo-tsl, 26/11/2026) : dès +2 R, stop à 1 R du meilleur cours (toutes les
   // stratégies) → réussite < 1 an 50 / 51 / 67 % → 55 / 57 / 73 % (2009–19 / 2020–26 / nov. 24–26), délai médian
   // un peu plus long (55 → 76 j récent). FTMO_TRAIL_ACT_R=0 pour le couper.

@@ -17,7 +17,7 @@ démarrage au boot).
 
 ## 3. Configurer
 ```bash
-nano /opt/idk/.env        # TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID, ALLOWED_TELEGRAM_USER_IDS
+nano /opt/idk/.env        # TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID, ALLOWED_TELEGRAM_USER_IDS (+ DISCORD_WEBHOOK_URL pour les calls Discord)
 systemctl restart idk-bot
 journalctl -u idk-bot -f  # logs en direct
 ```
