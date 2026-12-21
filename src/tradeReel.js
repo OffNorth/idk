@@ -270,6 +270,7 @@ function autoSend(cfg, store, channel, items, { make = makeReel } = {}) {
       const mp4 = await make(cfg, t, { account });
       const cap = `🎬 <b>${esc(NAME_CAP(t.market))}</b> · ${t.side} · take profit <b>${usd(t.pnl, 0)}</b>${account ? ` · ${esc(account)}` : ''}\n<i>Simulated account: no real money.</i>`;
       await channel.sendVideo(mp4, cap);
+      if (cfg.discordWebhook) require('./discord').sendReel(cfg, store, mp4, `🎬 **${NAME_CAP(t.market)}** · ${t.side} · take profit **${usd(t.pnl, 0)}**\n*Simulated account: no real money.*`);
       store.setMeta('reelLast', { at: Date.now(), key: k, ok: true });
       console.log(`[vidéo] trade ${k} envoyé (${Math.round(mp4.length / 1024)} Ko)`);
     }).catch((err) => { store.setMeta('reelLast', { at: Date.now(), key: k, ok: false, error: String(err.message).slice(0, 200) }); console.warn(`[vidéo] trade ${k} : ${err.message}`); });

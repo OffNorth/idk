@@ -1,0 +1,111 @@
+/**
+ * Calls Discord (DISCORD_WEBHOOK_URL) : un message par signal pris par les comptes simulés (ouverture), un par clôture,
+ * et la vidéo des trades gagnants (DISCORD_REELS). Un même signal copié sur plusieurs comptes n'est posté qu'une fois
+ * (meta discordSent). L'adresse du webhook est un secret : elle reste dans le .env du serveur, jamais dans le code.
+ */
+const NAMES = { nas100: 'Nasdaq 100', gold: 'Gold', silver: 'Silver', spx: 'S&P 500', dow: 'Dow Jones', russell: 'Russell 2000', oil: 'Crude oil', eurusd: 'EUR/USD' };
+const FOOT = { text: 'Simulated accounts · no real money · not financial advice' };
+const px = (v) => (v == null ? '—' : Math.abs(v) < 10 ? Number(v).toFixed(4) : Number(v).toFixed(2));
+const usd = (v) => `${v < 0 ? '-' : '+'}$${Math.round(Math.abs(v)).toLocaleString('en-US')}`;
+const mname = (cfg, id) => {
+  try { const m = require('./markets').marketById(cfg, id); if (m) return `${m.emoji || ''} ${id === 'nas100' ? 'Nasdaq 100' : m.name}`.trim(); } catch { /* marché inconnu */ }
+  return NAMES[id] || id;
+};
+
+async function post(url, body, file = null, { fetchFn = fetch } = {}) {
+  for (let i = 0; i < 3; i++) {
+    let init;
+    if (file) {
+      const fd = new FormData();
+      fd.append('payload_json', JSON.stringify(body));
+      fd.append('files[0]', new Blob([file.data], { type: file.type }), file.name);
+      init = { method: 'POST', body: fd };
+    } else init = { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
+    const r = await fetchFn(url, init);
+    if (r.status === 429) { // limite de débit : on attend ce que Discord demande
+      const j = await r.json().catch(() => ({}));
+      await new Promise((ok) => setTimeout(ok, Math.min(10, j.retry_after || 2) * 1000));
+      continue;
+    }
+    if (!r.ok) throw new Error(`Discord ${r.status}: ${(await r.text().catch(() => '')).slice(0, 160)}`);
+    return true;
+  }
+  throw new Error('Discord: rate limited');
+}
+
+/** Messages Discord pour une liste d'événements [{ type: 'open'|'trade', p, account }], un par signal. */
+function buildCalls(cfg, items) {
+  const groups = new Map();
+  for (const it of items) {
+    const p = it.p;
+    if (!p || (it.type !== 'open' && it.type !== 'trade')) continue;
+    const k = `${it.type === 'open' ? 'o' : 'c'}:${p.market}:${p.sid}:${p.entryT}`;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(it);
+  }
+  const out = [];
+  for (const [k, list] of groups) {
+    const p = list[0].p;
+    const long = p.side === 'long';
+    const accts = [...new Set(list.map((x) => x.account).filter(Boolean))];
+    const strat = `**${p.name || p.sid}** \`${p.sid}\``;
+    if (k[0] === 'o') {
+      out.push([k, { embeds: [{
+        title: `${long ? '📈 BUY' : '📉 SELL'} ${mname(cfg, p.market)}`,
+        color: long ? 0x22c55e : 0xef4444,
+        description: strat,
+        fields: [
+          { name: 'Entry', value: `$${px(p.entry)}`, inline: true },
+          { name: 'Stop', value: `$${px(p.sl)}`, inline: true },
+          ...(p.tp ? [{ name: 'Target', value: `$${px(p.tp)}`, inline: true }] : []),
+          { name: 'Accounts', value: `${accts.length || 1} simulated account${accts.length > 1 ? 's' : ''}`, inline: false },
+        ],
+        timestamp: new Date((p.entryT || Date.now() / 1000) * 1000).toISOString(),
+        footer: FOOT,
+      }] }]);
+    } else {
+      const best = list.reduce((a, b) => ((b.p.pnl || 0) > (a.p.pnl || 0) ? b : a));
+      const win = (best.p.pnl || 0) >= 0;
+      const why = p.reason === 'take profit' ? 'Take profit' : p.reason === 'stop loss' ? 'Stop loss' : 'Closed';
+      out.push([k, { embeds: [{
+        title: `${win ? '🟢' : '🔴'} ${why} · ${mname(cfg, p.market)}`,
+        color: win ? 0x22c55e : 0xef4444,
+        description: strat,
+        fields: [
+          { name: long ? 'Long' : 'Short', value: `$${px(p.entry)} → $${px(p.exit)}`, inline: true },
+          { name: 'Result', value: `**${usd(best.p.pnl || 0)}**${accts.length > 1 ? ` (best of ${accts.length} accounts)` : ''}`, inline: true },
+        ],
+        timestamp: new Date((p.exitT || Date.now() / 1000) * 1000).toISOString(),
+        footer: FOOT,
+      }] }]);
+    }
+  }
+  return out;
+}
+
+let chain = Promise.resolve();
+/** Envoie les calls en arrière-plan, dans l'ordre, sans doublon. Retourne la promesse (tests). */
+function sendCalls(cfg, store, items, { postFn = post } = {}) {
+  if (!cfg.discordWebhook) return chain;
+  const sent = store.getMeta('discordSent') || [];
+  const todo = buildCalls(cfg, items).filter(([k]) => !sent.includes(k));
+  if (!todo.length) return chain;
+  store.setMeta('discordSent', [...sent, ...todo.map(([k]) => k)].slice(-500));
+  for (const [k, body] of todo) {
+    chain = chain.then(() => postFn(cfg.discordWebhook, body))
+      .then(() => store.setMeta('discordLast', { at: Date.now(), key: k, ok: true }))
+      .catch((err) => { store.setMeta('discordLast', { at: Date.now(), key: k, ok: false, error: String(err.message).slice(0, 200) }); console.warn(`[discord] ${k} : ${err.message}`); });
+  }
+  return chain;
+}
+
+/** Vidéo d'un trade gagnant (même vidéo que Telegram). Discord refuse les fichiers de plus de 10 Mo : on saute. */
+function sendReel(cfg, store, mp4, text, { postFn = post } = {}) {
+  if (!cfg.discordWebhook || !cfg.discordReels) return chain;
+  if (mp4.length > 10 * 1024 * 1024) { console.warn('[discord] vidéo trop lourde (> 10 Mo), non envoyée'); return chain; }
+  chain = chain.then(() => postFn(cfg.discordWebhook, { content: text }, { data: mp4, name: 'trade.mp4', type: 'video/mp4' }))
+    .catch((err) => { store.setMeta('discordLast', { at: Date.now(), key: 'reel', ok: false, error: String(err.message).slice(0, 200) }); console.warn(`[discord] vidéo : ${err.message}`); });
+  return chain;
+}
+
+module.exports = { post, buildCalls, sendCalls, sendReel };
