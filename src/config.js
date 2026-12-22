@@ -185,6 +185,11 @@ module.exports = {
     russell: process.env.DISCORD_WEBHOOK_INDEX || '',
   },
   discordReels: num('DISCORD_REELS', 1) === 1,
+  // News du marché (src/discordNews.js, 22/12/2026) : webhook du salon market-news (secret), vide = rien n'est envoyé ;
+  // titres : au plus DISCORD_NEWS_MAX par jour de New York, espacés d'au moins DISCORD_NEWS_GAP_MIN minutes
+  discordNewsWebhook: process.env.DISCORD_WEBHOOK_NEWS || '',
+  discordNewsMax: num('DISCORD_NEWS_MAX', 12),
+  discordNewsGapMin: num('DISCORD_NEWS_GAP_MIN', 20),
   // Stop suiveur du compte FTMO (npm run ftmo-tsl, 26/11/2026) : dès +2 R, stop à 1 R du meilleur cours (toutes les
   // stratégies) → réussite < 1 an 50 / 51 / 67 % → 55 / 57 / 73 % (2009–19 / 2020–26 / nov. 24–26), délai médian
   // un peu plus long (55 → 76 j récent). FTMO_TRAIL_ACT_R=0 pour le couper.

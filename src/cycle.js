@@ -142,6 +142,9 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
     try { require('./discord').sendCalls(cfg, store, calls); } catch (err) { console.warn('[discord]', err.message); }
   }
 
+  // News du marché sur Discord (src/discordNews.js) : en arrière-plan, rien ne part sans DISCORD_WEBHOOK_NEWS
+  if (publish && cfg.discordNewsWebhook) require('./discordNews').tick(cfg, store).catch((err) => console.warn('[news]', err.message));
+
   // Vidéos des trades gagnants (serveur seulement : ffmpeg ; en arrière-plan, le passage n'attend pas)
   if (publish && ui && cfg.reelAuto && reels.length && channel.sendVideo) {
     try { require('./tradeReel').autoSend(cfg, store, channel, reels); } catch (err) { console.warn('[vidéo]', err.message); }
