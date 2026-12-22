@@ -395,4 +395,4 @@ function ftmoImage(st) {
   return cv.png();
 }
 
-module.exports = { ftmoImage, priceChartImage, tradeCardImage, strategyCardImage, rankingImage, positionsImage, tradesImage, positionLevels, drawCandles };
+module.exports = { header, ftmoImage, priceChartImage, tradeCardImage, strategyCardImage, rankingImage, positionsImage, tradesImage, positionLevels, drawCandles };

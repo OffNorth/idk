@@ -191,6 +191,7 @@ module.exports = {
   // des secrets ; vide = pas de mention), message les jours sans call, webhook du salon pnl pour le bilan (secret, vide = pas de bilan)
   discordGuild: process.env.DISCORD_GUILD || '1583583695154061334',
   discordPingRole: process.env.DISCORD_PING_ROLE ?? '1584962314916987033', // rôle « Signals », donné par le bouton du bot Premium
+  discordImage: num('DISCORD_IMAGE', 1) === 1, // image du graphique (entrée, SL, TP) avec chaque call (src/discordImage.js) ; 0 = texte seul
   discordQuietDay: num('DISCORD_QUIET_DAY', 1) === 1,
   discordPnlWebhook: process.env.DISCORD_WEBHOOK_PNL || '',
   discordResults: num('DISCORD_RESULTS', 0) === 1,
