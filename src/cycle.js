@@ -138,9 +138,13 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
     }
   }
 
+  // Clôtures notées même quand les messages sont en pause, sinon un call resterait ouvert pour toujours dans le bilan
+  try { require('./discordFollow').noteCloses(store, calls); } catch (err) { console.warn('[discord]', err.message); }
   if (publish && calls.length) { // rien ne part sans webhook réglé
     try { require('./discord').sendCalls(cfg, store, calls); } catch (err) { console.warn('[discord]', err.message); }
   }
+  // Suite des calls : clôtures, jour sans call, bilan de la semaine (src/discordFollow.js), en arrière-plan
+  if (publish) require('./discordFollow').tick(cfg, store).catch((err) => console.warn('[discord] suivi :', err.message));
 
   // News du marché sur Discord (src/discordNews.js) : en arrière-plan, rien ne part sans DISCORD_WEBHOOK_NEWS
   if (publish && cfg.discordNewsWebhook) require('./discordNews').tick(cfg, store).catch((err) => console.warn('[news]', err.message));

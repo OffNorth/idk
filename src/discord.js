@@ -1,7 +1,7 @@
 /**
  * Calls Discord (DISCORD_WEBHOOK_URL) : un message par signal pris par les comptes simulés, à l'ouverture : sens, entrée, SL, TP.
  * Les résultats (clôtures) ne partent plus depuis le 22/12/2026 (demande de zig) : DISCORD_RESULTS=1 les remet, DISCORD_REELS=1
- * remet la vidéo des trades gagnants. Un même signal copié sur plusieurs comptes n'est posté qu'une fois
+ * remet la vidéo des trades gagnants. La suite d'un call (clôture, bilan de la semaine) est dans src/discordFollow.js. Un même signal copié sur plusieurs comptes n'est posté qu'une fois
  * (meta discordSent). Un salon par marché : DISCORD_WEBHOOK_NDX / _XAU / _XAG / _INDEX (cfg.discordWebhooks) ; un marché sans
  * webhook à lui part dans DISCORD_WEBHOOK_URL, ou nulle part s'il est vide. L'adresse du webhook est un secret : elle reste dans le .env du serveur, jamais dans le code.
  */
@@ -19,7 +19,12 @@ const webhookFor = (cfg, market) => (cfg.discordWebhooks || {})[market] || cfg.d
 /** Discord est-il réglé pour au moins un marché ? */
 const enabled = (cfg) => !!(cfg.discordWebhook || Object.values(cfg.discordWebhooks || {}).some(Boolean));
 
-async function post(url, body, file = null, { fetchFn = fetch } = {}) {
+/** Mention du rôle « Signals » (DISCORD_PING_ROLE) ; allowed_mentions : seul ce rôle peut sonner. Rien si le rôle n'est pas réglé. */
+const ping = (cfg) => (cfg.discordPingRole ? { content: `<@&${cfg.discordPingRole}>`, allowed_mentions: { roles: [cfg.discordPingRole] } } : {});
+
+/** Envoie un message. wait : Discord rend le message créé (son numéro sert au lien dans l'alerte de clôture). */
+async function post(url, body, file = null, { fetchFn = fetch, wait = false } = {}) {
+  if (wait) url += '?wait=true';
   for (let i = 0; i < 3; i++) {
     let init;
     if (file) {
@@ -35,7 +40,7 @@ async function post(url, body, file = null, { fetchFn = fetch } = {}) {
       continue;
     }
     if (!r.ok) throw new Error(`Discord ${r.status}: ${(await r.text().catch(() => '')).slice(0, 160)}`);
-    return true;
+    return wait ? r.json().catch(() => true) : true;
   }
   throw new Error('Discord: rate limited');
 }
@@ -93,7 +98,7 @@ function buildCalls(cfg, items) {
     const accts = [...new Set(list.map((x) => x.account).filter(Boolean))];
     const strat = `**${p.name || p.sid}** \`${p.sid}\``;
     if (k[0] === 'o') {
-      out.push([k, { embeds: [{
+      out.push([k, { ...ping(cfg), embeds: [{
         title: `${long ? '📈 BUY' : '📉 SELL'} · ${mname(cfg, p.market)}`,
         color: long ? 0x22c55e : 0xef4444,
         fields: levels(p), // ni phrase ni date en bas du call (22/12/2026, zig) ; les résultats (DISCORD_RESULTS=1) gardent la mention « Simulated »
@@ -128,9 +133,17 @@ function sendCalls(cfg, store, items, { postFn = post } = {}) {
   const todo = buildCalls(cfg, mergeSimilar(cfg, store, kept)).filter(([k, , market]) => webhookFor(cfg, market) && !sent.includes(k));
   if (!todo.length) return chain;
   store.setMeta('discordSent', [...sent, ...todo.map(([k]) => k)].slice(-500));
+  const follow = require('./discordFollow');
   for (const [k, body, market] of todo) {
-    chain = chain.then(() => postFn(webhookFor(cfg, market), body))
-      .then(() => store.setMeta('discordLast', { at: Date.now(), key: k, ok: true }))
+    // Journal des calls : tous les comptes qui ont pris ce trade, pas seulement celui gardé par mergeSimilar
+    const mine = kept.filter((x) => x.type === 'open' && `o:${x.p.market}:${x.p.sid}:${x.p.entryT}` === k);
+    if (mine.length) follow.noteOpen(store, mine[0].p, [...new Set(mine.map((x) => x.account))]);
+    chain = chain.then(() => postFn(webhookFor(cfg, market), body, null, { wait: true }))
+      .then((msg) => {
+        if (mine.length) follow.noteSent(store, mine[0].p, msg);
+        if (cfg.discordPingRole && mine.length && Array.isArray(msg?.mention_roles) && !msg.mention_roles.includes(cfg.discordPingRole)) console.warn('[discord] rôle des signaux non mentionné : rôle supprimé, ou mention refusée');
+        store.setMeta('discordLast', { at: Date.now(), key: k, ok: true });
+      })
       .catch((err) => { store.setMeta('discordLast', { at: Date.now(), key: k, ok: false, error: String(err.message).slice(0, 200) }); console.warn(`[discord] ${k} : ${err.message}`); });
   }
   return chain;
@@ -146,4 +159,4 @@ function sendReel(cfg, store, mp4, text, market, { postFn = post } = {}) {
   return chain;
 }
 
-module.exports = { post, webhookFor, enabled, buildCalls, sendCalls, sendReel };
+module.exports = { post, ping, mname, webhookFor, enabled, buildCalls, sendCalls, sendReel };
