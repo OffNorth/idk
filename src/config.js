@@ -187,6 +187,12 @@ module.exports = {
   // Salons de signaux : seulement le call (entrée, SL, TP) depuis le 22/12/2026 ; 1 = résultats / vidéos des gains en plus
   discordOneDay: num('DISCORD_ONE_DAY', 1) === 1, // 1 = seulement les calls des comptes « 1 trade/jour » ; 0 = ceux de tous les comptes
   discordMergeMin: num('DISCORD_MERGE_MIN', 60), // minutes : deux calls du même marché dans le même sens à moins de cet écart = un seul message ; 0 = tous
+  // Suivi des calls (src/discordFollow.js) : serveur (pour le lien vers le call), rôle mentionné à chaque call (identifiants, pas
+  // des secrets ; vide = pas de mention), message les jours sans call, webhook du salon pnl pour le bilan (secret, vide = pas de bilan)
+  discordGuild: process.env.DISCORD_GUILD || '1583583695154061334',
+  discordPingRole: process.env.DISCORD_PING_ROLE ?? '1584962314916987033', // rôle « Signals », donné par le bouton du bot Premium
+  discordQuietDay: num('DISCORD_QUIET_DAY', 1) === 1,
+  discordPnlWebhook: process.env.DISCORD_WEBHOOK_PNL || '',
   discordResults: num('DISCORD_RESULTS', 0) === 1,
   discordReels: num('DISCORD_REELS', 0) === 1,
   // News du marché (src/discordNews.js, 22/12/2026) : webhook du salon market-news (secret), vide = rien n'est envoyé ;
