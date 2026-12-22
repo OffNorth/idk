@@ -7,14 +7,14 @@ const P = { market: 'nas100', sid: 'n_orb10l_t075', name: 'Nasdaq ORB', side: 'l
 
 test('calls Discord : un seul message par signal copié sur plusieurs comptes, pas de doublon', async () => {
   const store = mkStore(), posted = [];
-  const cfg = { discordWebhook: 'https://discord.test/hook' };
+  const cfg = { discordWebhook: 'https://discord.test/hook', discordResults: true };
   const postFn = async (url, body) => { posted.push(body); };
   const items = [{ type: 'open', p: P, account: 'A' }, { type: 'open', p: P, account: 'B' }];
   await D.sendCalls(cfg, store, items, { postFn });
   assert.strictEqual(posted.length, 1);
   const e = posted[0].embeds[0];
   assert.match(e.title, /BUY/);
-  assert.match(e.fields.map((f) => f.value).join(' '), /\$21500\.00.*\$21450\.00.*\$21600\.00.*2 simulated accounts/);
+  assert.match(e.fields.map((f) => f.value).join(' '), /\$21500\.00[^]*\$21450\.00[^]*\$21600\.00[^]*1 : 2\.0/);
   await D.sendCalls(cfg, store, items, { postFn });
   assert.strictEqual(posted.length, 1, 'déjà posté');
   const close = [{ type: 'trade', p: { ...P, exit: 21600, exitT: 1797520100, reason: 'take profit', pnl: 900 }, account: 'A' }, { type: 'trade', p: { ...P, exit: 21600, exitT: 1797520100, reason: 'take profit', pnl: 2755 }, account: 'B' }];
@@ -73,4 +73,32 @@ test('vidéo Discord : dans le salon du marché, rien sans webhook ni avec DISCO
   await D.sendReel(cfg, mkStore(), Buffer.from('x'), 'win', 'eurusd', { postFn });
   await D.sendReel({ ...cfg, discordReels: false }, mkStore(), Buffer.from('x'), 'win', 'gold', { postFn });
   assert.deepStrictEqual(urls, [['xau', 'video/mp4']]);
+});
+
+test('calls Discord : un call (entrée, SL, TP), jamais de résultat par défaut', async () => {
+  const store = mkStore(), posted = [], cfg = { discordWebhook: 'https://discord.test/hook' };
+  const postFn = async (url, body) => { posted.push(body.embeds[0]); };
+  // Forme réelle d'une position de compte : l'objectif est dans tp0
+  const { tp, ...p } = P, short = { ...p, market: 'gold', side: 'short', entry: 3594.13, sl: 3611.85, tp0: 3558.69, entryT: 1 };
+  await D.sendCalls(cfg, store, [{ type: 'open', p: short, account: 'A' }, { type: 'trade', p: { ...short, exit: 3611.85, pnl: -382, reason: 'stop loss' }, account: 'A' }], { postFn });
+  assert.strictEqual(posted.length, 1, 'la clôture ne part pas');
+  assert.match(posted[0].title, /SELL · .*Gold/);
+  assert.deepStrictEqual(posted[0].fields.map((f) => f.value), ['**$3594.13**', '**$3611.85**\n+0.49%', '**$3558.69**\n-0.99%', '1 : 2.0']);
+  await D.sendCalls(cfg, store, [{ type: 'open', p: { ...p, entryT: 2 }, account: 'A' }], { postFn });
+  assert.match(posted[1].fields[2].value, /No fixed target/);
+  assert.strictEqual(posted[1].fields.length, 3, 'pas de ratio sans objectif');
+});
+
+test("calls Discord : le TP du signal arrive bien jusqu'au message, en passant par un vrai compte simulé", () => {
+  const dir = require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'dcall-')), { Store } = require('../src/store'), store = new Store(dir);
+  const cfg = { ...require('../src/config'), dataDir: dir, ftmoEnabled: true, lucidEnabled: true, ftmoAi: 'off', lucidAi: 'off', autoAdapt: false, fillDelaySec: 0, lucidNewsFlat: false };
+  const { accountOf, createFtmo } = require('../src/ftmoAccount'), A = accountOf(cfg, 'luciddailyu');
+  const [m, sid] = A.strategies.map((s) => s.split(':')).find(([mk, s]) => A.riskOf(mk, { id: s, tf: '5m' }, 'funded') > 0);
+  const f = createFtmo({ cfg, store, account: 'luciddailyu' }), t = Date.UTC(2026, 11, 16, 15, 30) / 1000;
+  store.saveJson(A.file, { ...f.load(), phase: 'funded', funded: { since: 0, payouts: [] } });
+  const out = f.onCycle([{ type: 'open', market: { id: m }, strategy: { id: sid, name: sid, tf: '5m' }, pos: { side: 'long', entry: 25000, sl: 24950, initSl: 24950, tp: 25100, entryT: t } }], { [m]: 25000 }, t);
+  const open = out.filter((x) => x.type === 'open').map((x) => ({ ...x, account: 'A' }));
+  assert.strictEqual(open.length, 1);
+  const [[, body]] = D.buildCalls(cfg, open);
+  assert.match(body.embeds[0].fields[2].value, /\$25100\.00/);
 });
