@@ -64,7 +64,7 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
   if (accts.some((a) => a.newsFlat)) { try { const c = await require('./newsCal').refresh(store); if (c.error) console.warn('[annonces] calendrier indisponible :', c.error); } catch (err) { console.warn('[annonces]', err.message); } }
   const refusedSeen = new Set(); // signaux bloqués par l'IA déjà annoncés pendant ce passage
   const reels = []; // trades fermés à l'objectif : vidéo automatique (REEL_AUTO)
-  const calls = []; // ouvertures et clôtures des comptes : calls Discord (DISCORD_WEBHOOK_URL), un par signal
+  const calls = []; // ouvertures et clôtures des comptes : calls Discord (src/discord.js), un par signal
   for (const acct of accts) {
     try {
       const ftmo = books[acct.id];
@@ -138,7 +138,7 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
     }
   }
 
-  if (publish && cfg.discordWebhook && calls.length) {
+  if (publish && calls.length) { // rien ne part sans webhook réglé
     try { require('./discord').sendCalls(cfg, store, calls); } catch (err) { console.warn('[discord]', err.message); }
   }
 

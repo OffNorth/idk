@@ -1,7 +1,8 @@
 /**
  * Calls Discord (DISCORD_WEBHOOK_URL) : un message par signal pris par les comptes simulés (ouverture), un par clôture,
  * et la vidéo des trades gagnants (DISCORD_REELS). Un même signal copié sur plusieurs comptes n'est posté qu'une fois
- * (meta discordSent). L'adresse du webhook est un secret : elle reste dans le .env du serveur, jamais dans le code.
+ * (meta discordSent). Un salon par marché : DISCORD_WEBHOOK_NDX / _XAU / _XAG / _INDEX (cfg.discordWebhooks) ; un marché sans
+ * webhook à lui part dans DISCORD_WEBHOOK_URL, ou nulle part s'il est vide. L'adresse du webhook est un secret : elle reste dans le .env du serveur, jamais dans le code.
  */
 const NAMES = { nas100: 'Nasdaq 100', gold: 'Gold', silver: 'Silver', spx: 'S&P 500', dow: 'Dow Jones', russell: 'Russell 2000', oil: 'Crude oil', eurusd: 'EUR/USD' };
 const FOOT = { text: 'Simulated accounts · no real money · not financial advice' };
@@ -11,6 +12,11 @@ const mname = (cfg, id) => {
   try { const m = require('./markets').marketById(cfg, id); if (m) return `${m.emoji || ''} ${id === 'nas100' ? 'Nasdaq 100' : m.name}`.trim(); } catch { /* marché inconnu */ }
   return NAMES[id] || id;
 };
+
+/** Webhook du salon d'un marché ('' : rien à envoyer pour ce marché). */
+const webhookFor = (cfg, market) => (cfg.discordWebhooks || {})[market] || cfg.discordWebhook || '';
+/** Discord est-il réglé pour au moins un marché ? */
+const enabled = (cfg) => !!(cfg.discordWebhook || Object.values(cfg.discordWebhooks || {}).some(Boolean));
 
 async function post(url, body, file = null, { fetchFn = fetch } = {}) {
   for (let i = 0; i < 3; i++) {
@@ -33,7 +39,7 @@ async function post(url, body, file = null, { fetchFn = fetch } = {}) {
   throw new Error('Discord: rate limited');
 }
 
-/** Messages Discord pour une liste d'événements [{ type: 'open'|'trade', p, account }], un par signal. */
+/** Messages Discord pour une liste d'événements [{ type: 'open'|'trade', p, account }], un par signal : [clé, message, marché]. */
 function buildCalls(cfg, items) {
   const groups = new Map();
   for (const it of items) {
@@ -62,7 +68,7 @@ function buildCalls(cfg, items) {
         ],
         timestamp: new Date((p.entryT || Date.now() / 1000) * 1000).toISOString(),
         footer: FOOT,
-      }] }]);
+      }] }, p.market]);
     } else {
       const best = list.reduce((a, b) => ((b.p.pnl || 0) > (a.p.pnl || 0) ? b : a));
       const win = (best.p.pnl || 0) >= 0;
@@ -77,7 +83,7 @@ function buildCalls(cfg, items) {
         ],
         timestamp: new Date((p.exitT || Date.now() / 1000) * 1000).toISOString(),
         footer: FOOT,
-      }] }]);
+      }] }, p.market]);
     }
   }
   return out;
@@ -86,26 +92,27 @@ function buildCalls(cfg, items) {
 let chain = Promise.resolve();
 /** Envoie les calls en arrière-plan, dans l'ordre, sans doublon. Retourne la promesse (tests). */
 function sendCalls(cfg, store, items, { postFn = post } = {}) {
-  if (!cfg.discordWebhook) return chain;
+  if (!enabled(cfg)) return chain;
   const sent = store.getMeta('discordSent') || [];
-  const todo = buildCalls(cfg, items).filter(([k]) => !sent.includes(k));
+  const todo = buildCalls(cfg, items).filter(([k, , market]) => webhookFor(cfg, market) && !sent.includes(k));
   if (!todo.length) return chain;
   store.setMeta('discordSent', [...sent, ...todo.map(([k]) => k)].slice(-500));
-  for (const [k, body] of todo) {
-    chain = chain.then(() => postFn(cfg.discordWebhook, body))
+  for (const [k, body, market] of todo) {
+    chain = chain.then(() => postFn(webhookFor(cfg, market), body))
       .then(() => store.setMeta('discordLast', { at: Date.now(), key: k, ok: true }))
       .catch((err) => { store.setMeta('discordLast', { at: Date.now(), key: k, ok: false, error: String(err.message).slice(0, 200) }); console.warn(`[discord] ${k} : ${err.message}`); });
   }
   return chain;
 }
 
-/** Vidéo d'un trade gagnant (même vidéo que Telegram). Discord refuse les fichiers de plus de 10 Mo : on saute. */
-function sendReel(cfg, store, mp4, text, { postFn = post } = {}) {
-  if (!cfg.discordWebhook || !cfg.discordReels) return chain;
+/** Vidéo d'un trade gagnant, dans le salon de son marché (même vidéo que Telegram). Discord refuse les fichiers de plus de 10 Mo : on saute. */
+function sendReel(cfg, store, mp4, text, market, { postFn = post } = {}) {
+  const url = webhookFor(cfg, market);
+  if (!url || !cfg.discordReels) return chain;
   if (mp4.length > 10 * 1024 * 1024) { console.warn('[discord] vidéo trop lourde (> 10 Mo), non envoyée'); return chain; }
-  chain = chain.then(() => postFn(cfg.discordWebhook, { content: text }, { data: mp4, name: 'trade.mp4', type: 'video/mp4' }))
+  chain = chain.then(() => postFn(url, { content: text }, { data: mp4, name: 'trade.mp4', type: 'video/mp4' }))
     .catch((err) => { store.setMeta('discordLast', { at: Date.now(), key: 'reel', ok: false, error: String(err.message).slice(0, 200) }); console.warn(`[discord] vidéo : ${err.message}`); });
   return chain;
 }
 
-module.exports = { post, buildCalls, sendCalls, sendReel };
+module.exports = { post, webhookFor, enabled, buildCalls, sendCalls, sendReel };
