@@ -645,7 +645,7 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
       // même panne sur la même crypto = un seul message par 3 h (les chiffres changent d'un essai à l'autre, timeouts compris)
       const transient = isTransient(err), key = `${coin}:${text.replace(/\d+/g, '#').slice(0, 80)}`;
       st.errAlerts = st.errAlerts || {};
-      if (now - (st.errAlerts[key] || 0) > 3 * 3600) { msgs.push(`⚠️ <b>${cfg.llmTitle ? 'AI stocks' : 'LLM trader'}</b> ${esc(nameOf(cfg, coin))}: ${esc(text)}${transient ? ' (NVIDIA server busy or slow, it keeps trying; set a backup model with /llmkey fallback <name>)' : ''}`); st.errAlerts[key] = now; }
+      if (now - (st.errAlerts[key] || 0) > 3 * 3600) { msgs.push(`⚠️ <b>${cfg.llmTitle ? 'AI stocks' : 'LLM trader'}</b> ${esc(nameOf(cfg, coin))}: ${esc(text)}${transient ? ' (NVIDIA server busy or slow, it keeps trying; set a backup model with /llmkey fallback &lt;name&gt;)' : ''}`); st.errAlerts[key] = now; }
       for (const k of Object.keys(st.errAlerts)) if (now - st.errAlerts[k] > 86400) delete st.errAlerts[k];
       if (err.status !== 401 && err.status !== 403) decLines.push(`${esc(nameOf(cfg, coin))}: ⚠️ no decision this time — ${transient ? 'NVIDIA too slow or busy' : /no text/.test(text) ? 'the model gave an empty answer' : esc(text.slice(0, 90))}`);
       if (err.empty) st.lastEmpty = { t: now, coin, ...err.empty };
