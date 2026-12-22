@@ -75,9 +75,7 @@ function buildCalls(cfg, items) {
       out.push([k, { embeds: [{
         title: `${long ? '📈 BUY' : '📉 SELL'} · ${mname(cfg, p.market)}`,
         color: long ? 0x22c55e : 0xef4444,
-        fields: levels(p),
-        timestamp: new Date((p.entryT || Date.now() / 1000) * 1000).toISOString(),
-        footer: FOOT,
+        fields: levels(p), // ni phrase ni date en bas du call (22/12/2026, zig) ; les résultats (DISCORD_RESULTS=1) gardent la mention « Simulated »
       }] }, p.market]);
     } else {
       const best = list.reduce((a, b) => ((b.p.pnl || 0) > (a.p.pnl || 0) ? b : a));
