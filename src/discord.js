@@ -125,7 +125,7 @@ function buildCalls(cfg, items) {
 
 let chain = Promise.resolve();
 /** Envoie les calls en arrière-plan, dans l'ordre, sans doublon. Retourne la promesse (tests). */
-function sendCalls(cfg, store, items, { postFn = post } = {}) {
+function sendCalls(cfg, store, items, { postFn = post, imageFn = require('./discordImage').callImage } = {}) {
   if (!enabled(cfg)) return chain;
   const sent = store.getMeta('discordSent') || [];
   // Seulement les comptes « 1 trade/jour » (DISCORD_ONE_DAY, 22/12/2026, demande de zig) ; résultats coupés par défaut
@@ -138,7 +138,17 @@ function sendCalls(cfg, store, items, { postFn = post } = {}) {
     // Journal des calls : tous les comptes qui ont pris ce trade, pas seulement celui gardé par mergeSimilar
     const mine = kept.filter((x) => x.type === 'open' && `o:${x.p.market}:${x.p.sid}:${x.p.entryT}` === k);
     if (mine.length) follow.noteOpen(store, mine[0].p, [...new Set(mine.map((x) => x.account))]);
-    chain = chain.then(() => postFn(webhookFor(cfg, market), body, null, { wait: true }))
+    chain = chain.then(async () => {
+      const url = webhookFor(cfg, market), png = cfg.discordImage && mine.length ? await imageFn(cfg, mine[0].p) : null;
+      if (png) {
+        const withImage = { ...body, embeds: [{ ...body.embeds[0], image: { url: 'attachment://call.png' } }] };
+        try { return await postFn(url, withImage, { data: png, name: 'call.png', type: 'image/png' }, { wait: true }); } catch (err) {
+          if (!/^Discord 4\d\d/.test(err.message)) throw err; // refus net de Discord seulement : sinon le call pourrait partir deux fois
+          console.warn(`[discord] image refusée, call envoyé sans : ${err.message}`);
+        }
+      }
+      return postFn(url, body, null, { wait: true });
+    })
       .then((msg) => {
         if (mine.length) follow.noteSent(store, mine[0].p, msg);
         if (cfg.discordPingRole && mine.length && Array.isArray(msg?.mention_roles) && !msg.mention_roles.includes(cfg.discordPingRole)) console.warn('[discord] rôle des signaux non mentionné : rôle supprimé, ou mention refusée');
@@ -159,4 +169,4 @@ function sendReel(cfg, store, mp4, text, market, { postFn = post } = {}) {
   return chain;
 }
 
-module.exports = { post, ping, mname, webhookFor, enabled, buildCalls, sendCalls, sendReel };
+module.exports = { NAMES, post, ping, mname, webhookFor, enabled, buildCalls, sendCalls, sendReel };

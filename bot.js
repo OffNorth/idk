@@ -12,6 +12,14 @@
  * Réservé aux ALLOWED_TELEGRAM_USER_IDS (si la liste est remplie) :
  *   /bilan, /testcanal, /settings, /pause, /resume, /backtest, /pronostic (lance un tour du jeu)
  */
+// Dernière version de main prise au démarrage (src/autoUpdate.js) : si le code a changé, ce fichier est rechargé depuis le disque
+if (require.main === module && !global.botReloaded && require('./src/autoUpdate').update()) {
+  global.botReloaded = true;
+  for (const k of Object.keys(require.cache)) delete require.cache[k];
+  require(__filename);
+  return;
+}
+
 const cfg = require('./src/config');
 const { Bot, InputFile } = require('grammy');
 const { Store } = require('./src/store');
@@ -518,7 +526,7 @@ const step = (label, p, ms = 20_000) => Promise.race([p, new Promise((_, rej) =>
 // Chargé par la boucle de test (selftest.js) : rien ne démarre, le bot est seulement exporté
 module.exports = { bot, store, channel, tick, cfg, game, setPaused: (v) => { paused = !!v; } };
 
-if (require.main === module) start();
+if (require.main === module || global.botReloaded) start();
 
 function start() {
 console.log(`Démarrage du bot (version ${version()}, commit ${require('./src/version').commit()}, Node ${process.version}) · IA validatrice : ${cfg.ftmoAi} · risque : ${cfg.ftmoSizing}`);
