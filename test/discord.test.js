@@ -83,6 +83,7 @@ test('calls Discord : un call (entrée, SL, TP), jamais de résultat par défaut
   await D.sendCalls(cfg, store, [{ type: 'open', p: short, account: 'A' }, { type: 'trade', p: { ...short, exit: 3611.85, pnl: -382, reason: 'stop loss' }, account: 'A' }], { postFn });
   assert.strictEqual(posted.length, 1, 'la clôture ne part pas');
   assert.match(posted[0].title, /SELL · .*Gold/);
+  assert.ok(!JSON.stringify(posted[0]).includes(p.name) && !JSON.stringify(posted[0]).includes(p.sid), 'pas de nom de stratégie dans le call');
   assert.deepStrictEqual(posted[0].fields.map((f) => f.value), ['**$3594.13**', '**$3611.85**\n+0.49%', '**$3558.69**\n-0.99%', '1 : 2.0']);
   await D.sendCalls(cfg, store, [{ type: 'open', p: { ...p, entryT: 2 }, account: 'A' }], { postFn });
   assert.match(posted[1].fields[2].value, /No fixed target/);
