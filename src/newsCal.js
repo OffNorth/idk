@@ -55,7 +55,7 @@ function approxEvents(day) {
 /** Relit le calendrier ForexFactory si la copie a plus de 6 h (une erreur n'arrête rien : copie ou approximation). */
 async function refresh(store, { fetcher = fetch, now = Math.floor(Date.now() / 1000) } = {}) {
   const c = store.loadJson(FILE, null);
-  if (c && now - (c.tried || c.at || 0) < REFRESH) return c;
+  if (c && c.week && now - (c.tried || c.at || 0) < REFRESH) return c; // sans « week » : copie d'avant le 22/12/2026, relue
   try {
     const res = await fetcher(URL, { signal: AbortSignal.timeout(15_000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -64,11 +64,16 @@ async function refresh(store, { fetcher = fetch, now = Math.floor(Date.now() / 1
       .filter((x) => x && x.country === 'USD' && x.impact === 'High' && x.date)
       .map((x) => ({ t: Math.floor(Date.parse(x.date) / 1000), title: String(x.title || '').slice(0, 80) }))
       .filter((x) => Number.isFinite(x.t));
-    const out = { at: now, tried: now, events, error: null };
+    // Semaine US pour les news Discord (src/discordNews.js) : impact moyen et fort, jours fériés, attendu et précédent
+    const week = (Array.isArray(list) ? list : [])
+      .filter((x) => x && x.country === 'USD' && ['High', 'Medium', 'Holiday'].includes(x.impact) && x.date)
+      .map((x) => ({ t: Math.floor(Date.parse(x.date) / 1000), title: String(x.title || '').slice(0, 80), impact: x.impact, forecast: String(x.forecast || '').slice(0, 20), previous: String(x.previous || '').slice(0, 20) }))
+      .filter((x) => Number.isFinite(x.t));
+    const out = { at: now, tried: now, events, week, error: null };
     store.saveJson(FILE, out);
     return out;
   } catch (e) {
-    const out = { ...(c || { at: 0, events: [] }), tried: now, error: String(e.message).slice(0, 120) };
+    const out = { week: [], ...(c || { at: 0, events: [] }), tried: now, error: String(e.message).slice(0, 120) };
     store.saveJson(FILE, out);
     return out;
   }
