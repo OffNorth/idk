@@ -91,7 +91,7 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
             ? { reply_markup: { inline_keyboard: [[...(button.reply_markup?.inline_keyboard?.[0] || []), { text: '🎬 Video', callback_data: `v:t:${acct.id === 'gold' || acct.id === 'nas100' ? 'ftmo' : acct.id}:${msg.p.exitT}:${msg.p.sid}`.slice(0, 64) }]] } }
             : button;
           if (publish && cfg.ftmoTradeMessages !== false) await safeSend(channel, text, extra, { dm: true });
-          if (msg.type === 'open' || msg.type === 'trade') calls.push({ type: msg.type, p: msg.p, account: acct.label });
+          if (msg.type === 'open' || msg.type === 'trade') calls.push({ type: msg.type, p: msg.p, account: acct.label, oneDay: !!acct.oneTradeDay });
           if (msg.type === 'trade') reels.push({ trade: msg.p, account: acct.label });
           continue;
         }

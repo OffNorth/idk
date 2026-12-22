@@ -185,6 +185,8 @@ module.exports = {
     russell: process.env.DISCORD_WEBHOOK_INDEX || '',
   },
   // Salons de signaux : seulement le call (entrée, SL, TP) depuis le 22/12/2026 ; 1 = résultats / vidéos des gains en plus
+  discordOneDay: num('DISCORD_ONE_DAY', 1) === 1, // 1 = seulement les calls des comptes « 1 trade/jour » ; 0 = ceux de tous les comptes
+  discordMergeMin: num('DISCORD_MERGE_MIN', 60), // minutes : deux calls du même marché dans le même sens à moins de cet écart = un seul message ; 0 = tous
   discordResults: num('DISCORD_RESULTS', 0) === 1,
   discordReels: num('DISCORD_REELS', 0) === 1,
   // News du marché (src/discordNews.js, 22/12/2026) : webhook du salon market-news (secret), vide = rien n'est envoyé ;

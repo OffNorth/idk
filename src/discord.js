@@ -55,6 +55,27 @@ function levels(p) {
   ];
 }
 
+/**
+ * Un seul call quand deux trades se ressemblent : même marché, même sens, à moins de cfg.discordMergeMin minutes d'écart
+ * (ex. 17/12/2026 : le même achat Nasdaq avec deux objectifs selon le compte). Garde le TP le plus proche de l'entrée, celui
+ * que le prix atteint en premier ; un call déjà parti n'est pas remplacé (meta discordRecent : dernier call par marché et sens).
+ */
+function mergeSimilar(cfg, store, items) {
+  const win = (cfg.discordMergeMin || 0) * 60;
+  if (!(win > 0)) return items;
+  const recent = { ...(store.getMeta('discordRecent') || {}) }, kept = [];
+  const dist = (p) => { const tp = Number.isFinite(p.tp0) ? p.tp0 : p.tp; return Number.isFinite(tp) ? Math.abs(tp - p.entry) : Infinity; };
+  const opens = items.filter((x) => x.type === 'open' && webhookFor(cfg, x.p.market)).sort((a, b) => dist(a.p) - dist(b.p));
+  for (const x of opens) {
+    const k = `${x.p.market}:${x.p.side}`, last = recent[k];
+    if (Number.isFinite(last) && Math.abs(x.p.entryT - last) < win) continue;
+    recent[k] = x.p.entryT;
+    kept.push(x);
+  }
+  if (kept.length) store.setMeta('discordRecent', recent);
+  return [...kept, ...items.filter((x) => x.type !== 'open')];
+}
+
 /** Messages Discord pour une liste d'événements [{ type: 'open'|'trade', p, account }], un par signal : [clé, message, marché]. */
 function buildCalls(cfg, items) {
   const groups = new Map();
@@ -102,7 +123,9 @@ let chain = Promise.resolve();
 function sendCalls(cfg, store, items, { postFn = post } = {}) {
   if (!enabled(cfg)) return chain;
   const sent = store.getMeta('discordSent') || [];
-  const todo = buildCalls(cfg, cfg.discordResults ? items : items.filter((x) => x.type === 'open')).filter(([k, , market]) => webhookFor(cfg, market) && !sent.includes(k));
+  // Seulement les comptes « 1 trade/jour » (DISCORD_ONE_DAY, 22/12/2026, demande de zig) ; résultats coupés par défaut
+  const kept = items.filter((x) => (x.oneDay || !cfg.discordOneDay) && (x.type === 'open' || cfg.discordResults));
+  const todo = buildCalls(cfg, mergeSimilar(cfg, store, kept)).filter(([k, , market]) => webhookFor(cfg, market) && !sent.includes(k));
   if (!todo.length) return chain;
   store.setMeta('discordSent', [...sent, ...todo.map(([k]) => k)].slice(-500));
   for (const [k, body, market] of todo) {

@@ -104,3 +104,36 @@ test("calls Discord : le TP du signal arrive bien jusqu'au message, en passant p
   const [[, body]] = D.buildCalls(cfg, open);
   assert.match(body.embeds[0].fields[2].value, /\$25100\.00/);
 });
+
+test('calls Discord : avec DISCORD_ONE_DAY, seulement les comptes 1 trade/jour', async () => {
+  assert.strictEqual(require('../src/config').discordOneDay, true, 'actif par défaut');
+  const cfg = { discordWebhook: 'https://discord.test/hook', discordOneDay: true }, store = mkStore(), posted = [];
+  const postFn = async (url, body) => { posted.push(body.embeds[0].title); };
+  // Refusé d'abord pour un compte normal : le même signal doit encore partir quand un compte 1 trade/jour le prend
+  await D.sendCalls(cfg, store, [{ type: 'open', p: P, account: 'Topstep', oneDay: false }], { postFn });
+  assert.strictEqual(posted.length, 0);
+  await D.sendCalls(cfg, store, [{ type: 'open', p: P, account: 'Topstep', oneDay: false }, { type: 'open', p: P, account: 'Topstep 1 trade/day', oneDay: true }], { postFn });
+  assert.strictEqual(posted.length, 1);
+  await D.sendCalls({ ...cfg, discordOneDay: false }, mkStore(), [{ type: 'open', p: P, account: 'Topstep', oneDay: false }], { postFn });
+  assert.strictEqual(posted.length, 2, 'DISCORD_ONE_DAY=0 : tous les comptes');
+  const { ftmoAccounts } = require('../src/ftmoAccount');
+  const one = ftmoAccounts(require('../src/config')).filter((a) => a.oneTradeDay);
+  assert.ok(one.length > 0 && one.every((a) => /1 trade\/day/.test(a.label)), 'les comptes repérés sont bien les 1 trade/jour');
+});
+
+test('calls Discord : deux trades similaires = un seul call, avec le TP le plus proche', async () => {
+  assert.strictEqual(require('../src/config').discordMergeMin, 60, 'actif par défaut');
+  const cfg = { discordWebhook: 'https://discord.test/hook', discordMergeMin: 60 }, store = mkStore(), posted = [];
+  const postFn = async (url, body) => { posted.push(body.embeds[0]); };
+  const { tp, ...base } = P, T = P.entryT, open = (o) => ({ type: 'open', p: { ...base, ...o }, account: 'A' });
+  // Cas réel du 17/12/2026 : même entrée, deux objectifs ; le plus proche gagne même s'il arrive en second
+  await D.sendCalls(cfg, store, [open({ sid: 'n_orb10l_t075_k1', entry: 26919.05, sl: 26764.76, tp0: 27073.33 }), open({ entry: 26919.05, sl: 26764.76, tp0: 27028.62 })], { postFn });
+  assert.strictEqual(posted.length, 1);
+  assert.match(posted[0].fields[2].value, /27028\.62/);
+  await D.sendCalls(cfg, store, [open({ sid: 'autre', entryT: T + 1800, tp0: 27000 })], { postFn });
+  assert.strictEqual(posted.length, 1, 'même sens 30 min après, au passage suivant : pas renvoyé');
+  await D.sendCalls(cfg, store, [open({ side: 'short', sl: 21550, entryT: T + 1800, tp0: 21400 }), open({ market: 'gold', entryT: T + 1800, tp0: 21600 })], { postFn });
+  assert.strictEqual(posted.length, 3, 'sens inverse ou autre marché : envoyés');
+  await D.sendCalls(cfg, store, [open({ sid: 'autre', entryT: T + 3700, tp0: 21600 })], { postFn });
+  assert.strictEqual(posted.length, 4, "plus d'une heure après : envoyé");
+});
