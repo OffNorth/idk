@@ -1,15 +1,16 @@
 /**
- * Suivi des calls postés sur Discord (22/12/2026, demande de zig). Quatre choses, en anglais :
+ * Suivi des calls postés sur Discord (22/12/2026, demande de zig). Cinq choses, en anglais :
  *   1. clôture : « TP hit », « SL hit » ou « Closed », avec le prix de sortie et un lien vers le call (jamais de gain en dollars) ;
  *      un webhook ne peut pas répondre à un message, d'où le lien ;
  *   2. jour sans call : un mot dans chaque salon de signaux après la séance de New York (jours ouvrés, hors jour férié) ;
  *   3. bilan de la semaine dans le salon pnl (DISCORD_WEBHOOK_PNL), le vendredi après la clôture : gagnants ET perdants, en R ;
- *   4. le journal des calls (meta discordCalls) sur lequel tout repose : un call n'y est « ok » que si Discord l'a accepté.
+ *   4. palmarès dans le salon pnl (22/12/2026) : UN message, modifié à chaque call terminé, gagnants ET perdants depuis le début ;
+ *   5. le journal des calls (meta discordCalls) sur lequel tout repose : un call n'y est « ok » que si Discord l'a accepté.
  * Rien ne part sans webhook. L'adresse d'un webhook est un secret : .env seulement, jamais dans un journal.
  */
 const { nyParts, offsetSec } = require('./nytime');
 
-const KEEP = 300; // calls gardés dans le journal
+const KEEP = 1500; // calls gardés dans le journal ; le palmarès compte dessus : à 2 calls par jour, plus de deux ans
 const LATE = 12 * 3600; // s : une clôture plus vieille n'est plus annoncée (panne longue), elle compte quand même dans le bilan
 const QUIET_FROM = 16 * 60 + 15, QUIET_TO = 20 * 60; // min, New York : « pas de call aujourd'hui »
 const SEEN_BY = 10 * 60; // min, New York : le bot doit tourner depuis cette heure-là pour pouvoir dire qu'il n'y a rien eu
@@ -42,6 +43,14 @@ function noteSent(store, p, msg) {
   save(store, list);
 }
 
+/** Ce call est aussi parti dans le salon gratuit : sa clôture y sera annoncée. */
+function noteFree(store, p, msg) {
+  const list = load(store), c = list.find((x) => x.k === keyOf(p));
+  if (!c) return;
+  c.free = { id: msg?.id || '', ch: msg?.channel_id || '' };
+  save(store, list);
+}
+
 /** Note les clôtures parmi les événements des comptes ([{ type, p, account }]). Appelé même quand les messages sont en pause. */
 function noteCloses(store, items) {
   const list = load(store);
@@ -69,10 +78,10 @@ const label = (cfg, c) => `${c.side === 'long' ? 'BUY' : 'SELL'} · ${require('.
 const WHY = { tp: ['✅ TP hit', 0x22c55e], sl: ['🛑 SL hit', 0xef4444], closed: ['🔔 Closed', 0x64748b] };
 
 /** Message de clôture. Mention du rôle seulement pour une sortie avant TP / SL : là, un membre doit agir lui-même. */
-function closeMessage(cfg, c) {
-  const [title, color] = WHY[c.why], link = c.id && c.ch && cfg.discordGuild ? `https://discord.com/channels/${cfg.discordGuild}/${c.ch}/${c.id}` : '';
+function closeMessage(cfg, c, at = c, free = false) {
+  const [title, color] = WHY[c.why], link = at.id && at.ch && cfg.discordGuild ? `https://discord.com/channels/${cfg.discordGuild}/${at.ch}/${at.id}` : '';
   return {
-    ...(c.why === 'closed' ? require('./discord').ping(cfg) : { allowed_mentions: { parse: [] } }),
+    ...(c.why === 'closed' && !free ? require('./discord').ping(cfg) : { allowed_mentions: { parse: [] } }),
     embeds: [{
       title: `${title} · ${label(cfg, c)}`, color,
       description: `${c.why === 'closed' ? 'We are out of this trade at' : 'Exit'} **$${px(c.exit)}** (entry $${px(c.entry)})${link ? `\n[See the call](${link})` : ''}`,
@@ -120,6 +129,47 @@ function recapMessage(cfg, store, now) {
   };
 }
 
+/** Palmarès : tous les calls terminés depuis le début du journal, pertes comprises. */
+function boardMessage(cfg, store) {
+  const list = load(store).filter((c) => c.ok), done = list.filter((c) => c.end).sort((a, b) => a.end - b.end);
+  const wins = done.filter((c) => c.r > 0).length, losses = done.filter((c) => c.r < 0).length, flat = done.length - wins - losses;
+  const total = done.reduce((a, c) => a + c.r, 0), open = list.length - done.length;
+  const lines = done.slice(-10).reverse().map((c) => `${{ tp: '✅', sl: '🛑', closed: '🔔' }[c.why]} ${dateTxt(c.t)} · ${label(cfg, c)} · **${rTxt(c.r)}**`);
+  return {
+    allowed_mentions: { parse: [] },
+    embeds: [{
+      title: '🏆 Track record', color: !done.length ? 0x64748b : total >= 0 ? 0x22c55e : 0xef4444,
+      description: done.length ? `Every finished call since ${dateTxt(Math.min(...done.map((c) => c.t)))}, winners and losers.\n\n**Last calls**\n${lines.join('\n')}`
+        : 'Every finished call will be counted here, winners and losers. No finished call yet.',
+      fields: done.length ? [
+        { name: 'Finished calls', value: `${done.length}`, inline: true },
+        { name: 'Won / lost', value: `${wins} / ${losses}${flat ? ` (${flat} flat)` : ''}`, inline: true },
+        { name: 'Win rate', value: `${Math.round((wins / done.length) * 100)}%`, inline: true },
+        { name: 'Total', value: `**${rTxt(total)}**`, inline: true },
+        ...(open ? [{ name: 'Still open', value: `${open}`, inline: true }] : []),
+        { name: 'What is R?', value: '1R = the distance from entry to SL. Before fees and slippage. Past results do not predict future ones.', inline: false },
+      ] : [],
+      footer: FOOT,
+    }],
+  };
+}
+
+/** Met le palmarès à jour s'il a changé ; le recrée s'il a été supprimé. */
+async function updateBoard(cfg, store, postFn) {
+  const body = boardMessage(cfg, store), h = JSON.stringify(body), last = store.getMeta('discordBoard') || {};
+  if (last.h === h) return 0;
+  let id = last.id;
+  if (id) {
+    try { await postFn(cfg.discordPnlWebhook, body, null, { edit: id }); } catch (err) {
+      if (!/^Discord 404/.test(err.message)) throw err;
+      id = '';
+    }
+  }
+  if (!id) id = (await postFn(cfg.discordPnlWebhook, body, null, { wait: true }))?.id || '';
+  store.setMeta('discordBoard', { id, h });
+  return 1;
+}
+
 const QUIET = { allowed_mentions: { parse: [] }, embeds: [{ title: '💤 No setup today', color: 0x64748b, description: 'No signal matched our rules in today\'s US session. No trade is better than a forced trade.' }] };
 
 let running = false;
@@ -129,7 +179,7 @@ async function tick(cfg, store, { now = Math.floor(Date.now() / 1000), postFn } 
   if (running || !D.enabled(cfg)) return 0;
   running = true;
   let n = 0;
-  const hooks = [...new Set([...Object.values(cfg.discordWebhooks || {}), cfg.discordWebhook, cfg.discordPnlWebhook].filter(Boolean))];
+  const hooks = [...new Set([...Object.values(cfg.discordWebhooks || {}), cfg.discordWebhook, cfg.discordFreeWebhook, cfg.discordPnlWebhook].filter(Boolean))];
   const send = async (url, body) => { await (postFn || D.post)(url, body); n++; };
   const step = async (name, fn) => { // une étape en panne n'empêche pas les autres ; l'adresse d'un webhook n'est jamais écrite
     try { await fn(); } catch (err) { console.warn(`[discord] ${name} : ${hooks.reduce((s, h) => s.split(h).join('[webhook]'), String(err.message)).slice(0, 200)}`); }
@@ -146,6 +196,15 @@ async function tick(cfg, store, { now = Math.floor(Date.now() / 1000), postFn } 
         const list = load(store); list.find((x) => x.k === c.k).told = now; save(store, list);
       });
     }
+
+    for (const c of load(store).filter((x) => x.free && x.end && !x.free.told && now - x.end < LATE)) {
+      if (cfg.discordFreeWebhook) await step('clôture du call gratuit', async () => {
+        await send(cfg.discordFreeWebhook, closeMessage(cfg, c, c.free, true));
+        const list = load(store); list.find((x) => x.k === c.k).free.told = now; save(store, list);
+      });
+    }
+
+    if (cfg.discordBoard && cfg.discordPnlWebhook) await step('palmarès', async () => { n += await updateBoard(cfg, store, postFn || D.post); });
 
     if (cfg.discordQuietDay && work && ny.min >= QUIET_FROM && ny.min < QUIET_TO && store.getMeta('discordQuiet') !== ny.day
       && store.getMeta('discordDay').first <= SEEN_BY && !calledOn(store, ny.day)) {
@@ -167,4 +226,4 @@ async function tick(cfg, store, { now = Math.floor(Date.now() / 1000), postFn } 
   return n;
 }
 
-module.exports = { noteOpen, noteSent, noteCloses, closeMessage, recapMessage, calledOn, mondayOf, tick };
+module.exports = { noteOpen, noteSent, noteFree, noteCloses, closeMessage, recapMessage, boardMessage, calledOn, mondayOf, tick };

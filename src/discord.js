@@ -22,8 +22,9 @@ const enabled = (cfg) => !!(cfg.discordWebhook || Object.values(cfg.discordWebho
 /** Mention du rôle « Signals » (DISCORD_PING_ROLE) ; allowed_mentions : seul ce rôle peut sonner. Rien si le rôle n'est pas réglé. */
 const ping = (cfg) => (cfg.discordPingRole ? { content: `<@&${cfg.discordPingRole}>`, allowed_mentions: { roles: [cfg.discordPingRole] } } : {});
 
-/** Envoie un message. wait : Discord rend le message créé (son numéro sert au lien dans l'alerte de clôture). */
-async function post(url, body, file = null, { fetchFn = fetch, wait = false } = {}) {
+/** Envoie un message. wait : Discord rend le message créé (son numéro sert au lien dans l'alerte de clôture). edit : numéro d'un message de ce webhook à modifier. */
+async function post(url, body, file = null, { fetchFn = fetch, wait = false, edit = '' } = {}) {
+  if (edit) url += `/messages/${edit}`;
   if (wait) url += '?wait=true';
   for (let i = 0; i < 3; i++) {
     let init;
@@ -32,7 +33,7 @@ async function post(url, body, file = null, { fetchFn = fetch, wait = false } = 
       fd.append('payload_json', JSON.stringify(body));
       fd.append('files[0]', new Blob([file.data], { type: file.type }), file.name);
       init = { method: 'POST', body: fd };
-    } else init = { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
+    } else init = { method: edit ? 'PATCH' : 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
     const r = await fetchFn(url, init);
     if (r.status === 429) { // limite de débit : on attend ce que Discord demande
       const j = await r.json().catch(() => ({}));
@@ -123,6 +124,56 @@ function buildCalls(cfg, items) {
   return out;
 }
 
+/** Famille d'un marché : les indices américains montent et baissent ensemble, ce ne sont pas des marchés différents. */
+const family = (m) => (['nas100', 'spx', 'dow', 'russell'].includes(m) ? 'index' : m);
+
+/**
+ * 2e call du jour (DISCORD_SECOND_CALL, 22/12/2026, zig) : les comptes « 1 trade/jour » prennent presque toujours le même trade.
+ * Quand un seul call est parti ce jour-là (New York), le premier trade des autres comptes sur une autre famille de marché part aussi.
+ * Jamais avant le call des comptes « 1 trade/jour », jamais plus d'un. Rend tous les comptes qui ont pris ce trade (pour sa clôture).
+ */
+function secondCall(cfg, store, items, first) {
+  if (!cfg.discordSecondCall || !cfg.discordOneDay) return [];
+  const { nyParts } = require('./nytime'), key = (p) => `o:${p.market}:${p.sid}:${p.entryT}`;
+  const known = [...(store.getMeta('discordSent') || []).filter((k) => k[0] === 'o'), ...first.filter((x) => x.type === 'open').map((x) => key(x.p))];
+  for (const x of items) {
+    if (x.type !== 'open' || x.oneDay || !webhookFor(cfg, x.p.market) || !Number.isFinite(x.p.entryT)) continue;
+    const day = nyParts(x.p.entryT).day;
+    const today = [...new Set(known)].filter((k) => { const t = Number(k.split(':').pop()); return t > 0 && nyParts(t).day === day; });
+    if (today.length !== 1 || family(today[0].split(':')[1]) === family(x.p.market)) continue;
+    return items.filter((y) => y.type === 'open' && !y.oneDay && key(y.p) === key(x.p));
+  }
+  return [];
+}
+
+/** Envoie un call avec son image ; si Discord refuse l'image, sans. */
+async function postCall(postFn, url, body, png) {
+  if (png) {
+    const withImage = { ...body, embeds: [{ ...body.embeds[0], image: { url: 'attachment://call.png' } }] };
+    try { return await postFn(url, withImage, { data: png, name: 'call.png', type: 'image/png' }, { wait: true }); } catch (err) {
+      if (!/^Discord 4\d\d/.test(err.message)) throw err; // refus net de Discord seulement : sinon le call pourrait partir deux fois
+      console.warn(`[discord] image refusée, call envoyé sans : ${err.message}`);
+    }
+  }
+  return postFn(url, body, null, { wait: true });
+}
+
+/**
+ * Call gratuit du jour (DISCORD_WEBHOOK_FREE, 22/12/2026, zig) : le premier call du jour (New York) part aussi, au même moment,
+ * dans un salon public. Pas de mention du rôle (elle sonne déjà dans le salon du marché). Un raté ne touche pas le vrai call.
+ */
+async function sendFree(cfg, store, p, body, png, postFn) {
+  const day = require('./nytime').nyParts(p.entryT).day;
+  if (!cfg.discordFreeWebhook || store.getMeta('discordFree') === day) return;
+  const free = { allowed_mentions: { parse: [] }, embeds: [{ ...body.embeds[0], title: `🆓 Free call of the day · ${body.embeds[0].title}`,
+    description: `One call a day is free here.${cfg.discordPremiumChannel ? ` Premium gets every call: <#${cfg.discordPremiumChannel}>` : ''}` }] };
+  try {
+    const msg = await postCall(postFn, cfg.discordFreeWebhook, free, png);
+    store.setMeta('discordFree', day);
+    require('./discordFollow').noteFree(store, p, msg);
+  } catch (err) { console.warn(`[discord] call gratuit : ${String(err.message).split(cfg.discordFreeWebhook).join('[webhook]').slice(0, 200)}`); }
+}
+
 let chain = Promise.resolve();
 /** Envoie les calls en arrière-plan, dans l'ordre, sans doublon. Retourne la promesse (tests). */
 function sendCalls(cfg, store, items, { postFn = post, imageFn = require('./discordImage').callImage } = {}) {
@@ -130,7 +181,9 @@ function sendCalls(cfg, store, items, { postFn = post, imageFn = require('./disc
   const sent = store.getMeta('discordSent') || [];
   // Seulement les comptes « 1 trade/jour » (DISCORD_ONE_DAY, 22/12/2026, demande de zig) ; résultats coupés par défaut
   const kept = items.filter((x) => (x.oneDay || !cfg.discordOneDay) && (x.type === 'open' || cfg.discordResults));
-  const todo = buildCalls(cfg, mergeSimilar(cfg, store, kept)).filter(([k, , market]) => webhookFor(cfg, market) && !sent.includes(k));
+  const first = mergeSimilar(cfg, store, kept), second = secondCall(cfg, store, items, first);
+  kept.push(...second);
+  const todo = buildCalls(cfg, [...first, ...second]).filter(([k, , market]) => webhookFor(cfg, market) && !sent.includes(k));
   if (!todo.length) return chain;
   store.setMeta('discordSent', [...sent, ...todo.map(([k]) => k)].slice(-500));
   const follow = require('./discordFollow');
@@ -139,18 +192,12 @@ function sendCalls(cfg, store, items, { postFn = post, imageFn = require('./disc
     const mine = kept.filter((x) => x.type === 'open' && `o:${x.p.market}:${x.p.sid}:${x.p.entryT}` === k);
     if (mine.length) follow.noteOpen(store, mine[0].p, [...new Set(mine.map((x) => x.account))]);
     chain = chain.then(async () => {
-      const url = webhookFor(cfg, market), png = cfg.discordImage && mine.length ? await imageFn(cfg, mine[0].p) : null;
-      if (png) {
-        const withImage = { ...body, embeds: [{ ...body.embeds[0], image: { url: 'attachment://call.png' } }] };
-        try { return await postFn(url, withImage, { data: png, name: 'call.png', type: 'image/png' }, { wait: true }); } catch (err) {
-          if (!/^Discord 4\d\d/.test(err.message)) throw err; // refus net de Discord seulement : sinon le call pourrait partir deux fois
-          console.warn(`[discord] image refusée, call envoyé sans : ${err.message}`);
-        }
-      }
-      return postFn(url, body, null, { wait: true });
+      const png = cfg.discordImage && mine.length ? await imageFn(cfg, mine[0].p) : null;
+      return [await postCall(postFn, webhookFor(cfg, market), body, png), png];
     })
-      .then((msg) => {
+      .then(async ([msg, png]) => {
         if (mine.length) follow.noteSent(store, mine[0].p, msg);
+        if (mine.length) await sendFree(cfg, store, mine[0].p, body, png, postFn);
         if (cfg.discordPingRole && mine.length && Array.isArray(msg?.mention_roles) && !msg.mention_roles.includes(cfg.discordPingRole)) console.warn('[discord] rôle des signaux non mentionné : rôle supprimé, ou mention refusée');
         store.setMeta('discordLast', { at: Date.now(), key: k, ok: true });
       })
