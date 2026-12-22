@@ -43,6 +43,7 @@ async function post(url, body, file = null, { fetchFn = fetch } = {}) {
 /** Écart d'un niveau avec l'entrée, en % signé : « -0.49% ». */
 const gap = (entry, v) => `${v < entry ? '-' : '+'}${Math.abs((v / entry - 1) * 100).toFixed(2)}%`;
 /** Entrée, SL, TP et ratio d'un call. L'objectif d'un compte est dans tp0 (src/ftmoAccount.js) ; sans objectif fixe, on le dit. */
+// Pas de nom de stratégie dans un call (22/12/2026, zig) : « Nasdaq: … » s'affichait sous un call Silver, la stratégie étant réutilisée
 function levels(p) {
   const tp = Number.isFinite(p.tp0) ? p.tp0 : Number.isFinite(p.tp) ? p.tp : null;
   const dir = p.side === 'long' ? 1 : -1, risk = (p.entry - p.sl) * dir, gain = tp === null ? 0 : (tp - p.entry) * dir;
@@ -74,7 +75,6 @@ function buildCalls(cfg, items) {
       out.push([k, { embeds: [{
         title: `${long ? '📈 BUY' : '📉 SELL'} · ${mname(cfg, p.market)}`,
         color: long ? 0x22c55e : 0xef4444,
-        description: p.name || p.sid,
         fields: levels(p),
         timestamp: new Date((p.entryT || Date.now() / 1000) * 1000).toISOString(),
         footer: FOOT,
