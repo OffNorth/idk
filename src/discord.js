@@ -1,6 +1,7 @@
 /**
- * Calls Discord (DISCORD_WEBHOOK_URL) : un message par signal pris par les comptes simulés (ouverture), un par clôture,
- * et la vidéo des trades gagnants (DISCORD_REELS). Un même signal copié sur plusieurs comptes n'est posté qu'une fois
+ * Calls Discord (DISCORD_WEBHOOK_URL) : un message par signal pris par les comptes simulés, à l'ouverture : sens, entrée, SL, TP.
+ * Les résultats (clôtures) ne partent plus depuis le 22/12/2026 (demande de zig) : DISCORD_RESULTS=1 les remet, DISCORD_REELS=1
+ * remet la vidéo des trades gagnants. Un même signal copié sur plusieurs comptes n'est posté qu'une fois
  * (meta discordSent). Un salon par marché : DISCORD_WEBHOOK_NDX / _XAU / _XAG / _INDEX (cfg.discordWebhooks) ; un marché sans
  * webhook à lui part dans DISCORD_WEBHOOK_URL, ou nulle part s'il est vide. L'adresse du webhook est un secret : elle reste dans le .env du serveur, jamais dans le code.
  */
@@ -39,6 +40,20 @@ async function post(url, body, file = null, { fetchFn = fetch } = {}) {
   throw new Error('Discord: rate limited');
 }
 
+/** Écart d'un niveau avec l'entrée, en % signé : « -0.49% ». */
+const gap = (entry, v) => `${v < entry ? '-' : '+'}${Math.abs((v / entry - 1) * 100).toFixed(2)}%`;
+/** Entrée, SL, TP et ratio d'un call. L'objectif d'un compte est dans tp0 (src/ftmoAccount.js) ; sans objectif fixe, on le dit. */
+function levels(p) {
+  const tp = Number.isFinite(p.tp0) ? p.tp0 : Number.isFinite(p.tp) ? p.tp : null;
+  const dir = p.side === 'long' ? 1 : -1, risk = (p.entry - p.sl) * dir, gain = tp === null ? 0 : (tp - p.entry) * dir;
+  return [
+    { name: '🎯 Entry', value: `**$${px(p.entry)}**`, inline: true },
+    { name: '🛑 SL', value: `**$${px(p.sl)}**\n${gap(p.entry, p.sl)}`, inline: true },
+    { name: '✅ TP', value: tp === null ? 'No fixed target\n(exit on signal)' : `**$${px(tp)}**\n${gap(p.entry, tp)}`, inline: true },
+    ...(risk > 0 && gain > 0 ? [{ name: '⚖️ Risk / reward', value: `1 : ${(gain / risk).toFixed(1)}`, inline: false }] : []),
+  ];
+}
+
 /** Messages Discord pour une liste d'événements [{ type: 'open'|'trade', p, account }], un par signal : [clé, message, marché]. */
 function buildCalls(cfg, items) {
   const groups = new Map();
@@ -57,15 +72,10 @@ function buildCalls(cfg, items) {
     const strat = `**${p.name || p.sid}** \`${p.sid}\``;
     if (k[0] === 'o') {
       out.push([k, { embeds: [{
-        title: `${long ? '📈 BUY' : '📉 SELL'} ${mname(cfg, p.market)}`,
+        title: `${long ? '📈 BUY' : '📉 SELL'} · ${mname(cfg, p.market)}`,
         color: long ? 0x22c55e : 0xef4444,
-        description: strat,
-        fields: [
-          { name: 'Entry', value: `$${px(p.entry)}`, inline: true },
-          { name: 'Stop', value: `$${px(p.sl)}`, inline: true },
-          ...(p.tp ? [{ name: 'Target', value: `$${px(p.tp)}`, inline: true }] : []),
-          { name: 'Accounts', value: `${accts.length || 1} simulated account${accts.length > 1 ? 's' : ''}`, inline: false },
-        ],
+        description: p.name || p.sid,
+        fields: levels(p),
         timestamp: new Date((p.entryT || Date.now() / 1000) * 1000).toISOString(),
         footer: FOOT,
       }] }, p.market]);
@@ -94,7 +104,7 @@ let chain = Promise.resolve();
 function sendCalls(cfg, store, items, { postFn = post } = {}) {
   if (!enabled(cfg)) return chain;
   const sent = store.getMeta('discordSent') || [];
-  const todo = buildCalls(cfg, items).filter(([k, , market]) => webhookFor(cfg, market) && !sent.includes(k));
+  const todo = buildCalls(cfg, cfg.discordResults ? items : items.filter((x) => x.type === 'open')).filter(([k, , market]) => webhookFor(cfg, market) && !sent.includes(k));
   if (!todo.length) return chain;
   store.setMeta('discordSent', [...sent, ...todo.map(([k]) => k)].slice(-500));
   for (const [k, body, market] of todo) {

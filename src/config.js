@@ -172,7 +172,7 @@ module.exports = {
   // Un message dans le groupe à chaque ouverture et clôture du compte FTMO simulé (0 = seulement réussite / échec)
   ftmoTradeMessages: num('FTMO_TRADE_MESSAGES', 1) === 1,
   reelAuto: num('REEL_AUTO', 1) === 1, // 20/12/2026 : vidéo verticale envoyée au groupe après chaque objectif touché (src/tradeReel.js)
-  // Calls Discord : webhook du salon (secret, .env du serveur) ; vidéos des trades gagnants aussi (DISCORD_REELS)
+  // Calls Discord : webhook du salon (secret, .env du serveur)
   discordWebhook: process.env.DISCORD_WEBHOOK_URL || '',
   // Un salon par marché (22/12/2026) : chaque marché listé part dans son webhook. Un marché sans webhook à lui part dans
   // DISCORD_WEBHOOK_URL ; si celui-ci est vide aussi, il n'est pas envoyé sur Discord
@@ -184,7 +184,9 @@ module.exports = {
     dow: process.env.DISCORD_WEBHOOK_INDEX || '',
     russell: process.env.DISCORD_WEBHOOK_INDEX || '',
   },
-  discordReels: num('DISCORD_REELS', 1) === 1,
+  // Salons de signaux : seulement le call (entrée, SL, TP) depuis le 22/12/2026 ; 1 = résultats / vidéos des gains en plus
+  discordResults: num('DISCORD_RESULTS', 0) === 1,
+  discordReels: num('DISCORD_REELS', 0) === 1,
   // News du marché (src/discordNews.js, 22/12/2026) : webhook du salon market-news (secret), vide = rien n'est envoyé ;
   // titres : au plus DISCORD_NEWS_MAX par jour de New York, espacés d'au moins DISCORD_NEWS_GAP_MIN minutes
   discordNewsWebhook: process.env.DISCORD_WEBHOOK_NEWS || '',
