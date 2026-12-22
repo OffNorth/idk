@@ -102,7 +102,9 @@ let chain = Promise.resolve();
 function sendCalls(cfg, store, items, { postFn = post } = {}) {
   if (!enabled(cfg)) return chain;
   const sent = store.getMeta('discordSent') || [];
-  const todo = buildCalls(cfg, cfg.discordResults ? items : items.filter((x) => x.type === 'open')).filter(([k, , market]) => webhookFor(cfg, market) && !sent.includes(k));
+  // Seulement les comptes « 1 trade/jour » (DISCORD_ONE_DAY, 22/12/2026, demande de zig) ; résultats coupés par défaut
+  const kept = items.filter((x) => (x.oneDay || !cfg.discordOneDay) && (x.type === 'open' || cfg.discordResults));
+  const todo = buildCalls(cfg, kept).filter(([k, , market]) => webhookFor(cfg, market) && !sent.includes(k));
   if (!todo.length) return chain;
   store.setMeta('discordSent', [...sent, ...todo.map(([k]) => k)].slice(-500));
   for (const [k, body, market] of todo) {
