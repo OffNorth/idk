@@ -194,6 +194,11 @@ module.exports = {
   discordImage: num('DISCORD_IMAGE', 1) === 1, // image du graphique (entrée, SL, TP) avec chaque call (src/discordImage.js) ; 0 = texte seul
   discordQuietDay: num('DISCORD_QUIET_DAY', 1) === 1,
   discordPnlWebhook: process.env.DISCORD_WEBHOOK_PNL || '',
+  discordBoard: num('DISCORD_BOARD', 1) === 1, // palmarès dans le salon pnl : un message modifié à chaque call terminé ; 0 = seulement le bilan du vendredi
+  // Call gratuit : le premier call du jour part aussi dans ce salon public (webhook secret, vide = rien) ; salon Premium cité dessous (identifiant)
+  discordFreeWebhook: process.env.DISCORD_WEBHOOK_FREE || '',
+  discordPremiumChannel: process.env.DISCORD_PREMIUM_CHANNEL ?? '1583587911692198041',
+  discordSecondCall: num('DISCORD_SECOND_CALL', 1) === 1, // 2e call du jour, pris sur les autres comptes et un autre marché ; 0 = comptes « 1 trade/jour » seuls
   discordResults: num('DISCORD_RESULTS', 0) === 1,
   discordReels: num('DISCORD_REELS', 0) === 1,
   // News du marché (src/discordNews.js, 22/12/2026) : webhook du salon market-news (secret), vide = rien n'est envoyé ;
