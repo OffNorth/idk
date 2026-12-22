@@ -36,3 +36,41 @@ test('webhook Discord : attend puis réessaie après une limite de débit (429)'
   assert.strictEqual(await D.post('https://discord.test/hook', { content: 'x' }, null, { fetchFn }), true);
   assert.strictEqual(n, 2);
 });
+
+const HOOKS = { nas100: 'https://discord.test/ndx', gold: 'https://discord.test/xau', silver: '', spx: 'https://discord.test/index', dow: 'https://discord.test/index' };
+const open = (market) => ({ type: 'open', p: { ...P, market }, account: 'A' });
+
+test('calls Discord : chaque marché dans son salon, rien pour un marché sans webhook', async () => {
+  const store = mkStore(), urls = [];
+  const cfg = { discordWebhook: '', discordWebhooks: HOOKS };
+  const postFn = async (url, body) => { urls.push([url.split('/').pop(), body.embeds[0].title]); };
+  await D.sendCalls(cfg, store, ['nas100', 'gold', 'silver', 'spx', 'dow', 'eurusd'].map(open), { postFn });
+  assert.deepStrictEqual(urls.map(([u]) => u), ['ndx', 'xau', 'index', 'index']);
+  assert.match(urls[1][1], /Gold/);
+  assert.strictEqual(store.getMeta('discordSent').length, 4, 'un marché non envoyé ne doit pas être noté comme posté');
+});
+
+test('calls Discord : un marché sans salon à lui part dans DISCORD_WEBHOOK_URL', async () => {
+  const urls = [];
+  const cfg = { discordWebhook: 'https://discord.test/other', discordWebhooks: HOOKS };
+  await D.sendCalls(cfg, mkStore(), ['nas100', 'silver', 'eurusd'].map(open), { postFn: async (url) => urls.push(url.split('/').pop()) });
+  assert.deepStrictEqual(urls, ['ndx', 'other', 'other']);
+});
+
+test('calls Discord : un salon en panne ne bloque pas les autres', async () => {
+  const urls = [];
+  const cfg = { discordWebhooks: HOOKS };
+  const postFn = async (url) => { if (url.endsWith('ndx')) throw new Error('Discord 404'); urls.push(url.split('/').pop()); };
+  await D.sendCalls(cfg, mkStore(), ['nas100', 'gold'].map(open), { postFn });
+  assert.deepStrictEqual(urls, ['xau']);
+});
+
+test('vidéo Discord : dans le salon du marché, rien sans webhook ni avec DISCORD_REELS=0', async () => {
+  const urls = [];
+  const postFn = async (url, body, file) => { urls.push([url.split('/').pop(), file.type]); };
+  const cfg = { discordWebhooks: HOOKS, discordReels: true };
+  await D.sendReel(cfg, mkStore(), Buffer.from('x'), 'win', 'gold', { postFn });
+  await D.sendReel(cfg, mkStore(), Buffer.from('x'), 'win', 'eurusd', { postFn });
+  await D.sendReel({ ...cfg, discordReels: false }, mkStore(), Buffer.from('x'), 'win', 'gold', { postFn });
+  assert.deepStrictEqual(urls, [['xau', 'video/mp4']]);
+});

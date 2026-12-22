@@ -174,6 +174,16 @@ module.exports = {
   reelAuto: num('REEL_AUTO', 1) === 1, // 20/12/2026 : vidéo verticale envoyée au groupe après chaque objectif touché (src/tradeReel.js)
   // Calls Discord : webhook du salon (secret, .env du serveur) ; vidéos des trades gagnants aussi (DISCORD_REELS)
   discordWebhook: process.env.DISCORD_WEBHOOK_URL || '',
+  // Un salon par marché (22/12/2026) : chaque marché listé part dans son webhook. Un marché sans webhook à lui part dans
+  // DISCORD_WEBHOOK_URL ; si celui-ci est vide aussi, il n'est pas envoyé sur Discord
+  discordWebhooks: {
+    nas100: process.env.DISCORD_WEBHOOK_NDX || '',
+    gold: process.env.DISCORD_WEBHOOK_XAU || '',
+    silver: process.env.DISCORD_WEBHOOK_XAG || '',
+    spx: process.env.DISCORD_WEBHOOK_INDEX || '',
+    dow: process.env.DISCORD_WEBHOOK_INDEX || '',
+    russell: process.env.DISCORD_WEBHOOK_INDEX || '',
+  },
   discordReels: num('DISCORD_REELS', 1) === 1,
   // Stop suiveur du compte FTMO (npm run ftmo-tsl, 26/11/2026) : dès +2 R, stop à 1 R du meilleur cours (toutes les
   // stratégies) → réussite < 1 an 50 / 51 / 67 % → 55 / 57 / 73 % (2009–19 / 2020–26 / nov. 24–26), délai médian
