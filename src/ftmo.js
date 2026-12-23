@@ -58,7 +58,7 @@ const rMultiple = (t) => t.pnlPct / Math.max(1e-9, stopPct(t));
  * Retourne l'issue (target / daily / maxloss / open), le solde et le nombre de jours de trading.
  */
 function runPhase(trades, { capital = 100_000, target = 10, riskPct = 1, leverage = 30, dailyPct = 5, maxPct = 10, minDays = 4, from = 0, dayStopPct = 0, maxOpen = Infinity, riskMul = 1, sizer = null, trailingMax = false, bestDayPct = 0, levCap = null,
-  maxLossUsd = null, eodTrailing = false, lockAt = null, contracts = false, maxContracts = Infinity, minOneRisk = 0, dayOf = ftmoDay, until = Infinity, payout = null, effTarget = true, start = null, dayProfitCapUsd = Infinity, maxLossesPerDay = Infinity, abandonBelow = null, scaling = null, lockOnPayout = false, dayCapFn = null, dayLockUsd = Infinity, maxSameDir = Infinity, sameDirKey = null, maxOpenRiskUsd = Infinity, onePerMarket = false, roomFrac = 0, roomScale = false, log = null } = {}) {
+  maxLossUsd = null, eodTrailing = false, lockAt = null, contracts = false, maxContracts = Infinity, minOneRisk = 0, dayOf = ftmoDay, until = Infinity, payout = null, effTarget = true, start = null, dayProfitCapUsd = Infinity, maxLossesPerDay = Infinity, abandonBelow = null, scaling = null, lockOnPayout = false, dayCapFn = null, dayLockUsd = Infinity, maxSameDir = Infinity, sameDirKey = null, maxOpenRiskUsd = Infinity, onePerMarket = false, roomFrac = 0, roomScale = false, intraTrail = null, log = null } = {}) {
   const maxLoss = maxLossUsd ?? (capital * maxPct) / 100;
   let taken = 0, peakB = capital, maxDd = 0; // plus forte baisse depuis un plus haut ($), pour la recherche
   const events = [];
@@ -178,6 +178,11 @@ function runPhase(trades, { capital = 100_000, target = 10, riskPct = 1, leverag
       if (worst <= dayStart - (capital * dailyPct) / 100) { if (log) log.push({ t: e.t, tr: e.tr, gain: worst - balance, balance: worst }); return { outcome: 'daily', at: e.t, balance: worst, days: days.size, taken, maxDd, paid }; }
       if (worst <= floor) { if (log) log.push({ t: e.t, tr: e.tr, gain: worst - balance, balance: worst }); return { outcome: 'maxloss', at: e.t, balance: worst, days: days.size, taken, maxDd, paid }; }
     }
+    // intraTrail = K (recherche, LucidDaily) : perte max suiveuse en cours de séance ; le plus haut solde compte le meilleur
+    // moment du trade, supposé au moins K × le risque (pas dans les données) ; K = 0 : solde après chaque trade. Après le test
+    // du pire moment (atteint avant), le seuil recalculé sert au solde de sortie
+    if (eodTrailing && intraTrail !== null) eodPeak = Math.max(eodPeak, balance + Math.max((notional * e.tr.pnlPct) / 100 - fees, intraTrail * pos.risk));
+    if (eodTrailing && intraTrail !== null) { floor = eodPeak - maxLoss; if (lockAt !== null) floor = Math.min(floor, capital + lockAt); if (lockOnPayout && lockAt !== null && paid.length) floor = capital + lockAt; }
     let gain = (notional * e.tr.pnlPct) / 100 - fees;
     // Recherche : journée verrouillée à +dayLockUsd (positions fermées quand le gain du jour atteint ce niveau)
     if (gain > 0 && Number.isFinite(dayLockUsd)) gain = Math.min(gain, Math.max(0, dayLockUsd - (balance - dayStart)));
