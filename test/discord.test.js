@@ -153,9 +153,10 @@ test('site : journal des calls Discord publié sans numéro de message ni de sal
   assert.deepStrictEqual(callsView({ getMeta: () => undefined }), []);
 });
 
-test('Apex marqué « bots interdits » ; les autres firmes non', () => {
+test('Apex et Alpha marqués « bots interdits » ; les autres firmes non', () => {
   const { botsOf } = require('../src/ftmoAccount');
   assert.strictEqual(botsOf('Apex'), 'banned');
+  assert.strictEqual(botsOf('Alpha Futures'), 'banned');
   assert.strictEqual(botsOf('Bulenox'), null);
   assert.strictEqual(botsOf('FTMO'), null);
   assert.strictEqual(botsOf(undefined), null);
