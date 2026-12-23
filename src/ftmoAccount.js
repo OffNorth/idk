@@ -401,7 +401,8 @@ function accountOfRaw(cfg, id = 'gold') {
  *    exécuté 2 min autour des annonces fortes (compte à plat autour, comme LucidDaily). Non publiés : jours minimum, buffer.
  *  - bulenox1 : Bulenox Ultra Prime, 1 seul trade par jour (le 1er qui s'ouvre), risque × 1,5 en évaluation (compte à comparer).
  */
-const ALPHA_STANDARD = { brand: 'Alpha Futures', maxUsd: 2000, lockAt: 0, bestDay: 50, minDays: 1, maxContracts: 50, split: 90,
+// bots : 'banned' : Alpha Futures interdit officiellement le trading automatisé (vérification des règles de décembre 2026)
+const ALPHA_STANDARD = { brand: 'Alpha Futures', bots: 'banned', maxUsd: 2000, lockAt: 0, bestDay: 50, minDays: 1, maxContracts: 50, split: 90,
   payout: { rule: 'lucid', cycleDays: 5, minDay: 200, share: 0.5, cap: 3000, min: 500, consistency: 40 } };
 // Versions « 1 trade par jour » (16/12/2026, demande de l'utilisateur) : id → compte de base ; risque × éval / × financé dans ONE_DAY_MULS
 function derivedAccount(cfg, id) {
@@ -419,7 +420,7 @@ function derivedAccount(cfg, id) {
 }
 const DERIVED_IDS = ['alphas', ...Object.keys(ONE_DAY_BASE)];
 /** Règle de la firme sur les bots ('banned' ou null), d'après sa marque (A.firm). */
-const botsOf = (brand) => Object.values(FIRM_RULES).find((F) => F.brand === brand)?.bots || null;
+const botsOf = (brand) => [...Object.values(FIRM_RULES), ALPHA_STANDARD].find((F) => F.brand === brand)?.bots || null;
 
 function accountOf(cfg, id = 'gold') {
   if (DERIVED_IDS.includes(id)) {
