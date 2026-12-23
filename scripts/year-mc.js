@@ -89,6 +89,7 @@ const ALL = MC.days.map((day0, k) => {
   return kept;
 });
 // HALF=1 / 2 : tirer les journées dans la 1re / 2e moitié seulement (choix / vérification)
+const PMAX = Number(process.env.PMAX || 0), LDCAP = Number(process.env.LDCAP || 0), ACT = Number(process.env.ACT || 0);
 const HALF = Number(process.env.HALF || 0), mid = Math.floor(ALL.length / 2);
 const DAYS = HALF === 1 ? ALL.slice(0, mid) : HALF === 2 ? ALL.slice(mid) : ALL;
 // EM / FX : multiplicateur du risque en évaluation / une fois financé (en plus des réglages) ; PSHARE : part du gain retirée (au lieu de la règle)
@@ -146,6 +147,8 @@ function yearOf(id) {
   if (P.dayStopUsd) optE.dayStopPct = (P.dayStopUsd / cap) * 100;
   const optF = { ...phaseOptions(cfg, A0, { ...s0, phase: 'funded', capital: cap }), ...sdOpt, scaling: P.funded?.scaling || null, lockOnPayout: !FT };
   // OPENRISK=usd : risque total ouvert plafonné en évaluation (OPENRISKF=usd : en financé) ; ROOMFRAC=f : part de la marge restante
+  // MFEK=0.5 : perte max suiveuse en cours de séance pour LucidDaily (src/ftmo.js intraTrail), meilleur moment du trade ≥ 0,5 R
+  if (process.env.MFEK && /^luciddaily/.test(id)) { optE.intraTrail = Number(process.env.MFEK); optF.intraTrail = Number(process.env.MFEK); }
   if (Number(process.env.OPENRISK) > 0) optE.maxOpenRiskUsd = Number(process.env.OPENRISK);
   if (Number(process.env.OPENRISKF) > 0) optF.maxOpenRiskUsd = Number(process.env.OPENRISKF);
   if (Number(process.env.ROOMFRAC) > 0) optE.roomFrac = Number(process.env.ROOMFRAC);
@@ -155,7 +158,7 @@ function yearOf(id) {
   const cal = businessDays(now, H); const end = now + H * DAY;
   const rand = rng(20261209);
   const nextWd = (t) => { let d = (Math.floor(t / DAY) + 1) * DAY; while ([0, 6].includes(new Date(d * 1000).getUTCDay())) d += DAY; return d; };
-  const out = [];
+  const out = [], payDelay = [];
   for (let k = 0; k < PATHS; k++) {
     const pick = cal.map(() => Math.floor(rand() * DAYS.length));
     const trades = (phase) => cal.flatMap((d, j) => D[phase][pick[j]].map((x) => {
@@ -163,7 +166,7 @@ function yearOf(id) {
       return { entryT, exitT: entryT + x.d, side: x.l < x.e ? 'long' : 'short', entry: x.e, initSl: x.l, pnlPct: x.p, worstPct: x.w, riskPct: x.riskPct, market: x.m, sid: x.s, contractUsd: x.c, contractFee: x.f };
     }));
     const TE = trades('eval'), TF = trades('funded');
-    let t = now, bought = 0, paid = 0, nPay = 0, funded = 0, lostF = 0, first = null, passAt = null;
+    let t = now, bought = 0, paid = 0, nPay = 0, funded = 0, lostF = 0, first = null, passAt = null, fPaid = 0;
     // PATHLOG=dossier : les PATHN premiers parcours, trade par trade (site : Monte Carlo animé)
     const rec = PATHLOG && k < PATHN ? [] : null;
     const dd = (ts) => Math.round(((ts - now) / DAY) * 1000) / 1000;
@@ -194,9 +197,10 @@ function yearOf(id) {
         if ((dayPnl.get(day) || 0) >= pay.minDay) good++;
         cyc.set(day, dayPnl.get(day) || 0);
         if (pay.max && n >= pay.max) return 0;
+        if (PMAX && n >= PMAX) return 0; // PMAX=5 (site, mode prudent) : retraits au plus par compte financé
         if (good < pay.cycleDays || gain <= 0 || balance <= cycleStart) return 0;
         if (!payoutConsistent(pay, cyc)) return 0;
-        const amt = Math.min((gain - (pay.buffer || 0)) * (pay.buffer ? 1 : pay.share), pay.cap);
+        const amt = Math.min((gain - (pay.buffer || 0)) * (pay.buffer ? 1 : pay.share), pay.cap, LDCAP && /^luciddaily/.test(id) ? LDCAP : Infinity); // LDCAP=3000 : LucidDaily plafonné (mode prudent)
         if (pay.min && !(amt >= pay.min)) return 0;
         good = 0; n++; cycleStart = balance - amt; cyc.clear();
         return amt;
@@ -209,23 +213,33 @@ function yearOf(id) {
         for (const e of evs) { if (e.x) logT([e.x], 'f'); else rec.push(['W', dd(e.t), Math.round(e.p.amount), Math.round(e.p.amount * split)]); }
         if (rf.outcome !== 'open') rec.push(['L', dd(rf.at), rf.outcome]);
       }
+      if (rf.paid.length) { fPaid++; payDelay.push((rf.paid[0].t - f0) / DAY); }
       const got = rf.paid.reduce((a, p) => a + p.amount, 0);
       paid += got * split + (FT && rf.paid.length ? price : 0); nPay += rf.paid.length; // FTMO : évaluation remboursée au 1er retrait
       for (const p of rf.paid) flow[mo(p.t)] += p.amount * split;
       if (rf.outcome === 'open') break;
       lostF++; t = nextWd(rf.at);
     }
-    out.push({ net: paid - bought * price, paid, bought, nPay, funded, lostF, first, passAt, flow, rec });
+    const actCost = funded * ACT; // ACT=usd : frais d'activation de la firme, payés à chaque passage en financé (déduits du gain net)
+    out.push({ net: paid - bought * price - actCost, paid, bought, nPay, funded, lostF, first, passAt, flow, rec, fPaid });
   }
   if (PATHLOG) {
     const nets = out.map((x) => Math.round(x.net)).sort((a, b) => a - b), qq = (p) => nets[Math.floor((nets.length - 1) * p)];
     const doc = { id, label: A.label, firm: A.firm, price, cap, split, days: H, maxLoss: P.maxUsd ?? (FT ? cap * P.max / 100 : null), target: (cap * (P.target ?? (FT ? 10 : 6))) / 100, gen: new Date().toISOString().slice(0, 10),
       stats: { paths: out.length, med: qq(0.5), p10: qq(0.1), p90: qq(0.9), pos: Math.round((100 * out.filter((x) => x.net > 0).length) / out.length),
         firstPass: Math.round((100 * out.filter((x) => x.first === 'target').length) / out.length), passDays: Math.round(([...out.filter((x) => x.passAt != null).map((x) => x.passAt)].sort((a, b) => a - b)[Math.floor((out.filter((x) => x.passAt != null).length - 1) / 2)] ?? NaN)),
+        payP: Math.round((100 * out.reduce((a, x) => a + x.fPaid, 0)) / Math.max(1, out.reduce((a, x) => a + x.funded, 0))), payDays: Math.round([...payDelay].sort((a, b) => a - b)[Math.floor((payDelay.length - 1) / 2)] ?? NaN),
+        actN: Math.round(out.reduce((a, x) => a + x.funded, 0) / out.length * 100) / 100, actCost: 0,
         nPay: Math.round(out.reduce((a, x) => a + x.nPay, 0) / out.length * 10) / 10, lostF: Math.round(out.reduce((a, x) => a + x.lostF, 0) / out.length * 10) / 10, bought: Math.round(out.reduce((a, x) => a + x.bought, 0) / out.length * 10) / 10 },
-      nets, M: MK, S: SK, paths: out.filter((x) => x.rec).map((x) => ({ net: Math.round(x.net), ev: x.rec })) };
+      nets, M: MK, S: SK, act: ACT, paths: out.filter((x) => x.rec).map((x) => ({ net: Math.round(x.net), ev: x.rec })) };
     require('fs').mkdirSync(PATHLOG, { recursive: true });
     require('fs').writeFileSync(path.join(PATHLOG, `${id}.json`), JSON.stringify(doc));
+  }
+  // NETSOUT=dossier : gain net de chaque trajectoire, dans l'ordre (mêmes journées tirées pour tous les comptes : portefeuille du site)
+  if (process.env.NETSOUT) {
+    const m = (f) => Math.round(out.reduce((a, x) => a + f(x), 0) / out.length * 100) / 100;
+    require('fs').mkdirSync(process.env.NETSOUT, { recursive: true });
+    require('fs').writeFileSync(path.join(process.env.NETSOUT, `${id}.json`), JSON.stringify({ id, label: A.label, firm: A.firm, price, nets: out.map((x) => Math.round(x.net)), b: m((x) => x.bought), c: m((x) => x.funded) }));
   }
   const q = (l, p) => [...l].sort((a, b) => a - b)[Math.floor((l.length - 1) * p)];
   const avg = (f) => out.reduce((a, x) => a + f(x), 0) / out.length;
