@@ -137,3 +137,18 @@ test('calls Discord : deux trades similaires = un seul call, avec le TP le plus 
   await D.sendCalls(cfg, store, [open({ sid: 'autre', entryT: T + 3700, tp0: 21600 })], { postFn });
   assert.strictEqual(posted.length, 4, "plus d'une heure après : envoyé");
 });
+
+test('site : journal des calls Discord publié sans numéro de message ni de salon, seulement les calls acceptés', () => {
+  const { callsView } = require('../src/livePush');
+  const meta = { discordCalls: [
+    { k: 'nas100:a:1', market: 'nas100', side: 'long', entry: 100, sl: 99, tp: 102, t: 1, acc: ['A'], ok: true, id: '123', ch: '456', exit: 102, r: 2, why: 'tp', end: 2 },
+    { k: 'gold:b:3', market: 'gold', side: 'short', entry: 50, sl: 51, tp: 48, t: 3, acc: ['B'], ok: false },
+    { k: 'spx:c:5', market: 'spx', side: 'short', entry: 7000, sl: 7010, tp: 6980, t: 5, acc: ['C'], ok: true },
+  ] };
+  const calls = callsView({ getMeta: (k) => meta[k] });
+  assert.deepStrictEqual(calls, [
+    { market: 'nas100', side: 'long', entry: 100, sl: 99, tp: 102, t: 1, exit: 102, r: 2, why: 'tp', end: 2 },
+    { market: 'spx', side: 'short', entry: 7000, sl: 7010, tp: 6980, t: 5 },
+  ]);
+  assert.deepStrictEqual(callsView({ getMeta: () => undefined }), []);
+});
