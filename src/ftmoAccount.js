@@ -75,7 +75,9 @@ const FIRM_RULES = {
     payout: { rule: 'lucid', cycleDays: 10, minDay: 1, share: 0.5, cap: 2000, min: 1000, consistency: 40 } },
   topstep: { brand: 'Topstep', evalMul: 3.75, fundedMul: 1, maxLosses: 3, maxUsd: 2000, lockAt: 0, bestDay: 55, minDays: 2, maxContracts: 50, split: 90, price: '49 $ / mois',
     payout: { rule: 'lucid', cycleDays: 5, minDay: 150, share: 0.5, cap: 5000, min: 125 } },
-  apex: { brand: 'Apex', evalMul: 3.75, fundedMul: 1, maxLosses: 2, maxUsd: 2000, lockAt: 100, bestDay: 0, minDays: 1, maxContracts: 60, dayStopUsd: 1000, windowDays: 30, split: 100, price: '249 $ (≈ 60 $ avec code) + activation',
+  // bots : 'banned' = la firme interdit le trading automatisé (Apex : interdit sur les comptes financés PA, d'après la vérification des règles de décembre 2026) ;
+  // le compte reste simulé ici, mais en vrai il se trade à la main, signal par signal (site : badge « bots interdits »)
+  apex: { brand: 'Apex', bots: 'banned', evalMul: 3.75, fundedMul: 1, maxLosses: 2, maxUsd: 2000, lockAt: 100, bestDay: 0, minDays: 1, maxContracts: 60, dayStopUsd: 1000, windowDays: 30, split: 100, price: '249 $ (≈ 60 $ avec code) + activation',
     payout: { rule: 'lucid', cycleDays: 5, minDay: 250, share: 0.5, cap: 2000, min: 500, max: 6, consistency: 50 } },
   // Tradeify Growth : solde ≥ 53 000 $ pour retirer (buffer 3 000 $), 1 500 $ max par retrait, régularité 35 %
   tradeify: { brand: 'Tradeify', evalMul: 3.75, fundedMul: 0.5, maxLosses: 2, maxUsd: 2000, lockAt: null, bestDay: 0, minDays: 1, maxContracts: 40, dayStopUsd: 1250, split: 90, price: '145 $ (≈ 99 $ avec code)',
@@ -416,6 +418,8 @@ function derivedAccount(cfg, id) {
       funded: { ...(P.funded || {}), label: `${F.brand} funded` } } };
 }
 const DERIVED_IDS = ['alphas', ...Object.keys(ONE_DAY_BASE)];
+/** Règle de la firme sur les bots ('banned' ou null), d'après sa marque (A.firm). */
+const botsOf = (brand) => Object.values(FIRM_RULES).find((F) => F.brand === brand)?.bots || null;
 
 function accountOf(cfg, id = 'gold') {
   if (DERIVED_IDS.includes(id)) {
@@ -1316,4 +1320,4 @@ function shiftOpen(store, marketId, shift) {
   }
 }
 
-module.exports = { ONE_DAY_BASE, ONE_DAY_50K, DERIVED_IDS, ULTRA_IDS, ULTRA_BASE, SELECT_IDS, SELECT_BASE, PROP_IDS, ACCOUNT_FILES, lucidAfterPayoutMul, shiftOpen, openOn, createFtmo, accountOf, ftmoAccounts, TARGET, PROGRAMS, programOf, MICRO, lucidProgram, FTMO_PAYOUT, financerReport, resetReport, dailyReport, FIRM_RULES, FIRM_IDS, firmProgram };
+module.exports = { botsOf, ONE_DAY_BASE, ONE_DAY_50K, DERIVED_IDS, ULTRA_IDS, ULTRA_BASE, SELECT_IDS, SELECT_BASE, PROP_IDS, ACCOUNT_FILES, lucidAfterPayoutMul, shiftOpen, openOn, createFtmo, accountOf, ftmoAccounts, TARGET, PROGRAMS, programOf, MICRO, lucidProgram, FTMO_PAYOUT, financerReport, resetReport, dailyReport, FIRM_RULES, FIRM_IDS, firmProgram };

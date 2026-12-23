@@ -40,6 +40,7 @@ function accountView(cfg, store, id, prices, full = false) {
     id: A.id === 'gold' || A.id === 'nas100' ? 'ftmo' : A.id,
     firm: A.firm || 'FTMO',
     tag: A.tag || null,
+    ...(require('./ftmoAccount').botsOf(A.firm) ? { bots: require('./ftmoAccount').botsOf(A.firm) } : {}), // Apex : « bots interdits » sur le site
     label: A.label,
     program: P.label || '',
     attempt: s.attempt,

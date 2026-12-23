@@ -28,7 +28,9 @@ for (let t = Date.parse(`${MC.from}T00:00:00Z`) / 1000; dates.length < MC.days.l
   const wd = new Date(t * 1000).getUTCDay(); if (wd !== 0 && wd !== 6) dates.push(new Date(t * 1000).toISOString().slice(0, 10));
 }
 const from = Date.parse(`${MC.from}T00:00:00Z`) / 1000 - 40 * DAY, to = Date.parse(`${MC.to}T23:59:59Z`) / 1000;
-const gold = require(path.join(R, 'xauusd-5m.json')).filter((b) => b[0] >= from && b[0] <= to).map(([t, o, h, l, c, v]) => ({ t, o, h, l, c, v }));
+// NOLEAD=1 : sans les trades « le dollar / l'argent mène l'or » (fichiers 5 min absents ; stratégies retirées des comptes depuis le 10/12/2026)
+const NOLEAD = process.env.NOLEAD === '1';
+const gold = NOLEAD ? [] : require(path.join(R, 'xauusd-5m.json')).filter((b) => b[0] >= from && b[0] <= to).map(([t, o, h, l, c, v]) => ({ t, o, h, l, c, v }));
 const extra = new Map();
 function addLead(mod, sid) {
   const list = backtest(mod.STRATEGY, gold, { size: 1000, feePct: 0.005, barSec: 300, market: 'gold' }).list;
@@ -40,13 +42,16 @@ function addLead(mod, sid) {
   return list.length;
 }
 const U = require('../src/usdlead');
-for (const f of require('fs').readdirSync(R).filter((x) => /^EURUSDT-1h-/.test(x))) for (const b of require(path.join(R, f))) U.state.bars.set(b.t, b.c);
+if (!NOLEAD) for (const f of require('fs').readdirSync(R).filter((x) => /^EURUSDT-1h-/.test(x))) for (const b of require(path.join(R, f))) U.state.bars.set(b.t, b.c);
 U.state.at = 2e9;
-const nU = addLead(U, 'gold:g_usdlead');
+const nU = NOLEAD ? 0 : addLead(U, 'gold:g_usdlead');
 const A9 = require('../src/aglead');
-for (const b of require(path.join(R, 'polygon-SLV-5m-2024-11-18.json'))) A9.state.bars.set(b.t, b.c);
+if (!NOLEAD) for (const b of require(path.join(R, 'polygon-SLV-5m-2024-11-18.json'))) A9.state.bars.set(b.t, b.c);
 A9.state.at = 2e9;
-const nA = addLead(A9, 'gold:g_aglead');
+const nA = NOLEAD ? 0 : addLead(A9, 'gold:g_aglead');
+// EXTRA=fichier.json : trades d'un marché absent de src/mcDays.json (scripts/mc-extra-intraday.js), ajoutés aux mêmes journées
+let nX = 0;
+if (process.env.EXTRA) for (const [d, l] of Object.entries(require(path.resolve(process.env.EXTRA)))) { if (!extra.has(d)) extra.set(d, []); extra.get(d).push(...l); nX += l.length; }
 // DROP=gold:g_nypdl,gold:g_mom8 : retirer ces stratégies de toutes les journées (pour comparer)
 const DROP = new Set((process.env.DROP || '').split(',').filter(Boolean));
 // AIREF=fichier.json AIMODEL=nom : trades refusés par une IA (scripts/ai-gbm.py, OUT=…), clé « marché:stratégie:entrée »
