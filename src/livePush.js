@@ -13,6 +13,13 @@ const SYMBOL = { btc: 'BTC-USD', eth: 'ETH-USD', gold: 'GC=F', nas100: '^NDX', s
 const r6 = (v) => (Number.isFinite(v) ? Number(v.toPrecision(8)) : null);
 
 /** Compte FTMO / Lucid simulé → objet compact pour le site. */
+/** Calls Discord postés (300 derniers), champs publics seulement. */
+function callsView(store) {
+  const r6 = (v) => (Number.isFinite(v) ? Math.round(v * 1e6) / 1e6 : null);
+  return (store.getMeta?.('discordCalls') || []).filter((c) => c.ok).slice(-300)
+    .map((c) => ({ market: c.market, side: c.side, entry: r6(c.entry), sl: r6(c.sl), tp: r6(c.tp), t: c.t, ...(c.end ? { exit: r6(c.exit), r: c.r, why: c.why, end: c.end } : {}) }));
+}
+
 function accountView(cfg, store, id, prices, full = false) {
   const { createFtmo, accountOf } = require('./ftmoAccount');
   const A = accountOf(cfg, id);
@@ -33,6 +40,7 @@ function accountView(cfg, store, id, prices, full = false) {
     id: A.id === 'gold' || A.id === 'nas100' ? 'ftmo' : A.id,
     firm: A.firm || 'FTMO',
     tag: A.tag || null,
+    ...(require('./ftmoAccount').botsOf(A.firm) ? { bots: require('./ftmoAccount').botsOf(A.firm) } : {}), // Apex : « bots interdits » sur le site
     label: A.label,
     program: P.label || '',
     attempt: s.attempt,
@@ -245,6 +253,8 @@ function buildLive(cfg, store, version = '', { withArchive = false, marks = null
     sol,
     crypto: cfg.cryptoAcct ? require('./cryptoAcct').view(store) : null, // compte crypto à part (100 €, 24 h/24)
     portfolio: cfg.portfolioEnabled ? require('./personalPortfolio').view(store) : null,
+    // Journal des calls Discord acceptés (src/discordFollow.js) pour l'onglet « Calls Discord » du site : sans numéro de message ni de salon
+    calls: callsView(store),
   };
 }
 
@@ -401,4 +411,4 @@ let lastTrades = 0;
 let lastTradesError = '';
 const resetThrottle = () => { lastPush = 0; lastArchive = 0; lastTrades = 0; };
 
-module.exports = { feedOffsets, toChartScale, buildLive, buildArchive, buildTrades, pushTrades, trackEvents, pushLive, keyOf, resetThrottle, SYMBOL };
+module.exports = { callsView, feedOffsets, toChartScale, buildLive, buildArchive, buildTrades, pushTrades, trackEvents, pushLive, keyOf, resetThrottle, SYMBOL };
