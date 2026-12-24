@@ -250,6 +250,19 @@ function accountOfRaw(cfg, id = 'gold') {
       riskOf: (m, st, phase) => (phase === 'funded' ? (intra(st) ? 0 : Lb.riskOf(m, st, phase) * (F.fundedMul ?? 1))
         : (intra(st) ? Lb.riskOf(m, st, phase) * ((F.evalMul ?? 3) / (cfg.lucidEvalIntradayMul || 3)) : 0)) };
   }
+  if (id === 'ftmo1') {
+    // FTMO 100K 1 étape « 1 trade par jour » (demande de l'utilisateur, 24/12/2026) : stratégies du compte LucidDaily 50K 1 trade/jour,
+    // un seul trade par jour, mais règles FTMO (CFD, perte du jour 3 %, perte max 10 %) et risque fixe FTMO_ONE_DAY_RISK_PCT (2 %)
+    // en évaluation comme une fois financé. Monte Carlo 1 an, 2e moitié des données : gain médian ≈ 12 000 $, 1re éval réussie 78 %
+    // (délai médian 79 j), presque aucun compte financé perdu ; sans l'IA feu vert (LIKEFTMO=1 dans scripts/year-mc.js).
+    const G = accountOfRaw({ ...cfg, ftmoSpeedMul: 1 }, 'gold');
+    const L1 = accountOf(cfg, 'luciddaily1');
+    const list = (L1?.strategies || []).filter((k) => { const [m, sid] = k.split(':'); return L1.riskOf(m, { id: sid, tf: '5m' }, 'eval') > 0; });
+    const risk = cfg.ftmoOneDayRisk ?? 2;
+    return { ...G, id: 'ftmo1', label: '100K 1 trade/day', emoji: '1️⃣', file: 'ftmo1.json', tag: 'oneday', oneTradeDay: true, maxSameDir: 0,
+      enabled: G.enabled && cfg.ftmoOneDay !== false, strategies: list,
+      riskOf: (m, st, phase) => (list.includes(`${m}:${st?.id}`) && st?.tf !== '1d' ? risk : 0) };
+  }
   if (id === 'ftmo6' || id === 'lucid6') {
     // « Top 6 » (demande de l'utilisateur, 01/12/2026) : un compte FTMO et une évaluation Lucid qui ne tradent que les
     // 6 stratégies qui ont le plus rapporté en paper depuis le démarrage (19/11 → 30/11, 1 000 $ par trade) : TOP6_STRATEGIES.
@@ -483,7 +496,7 @@ function withTp(cfg, id, A) {
     riskOf: (m, st, phase) => (st && replaced.has(`${m}:${st.id}`) ? 0 : r(m, st && orig[st.id] ? { ...st, id: orig[st.id] } : st, phase)) };
 }
 
-const ftmoAccounts = (cfg) => ['nas100', 'gold', 'ftmo6', 'lucidf', 'lucid', 'lucid4', 'lucid5', 'lucid6', 'lucid2', 'lucid3', ...PROP_IDS].map((id) => accountOf(cfg, id)).filter((a) => a.enabled);
+const ftmoAccounts = (cfg) => ['nas100', 'gold', 'ftmo6', 'ftmo1', 'lucidf', 'lucid', 'lucid4', 'lucid5', 'lucid6', 'lucid2', 'lucid3', ...PROP_IDS].map((id) => accountOf(cfg, id)).filter((a) => a.enabled);
 const TARGET = { 1: 10, 2: 5 };
 
 /**
@@ -1300,7 +1313,7 @@ function dailyReport(cfg, store, arg = '') {
 
 // Tous les fichiers de comptes simulés (positions recalées au changement de source des cours) : vérifié par un test
 // contre accountOf() pour chaque compte, pour qu'aucun nouveau compte ne soit oublié
-const ACCOUNT_FILES = ['ftmo.json', 'ftmo-nas.json', 'ftmo6.json', 'lucid.json', 'lucid2.json', 'lucid3.json', 'lucid4.json', 'lucid5.json', 'lucid6.json',
+const ACCOUNT_FILES = ['ftmo.json', 'ftmo-nas.json', 'ftmo6.json', 'ftmo1.json', 'lucid.json', 'lucid2.json', 'lucid3.json', 'lucid4.json', 'lucid5.json', 'lucid6.json',
   'lucid-funded.json', ...PROP_IDS.map((id) => `pf-${id}.json`)];
 /** Positions ouvertes sur ce marché dans un des comptes FTMO / Lucid ? */
 function openOn(store, marketId) {

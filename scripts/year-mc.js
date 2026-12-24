@@ -116,14 +116,17 @@ const priceOf = (A) => (A.oneDayBase ? priceOf({ ...accountOf(cfg, A.oneDayBase)
 
 // Comptes FTMO (gold, nas100, ftmo6 ; 17/12/2026) : challenge en 2 étapes (+10 % puis +5 %, perte du jour 5 %, perte max 10 %
 // fixe), financé : tout le gain retiré tous les 14 jours, 80 % pour le trader, prix de l'évaluation remboursé au 1er retrait
-const FTMO_IDS = new Set(['gold', 'nas100', 'ftmo6']);
+const FTMO_IDS = new Set(['gold', 'nas100', 'ftmo6', 'ftmo1']);
 const isFtmo = (A) => !A.program && (FTMO_IDS.has(A.id) || A.firm === 'FTMO');
 const FTMO_PRICE = { 10000: 89, 25000: 250, 50000: 345, 100000: 540, 200000: 1080 };
 function yearOf(id) {
-  const A0 = accountOf(cfg, id), FT = isFtmo(A0);
+  // LIKEFTMO=1 (question de l'utilisateur, 24/12/2026) : stratégies, risques et « 1 trade par jour » du compte demandé, mais
+  // évaluation et compte financé FTMO 1 étape (100 000 $, CFD, perte du jour 3 %, perte max 10 %, retraits tous les 14 j, 80 %)
+  const LIKE = process.env.LIKEFTMO === '1';
+  const A1 = accountOf(cfg, id), A0 = LIKE ? { ...A1, firm: 'FTMO', futures: false, program: undefined, label: `FTMO 100K · règles ${A1.label}` } : A1, FT = LIKE || isFtmo(A0);
   const A = FT ? { ...A0, firm: 'FTMO', program: { ...programOf(cfg), split: 80, payout: { rule: 'ftmo', every: Number(process.env.FTMO_EVERY || 14) } } } : A0;
   const P = A.program;
-  const s0 = createFtmo({ cfg, store, account: id }).load();
+  const s0 = LIKE ? { ...createFtmo({ cfg, store, account: id }).load(), capital: 100_000 } : createFtmo({ cfg, store, account: id }).load();
   const cap = s0.capital;
   // NEWS=1 (défaut) : compte à plat autour des annonces USD fortes (A.newsFlat, LucidDaily financé) : trade intraday encore
   // ouvert dans une fenêtre (5 min avant → 2 min après, calendrier approximatif de src/newsCal.js) retiré (gain inconnu à la sortie forcée)
