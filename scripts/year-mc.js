@@ -127,7 +127,7 @@ function yearOf(id) {
   const A = FT ? { ...A0, firm: 'FTMO', program: { ...programOf(cfg), split: 80, payout: { rule: 'ftmo', every: Number(process.env.FTMO_EVERY || 14) } } } : A0;
   const P = A.program;
   const s0 = LIKE ? { ...createFtmo({ cfg, store, account: id }).load(), capital: 100_000 } : createFtmo({ cfg, store, account: id }).load();
-  const cap = s0.capital;
+  const cap = Number(process.env.FTMOCAP) > 0 && FT ? Number(process.env.FTMOCAP) : s0.capital; // FTMOCAP=200000 : autre taille de compte FTMO (prix FTMO_PRICE)
   // NEWS=1 (défaut) : compte à plat autour des annonces USD fortes (A.newsFlat, LucidDaily financé) : trade intraday encore
   // ouvert dans une fenêtre (5 min avant → 2 min après, calendrier approximatif de src/newsCal.js) retiré (gain inconnu à la sortie forcée)
   const NC = require('../src/newsCal'), NEWS = process.env.NEWS !== '0';
