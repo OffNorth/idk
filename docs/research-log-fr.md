@@ -1833,3 +1833,12 @@ perdent avec nos stratégies de tendance ; CFT Break à 1 % de risque avec feu v
 ~15 financés perdus / an, très variable). Deux comptes paper : cftb_eval (rachetée après chaque échec ou réussite) et cftb_funded
 (financé d'office, retrait chaque semaine si meilleur jour ≤ 40 % du gain du cycle, 80 %). Perte max suiveuse 2 000 $ sous le plus
 haut solde fermé, touchée par l'équité. Risque fixe 500 $ par trade (CRYPTO_PROP_RISK=1). CRYPTO_PROP=0 pour les couper.
+
+## 24/12/2026 — 7e série sur 16 ans (`histdata-index.py`, `newstrats7-screen.py`, `newstrats7-check.py`, `audit-16y.js`, `eval-16y.js`) : rien d'ajouté, mais alerte sur les stratégies actuelles
+Nasdaq 100 et S&P 500 en 5 min 2011 → nov. 2026 (HistData, sans volume ; heures corrigées comme pour l'or). Sur la période commune, mêmes trades que Polygon à peu de chose près (n_noise : +0,16 R contre +0,06 R).
+- **266 tests jamais faits** (nuit / Londres → séance, fin de veille → nuit, gamma de fin de séance, écart + 1re demi-heure, force relative Nasdaq − S&P, range de nuit, jour de la semaine) : 2 passent (hasard : 0,03 en moyenne, 1 au plus).
+  - Écart + 1re demi-heure dans le même sens, suivi de 10 h à 12 h : positif sur tous les réglages, mais le gain fond avec 1 à 2 min de retard (2022–26 : +0,084 → +0,047 % par trade, t 0,8). ❌
+  - Force relative Nasdaq − S&P avant l'ouverture : négative ou nulle en 2022–26 dès qu'on change le réglage. ❌
+- ⚠️ **Les 9 stratégies Nasdaq des comptes « 1 trade par jour » n'ont aucun avantage avant 2025** : 0,00 / −0,01 / +0,01 R par trade (2011–16 / 2017–21 / 2022–24), +0,09 R en 2025–26, la période qui a servi à les choisir. Évaluation simplifiée +10 % / −10 % à 2 % : 52 / 45 / 63 % puis 93 %.
+- **La zone de bruit sans objectif de gain (`n_noise`) tient sur les 4 périodes** : +0,07 / +0,18 / +0,15 / +0,16 R, 33 à 36 % de gagnants. En 1 trade par jour (30 jours de référence) : +0,18 / +0,28 / +0,21 puis −0,04 R en 2025–26.
+Limites : pas de volume (VWAP = moyenne simple), CFD et non future, évaluation simplifiée (sans argent, Dow, S&P, x_vp1x ni IA).
