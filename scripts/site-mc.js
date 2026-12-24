@@ -13,7 +13,7 @@ const { execFile } = require('child_process');
 
 const OUT = path.resolve(process.argv[2] || 'site-mc');
 const PATHS = process.env.PATHS || '1000';
-const ACCTS = ['topstepu', 'luciddailyu1', 'luciddailyu', 'luciddaily1', 'alphas', 'ftmo', 'apexu1', 'apexu', 'bulenox1', 'bulenoxu', 'topstep1', 'mffuu1', 'mffuu', 'lucidprou', 'lucidprou1', 'topstep', 'ftmo6'];
+const ACCTS = ['topstepu', 'luciddailyu1', 'luciddailyu', 'luciddaily1', 'alphas', 'ftmo', 'ftmo1', 'apexu1', 'apexu', 'bulenox1', 'bulenoxu', 'topstep1', 'mffuu1', 'mffuu', 'lucidprou', 'lucidprou1', 'topstep', 'ftmo6'];
 // frais d'activation par firme (vérifiés le 18/12/2026, à revérifier avant d'acheter)
 const ACT = { Topstep: 149, 'Lucid Trading': 0, Apex: 129, 'Alpha Futures': 149, Bulenox: 148, MyFundedFutures: 0, FTMO: 0 };
 const FIRM = (id) => (/^ftmo/.test(id) ? 'FTMO' : /^topstep/.test(id) ? 'Topstep' : /^lucid/.test(id) ? 'Lucid Trading' : /^apex/.test(id) ? 'Apex' : /^alpha/.test(id) ? 'Alpha Futures' : /^bulenox/.test(id) ? 'Bulenox' : 'MyFundedFutures');

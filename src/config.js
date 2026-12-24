@@ -113,6 +113,9 @@ module.exports = {
   spxFinancingPct: num('SPX_FINANCING_PCT', 6),
   // Argent (future SI=F) et Dow Jones (^DJI) : marchés du compte Lucid (npm run markets-research, 25/11/2026), seulement
   // des stratégies intraday de la séance de New York (LUCID_INTRADAY_STRATEGIES) ; 0 = marché coupé
+  // Compte FTMO 100K « 1 trade par jour » (24/12/2026) : FTMO_ONE_DAY=0 pour le couper, risque par trade en % (évaluation et financé)
+  ftmoOneDay: num('FTMO_ONE_DAY', 1) === 1,
+  ftmoOneDayRisk: num('FTMO_ONE_DAY_RISK_PCT', 2),
   silverEnabled: num('SILVER_TRADING', 1) === 1,
   silverStrategies: list('SILVER_STRATEGIES', 'n_wvb05_t075,hold'),
   silverStartCapital: num('SILVER_START_CAPITAL', 1000),

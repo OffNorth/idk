@@ -161,3 +161,16 @@ test('Apex et Alpha marqués « bots interdits » ; les autres firmes non', () =
   assert.strictEqual(botsOf('FTMO'), null);
   assert.strictEqual(botsOf(undefined), null);
 });
+
+test('compte FTMO 100K « 1 trade par jour » : stratégies intraday du LucidDaily 1 trade/jour à 2 %, règles FTMO', () => {
+  const cfg = require('../src/config');
+  const F = require('../src/ftmoAccount');
+  const A = F.accountOf(cfg, 'ftmo1');
+  assert.strictEqual(A.firm, 'FTMO');
+  assert.ok(!A.futures && A.oneTradeDay);
+  assert.ok(A.strategies.includes('nas100:n_orb15_t05') && A.strategies.includes('silver:n_wvb05_t075'));
+  for (const ph of ['eval', 'funded']) assert.strictEqual(A.riskOf('nas100', { id: 'n_orb15_t05', tf: '5m' }, ph), 2);
+  assert.strictEqual(A.riskOf('gold', { id: 'season', tf: '1d' }, 'eval'), 0);
+  assert.ok(F.ftmoAccounts(cfg).some((a) => a.id === 'ftmo1'));
+  assert.ok(!F.ftmoAccounts({ ...cfg, ftmoOneDay: false }).some((a) => a.id === 'ftmo1'));
+});
