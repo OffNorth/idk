@@ -1856,3 +1856,14 @@ Limites : pas de volume (VWAP = moyenne simple), CFD et non future, évaluation 
 
 Aucun ne respecte le critère v6.71 (10 % pires années positives sur la 2e moitié) : gardés en paper pour comparer. Règles The5ers et
 prix à vérifier avant d'acheter. Non simulés : 3 jours gagnants à 500 $ (The5ers), blocage des entrées autour des annonces.
+
+### Réglage des risques (25/12/2026, 1 000 parcours, choix sur la 1re moitié, vérification sur la 2e)
+
+| Compte | Risque éval / financé | Médiane 1re / 2e moitié | 10 % pires 2e | 1re éval réussie 2e | Évals achetées par an (2e) |
+|---|---|---|---|---|---|
+| The5ers 100K | 2 000 / 2 000 $ (avant 1 500) | 46 985 / 7 419 $ | −1 215 $ (avant −810) | 55 % (avant 65) | 1,8 |
+| LucidDaily 150K | 5 000 / 5 500 $ (avant 1 000) | 64 626 / 20 031 $ | 1 721 $ | 25 % | 46,7 |
+| LucidDaily 150K, éval à 385 $ | idem | 2e : 15 940 $ | −3 299 $ | 25 % | 46,7 |
+
+LucidDaily 150K : un stop peut dépasser la perte max (4 500 $) ; la rentabilité vient du rachat répété d'évaluations (≈ 14 000 $ de frais par an).
+FTMO 1 trade/jour laissé à 2 % : 2e moitié 11 770 $ contre 7 988 $ à 1,5 %.

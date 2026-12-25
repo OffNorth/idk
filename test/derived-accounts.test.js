@@ -63,12 +63,12 @@ test('versions 1 trade/jour : compte de base, 1 trade par jour, risque × ONE_DA
   if (phaseOptions) assert.strictEqual(phaseOptions({ ...cfg, roomRiskScale: true }, accountOf(cfg, 'topstep1'), { phase: 'eval', capital: 50000 }).roomScale, false);
 });
 
-test('LucidDaily 150K 1 trade/jour : 1 000 $ par trade, règles du 150K', () => {
+test('LucidDaily 150K 1 trade/jour : 5 000 $ en évaluation, 5 500 $ financé, règles du 150K', () => {
   const A = accountOf(cfg, 'luciddaily150'), P = A.program;
   assert.ok(A.enabled && A.futures && A.oneTradeDay && A.capital === 150000);
   assert.deepStrictEqual([P.maxUsd, P.lockAt, P.bestDay, P.maxContracts, P.payout.buffer, P.target], [4500, 100, 40, 100, 4600, 6]);
   const k = A.strategies.find((x) => A.riskOf(x.split(':')[0], { id: x.split(':')[1], tf: '5m' }, 'eval') > 0).split(':');
-  for (const ph of ['eval', 'funded']) assert.ok(Math.abs(A.riskOf(k[0], { id: k[1], tf: '5m' }, ph) * 1500 - 1000) < 1e-6);
+  for (const [ph, usd] of [['eval', 5000], ['funded', 5500]]) assert.ok(Math.abs(A.riskOf(k[0], { id: k[1], tf: '5m' }, ph) * 1500 - usd) < 1e-6);
   assert.strictEqual(A.riskOf('gold', { id: 'season', tf: '1d' }, 'eval'), 0);
   assert.deepStrictEqual(A.newsFlat, ['funded']);
   assert.strictEqual(accountOf({ ...cfg, lucid150: false }, 'luciddaily150').enabled, false);
@@ -79,7 +79,7 @@ test('The5ers 100K 1 trade/jour : 2 étapes, 3 jours à 500 $, retrait plafonné
   const mem = {}, store = { loadJson: (f, d) => (mem[f] ? JSON.parse(JSON.stringify(mem[f])) : d), saveJson: (f, v) => { mem[f] = JSON.parse(JSON.stringify(v)); }, getMeta: () => null, setMeta: () => {} };
   const A = accountOf(cfg, 'the5ers1');
   assert.ok(A.enabled && !A.futures && A.firm === 'The5ers' && A.oneTradeDay);
-  assert.strictEqual(A.riskOf('nas100', { id: 'n_orb15_t05', tf: '5m' }, 'eval'), 1.5);
+  assert.strictEqual(A.riskOf('nas100', { id: 'n_orb15_t05', tf: '5m' }, 'eval'), 2);
   const f = createFtmo({ cfg, store, account: 'the5ers1' });
   assert.strictEqual(f.status({}).floor, 92000);
   const T = Date.parse('2026-12-08T15:00:00Z') / 1000;
