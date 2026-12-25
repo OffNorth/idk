@@ -1842,3 +1842,17 @@ Nasdaq 100 et S&P 500 en 5 min 2011 → nov. 2026 (HistData, sans volume ; heure
 - ⚠️ **Les 9 stratégies Nasdaq des comptes « 1 trade par jour » n'ont aucun avantage avant 2025** : 0,00 / −0,01 / +0,01 R par trade (2011–16 / 2017–21 / 2022–24), +0,09 R en 2025–26, la période qui a servi à les choisir. Évaluation simplifiée +10 % / −10 % à 2 % : 52 / 45 / 63 % puis 93 %.
 - **La zone de bruit sans objectif de gain (`n_noise`) tient sur les 4 périodes** : +0,07 / +0,18 / +0,15 / +0,16 R, 33 à 36 % de gagnants. En 1 trade par jour (30 jours de référence) : +0,18 / +0,28 / +0,21 puis −0,04 R en 2025–26.
 Limites : pas de volume (VWAP = moyenne simple), CFD et non future, évaluation simplifiée (sans argent, Dow, S&P, x_vp1x ni IA).
+
+## 25/12/2026 : The5ers 100K et LucidDaily 150K « 1 trade par jour » (comptes paper, demande de l'utilisateur)
+
+`scripts/year-mc.js` (600 parcours, 1 an, sans l'IA feu vert ; toutes les données / 2e moitié). Évaluation LucidDaily 150K comptée 300 $.
+
+| Compte | Risque | 1re évaluation réussie | Gain net médian | 10 % pires (2e moitié) |
+|---|---|---|---|---|
+| The5ers | 1 500 $ | 89 / 65 % | 20 868 / 5 306 $ | −810 $ |
+| The5ers | 1 200 $ | 91 / 64 % | 15 344 / 2 762 $ | −405 $ |
+| LucidDaily 150K | 1 000 $ | 87 / 56 % | 2 454 / −600 $ | −900 $ |
+| LucidDaily 150K | 750 $ | 86 / 58 % | 1 323 / −300 $ | −600 $ |
+
+Aucun ne respecte le critère v6.71 (10 % pires années positives sur la 2e moitié) : gardés en paper pour comparer. Règles The5ers et
+prix à vérifier avant d'acheter. Non simulés : 3 jours gagnants à 500 $ (The5ers), blocage des entrées autour des annonces.

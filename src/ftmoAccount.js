@@ -115,9 +115,9 @@ const ULTRA_IDS = Object.keys(ULTRA_BASE);
 // Comptes « sélectifs » (15/12/2026) : id = base + « s » (LucidDaily 100K : luciddaily100s)
 const SELECT_BASE = { bulenoxs: 'bulenox', topsteps: 'topstep', apexs: 'apex', mffus: 'mffu', mffurs: 'mffur', mffups: 'mffup', lucidpros: 'lucidpro', luciddailys: 'luciddaily', luciddaily100s: 'luciddaily' };
 const SELECT_IDS = Object.keys(SELECT_BASE);
-const ONE_DAY_BASE = { bulenox1: 'bulenoxu', topstep1: 'topstep', topstepu1: 'topstepu', apexu1: 'apexu', mffuu1: 'mffuu', lucidprou1: 'lucidprou', luciddailyu1: 'luciddailyu', luciddaily1: 'luciddailyu', alphas1: 'alphas' };
+const ONE_DAY_BASE = { bulenox1: 'bulenoxu', topstep1: 'topstep', topstepu1: 'topstepu', apexu1: 'apexu', mffuu1: 'mffuu', lucidprou1: 'lucidprou', luciddailyu1: 'luciddailyu', luciddaily1: 'luciddailyu', luciddaily150: 'luciddailyu', alphas1: 'alphas' };
 // Versions 1 trade/jour gardées en 50K même si leur compte de base est passé en 100K (ACCOUNTS_100K) : LucidDaily 50K 1 trade/day (17/12/2026)
-const ONE_DAY_50K = new Set(['luciddaily1']);
+const ONE_DAY_50K = new Set(['luciddaily1', 'luciddaily150']);
 const PROP_IDS = [...FIRM_IDS, 'bulenox6', 'lucid10', 'bulenox10', 'lucidc', 'lucidx', 'lucid1', ...SELECT_IDS, ...ULTRA_IDS, 'alphas', ...Object.keys(ONE_DAY_BASE)];
 const firmProgram = (id) => {
   const F = FIRM_RULES[id];
@@ -128,6 +128,14 @@ const firmProgram = (id) => {
     payout: F.payout, funded: { label: `${F.brand} funded`, bestDay: 0, minDays: 0, windowDays: undefined, dayStopUsd: undefined, scaling: [[0, 20], [1000, 30], [2000, 40]] },
   };
 };
+/**
+ * The5ers High Stakes 100K, règles relevées le 25/12/2026 (centre d'aide cité par des sites tiers, à vérifier avant d'acheter) : 2 étapes
+ * (+10 % puis +5 %), perte du jour 4 %, perte max 8 % fixe, 3 jours à ≥ 0,5 % de gain (500 $) par étape et par retrait, retraits tous les
+ * 14 jours, 80 %, 500 à 4 000 $ (le reste du gain reste sur le compte), pas d'ordre 2 min autour des annonces fortes (garder une position
+ * est permis). Bots permis seulement si le trader possède le code source ; copie de signaux d'autres personnes interdite. Prix ≈ 405 $, 70 % remboursés.
+ */
+const THE5ERS_PROGRAM = { key: 'the5ers100k', label: 'High Stakes challenge', firm: 'The5ers', steps: 2, daily: 4, max: 8, trailing: false, bestDay: 0, levCap: null,
+  minDays: 3, profitDays: 3, profitDayUsd: 500, split: 80, price: 405, refund: 0.7, payout: { rule: 'ftmo', every: 14, min: 500, cap: 4000, goodDays: 3, goodUsd: 500 } };
 /** Plafond de contrats du compte financé Lucid selon le gain du début de séance (plan de scaling). */
 const scaledContracts = (tiers, profit) => tiers.reduce((n, [from, max]) => (profit >= from ? max : n), tiers[0][1]);
 /** Retraits FTMO (compte financé) : tout le gain tous les 14 jours, 80 % pour le trader, le compte repart du capital. */
@@ -262,6 +270,13 @@ function accountOfRaw(cfg, id = 'gold') {
     return { ...G, id: 'ftmo1', label: '100K 1 trade/day', emoji: '1️⃣', file: 'ftmo1.json', tag: 'oneday', oneTradeDay: true, maxSameDir: 0,
       enabled: G.enabled && cfg.ftmoOneDay !== false, strategies: list,
       riskOf: (m, st, phase) => (list.includes(`${m}:${st?.id}`) && st?.tf !== '1d' ? risk : 0) };
+  }
+  if (id === 'the5ers1') {
+    // The5ers High Stakes 100K « 1 trade par jour » (demande de l'utilisateur, 25/12/2026) : compte ftmo1 (CFD, mêmes stratégies), règles
+    // The5ers et risque fixe THE5ERS_RISK_USD (1 500 $) en évaluation comme une fois financé.
+    const F1 = accountOfRaw({ ...cfg, ftmoOneDayRisk: ((cfg.the5ersRiskUsd ?? 1500) / 100_000) * 100 }, 'ftmo1');
+    return { ...F1, id, firm: 'The5ers', label: '100K 1 trade/day', file: 'the5ers1.json', capital: 100_000, program: THE5ERS_PROGRAM, price: '≈ 405 $', newsNoEntry: true,
+      enabled: accountOfRaw(cfg, 'gold').enabled && cfg.the5ersOneDay !== false };
   }
   if (id === 'ftmo6' || id === 'lucid6') {
     // « Top 6 » (demande de l'utilisateur, 01/12/2026) : un compte FTMO et une évaluation Lucid qui ne tradent que les
@@ -424,6 +439,14 @@ function derivedAccount(cfg, id) {
   if (!B) return null;
   const m = oneBase ? cfg.oneDayMuls?.[id] || { eval: 1, funded: 1 } : { eval: cfg.alphaEvalMul ?? 1, funded: cfg.alphaFundedMul ?? 1 }, r = B.riskOf;
   const common = { ...B, id, file: `pf-${id}.json`, riskOf: (mk, st, phase) => r(mk, st, phase) * (phase === 'funded' ? m.funded : m.eval) };
+  if (id === 'luciddaily150') {
+    // LucidDaily 150K 1 trade/jour (demande de l'utilisateur, 25/12/2026) : objectif 9 000 $, perte max 4 500 $, buffer 4 600 $, 100 micros,
+    // régularité 40 % ; risque fixe LUCID150_RISK_USD (1 000 $) en évaluation comme une fois financé. Plan de contrats du financé non trouvé : aucun.
+    const P = B.program || {}, pct = ((cfg.lucid150RiskUsd ?? 1000) / 150_000) * 100;
+    return { ...common, label: 'LucidDaily 150K 1 trade/day', emoji: '1️⃣', tag: 'oneday', oneTradeDay: true, oneDayBase: base, capital: 150_000, price: '≈ 220–385 $',
+      enabled: B.enabled && cfg.lucid150 !== false, riskOf: (mk, st, phase) => (r(mk, st, 'eval') > 0 ? pct : 0),
+      program: { ...P, key: `${P.key || base}-150k`, maxUsd: 4500, lockAt: 100, bestDay: 40, maxContracts: 100, payout: { ...P.payout, buffer: 4600 }, funded: { ...(P.funded || {}), scaling: null } } };
+  }
   if (oneBase) return { ...common, label: `${String(B.label || '').replace(/ Ultra Prime$/, '')} 1 trade/day`, emoji: '1️⃣', tag: 'oneday', oneTradeDay: true, oneDayBase: base };
   const F = ALPHA_STANDARD, P = B.program || {};
   return { ...common, label: 'Alpha Standard 50K', emoji: '🅰️', tag: 'alpha', firm: F.brand, price: '129 $ / mois', newsFlat: ['funded'],
@@ -496,7 +519,7 @@ function withTp(cfg, id, A) {
     riskOf: (m, st, phase) => (st && replaced.has(`${m}:${st.id}`) ? 0 : r(m, st && orig[st.id] ? { ...st, id: orig[st.id] } : st, phase)) };
 }
 
-const ftmoAccounts = (cfg) => ['nas100', 'gold', 'ftmo6', 'ftmo1', 'lucidf', 'lucid', 'lucid4', 'lucid5', 'lucid6', 'lucid2', 'lucid3', ...PROP_IDS].map((id) => accountOf(cfg, id)).filter((a) => a.enabled);
+const ftmoAccounts = (cfg) => ['nas100', 'gold', 'ftmo6', 'ftmo1', 'the5ers1', 'lucidf', 'lucid', 'lucid4', 'lucid5', 'lucid6', 'lucid2', 'lucid3', ...PROP_IDS].map((id) => accountOf(cfg, id)).filter((a) => a.enabled);
 const TARGET = { 1: 10, 2: 5 };
 
 /**
@@ -604,6 +627,7 @@ function createFtmo({ cfg, store, account = 'gold' }) {
     f.payouts = f.payouts || [];
     const gain = s.balance - s.capital;
     let amount = 0;
+    if (PAY.goodDays && (s.dayPnl?.[prevDay] || 0) >= PAY.goodUsd) f.good = (f.good || 0) + 1; // The5ers : jours gagnants avant un retrait
     if (PAY.rule === 'lucid') {
       if ((s.dayPnl?.[prevDay] || 0) >= PAY.minDay) f.good = (f.good || 0) + 1;
       if (prevDay != null) { f.cyc = f.cyc || {}; f.cyc[prevDay] = s.dayPnl?.[prevDay] || 0; }
@@ -619,7 +643,10 @@ function createFtmo({ cfg, store, account = 'gold' }) {
     } else {
       const last = f.payouts.length ? f.payouts[f.payouts.length - 1].t : f.since;
       if (t - last < PAY.every * 86400 || gain <= 0 || Object.keys(s.open).length) return;
-      amount = gain;
+      if (PAY.goodDays && (f.good || 0) < PAY.goodDays) return;
+      amount = Math.min(gain, PAY.cap ?? Infinity); // The5ers : retrait plafonné, le reste du gain reste sur le compte
+      if (amount < (PAY.min || 0)) return;
+      f.good = 0;
     }
     amount = Math.round(amount * 100) / 100;
     const trader = Math.round(amount * (P.split || 80)) / 100;
@@ -853,8 +880,9 @@ function createFtmo({ cfg, store, account = 'gold' }) {
     if (prevDay && s.phase === 'funded') payoutCheck(s, prevDay, t, out);
     // Annonce USD à fort impact proche (A.newsFlat, LucidDaily financé) : positions fermées, pas de nouvelle entrée
     const NC = require('./newsCal');
-    const news = A.newsFlat?.includes(s.phase) ? NC.flatWindow(NC.eventsNear(store, t).events, t) : null;
-    if (news && Object.keys(s.open).length) { closeAll(s, prices, t, `flat for US news: ${news.title}`, out); s.newsFlat = (s.newsFlat || 0) + 1; }
+    const flat = A.newsFlat?.includes(s.phase);
+    const news = flat || A.newsNoEntry ? NC.flatWindow(NC.eventsNear(store, t).events, t) : null; // newsNoEntry (The5ers) : pas d'entrée, position gardée
+    if (news && flat && Object.keys(s.open).length) { closeAll(s, prices, t, `flat for US news: ${news.title}`, out); s.newsFlat = (s.newsFlat || 0) + 1; }
     if (s.waitDay && s.day !== s.waitDay) s.waitDay = null; // nouveau challenge : reprise le jour suivant
 
     for (const ev of events) {
@@ -1052,7 +1080,8 @@ function createFtmo({ cfg, store, account = 'gold' }) {
       const goal = s.capital * (1 + targetPct(s) / 100);
       // Règle du meilleur jour (1 étape) : le meilleur jour ne doit pas dépasser P.bestDay % du gain total
       const bestOk = !(P.bestDay > 0) || Math.max(0, ...Object.values(s.dayPnl || {})) <= ((s.balance - s.capital) * P.bestDay) / 100;
-      if (s.balance >= goal && !Object.keys(s.open).length && s.days.length >= (P.minDays ?? 4) && bestOk) {
+      if (s.balance >= goal && !Object.keys(s.open).length && s.days.length >= (P.minDays ?? 4) && bestOk
+        && (!P.profitDays || Object.values(s.dayPnl || {}).filter((v) => v >= P.profitDayUsd).length >= P.profitDays)) {
         const done = s.phase;
         s.history = [...(s.history || []), { attempt: s.attempt, phase: done, outcome: 'passed', at: t, balance: s.balance, days: s.days.length }].slice(-20);
         if (!(A.firm === 'Lucid' && !A.fundedOnly && cfg.lucidParallel && !(done === 1 && P.steps === 2))) out.push({ type: 'pass', s: { ...s }, phase: done });
@@ -1313,7 +1342,7 @@ function dailyReport(cfg, store, arg = '') {
 
 // Tous les fichiers de comptes simulés (positions recalées au changement de source des cours) : vérifié par un test
 // contre accountOf() pour chaque compte, pour qu'aucun nouveau compte ne soit oublié
-const ACCOUNT_FILES = ['ftmo.json', 'ftmo-nas.json', 'ftmo6.json', 'ftmo1.json', 'lucid.json', 'lucid2.json', 'lucid3.json', 'lucid4.json', 'lucid5.json', 'lucid6.json',
+const ACCOUNT_FILES = ['ftmo.json', 'ftmo-nas.json', 'ftmo6.json', 'ftmo1.json', 'the5ers1.json', 'lucid.json', 'lucid2.json', 'lucid3.json', 'lucid4.json', 'lucid5.json', 'lucid6.json',
   'lucid-funded.json', ...PROP_IDS.map((id) => `pf-${id}.json`)];
 /** Positions ouvertes sur ce marché dans un des comptes FTMO / Lucid ? */
 function openOn(store, marketId) {
@@ -1334,4 +1363,4 @@ function shiftOpen(store, marketId, shift) {
   }
 }
 
-module.exports = { botsOf, ONE_DAY_BASE, ONE_DAY_50K, DERIVED_IDS, ULTRA_IDS, ULTRA_BASE, SELECT_IDS, SELECT_BASE, PROP_IDS, ACCOUNT_FILES, lucidAfterPayoutMul, shiftOpen, openOn, createFtmo, accountOf, ftmoAccounts, TARGET, PROGRAMS, programOf, MICRO, lucidProgram, FTMO_PAYOUT, financerReport, resetReport, dailyReport, FIRM_RULES, FIRM_IDS, firmProgram };
+module.exports = { botsOf, ONE_DAY_BASE, ONE_DAY_50K, DERIVED_IDS, ULTRA_IDS, ULTRA_BASE, SELECT_IDS, SELECT_BASE, PROP_IDS, ACCOUNT_FILES, lucidAfterPayoutMul, shiftOpen, openOn, createFtmo, accountOf, ftmoAccounts, TARGET, PROGRAMS, programOf, MICRO, lucidProgram, THE5ERS_PROGRAM, FTMO_PAYOUT, financerReport, resetReport, dailyReport, FIRM_RULES, FIRM_IDS, firmProgram };

@@ -39,6 +39,7 @@ test('comptes dérivés actifs, coupés par DISABLED_ACCOUNTS', () => {
 test('versions 1 trade/jour : compte de base, 1 trade par jour, risque × ONE_DAY_MULS, réglages de marge de la base', () => {
   const { ONE_DAY_BASE } = require('../src/ftmoAccount');
   for (const [id, base] of Object.entries(ONE_DAY_BASE)) {
+    if (id === 'luciddaily150') continue; // capital et risque propres : test à part
     const { ONE_DAY_50K } = require('../src/ftmoAccount');
     const A = accountOf({ ...cfg, disabledAccounts: [] }, id), B = accountOf({ ...cfg, disabledAccounts: [], ...(ONE_DAY_50K.has(id) ? { accounts100k: {} } : {}) }, base), m = cfg.oneDayMuls[id];
     assert.ok(A.oneTradeDay && A.oneDayBase === base, id);
@@ -60,4 +61,37 @@ test('versions 1 trade/jour : compte de base, 1 trade par jour, risque × ONE_DA
   for (const id of ['topstepu1', 'alphas1']) assert.ok(!ids.includes(id), id); // 10 % pires années négatives sur la 2e moitié
   const { phaseOptions } = require('../src/timeMachine');
   if (phaseOptions) assert.strictEqual(phaseOptions({ ...cfg, roomRiskScale: true }, accountOf(cfg, 'topstep1'), { phase: 'eval', capital: 50000 }).roomScale, false);
+});
+
+test('LucidDaily 150K 1 trade/jour : 1 000 $ par trade, règles du 150K', () => {
+  const A = accountOf(cfg, 'luciddaily150'), P = A.program;
+  assert.ok(A.enabled && A.futures && A.oneTradeDay && A.capital === 150000);
+  assert.deepStrictEqual([P.maxUsd, P.lockAt, P.bestDay, P.maxContracts, P.payout.buffer, P.target], [4500, 100, 40, 100, 4600, 6]);
+  const k = A.strategies.find((x) => A.riskOf(x.split(':')[0], { id: x.split(':')[1], tf: '5m' }, 'eval') > 0).split(':');
+  for (const ph of ['eval', 'funded']) assert.ok(Math.abs(A.riskOf(k[0], { id: k[1], tf: '5m' }, ph) * 1500 - 1000) < 1e-6);
+  assert.strictEqual(A.riskOf('gold', { id: 'season', tf: '1d' }, 'eval'), 0);
+  assert.deepStrictEqual(A.newsFlat, ['funded']);
+  assert.strictEqual(accountOf({ ...cfg, lucid150: false }, 'luciddaily150').enabled, false);
+});
+
+test('The5ers 100K 1 trade/jour : 2 étapes, 3 jours à 500 $, retrait plafonné à 4 000 $', () => {
+  const { createFtmo } = require('../src/ftmoAccount');
+  const mem = {}, store = { loadJson: (f, d) => (mem[f] ? JSON.parse(JSON.stringify(mem[f])) : d), saveJson: (f, v) => { mem[f] = JSON.parse(JSON.stringify(v)); }, getMeta: () => null, setMeta: () => {} };
+  const A = accountOf(cfg, 'the5ers1');
+  assert.ok(A.enabled && !A.futures && A.firm === 'The5ers' && A.oneTradeDay);
+  assert.strictEqual(A.riskOf('nas100', { id: 'n_orb15_t05', tf: '5m' }, 'eval'), 1.5);
+  const f = createFtmo({ cfg, store, account: 'the5ers1' });
+  assert.strictEqual(f.status({}).floor, 92000);
+  const T = Date.parse('2026-12-08T15:00:00Z') / 1000;
+  const put = (o) => { mem['the5ers1.json'] = { ...f.load(), day: '2026-12-08', dayStart: 110500, balance: 110500, days: ['a', 'b', 'c', 'd'], ...o }; };
+  put({ dayPnl: { a: 5000, b: 5400, c: 100 } }); // 2 jours gagnants seulement
+  f.onCycle([], {}, T); assert.strictEqual(f.load().phase, 1);
+  put({ dayPnl: { a: 5000, b: 4900, c: 600 } });
+  f.onCycle([], {}, T); assert.strictEqual(f.load().phase, 2); assert.strictEqual(f.load().balance, 100000);
+  // financé : 7 000 $ de gain après 14 jours et 3 jours gagnants → 4 000 $ retirés (3 200 $ pour le trader), 3 000 $ restent
+  put({ phase: 'funded', balance: 107000, dayStart: 107000, dayPnl: { '2026-12-08': 600 }, funded: { since: T - 20 * 86400, good: 1 } });
+  let out = f.onCycle([], {}, T + 86400); assert.ok(!out.some((x) => x.type === 'payout'));
+  put({ phase: 'funded', balance: 107000, dayStart: 107000, dayPnl: { '2026-12-08': 600 }, funded: { since: T - 20 * 86400, good: 2 } });
+  out = f.onCycle([], {}, T + 86400); const w = out.find((x) => x.type === 'payout');
+  assert.ok(w && w.amount === 4000 && w.trader === 3200); assert.strictEqual(f.load().balance, 103000);
 });
