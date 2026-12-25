@@ -273,8 +273,8 @@ function accountOfRaw(cfg, id = 'gold') {
   }
   if (id === 'the5ers1') {
     // The5ers High Stakes 100K « 1 trade par jour » (demande de l'utilisateur, 25/12/2026) : compte ftmo1 (CFD, mêmes stratégies), règles
-    // The5ers et risque fixe THE5ERS_RISK_USD (1 500 $) en évaluation comme une fois financé.
-    const F1 = accountOfRaw({ ...cfg, ftmoOneDayRisk: ((cfg.the5ersRiskUsd ?? 1500) / 100_000) * 100 }, 'ftmo1');
+    // The5ers et risque fixe THE5ERS_RISK_USD (2 000 $) en évaluation comme une fois financé.
+    const F1 = accountOfRaw({ ...cfg, ftmoOneDayRisk: ((cfg.the5ersRiskUsd ?? 2000) / 100_000) * 100 }, 'ftmo1');
     return { ...F1, id, firm: 'The5ers', label: '100K 1 trade/day', file: 'the5ers1.json', capital: 100_000, program: THE5ERS_PROGRAM, price: '≈ 405 $', newsNoEntry: true,
       enabled: accountOfRaw(cfg, 'gold').enabled && cfg.the5ersOneDay !== false };
   }
@@ -441,10 +441,11 @@ function derivedAccount(cfg, id) {
   const common = { ...B, id, file: `pf-${id}.json`, riskOf: (mk, st, phase) => r(mk, st, phase) * (phase === 'funded' ? m.funded : m.eval) };
   if (id === 'luciddaily150') {
     // LucidDaily 150K 1 trade/jour (demande de l'utilisateur, 25/12/2026) : objectif 9 000 $, perte max 4 500 $, buffer 4 600 $, 100 micros,
-    // régularité 40 % ; risque fixe LUCID150_RISK_USD (1 000 $) en évaluation comme une fois financé. Plan de contrats du financé non trouvé : aucun.
-    const P = B.program || {}, pct = ((cfg.lucid150RiskUsd ?? 1000) / 150_000) * 100;
+    // régularité 40 % ; risque fixe LUCID150_RISK_USD (5 000 $) en évaluation, LUCID150_FUNDED_RISK_USD (5 500 $)
+    // une fois financé : même logique que le 50K, un stop peut suffire à perdre le compte (à 1 000 $ : médiane négative sur la 2e moitié). Plan de contrats du financé non trouvé : aucun.
+    const P = B.program || {}, pct = (phase) => ((phase === 'funded' ? cfg.lucid150FundedRiskUsd ?? 5500 : cfg.lucid150RiskUsd ?? 5000) / 150_000) * 100;
     return { ...common, label: 'LucidDaily 150K 1 trade/day', emoji: '1️⃣', tag: 'oneday', oneTradeDay: true, oneDayBase: base, capital: 150_000, price: '≈ 220–385 $',
-      enabled: B.enabled && cfg.lucid150 !== false, riskOf: (mk, st, phase) => (r(mk, st, 'eval') > 0 ? pct : 0),
+      enabled: B.enabled && cfg.lucid150 !== false, riskOf: (mk, st, phase) => (r(mk, st, 'eval') > 0 ? pct(phase) : 0),
       program: { ...P, key: `${P.key || base}-150k`, maxUsd: 4500, lockAt: 100, bestDay: 40, maxContracts: 100, payout: { ...P.payout, buffer: 4600 }, funded: { ...(P.funded || {}), scaling: null } } };
   }
   if (oneBase) return { ...common, label: `${String(B.label || '').replace(/ Ultra Prime$/, '')} 1 trade/day`, emoji: '1️⃣', tag: 'oneday', oneTradeDay: true, oneDayBase: base };
