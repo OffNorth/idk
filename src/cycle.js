@@ -61,7 +61,7 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
     console.warn('[exécution] cours après délai indisponible :', err.message);
   }
   // Calendrier des annonces USD fortes (LucidDaily financé, src/newsCal.js) : relu toutes les 6 h, une erreur n'arrête rien
-  if (accts.some((a) => a.newsFlat)) { try { const c = await require('./newsCal').refresh(store); if (c.error) console.warn('[annonces] calendrier indisponible :', c.error); } catch (err) { console.warn('[annonces]', err.message); } }
+  if (accts.some((a) => a.newsFlat || a.newsNoEntry)) { try { const c = await require('./newsCal').refresh(store); if (c.error) console.warn('[annonces] calendrier indisponible :', c.error); } catch (err) { console.warn('[annonces]', err.message); } }
   const refusedSeen = new Set(); // signaux bloqués par l'IA déjà annoncés pendant ce passage
   const reels = []; // trades fermés à l'objectif : vidéo automatique (REEL_AUTO)
   const calls = []; // ouvertures et clôtures des comptes : calls Discord (src/discord.js), un par signal
@@ -71,7 +71,7 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
       const firm = acct.firm || 'FTMO';
       const name = `Simulated ${firm} account ${acct.emoji} ${acct.label}`;
       const prices = Object.fromEntries(markets.map((m) => [m.id, store.loadJson(m.file, {}).lastPrice || null]));
-      const button = ui && !acct.fundedOnly ? { reply_markup: { inline_keyboard: [[{ text: '🏦 View the account', callback_data: acct.futures ? ({ lucid2: 'm:f:g:l2', lucid3: 'm:f:g:l3', lucid4: 'm:f:g:l4', lucid5: 'm:f:g:l5', lucid6: 'm:f:g:l6', bulenox: 'm:f:g:pb', lucid10: 'm:f:g:x1', bulenox10: 'm:f:g:x2', bulenoxu: 'm:f:g:xu', topstepu: 'm:f:g:u1', apexu: 'm:f:g:u2', tradeifyu: 'm:f:g:u3', mffuu: 'm:f:g:u4', mffuru: 'm:f:g:u5', mffupu: 'm:f:g:u6', lucidprou: 'm:f:g:u7', luciddailyu: 'm:f:g:u8', lucidu: 'm:f:g:u9', lucidc: 'm:f:g:xc', lucidx: 'm:f:g:xx', lucid1: 'm:f:g:x3', alphas: 'm:f:g:a1', bulenox1: 'm:f:g:x4', topstep1: 'm:f:g:d1', apexu1: 'm:f:g:d2', mffuu1: 'm:f:g:d3', lucidprou1: 'm:f:g:d4', luciddailyu1: 'm:f:g:d5', luciddaily1: 'm:f:g:d8', topstepu1: 'm:f:g:d6', alphas1: 'm:f:g:d7', topstep: 'm:f:g:pt', apex: 'm:f:g:pa', tradeify: 'm:f:g:pr', mffu: 'm:f:g:pm', mffur: 'm:f:g:pq', mffup: 'm:f:g:pp', lucidpro: 'm:f:g:ly', luciddaily: 'm:f:g:ld' }[acct.id] || 'm:f:g:l') : acct.id === 'ftmo6' ? 'm:f:g:f6' : `m:f:${acct.id === 'nas100' ? 'n' : 'g'}` }]] } } : {};
+      const button = ui && !acct.fundedOnly ? { reply_markup: { inline_keyboard: [[{ text: '🏦 View the account', callback_data: acct.futures ? ({ lucid2: 'm:f:g:l2', lucid3: 'm:f:g:l3', lucid4: 'm:f:g:l4', lucid5: 'm:f:g:l5', lucid6: 'm:f:g:l6', bulenox: 'm:f:g:pb', lucid10: 'm:f:g:x1', bulenox10: 'm:f:g:x2', bulenoxu: 'm:f:g:xu', topstepu: 'm:f:g:u1', apexu: 'm:f:g:u2', tradeifyu: 'm:f:g:u3', mffuu: 'm:f:g:u4', mffuru: 'm:f:g:u5', mffupu: 'm:f:g:u6', lucidprou: 'm:f:g:u7', luciddailyu: 'm:f:g:u8', lucidu: 'm:f:g:u9', lucidc: 'm:f:g:xc', lucidx: 'm:f:g:xx', lucid1: 'm:f:g:x3', alphas: 'm:f:g:a1', bulenox1: 'm:f:g:x4', topstep1: 'm:f:g:d1', apexu1: 'm:f:g:d2', mffuu1: 'm:f:g:d3', lucidprou1: 'm:f:g:d4', luciddailyu1: 'm:f:g:d5', luciddaily1: 'm:f:g:d8', luciddaily150: 'm:f:g:d9', topstepu1: 'm:f:g:d6', alphas1: 'm:f:g:d7', topstep: 'm:f:g:pt', apex: 'm:f:g:pa', tradeify: 'm:f:g:pr', mffu: 'm:f:g:pm', mffur: 'm:f:g:pq', mffup: 'm:f:g:pp', lucidpro: 'm:f:g:ly', luciddaily: 'm:f:g:ld' }[acct.id] || 'm:f:g:l') : acct.id === 'ftmo6' ? 'm:f:g:f6' : `m:f:${acct.id === 'nas100' ? 'n' : 'g'}` }]] } } : {};
       for (const msg of ftmo.onCycle(all, prices, undefined, { fills })) {
         // Chaque trade du compte FTMO (ouverture et clôture) : console + message dans le groupe (FTMO_TRADE_MESSAGES)
         if (msg.type === 'open' || msg.type === 'trade' || msg.type === 'refused' || msg.type === 'refusedResult') {
@@ -308,7 +308,7 @@ function ftmoTradeMessage(msg, st, market) {
   const p = msg.p;
   const mk = market ? `${market.emoji} ${market.id === 'nas100' ? 'Nasdaq' : market.name}` : p.market;
   const name = `<b>${esc(p.name || p.sid)}</b> <code>${esc(p.sid)}</code>`;
-  const tag = st.account?.futures ? `🟣 <b>${st.account.firm}${st.account.tag ? ` ${st.account.tag}` : ''}</b>` : `🏦 <b>FTMO${st.account?.tag ? ` ${st.account.tag}` : ''}</b>`;
+  const tag = st.account?.futures ? `🟣 <b>${st.account.firm}${st.account.tag ? ` ${st.account.tag}` : ''}</b>` : `🏦 <b>${st.account?.firm || 'FTMO'}${st.account?.tag ? ` ${st.account.tag}` : ''}</b>`;
   if (msg.type === 'open') {
     const pct = st.s.balance ? ((p.risk || 0) / st.s.balance) * 100 : 0;
     return [

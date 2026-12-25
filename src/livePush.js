@@ -194,7 +194,7 @@ function stockMarkets(markets, accounts, store) {
 function buildLive(cfg, store, version = '', { withArchive = false, marks = null, full = false } = {}) {
   const markets = activeMarkets(cfg);
   const prices = Object.fromEntries(markets.map((m) => [m.id, store.loadJson(m.file, {}).lastPrice || null]));
-  const accounts = ['gold', 'ftmo6', 'ftmo1', 'lucid', 'lucid4', 'lucid5', 'lucid6', 'lucid2', 'lucid3', 'lucidf', ...require('./ftmoAccount').PROP_IDS].map((id) => accountView(cfg, store, id, prices, full)).filter(Boolean);
+  const accounts = ['gold', 'ftmo6', 'ftmo1', 'the5ers1', 'lucid', 'lucid4', 'lucid5', 'lucid6', 'lucid2', 'lucid3', 'lucidf', ...require('./ftmoAccount').PROP_IDS].map((id) => accountView(cfg, store, id, prices, full)).filter(Boolean);
   { const la = llmAccountView(cfg, store, prices, marks || freshMarks(store), false, full); if (la) accounts.push(la); } // test paper du trader LLM (BTC / ETH / SOL)
   { const ls = llmAccountView(cfg, store, prices, freshMarks(store, 'llm-stocks-marks.json'), true, full); if (ls) accounts.push(ls); } // IA bourse (or, indices, actions : src/llmStocks.js)
   const adapt = cfg.autoAdapt ? require('./adapt').summary(cfg, store) : '';
