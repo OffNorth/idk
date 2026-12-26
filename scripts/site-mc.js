@@ -2,7 +2,8 @@
 /**
  * Fichiers de la Monte Carlo du site (public/data/mc de l'appli) : un fichier par compte (40 parcours animés, statistiques),
  * index.json et portfolio.json (« plusieurs comptes par prop firm » : mêmes journées tirées pour tous les comptes).
- * Réglages : comptes futures en intraday seulement (INTRA=1), LucidDaily avec perte max suiveuse en séance (MFEK=0,5),
+ * Réglages : comptes futures en intraday seulement (INTRA=1 : une fois financé, risque d'évaluation × FK = 0,5), sauf LucidDaily qui garde
+ * le risque réel du bot dans les deux phases (26/12/2026) ; LucidDaily avec perte max suiveuse en séance (MFEK=0,5),
  * trades argent ajoutés (EXTRA), frais d'activation de chaque firme déduits. Mode prudent : 5 retraits au plus par compte
  * financé, LucidDaily plafonné à 3 000 $ par retrait. Sans l'IA « feu vert » (AIREF=… AIMODEL=… pour la remettre).
  *   node scripts/site-mc.js <dossier de sortie> [PATHS=1000]
@@ -25,7 +26,7 @@ const TMP = path.join(OUT, '.tmp');
 
 function run(id, env) {
   const ft = /^(ftmo|the5ers)/.test(id);
-  const e = { ...process.env, NOLEAD: '1', EXTRA, MFEK: '0.5', PATHS, ACCTS: id, ACT: String(ACT[FIRM(id)]), ...(ft ? {} : { INTRA: '1' }), ...env };
+  const e = { ...process.env, NOLEAD: '1', EXTRA, MFEK: '0.5', PATHS, ACCTS: id, ACT: String(ACT[FIRM(id)]), ...(ft || /^luciddaily/.test(id) ? {} : { INTRA: '1' }), ...env };
   return new Promise((res, rej) => execFile(process.execPath, [path.join(__dirname, 'year-mc.js')], { env: e, maxBuffer: 1 << 26 }, (err, so) => (err ? rej(err) : res(so))));
 }
 async function pool(jobs, n) {
