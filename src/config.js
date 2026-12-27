@@ -89,6 +89,10 @@ module.exports = {
   oandaToken: (process.env.OANDA_TOKEN || '').trim(),
   oandaEnv: process.env.OANDA_ENV === 'live' ? 'live' : 'practice',
   intradayFeed: (process.env.INTRADAY_FEED || '').trim() === 'yahoo' ? 'yahoo' : 'auto',
+  // Bougies en direct de MetaTrader 5 (PC de l'utilisateur → relais, src/mt5.js) : MT5_KEY = la clé créée sur le PC ; vide = coupé
+  mt5Key: process.env.NODE_TEST_CONTEXT ? '' : (process.env.MT5_KEY || '').trim(),
+  mt5Url: (process.env.MT5_URL || '').trim(),
+  mt5Markets: (process.env.MT5_MARKETS || 'nas100,spx,dow,russell,eurusd').split(',').map((x) => x.trim()).filter(Boolean),
   // Bougies Yahoo figées alors que le cours avance (jours fériés US) : bougies maison 1 min (src/staleFeed.js) ; 0 pour couper
   staleFeedFallback: num('STALE_FEED_FALLBACK', 1) === 1,
   // Or / argent sans jeton OANDA : bougies temps réel des contrats publics Binance XAUUSDT / XAGUSDT (sans compte) ; 0 pour couper

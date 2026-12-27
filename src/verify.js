@@ -60,11 +60,13 @@ function verify(cfg, store) {
 function feedLines(cfg, store) {
   const { activeMarkets, useOanda } = require('./markets');
   const lines = [`📡 Intraday candles: ${useOanda(cfg) ? 'OANDA (real time)' : cfg.intradayFeed === 'yahoo' ? 'Yahoo (INTRADAY_FEED=yahoo)' : cfg.binanceFeed !== false ? 'gold and silver: Binance (public, real time) if reachable, otherwise Yahoo; indices: Yahoo' : 'Yahoo (gold delayed by about 10 min)'}`];
+  const mt5 = require('./mt5').statusLine(cfg);
+  if (mt5) lines.push(mt5);
   for (const m of activeMarkets(cfg)) {
     const st = store.loadJson(m.file, {});
     if (!st.lastUpdate) continue;
     const age = st.lastBarT ? Math.round((st.lastUpdate / 1000 - st.lastBarT) / 60) : null;
-    lines.push(`  • ${m.emoji} ${m.name}: ${{ oanda: 'OANDA', binance: 'Binance' }[st.feed] || 'Yahoo'}${age !== null ? ` · last 5-min candle opened ${age} min before the last pass${age > 15 ? ' (market closed or data delayed)' : ''}` : ''}`);
+    lines.push(`  • ${m.emoji} ${m.name}: ${{ mt5: 'MetaTrader 5', oanda: 'OANDA', binance: 'Binance' }[st.feed] || 'Yahoo'}${age !== null ? ` · last 5-min candle opened ${age} min before the last pass${age > 15 ? ' (market closed or data delayed)' : ''}` : ''}`);
   }
   return lines;
 }
