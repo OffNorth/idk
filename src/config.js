@@ -119,7 +119,7 @@ module.exports = {
   // des stratégies intraday de la séance de New York (LUCID_INTRADAY_STRATEGIES) ; 0 = marché coupé
   // Compte FTMO 100K « 1 trade par jour » (24/12/2026) : FTMO_ONE_DAY=0 pour le couper, risque par trade en % (évaluation et financé)
   ftmoOneDay: num('FTMO_ONE_DAY', 1) === 1,
-  ftmoOneDayRisk: num('FTMO_ONE_DAY_RISK_PCT', 2),
+  ftmoOneDayRisk: num('FTMO_ONE_DAY_RISK_PCT', 1.5),
   // The5ers High Stakes 100K et LucidDaily 150K « 1 trade par jour » (25/12/2026) : 0 pour les couper, risque par trade en dollars
   the5ersOneDay: num('THE5ERS_ONE_DAY', 1) === 1,
   the5ersRiskUsd: num('THE5ERS_RISK_USD', 2000),

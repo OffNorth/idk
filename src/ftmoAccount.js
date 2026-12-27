@@ -260,13 +260,13 @@ function accountOfRaw(cfg, id = 'gold') {
   }
   if (id === 'ftmo1') {
     // FTMO 100K 1 étape « 1 trade par jour » (demande de l'utilisateur, 24/12/2026) : stratégies du compte LucidDaily 50K 1 trade/jour,
-    // un seul trade par jour, mais règles FTMO (CFD, perte du jour 3 %, perte max 10 %) et risque fixe FTMO_ONE_DAY_RISK_PCT (2 %)
-    // en évaluation comme une fois financé. Monte Carlo 1 an, 2e moitié des données : gain médian ≈ 12 000 $, 1re éval réussie 78 %
-    // (délai médian 79 j), presque aucun compte financé perdu ; sans l'IA feu vert (LIKEFTMO=1 dans scripts/year-mc.js).
+    // un seul trade par jour, mais règles FTMO (CFD, perte du jour 3 %, perte max 10 %) et risque maximum FTMO_ONE_DAY_RISK_PCT (1,5 %, demande du 27/12/2026 ; 2 % avant)
+    // en évaluation comme une fois financé. Monte Carlo 1 an, 2e moitié des données : gain médian ≈ 7 900 $, 1re éval réussie 80 %, ratée 5 %
+    // (délai médian 106 j), aucun compte financé perdu ; sans l'IA feu vert (LIKEFTMO=1 dans scripts/year-mc.js).
     const G = accountOfRaw({ ...cfg, ftmoSpeedMul: 1 }, 'gold');
     const L1 = accountOf(cfg, 'luciddaily1');
     const list = (L1?.strategies || []).filter((k) => { const [m, sid] = k.split(':'); return L1.riskOf(m, { id: sid, tf: '5m' }, 'eval') > 0; });
-    const risk = cfg.ftmoOneDayRisk ?? 2;
+    const risk = cfg.ftmoOneDayRisk ?? 1.5;
     return { ...G, id: 'ftmo1', label: '100K 1 trade/day', emoji: '1️⃣', file: 'ftmo1.json', tag: 'oneday', oneTradeDay: true, maxSameDir: 0,
       enabled: G.enabled && cfg.ftmoOneDay !== false, strategies: list,
       riskOf: (m, st, phase) => (list.includes(`${m}:${st?.id}`) && st?.tf !== '1d' ? risk : 0) };
