@@ -8,6 +8,7 @@ const { MarketTrader, fetchCandles, cachedHistory, rollingHistory, fetchEurUsd }
 const { fetchYahoo } = require('./yahoo');
 const { aggregate } = require('./history');
 const { auxSymbol } = require('./aux');
+const mt5 = require('./mt5');
 const oanda = require('./oanda');
 const binance = require('./binance');
 
@@ -147,12 +148,20 @@ async function binanceIntraday(cfg, id, tfs, { session = false, fetcher = fetch,
   }
 }
 
+/** Bougies en temps réel d'un marché : MT5 (PC, src/mt5.js), sinon OANDA, sinon Binance ; { …, src } ou null → Yahoo. */
+async function realtime(cfg, id, tfs, opts = {}) {
+  const m = await mt5.mt5Intraday(cfg, id, tfs, opts);
+  if (m) return { ...m, src: 'mt5' };
+  const o = useOanda(cfg) && oanda.INSTRUMENT[id] ? await oandaIntraday(cfg, id, tfs, opts) : useBinance(cfg, id) ? await binanceIntraday(cfg, id, tfs, opts) : null;
+  return o ? { ...o, src: useOanda(cfg) ? 'oanda' : 'binance' } : null;
+}
+
 /** Écart de cotation source − Yahoo (médiane sur les dernières bougies 5 min communes), pour changer de source. */
 async function basisOf(cfg, id, yahooSym, session, feed = 'oanda') {
   const ins = oanda.INSTRUMENT[id];
   const [y, o] = await Promise.all([
     fetchYahoo(yahooSym, '5m', { range: '5d', ...LIVE }),
-    feed === 'binance' ? binance.klines(binance.SYMBOL[id], 300, { limit: 1500 }) : oanda.fetchOanda(cfg, ins, 300, { count: 2000 }),
+    feed === 'mt5' ? mt5.mt5Bars(cfg, id) : feed === 'binance' ? binance.klines(binance.SYMBOL[id], 300, { limit: 1500 }) : oanda.fetchOanda(cfg, ins, 300, { count: 2000 }),
   ]);
   const ym = new Map(y.map((c) => [c.t, c.c]));
   const diffs = (session ? oanda.nySession(o) : o).filter((c) => ym.has(c.t)).slice(-12).map((c) => c.c - ym.get(c.t)).sort((a, b) => a - b);
@@ -183,8 +192,7 @@ function goldMarket(cfg) {
         // FTMO. PAXG (jeton Binance / Coinbase) cote différemment en intraday (marché peu liquide, faux retours à la moyenne).
         // Avec OANDA_TOKEN : bougies 1 / 5 / 15 min de l'or au comptant OANDA (XAU_USD) en temps réel
         // Sans jeton OANDA : contrat perpétuel public Binance XAUUSDT (sans compte), Yahoo s'il est injoignable
-        const oa = useOanda(cfg) ? await oandaIntraday(cfg, 'gold', tfs) : useBinance(cfg, 'gold') ? await binanceIntraday(cfg, 'gold', tfs) : null;
-        const src = useOanda(cfg) ? 'oanda' : 'binance';
+        const oa = await realtime(cfg, 'gold', tfs);
         const [m5y, d1, fx, vix, aux, h1] = await Promise.all([
           oa ? null : cached('gc5m', 120, () => fetchYahoo('GC=F', '5m', { range: '5d', ...LIVE })),
           cached('gc1d', 3600, () => fetchYahoo('GC=F', '1d', { range: '2y', ...LIVE })),
@@ -197,7 +205,7 @@ function goldMarket(cfg) {
         const series = { '1d': d1, '1h': h1, '6h': h1 ? aggregate(h1, 21600) : null, '5m': m5 };
         if (oa) {
           Object.assign(series, oa.series);
-          return { price: oa.price, stops: m5, daily: d1, fx, vix, aux, series, feed: src };
+          return { price: oa.price, stops: m5, daily: d1, fx, vix, aux, series, feed: oa.src };
         }
         if (tfs.some((tf) => tf === '5m' || tf === '15m')) {
           const long = await cached('gc5m60', 1800, () => fetchYahoo('GC=F', '5m', { range: '60d', ...LIVE })).catch(() => null);
@@ -248,7 +256,7 @@ function nasMarket(cfg) {
       const needIntraday = tfs.some((tf) => tf === '1h' || tf === '6h');
       const yahoo = (key, sym) => cached(key, 3600, () => fetchYahoo(sym, '1d', { range: '2y', ...LIVE })).catch(() => null);
       // Avec OANDA_TOKEN : bougies 5 / 15 min du CFD NAS100_USD en temps réel, séance de New York seulement
-      const oa = useOanda(cfg) ? await oandaIntraday(cfg, 'nas100', tfs, { session: true }) : null;
+      const oa = await realtime(cfg, 'nas100', tfs, { session: true });
       const [m5y, d1, h1, vix, aux] = await Promise.all([
         oa ? null : cached('ndx5m', 120, () => fetchYahoo('^NDX', '5m', { range: '5d', ...LIVE })),
         cached('ndx1d', 3600, () => fetchYahoo('^NDX', '1d', { range: '2y', ...LIVE })),
@@ -260,7 +268,7 @@ function nasMarket(cfg) {
       const series = { '1d': d1, '1h': h1, '6h': h1 ? aggregate(h1, 21600) : null, '5m': m5 };
       if (oa) {
         Object.assign(series, oa.series);
-        return { price: oa.price, stops: m5, daily: d1, fx: null, vix, aux, series, feed: 'oanda' };
+        return { price: oa.price, stops: m5, daily: d1, fx: null, vix, aux, series, feed: oa.src };
       }
       // Stratégies 5 / 15 min : il faut plus que 5 jours de bougies (tendance 1 h, réchauffage) → 60 jours, complétés
       // à chaque passage par les 5 derniers jours (bougies récentes)
@@ -294,7 +302,7 @@ function eurusdMarket(cfg) {
     session: false,
     basis: (feed) => basisOf(cfg, 'eurusd', 'EURUSD=X', false, feed),
     async fetch(tfs, { needsVix, aux: auxList = [] } = {}) {
-      const oa = useOanda(cfg) ? await oandaIntraday(cfg, 'eurusd', tfs) : null;
+      const oa = await realtime(cfg, 'eurusd', tfs);
       const [m5y, d1, vix, aux] = await Promise.all([
         oa ? null : cached('eurusd5m', 120, () => fetchYahoo('EURUSD=X', '5m', { range: '5d', ...LIVE })).catch(() => null),
         cached('eurusd1d', 3600, () => fetchYahoo('EURUSD=X', '1d', { range: '2y', ...LIVE })),
@@ -303,7 +311,7 @@ function eurusdMarket(cfg) {
       ]);
       const m5 = oa ? oa.m5 : m5y;
       const series = { '1d': d1, '5m': m5, '1h': m5 ? aggregate(m5, 3600, 300) : null, ...(oa ? { '15m': oa.series['15m'] } : {}) };
-      return { price: oa ? oa.price : m5?.[m5.length - 1]?.c ?? d1?.[d1.length - 1]?.c, stops: m5, daily: d1, fx: null, vix, aux, series, feed: oa ? 'oanda' : 'yahoo' };
+      return { price: oa ? oa.price : m5?.[m5.length - 1]?.c ?? d1?.[d1.length - 1]?.c, stops: m5, daily: d1, fx: null, vix, aux, series, feed: oa ? oa.src : 'yahoo' };
     },
   };
 }
@@ -324,7 +332,7 @@ function spxMarket(cfg) {
     session: true,
     basis: (feed) => basisOf(cfg, 'spx', '^GSPC', true, feed),
     async fetch(tfs, { needsVix, aux: auxList = [] } = {}) {
-      const oa = useOanda(cfg) ? await oandaIntraday(cfg, 'spx', tfs, { session: true }) : null;
+      const oa = await realtime(cfg, 'spx', tfs, { session: true });
       const [m5y, d1, vix, aux] = await Promise.all([
         oa ? null : cached('spx5m', 120, () => fetchYahoo('^GSPC', '5m', { range: '5d', ...LIVE })).catch(() => null),
         cached('spx1d', 3600, () => fetchYahoo('^GSPC', '1d', { range: '2y', ...LIVE })),
@@ -342,7 +350,7 @@ function spxMarket(cfg) {
         }
       }
       const series = { '1d': d1, '5m': m5, '1h': m5 ? aggregate(m5, 3600, 300) : null, ...(oa ? { '15m': oa.series['15m'] } : {}) };
-      return { price: oa ? oa.price : m5?.[m5.length - 1]?.c ?? d1?.[d1.length - 1]?.c, stops: m5, daily: d1, fx: null, vix, aux, series, feed: oa ? 'oanda' : 'yahoo' };
+      return { price: oa ? oa.price : m5?.[m5.length - 1]?.c ?? d1?.[d1.length - 1]?.c, stops: m5, daily: d1, fx: null, vix, aux, series, feed: oa ? oa.src : 'yahoo' };
     },
   };
 }
@@ -370,9 +378,7 @@ function sessionMarket(cfg, { id, key, name, emoji, symbol }) {
     basis: (feed) => basisOf(cfg, id, symbol, true, feed),
     async fetch(tfs, { needsVix, aux: auxList = [] } = {}) {
       // (actions / ETF : pas d'instrument OANDA → toujours Yahoo)
-      const oa = useOanda(cfg) && oanda.INSTRUMENT[id] ? await oandaIntraday(cfg, id, tfs, { session: true })
-        : useBinance(cfg, id) ? await binanceIntraday(cfg, id, tfs, { session: true }) : null; // argent : Binance XAGUSDT
-      const src = useOanda(cfg) ? 'oanda' : 'binance';
+      const oa = await realtime(cfg, id, tfs, { session: true }); // argent : Binance XAGUSDT sans MT5 ni OANDA
       const [m5y, long, d1, vix, aux] = await Promise.all([
         oa ? null : cached(`${id}5m`, 120, () => fetchYahoo(symbol, '5m', { range: '5d', ...LIVE })).catch(() => null),
         oa ? null : cached(`${id}5m60`, 1800, () => fetchYahoo(symbol, '5m', { range: '60d', ...LIVE })).catch(() => null),
@@ -388,7 +394,7 @@ function sessionMarket(cfg, { id, key, name, emoji, symbol }) {
       }
       const series = { '1d': d1, '5m': m5, '1h': m5 ? aggregate(m5, 3600, 300) : null, '15m': m5 ? aggregate(m5, 900, 300) : null };
       if (oa && oa.series['1m']) series['1m'] = oa.series['1m'];
-      return { price: m5?.[m5.length - 1]?.c ?? d1?.[d1.length - 1]?.c, stops: m5, daily: d1, fx: null, vix, aux, series, feed: oa ? src : 'yahoo' };
+      return { price: m5?.[m5.length - 1]?.c ?? d1?.[d1.length - 1]?.c, stops: m5, daily: d1, fx: null, vix, aux, series, feed: oa ? oa.src : 'yahoo' };
     },
   };
 }
@@ -514,4 +520,4 @@ class GoldTrader extends MarketTrader {
   }
 }
 
-module.exports = { useOanda, oandaIntraday, useBinance, binanceIntraday, binanceActive, _bn: bn, _memo: memo, basisOf, goldMarket, nasMarket, eurusdMarket, spxMarket, silverMarket, dowMarket, russellMarket, nasxMarket, solMarket, allMarkets, activeMarkets, marketById, GoldTrader, MarketTrader };
+module.exports = { realtime, useOanda, oandaIntraday, useBinance, binanceIntraday, binanceActive, _bn: bn, _memo: memo, basisOf, goldMarket, nasMarket, eurusdMarket, spxMarket, silverMarket, dowMarket, russellMarket, nasxMarket, solMarket, allMarkets, activeMarkets, marketById, GoldTrader, MarketTrader };

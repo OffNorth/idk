@@ -25,6 +25,7 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
   const all = []; // événements de tous les marchés (compte FTMO simulé)
   const out = { events: 0, byMarket: {} };
   const markets = activeMarkets(cfg);
+  await require('./mt5').register(cfg, store); // MT5_KEY : bougies du PC (sans clé : rien)
   const lastBarT = {}; // début de la dernière bougie 5 min de chaque marché (données du signal)
 
   for (const market of markets) {

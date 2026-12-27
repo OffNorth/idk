@@ -25,6 +25,13 @@ function marketsToFill(events, accounts) {
  * withTime : { price, t } avec t = début de la bougie 1 min relevée (pour la comparer aux données du signal).
  */
 async function quoteNow(cfg, id, fetcher = fetchYahoo, { withTime = false } = {}) {
+  // Marché sur MT5 (PC) : dernier cours MT5, même échelle que les signaux ; indices : séance de New York seulement.
+  // Pas de cours MT5 récent : null (prix du signal gardé), jamais le cours d'une autre source
+  if (fetcher === fetchYahoo && require('./mt5').mt5Active(cfg, id)) {
+    if (!['gold', 'eurusd'].includes(id) && !require('./oanda').nySession([{ t: Math.floor(Date.now() / 1000) }]).length) return null;
+    const q = await require('./mt5').mt5Quote(cfg, id);
+    return withTime ? q : q?.price ?? null;
+  }
   // Bougies OANDA (OANDA_TOKEN) : cours OANDA en temps réel (même source que les signaux) ; Nasdaq / S&P hors séance :
   // pas de cours (l'indice ne cote pas, le signal garde son prix, comme avec Yahoo)
   if (require('./markets').useOanda(cfg) && fetcher === fetchYahoo) {
