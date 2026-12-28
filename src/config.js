@@ -124,6 +124,10 @@ module.exports = {
   prime26: num('PRIME26', 1) === 1,
   prime26RiskPct: num('PRIME26_RISK_PCT', 0.75),
   prime26Strategies: list('PRIME26_STRATEGIES', 'silver:n_crabel7_30_k05,silver:n_crabel4_30_k05,tsla:n_crabel7_30_k075,gold:g_asiabrk_k1,silver:x_pdsweep_k2,russell:n_orb5s_k05,nas100:n_wvb05_k1,silver:n_orb5s_k1,ba:n_orbdir,lly:n_orb5s_k15,silver:n_pdlbrk_k075,tsla:n_orb15_k1'),
+  // Compte FTMO 100K « Prime 2027 » (28/12/2026, paper) : 4 stratégies solides sur 16 ans d'indices ; PRIME27=0 pour le couper
+  prime27: num('PRIME27', 1) === 1,
+  prime27RiskPct: num('PRIME27_RISK_PCT', 1),
+  prime27Strategies: list('PRIME27_STRATEGIES', 'nas100:n_noise_k2,nas100:n_firsthour_k2,spx:n_noise_k2,spx:n_wvb05_k2'),
   // The5ers High Stakes 100K et LucidDaily 150K « 1 trade par jour » (25/12/2026) : 0 pour les couper, risque par trade en dollars
   the5ersOneDay: num('THE5ERS_ONE_DAY', 1) === 1,
   the5ersRiskUsd: num('THE5ERS_RISK_USD', 2000),
@@ -523,7 +527,7 @@ module.exports = {
   // AI_OBSERVE_ACCOUNTS (top 6 Lucid / Bulenox : moins bien avec elle). Monte Carlo 1 an, 12 comptes : 1re évaluation réussie 42,9 → 46,4 %,
   // somme des gains médians 46 392 → 49 154 $ (refus au hasard : 41–43 %, 34–41 k$) ; docs/ai-gbm-2026-12-10.txt. AI_GBM=0 : ancienne IA.
   aiGbm: num('AI_GBM', 1) === 1,
-  aiObserveAccounts: (process.env.AI_OBSERVE_ACCOUNTS ?? 'lucid6,bulenox6,lucid1,prime26').split(',').map((x) => x.trim()).filter(Boolean),
+  aiObserveAccounts: (process.env.AI_OBSERVE_ACCOUNTS ?? 'lucid6,bulenox6,lucid1,prime26,prime27').split(',').map((x) => x.trim()).filter(Boolean),
   aiGbmMin: process.env.AI_GBM_MIN ? Number(process.env.AI_GBM_MIN) : NaN,
   lucidAi: ['observe', 'block', 'off'].includes((process.env.LUCID_AI || '').trim()) ? process.env.LUCID_AI.trim() : num('AI_GBM', 1) === 1 ? 'block' : 'observe',
   // Adaptation automatique (src/adapt.js) : revue chaque dimanche — IA ré-apprise sur les signaux live, poids des
@@ -670,7 +674,7 @@ module.exports = {
   cfg.trialStrategies = list('TRIAL_STRATEGIES', 'tsla:n_gapgo,ung:n_gapgo');
   if (cfg.ftmoOnly) {
     const all = [...(cfg.ftmoEnabled ? cfg.ftmoStrategies : []), ...(cfg.ftmoEnabled && (cfg.ftmoNasEnabled || cfg.ftmoCombined) ? cfg.ftmoNasStrategies : []),
-      ...(cfg.ftmoEnabled && cfg.lucidEnabled ? [...cfg.lucidIntradayStrategies, ...cfg.lucidDailyStrategies, ...cfg.lucidFundedStrategies] : []), ...(cfg.cryptoEnabled ? cfg.ftmoCryptoStrategies : []), ...(cfg.nasxEnabled ? cfg.ftmoNasxStrategies : []), ...(cfg.top6 ? [...cfg.top6Strategies, ...(cfg.top6Gorb30Tp3 ? ['gold:g_orb30_t2'] : []), ...cfg.top6LucidStrategies, ...(cfg.lucid6Orb15T075 && cfg.top6LucidStrategies.includes('nas100:n_orb15') ? ['nas100:n_orb15_t075'] : []), ...(cfg.top10 ? cfg.top10Extra : [])] : []), ...(cfg.claudeAcct ? cfg.claudeStrategies : []), ...(cfg.extremeAcct ? cfg.extremeStrategies : []), ...(cfg.selectAcct ? cfg.selectStrategies : []), ...cfg.accountTpSids, ...(cfg.ftmoEnabled && cfg.prime26 ? cfg.prime26Strategies : [])]; // stratégies propres au compte Lucid ; + variantes « objectif K R » par compte
+      ...(cfg.ftmoEnabled && cfg.lucidEnabled ? [...cfg.lucidIntradayStrategies, ...cfg.lucidDailyStrategies, ...cfg.lucidFundedStrategies] : []), ...(cfg.cryptoEnabled ? cfg.ftmoCryptoStrategies : []), ...(cfg.nasxEnabled ? cfg.ftmoNasxStrategies : []), ...(cfg.top6 ? [...cfg.top6Strategies, ...(cfg.top6Gorb30Tp3 ? ['gold:g_orb30_t2'] : []), ...cfg.top6LucidStrategies, ...(cfg.lucid6Orb15T075 && cfg.top6LucidStrategies.includes('nas100:n_orb15') ? ['nas100:n_orb15_t075'] : []), ...(cfg.top10 ? cfg.top10Extra : [])] : []), ...(cfg.claudeAcct ? cfg.claudeStrategies : []), ...(cfg.extremeAcct ? cfg.extremeStrategies : []), ...(cfg.selectAcct ? cfg.selectStrategies : []), ...cfg.accountTpSids, ...(cfg.ftmoEnabled && cfg.prime26 ? cfg.prime26Strategies : []), ...(cfg.ftmoEnabled && cfg.prime27 ? cfg.prime27Strategies : [])]; // stratégies propres au compte Lucid ; + variantes « objectif K R » par compte
     // + candidates de l'adaptation automatique (suivies en paper sans être publiées, promues si elles font mieux)
     const cand = cfg.autoAdapt && cfg.adaptStrategies ? cfg.adaptCandidates : [];
     const of = (m) => [...new Set([...all, ...cfg.trialStrategies, ...cand].filter((x) => x.startsWith(`${m}:`)).map((x) => x.slice(m.length + 1))), 'hold'];

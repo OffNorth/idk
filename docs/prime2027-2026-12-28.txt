@@ -1,0 +1,18 @@
+Compte FTMO « Prime 2027 » (28/12/2026) : 4 stratégies Nasdaq / S&P 500 solides sur 16 ans. Paper seulement.
+nas100:n_noise_k2, nas100:n_firsthour_k2, spx:n_noise_k2, spx:n_wvb05_k2 ; 1 % par trade, plusieurs trades par jour.
+Sélection : 264 variantes intraday 5 min (HistData, 2011–2026), une par famille et par marché, classées par statistique t en R sur 16 ans.
+Test de la méthode hors échantillon : pour chaque année Y, choix sur 2011 → Y−1 seulement, puis simulation FTMO 1 an sur les journées de Y (500 parcours).
+Résultat : +0,072 R par trade (8 428 trades), 9 années sur 11 positives en R. (Choix sur la seule année précédente : +0,009 R.)
+k4r1:2016 méd −1 080 | pires −1 620 | gagn 17 %| réussie 15 % ratée 80 %
+k4r1:2017 méd −540 | pires −1 080 | gagn 37 %| réussie 44 % ratée 16 %
+k4r1:2018 méd 5 064 | pires −1 620 | gagn 64 %| réussie 53 % ratée 45 %
+k4r1:2019 méd −540 | pires −1 080 | gagn 27 %| réussie 34 % ratée 35 %
+k4r1:2020 méd 12 363 | pires −1 080 | gagn 73 %| réussie 69 % ratée 22 %
+k4r1:2021 méd 32 185 | pires 8 898 | gagn 96 %| réussie 95 % ratée 2 %
+k4r1:2022 méd 20 749 | pires −540 | gagn 84 %| réussie 82 % ratée 12 %
+k4r1:2023 méd 4 870 | pires −1 080 | gagn 65 %| réussie 62 % ratée 23 %
+k4r1:2024 méd 4 688 | pires −1 080 | gagn 69 %| réussie 72 % ratée 14 %
+k4r1:2025 méd −1 080 | pires −1 620 | gagn 16 %| réussie 13 % ratée 80 %
+k4r1:2026 méd −1 620 | pires −2 160 | gagn 13 %| réussie 12 % ratée 85 %
+Limites : risque (1 %) et nombre de stratégies (4) réglés sur ces mêmes années 2016–2026 ; les stratégies elles-mêmes ont été écrites en regardant
+surtout 2024–2026 ; frais 0,003 %, avec 0,005 % de plus le gain par trade baisse d'environ 0,01 à 0,02 R ; IA validatrice non simulée (avis seulement).

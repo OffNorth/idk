@@ -110,3 +110,17 @@ test('FTMO Prime 2026 : 12 stratégies suivies en paper, 0,75 % par trade, plusi
   assert.strictEqual(A.riskOf('nas100', { id: 'n_orb15_t05', tf: '5m' }, 1), 0);
   assert.strictEqual(accountOf({ ...cfg, prime26: false }, 'prime26').enabled, false);
 });
+
+test('FTMO Prime 2027 : 4 stratégies Nasdaq / S&P suivies en paper, 1 % par trade', () => {
+  const { selectStrategies, tfOf } = require('../src/strategies');
+  const A = accountOf(cfg, 'prime27');
+  assert.ok(A.enabled && !A.futures && !A.oneTradeDay && A.strategies.length === 4);
+  for (const k of A.strategies) {
+    const [m, sid] = k.split(':'), st = selectStrategies([sid])[0];
+    assert.ok(st && st.id === sid && tfOf(st) === '5m', k);
+    assert.ok(cfg[m === 'nas100' ? 'nasStrategies' : `${m}Strategies`].includes(sid), `${k} suivie par son marché`);
+    for (const ph of [1, 'funded']) assert.strictEqual(A.riskOf(m, { id: sid, tf: '5m' }, ph), 1);
+  }
+  assert.strictEqual(A.riskOf('silver', { id: 'n_orb5s_k1', tf: '5m' }, 1), 0);
+  assert.strictEqual(accountOf({ ...cfg, prime27: false }, 'prime27').enabled, false);
+});
