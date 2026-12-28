@@ -1,0 +1,9 @@
+Compte FTMO « Prime 2026 » (28/12/2026) : stratégies choisies APRÈS COUP sur l'année 2026. Paper seulement.
+Sélection : stratégies intraday 5 min × objectifs (0,5 à 2 R) sur Nasdaq, S&P, Dow, Russell, argent, or, PLTR, TSLA, GOOGL, LLY, BA ;
+une variante par famille et par marché, au moins 30 trades en 2026, classées par statistique t du résultat en R. 12 gardées, 0,75 % par trade.
+Simulation 1 an, règles FTMO 1 étape (1 000 parcours) :
+  journées de 2026 : gain médian 45 653 $, 10 % pires 15 400 $, années gagnantes 97 %, 1re éval réussie 96 %, ratée 2 %
+  journées de 2025 : gain médian −1 477 $, 10 % pires −2 160 $, années gagnantes 13 %, 1re éval réussie 13 %, ratée 82 %
+Même méthode, choix puis période suivante (R moyen par trade) : janv.–juin 2026 +0,17 → juil.–déc. −0,05 ; 2025 +0,18 → 2026 −0,02 ;
+  chaque année 2011–2025 (Nasdaq, S&P) +0,15 → +0,01 l'année suivante.
+Limites : argent, Russell et actions mesurés sur ETF / actions Polygon, pas sur les CFD ; frais estimés ; IA validatrice non simulée : sur ce compte elle donne seulement son avis (AI_OBSERVE_ACCOUNTS).

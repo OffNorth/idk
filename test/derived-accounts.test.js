@@ -95,3 +95,18 @@ test('The5ers 100K 1 trade/jour : 2 étapes, 3 jours à 500 $, retrait plafonné
   out = f.onCycle([], {}, T + 86400); const w = out.find((x) => x.type === 'payout');
   assert.ok(w && w.amount === 4000 && w.trader === 3200); assert.strictEqual(f.load().balance, 103000);
 });
+
+test('FTMO Prime 2026 : 12 stratégies suivies en paper, 0,75 % par trade, plusieurs trades par jour', () => {
+  const { selectStrategies, tfOf } = require('../src/strategies');
+  const A = accountOf(cfg, 'prime26');
+  assert.ok(A.enabled && !A.futures && !A.oneTradeDay && A.strategies.length === 12);
+  const KEY = { nas100: 'nas' };
+  for (const k of A.strategies) {
+    const [m, sid] = k.split(':'), st = selectStrategies([sid])[0];
+    assert.ok(st && st.id === sid && tfOf(st) === '5m', k);
+    assert.ok(cfg[`${KEY[m] || m}Strategies`].includes(sid), `${k} suivie par son marché`);
+    for (const ph of [1, 'funded']) assert.strictEqual(A.riskOf(m, { id: sid, tf: '5m' }, ph), 0.75);
+  }
+  assert.strictEqual(A.riskOf('nas100', { id: 'n_orb15_t05', tf: '5m' }, 1), 0);
+  assert.strictEqual(accountOf({ ...cfg, prime26: false }, 'prime26').enabled, false);
+});

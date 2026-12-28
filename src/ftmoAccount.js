@@ -271,6 +271,16 @@ function accountOfRaw(cfg, id = 'gold') {
       enabled: G.enabled && cfg.ftmoOneDay !== false, strategies: list,
       riskOf: (m, st, phase) => (list.includes(`${m}:${st?.id}`) && st?.tf !== '1d' ? risk : 0) };
   }
+  if (id === 'prime26') {
+    // FTMO 100K « Prime 2026 » (demande de l'utilisateur, 28/12/2026) : les 12 stratégies intraday au meilleur résultat de l'année 2026,
+    // CHOISIES APRÈS COUP. Paper seulement. Simulation 1 an : gain médian 45 653 $ sur 2026 (1re éval réussie 96 %), mais −1 477 $ sur 2025
+    // (13 % réussie, 82 % ratée) ; même sélection faite sur janv.–juin 2026 : −0,05 R par trade sur juil.–déc. (docs/prime2026-2026-12-28.txt).
+    const G = accountOfRaw({ ...cfg, ftmoSpeedMul: 1 }, 'gold');
+    const list = cfg.prime26Strategies || [], risk = cfg.prime26RiskPct ?? 0.75;
+    return { ...G, id, label: 'Prime 2026', emoji: '🧪', file: 'prime26.json', tag: 'prime26', maxSameDir: 0,
+      enabled: G.enabled && cfg.prime26 !== false && list.length > 0, strategies: list,
+      riskOf: (m, st) => (list.includes(`${m}:${st?.id}`) && st?.tf !== '1d' ? risk : 0) };
+  }
   if (id === 'the5ers1') {
     // The5ers High Stakes 100K « 1 trade par jour » (demande de l'utilisateur, 25/12/2026) : compte ftmo1 (CFD, mêmes stratégies), règles
     // The5ers et risque fixe THE5ERS_RISK_USD (2 000 $) en évaluation comme une fois financé.
@@ -520,7 +530,7 @@ function withTp(cfg, id, A) {
     riskOf: (m, st, phase) => (st && replaced.has(`${m}:${st.id}`) ? 0 : r(m, st && orig[st.id] ? { ...st, id: orig[st.id] } : st, phase)) };
 }
 
-const ftmoAccounts = (cfg) => ['nas100', 'gold', 'ftmo6', 'ftmo1', 'the5ers1', 'lucidf', 'lucid', 'lucid4', 'lucid5', 'lucid6', 'lucid2', 'lucid3', ...PROP_IDS].map((id) => accountOf(cfg, id)).filter((a) => a.enabled);
+const ftmoAccounts = (cfg) => ['nas100', 'gold', 'ftmo6', 'ftmo1', 'prime26', 'the5ers1', 'lucidf', 'lucid', 'lucid4', 'lucid5', 'lucid6', 'lucid2', 'lucid3', ...PROP_IDS].map((id) => accountOf(cfg, id)).filter((a) => a.enabled);
 const TARGET = { 1: 10, 2: 5 };
 
 /**
@@ -1343,7 +1353,7 @@ function dailyReport(cfg, store, arg = '') {
 
 // Tous les fichiers de comptes simulés (positions recalées au changement de source des cours) : vérifié par un test
 // contre accountOf() pour chaque compte, pour qu'aucun nouveau compte ne soit oublié
-const ACCOUNT_FILES = ['ftmo.json', 'ftmo-nas.json', 'ftmo6.json', 'ftmo1.json', 'the5ers1.json', 'lucid.json', 'lucid2.json', 'lucid3.json', 'lucid4.json', 'lucid5.json', 'lucid6.json',
+const ACCOUNT_FILES = ['ftmo.json', 'ftmo-nas.json', 'ftmo6.json', 'ftmo1.json', 'prime26.json', 'the5ers1.json', 'lucid.json', 'lucid2.json', 'lucid3.json', 'lucid4.json', 'lucid5.json', 'lucid6.json',
   'lucid-funded.json', ...PROP_IDS.map((id) => `pf-${id}.json`)];
 /** Positions ouvertes sur ce marché dans un des comptes FTMO / Lucid ? */
 function openOn(store, marketId) {
