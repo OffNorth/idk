@@ -1,0 +1,40 @@
+Compte FTMO 200K « Blitz » (30/12/2026, carte blanche de l'utilisateur : « rapporter le + possible le plus rapidement possible »). Paper seulement.
+
+STRATÉGIES (src/blitz.js) : 3 cassures × Nasdaq 100 et S&P 500, bougies 5 min, séance de New York, tout fermé à 15 h 55
+  nas100 z_noise (zone de bruit × 1,25), z_orb60 (1re heure, achat), z_vb (ouverture ± 0,3 × la veille)
+  spx    z_noise15 (× 1,5), z_orb15 (15 min, achat), z_vbl (ouverture + 0,3 × la veille, achat)
+  Filtre « score » : écart d'ouverture, clôture et corps de la veille, sens. Trades du bot = trades de la recherche (7 017 signaux comparés).
+  R par trade 2011-08 → 2026-11, frais 0,02 % (Nasdaq) / 0,016 % (S&P) : 0,23 · 0,21 · 0,34 · 0,18 · 0,19 · 0,29 (t 3,3 à 4,9 selon la stratégie).
+  Entrée 5 min plus tard : toujours positives (t 2,2 à 4,2). En direct le bot entre environ 1 min après la bougie (médiane 35 s + 30 s d'exécution).
+
+COMPTE : FTMO 2 étapes 200K (règles relues sur ftmo.com le 30/12/2026 : +10 %, +5 %, −5 % par jour, −10 % fixe, 4 jours par étape, 80 %, remboursé)
+  2 % par trade en évaluation, 1,5 % financé (du capital de départ), 1 position par marché, risque ouvert ≤ 3 %, perte du jour + risque ouvert ≤ 3 %,
+  positions fermées dès l'objectif, 2 jours ouvrés d'attente après chaque étape et chaque retrait. Aucun réglage FTMO général (tendance, stop suiveur…).
+  Autres sociétés, mêmes trades, meilleur risque de chacune : FTMO 1 étape 38 k$, LucidDaily 150K 4 à 7 k$, FTMO Futures 5 k$ par an → 2 étapes 200K retenu.
+
+RÉSULTAT SUR 1 AN, vrai moteur du bot (createFtmo) rejoué bougie par bougie, évaluations achetées déduites (1 147 $) :
+                                         moyenne  médiane  10 % pires  années gagnantes  évaluations (réussies)  1er retrait
+  tel que mesuré (2011–2026)              106 k$    90 k$      21 k$        98 %            7,9 (49 %)           jour 46
+  avantage réduit de 40 %                  88 k$    72 k$       4 k$        94 %           10,1 (40 %)           jour 54
+  à l'aveugle, avec score (2016–2026)      70 k$    70 k$       0 k$        89 %            7,1 (42 %)           jour 57
+  à l'aveugle, sans score (2016–2026)      74 k$    58 k$       4 k$        92 %           10,8 (36 %)           jour 58
+  aucun avantage (0 R par trade)           34 k$    27 k$      −8 k$        72 %           13,7 (28 %)           jour 78
+  avantage négatif (−0,06 R)               37 k$    24 k$     −16 k$        71 %           14,3 (26 %)           jour 78
+  « à l'aveugle » : pour chaque année, variantes choisies sur les années d'avant seulement. Le score, lui, a été mis au point sur toutes les années.
+  À l'aveugle avec score : 3 mois 10 k$ de moyenne, 2 k$ de médiane, 54 % en gain ; 6 mois 30 k$, 23 k$, 76 % ; 1er retrait en 3 mois 56 %, en 6 mois 87 %.
+
+ANNÉE PAR ANNÉE (jours de l'année mélangés 40 fois, médiane en k$ ; % de versions gagnantes)
+                       2012 2013 2014 2015 2016 2017 2018 2019 2020 2021 2022 2023 2024 2025 2026
+  avantage − 40 %        82   16  110   45   51   35  129    8   99  123  209   27   55   34   25
+  à l'aveugle             –    –    –    –   15   53  106   20   89  152  141   50   88   11   13
+  % gagnantes (aveugle)   –    –    –    –   83  100  100   78  100  100  100  100  100   83   65
+  R de l'année (aveugle)  –    –    –    –   13   61   91  −23   67  187  165   69   87  −28  −21
+
+LIMITES
+  - Rien sur 4 indices européens (DAX, FTSE, CAC, STOXX : −0,02 R par trade) : l'avantage est propre aux indices US, et négatif en R en 2019, 2025 et 2026.
+  - Même sans avantage la simulation gagne : la perte est limitée au prix de l'évaluation, les gains non. FTMO interdit le rachat de comptes en boucle
+    (« account rolling ») et le risque excessif : il peut refuser un compte. 7 à 14 évaluations par an, 2 à 10 k$ avancés avant le 1er gain.
+  - Trades de FTMO à la minute, glissement réel des stops et refus d'ordre non simulés. 400 000 $ au plus par personne (2 comptes comme celui-ci).
+
+CORRIGÉ EN MÊME TEMPS : spx:n_noise_k2 (Prime 2027) ne pouvait jamais se déclencher en direct. Le bot calcule les indicateurs une fois par marché avec la
+  1re stratégie de la liste ; sur le S&P celle-ci n'est pas une zone de bruit et le champ nsSigma manquait. Calcul à la demande + test sur toutes les stratégies.

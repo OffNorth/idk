@@ -1156,6 +1156,7 @@ STRATEGIES.push(...require('./nas2').NAS2);
 STRATEGIES.push(...require('./gold2').GOLD2);
 STRATEGIES.push(...require('./nasintra').NASINTRA);
 STRATEGIES.push(...require('./research2').RESEARCH2);
+STRATEGIES.push(...require('./blitz').BLITZ); // compte Blitz 200K : 3 cassures × Nasdaq et S&P 500 (30/12/2026)
 STRATEGIES.push(...require('./goldmom').GOLDMOM);
 // Séances d'Asie et de New York (npm run sessions) : à l'essai en paper trading
 STRATEGIES.push(...require('./sessions').SESSIONS);

@@ -116,7 +116,7 @@ const priceOf = (A) => (A.oneDayBase && !(A.id in PRICE) ? priceOf({ ...accountO
 
 // Comptes FTMO (gold, nas100, ftmo6 ; 17/12/2026) : challenge en 2 étapes (+10 % puis +5 %, perte du jour 5 %, perte max 10 %
 // fixe), financé : tout le gain retiré tous les 14 jours, 80 % pour le trader, prix de l'évaluation remboursé au 1er retrait
-const FTMO_IDS = new Set(['gold', 'nas100', 'ftmo6', 'ftmo1', 'prime26', 'prime27']);
+const FTMO_IDS = new Set(['gold', 'nas100', 'ftmo6', 'ftmo1', 'prime26', 'prime27', 'blitz']);
 const isFtmo = (A) => !A.program && (FTMO_IDS.has(A.id) || A.firm === 'FTMO');
 const FTMO_PRICE = { 10000: 89, 25000: 250, 50000: 345, 100000: 540, 200000: 1080 };
 function yearOf(id) {
