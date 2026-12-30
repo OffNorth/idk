@@ -49,8 +49,9 @@ Tu peux baisser ces limites dans reglages.json, pas les monter.
 - Ne le mets pas sur un défi FTMO payé : MT5 affiche ces comptes comme « démo », le programme te
   préviendra, mais c'est à toi de dire non. Il doit d'abord faire ses preuves sur une vraie démo.
 - Si le relais de bougies tourne dans le même MT5, garde le même compte : changer de compte peut
-  le couper. Si ce compte est réel, installe un 2e MT5 dans un autre dossier pour la démo et écris
-  le chemin de son terminal64.exe dans reglages.json, à « chemin_mt5 » (avec des / dans le chemin).
+  le couper. Si ce compte est réel, installe un 2e MT5 dans un autre dossier pour la démo et crée,
+  à côté de ce fichier, un fichier reglages.json avec le chemin de ce 2e MT5 (des / et non des \) :
+  {"chemin_mt5": "C:/MT5-demo/terminal64.exe"}
 - « Algo Trading » est vert mais les ordres sont refusés ? Outils → Options → Expert Advisors :
   décoche l'option qui interdit les ordres venant de l'API Python.
 - Changer de démo : supprime reglages.json et etat.json, puis relance verifier.bat.
