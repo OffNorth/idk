@@ -1,0 +1,16 @@
+// Signaux de base « sortie de la zone de bruit » (1er du jour, contrôle /30 min) + contexte → out/feat_<m>.json
+const L=require('./lib'),fs=require('fs');
+function prep(m){const D=L.days(m,570,960,40);const mv=new Map();D.forEach((d,j)=>{const p=D[j-1];d.pc=p?p.c.at(-1):null;d.po=p?p.o[0]:null;d.O=d.o[0];d.H=Math.max(...d.h);d.Lo=Math.min(...d.l);d.ph=p?p.H:null;d.pl=p?p.Lo:null;d.C=d.c.at(-1);
+ const av=(n)=>{const pr=D.slice(Math.max(0,j-n),j);return pr.length===n?pr.reduce((a,x)=>a+(x.H-x.Lo)/x.O,0)/n:null};d.atr=av(14);d.atr60=av(60);d.atr250=av(250);const ma=n=>j>=n?D.slice(j-n,j).reduce((a,x)=>a+x.C,0)/n:null;d.ma20=ma(20);d.ma50=ma(50);d.ma200=ma(200);
+ d.r1=j>1?D[j-1].C/D[j-2].C-1:null;d.r5=j>5?D[j-1].C/D[j-6].C-1:null;d.r20=j>20?D[j-1].C/D[j-21].C-1:null;const rg=D.slice(Math.max(0,j-7),j).map(x=>(x.H-x.Lo)/x.O);d.nr7=rg.length===7&&rg.at(-1)===Math.min(...rg);d.nr4=rg.length===7&&rg.at(-1)===Math.min(...rg.slice(3));d.prng=p?(p.H-p.Lo)/p.O:null;d.pibs=p?(p.C-p.Lo)/((p.H-p.Lo)||1):null;d.ptr=p?Math.abs(p.C-p.O)/((p.H-p.Lo)||1):null;
+ d.sig={};d.vw=[];let pv=0,vv=0;d.M.forEach((mm,k)=>{const h=mv.get(mm)||[];if(h.length>=14)d.sig[mm+5]=h.slice(-14).reduce((a,b)=>a+b,0)/14;pv+=(d.h[k]+d.l[k]+d.c[k])/3;vv++;d.vw.push(pv/vv)});d.M.forEach((mm,k)=>{const h=mv.get(mm)||[];h.push(Math.abs(d.c[k]/d.O-1));if(h.length>40)h.splice(0,h.length-14);mv.set(mm,h)});d.end=d.M.at(-1)+5});return D}
+module.exports={prep};
+if(require.main===module){const N=prep('nas100'),S=prep('spx');const ix=D=>new Map(D.map(d=>[d.d,d]));const iN=ix(N),iS=ix(S);
+ for(const [m,D,O] of [['nas100',N,iS],['spx',S,iN]]){const out=[];for(const d of D){if(!d.atr60||!d.ma200)continue;const o=O.get(d.d);for(const mult of [1,1.25,1.5]){for(let i=0;i<d.M.length-2;i++){const em=d.M[i]+5;if((em-570)%30!==0||em>=930)continue;const s=d.sig[em];if(!s)continue;const up=Math.max(d.O,d.pc)*(1+mult*s),dn=Math.min(d.O,d.pc)*(1-mult*s),c=d.c[i],vw=d.vw[i],side=c>up?1:c<dn?-1:0;if(!side)continue;
+   const lv=side>0?Math.max(up,vw):Math.min(dn,vw),stops={band:Math.max(Math.abs(c-lv),c*0.002),vwap:Math.max(Math.abs(c-vw),c*0.002),atr25:0.25*d.atr*c,atr50:0.5*d.atr*c,open:Math.max(Math.abs(c-d.O),0.2*d.atr*c)};
+   let oth=null;if(o){const q=L.at(o,em);if(q>=0&&o.sig[em]&&o.pc){const c2=o.c[q],u2=Math.max(o.O,o.pc)*(1+mult*o.sig[em]),n2=Math.min(o.O,o.pc)*(1-mult*o.sig[em]);oth={out:c2>u2?1:c2<n2?-1:0,mv:c2/o.O-1,sg:o.sig[em],gmv:c2/o.pc-1}}}
+   const r={d:d.d,mult,side,em,wd:d.wd,gap:(d.O/d.pc-1)/d.atr,mvO:(c/d.O-1)/s,mvPc:(c/d.pc-1)/d.atr,vwd:side*(c/vw-1)/d.atr,vol:d.atr/d.atr60,volL:d.atr250?d.atr/d.atr250:null,atr:d.atr,ma200:Math.sign(d.pc-d.ma200),ma50:Math.sign(d.pc-d.ma50),ma20:Math.sign(d.pc-d.ma20),r1:d.r1/d.atr,r5:d.r5/d.atr,nr7:d.nr7,nr4:d.nr4,prng:d.prng/d.atr,pibs:d.pibs,ptr:d.ptr,oth,
+    rng:(Math.max(...d.h.slice(0,i+1))-Math.min(...d.l.slice(0,i+1)))/d.O/d.atr,newx:side>0?c>=Math.max(...d.c.slice(0,i+1)):c<=Math.min(...d.c.slice(0,i+1)),brk:side>0?c>d.ph:c<d.pl,t:{}};
+   for(const [k,rk] of Object.entries(stops)){const t=L.trade(d,i,side,c-side*rk,null,Math.min(955,d.end),null);r.t[k]=[t.p,t.sp,t.w,t.x-t.t,t.t,t.e,t.l]}
+   out.push(r);break}}}
+  fs.writeFileSync(__dirname+`/out/feat_${m}.json`,JSON.stringify(out));console.log(m,out.length)}}

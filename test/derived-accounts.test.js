@@ -124,3 +124,26 @@ test('FTMO Prime 2027 : 4 stratégies Nasdaq / S&P suivies en paper, 1 % par tra
   assert.strictEqual(A.riskOf('silver', { id: 'n_orb5s_k1', tf: '5m' }, 1), 0);
   assert.strictEqual(accountOf({ ...cfg, prime27: false }, 'prime27').enabled, false);
 });
+
+test('Prime 2026 / 2027 : trades pris dans les deux sens (simulés sans filtre de tendance) ; FTMO 1 trade par jour garde le filtre', () => {
+  const { createFtmo } = require('../src/ftmoAccount'), { selectStrategies } = require('../src/strategies');
+  const T = Date.UTC(2026, 10, 18, 16) / 1000;
+  const open = (account, key, side, dir) => {
+    const mem = {}, store = { loadJson: (f, d) => mem[f] ?? d, saveJson: (f, v) => { mem[f] = v; }, getMeta: () => null, setMeta: () => {} };
+    const c = { ...cfg, ftmoAi: 'off', autoAdapt: false, fillDelaySec: 0, ftmoTrendFilter: true }, [m, sid] = key.split(':');
+    mem[`${m}.json`] = { trend: { dir }, accounts: {} };
+    const f = createFtmo({ cfg: c, store, account });
+    f.onCycle([], {}, T - 60);
+    const sl = side === 'long' ? 24900 : 25100;
+    f.onCycle([{ type: 'open', market: { id: m, name: m }, strategy: { ...selectStrategies([sid])[0], tf: '5m' }, pos: { side, entry: 25000, sl, initSl: sl, entryT: T } }], { [m]: 25000 }, T);
+    const s = f.load();
+    return { n: Object.keys(s.open).length, skip: s.trendSkip || 0 };
+  };
+  for (const [acc, key] of [['prime26', 'nas100:n_wvb05_k1'], ['prime27', 'nas100:n_firsthour_k2']]) {
+    assert.strictEqual(accountOf(cfg, acc).trendFilter, false);
+    for (const [side, dir] of [['short', 1], ['long', -1], ['long', 0], ['long', 1]]) assert.deepStrictEqual(open(acc, key, side, dir), { n: 1, skip: 0 }, `${acc} ${side}, tendance ${dir}`);
+  }
+  const k1 = accountOf(cfg, 'ftmo1').strategies.find((k) => k.startsWith('nas100:'));
+  assert.deepStrictEqual(open('ftmo1', k1, 'short', 1), { n: 0, skip: 1 });
+  assert.deepStrictEqual(open('ftmo1', k1, 'long', 1), { n: 1, skip: 0 });
+});

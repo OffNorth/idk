@@ -38,3 +38,13 @@ LIMITES
 
 CORRIGÉ EN MÊME TEMPS : spx:n_noise_k2 (Prime 2027) ne pouvait jamais se déclencher en direct. Le bot calcule les indicateurs une fois par marché avec la
   1re stratégie de la liste ; sur le S&P celle-ci n'est pas une zone de bruit et le champ nsSigma manquait. Calcul à la demande + test sur toutes les stratégies.
+
+ESSAIS FAITS ENSUITE (même jour), rien à changer :
+  - Très gros gagnants : 4 trades au-dessus de 10 R (dont +30 R le 13/10/2022). Gain de chaque trade plafonné à 10 R : 63 k$ de moyenne au lieu de 69 k$, à 5 R : 53 k$
+    (à l'aveugle, 142 départs). Le résultat ne repose pas sur quelques coups de chance.
+  - Asie (Nikkei, Hang Seng, ASX), mêmes règles : pas d'avantage net (Nikkei +0,01 à +0,07 R, t ≤ 1,5 ; Hang Seng ≈ 0 à +0,07 ; ASX −0,05 à −0,17) → rien ajouté.
+  - Pause ou demi-risque après 6 ou 12 mois perdants, quand la volatilité se contracte, ou en marché haussier calme : 56 à 93 k$ contre 77 à 92 k$ sans règle, jamais mieux
+    sur les 3 jeux de données → aucune règle ajoutée.
+  - Site : Monte Carlo de Blitz sur 847 vraies années à l'aveugle (départ tous les 3 jours de bourse, 2016 → 2025) : médiane 72 k$, moyenne 71 k$, 10 % pires −148 $,
+    90 % gagnantes, 1re évaluation réussie 44 %, 7,2 évaluations et 7,3 retraits par an.
+  - Comparaison avec les autres comptes sur 2012–2024 : docs/annees-anciennes-2026-12-30.txt.

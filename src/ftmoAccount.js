@@ -278,9 +278,10 @@ function accountOfRaw(cfg, id = 'gold') {
     // FTMO 100K « Prime 2026 » (demande de l'utilisateur, 28/12/2026) : les 12 stratégies intraday au meilleur résultat de l'année 2026,
     // CHOISIES APRÈS COUP. Paper seulement. Simulation 1 an : gain médian 45 653 $ sur 2026 (1re éval réussie 96 %), mais −1 477 $ sur 2025
     // (13 % réussie, 82 % ratée) ; même sélection faite sur janv.–juin 2026 : −0,05 R par trade sur juil.–déc. (docs/prime2026-2026-12-28.txt).
+    // trendFilter: false (v6.106) : choisi et simulé sans le filtre de tendance ; avec lui, 9 245 $ au lieu de 46 869 $ sur 2026.
     const G = accountOfRaw({ ...cfg, ftmoSpeedMul: 1 }, 'gold');
     const list = cfg.prime26Strategies || [], risk = cfg.prime26RiskPct ?? 0.75;
-    return { ...G, id, label: 'Prime 2026', emoji: '🧪', file: 'prime26.json', tag: 'prime26', maxSameDir: 0,
+    return { ...G, id, label: 'Prime 2026', emoji: '🧪', file: 'prime26.json', tag: 'prime26', maxSameDir: 0, trendFilter: false,
       enabled: G.enabled && cfg.prime26 !== false && list.length > 0, strategies: list,
       riskOf: (m, st) => (list.includes(`${m}:${st?.id}`) && st?.tf !== '1d' ? risk : 0) };
   }
@@ -288,9 +289,10 @@ function accountOfRaw(cfg, id = 'gold') {
     // FTMO 100K « Prime 2027 » (demande de l'utilisateur, 28/12/2026) : 4 stratégies Nasdaq / S&P 500 au meilleur résultat sur 16 ans (2011–2026),
     // pas sur une seule année. Méthode vérifiée hors échantillon : choix sur les années passées, résultat de l'année suivante, 2016 → 2026 :
     // +0,07 R par trade, 9 années sur 11 positives en R (docs/prime2027-2026-12-28.txt). Paper seulement ; perdant en 2025 et 2026 dans ce test.
+    // trendFilter: false (v6.106) : choisi et simulé sans le filtre de tendance ; vrai moteur 2012–2026 : 9 461 $ par an en moyenne sans, 2 664 $ avec.
     const G = accountOfRaw({ ...cfg, ftmoSpeedMul: 1 }, 'gold');
     const list = cfg.prime27Strategies || [], risk = cfg.prime27RiskPct ?? 1;
-    return { ...G, id, label: 'Prime 2027', emoji: '🛡️', file: 'prime27.json', tag: 'prime27', maxSameDir: 0,
+    return { ...G, id, label: 'Prime 2027', emoji: '🛡️', file: 'prime27.json', tag: 'prime27', maxSameDir: 0, trendFilter: false,
       enabled: G.enabled && cfg.prime27 !== false && list.length > 0, strategies: list,
       riskOf: (m, st) => (list.includes(`${m}:${st?.id}`) && st?.tf !== '1d' ? risk : 0) };
   }
@@ -974,8 +976,8 @@ function createFtmo({ cfg, store, account = 'gold' }) {
           if ((maxL ?? 0) > 0 && (s.dayLosses || 0) >= maxL) { s.dayCapped = (s.dayCapped || 0) + 1; continue; }
         }
         // FTMO : intraday seulement dans le sens de la tendance journalière de la veille (clôture, EMA 50, EMA 200 alignées ;
-        // rien si neutre), FTMO_TREND_FILTER (npm run lucid-ideas3, idée 17) ; pas sur Lucid (moins bien en test)
-        if (!A.futures && !X && cfg.ftmoTrendFilter && require('./strategies').tfOf(ev.strategy) !== '1d' && !OWN_MARKETS.has(ev.market.id)) {
+        // rien si neutre), FTMO_TREND_FILTER (npm run lucid-ideas3, idée 17) ; pas sur Lucid (moins bien en test), ni sur Prime 2026 / 2027 (A.trendFilter)
+        if (!A.futures && !X && A.trendFilter !== false && cfg.ftmoTrendFilter && require('./strategies').tfOf(ev.strategy) !== '1d' && !OWN_MARKETS.has(ev.market.id)) {
           const tr = store.loadJson(`${ev.market.id}.json`, {})?.trend;
           if (tr && (tr.dir === 0 || (tr.dir === 1) !== (p.side === 'long'))) { s.trendSkip = (s.trendSkip || 0) + 1; continue; }
         }

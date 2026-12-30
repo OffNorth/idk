@@ -7,3 +7,5 @@ Simulation 1 an, règles FTMO 1 étape (1 000 parcours) :
 Même méthode, choix puis période suivante (R moyen par trade) : janv.–juin 2026 +0,17 → juil.–déc. −0,05 ; 2025 +0,18 → 2026 −0,02 ;
   chaque année 2011–2025 (Nasdaq, S&P) +0,15 → +0,01 l'année suivante.
 Limites : argent, Russell et actions mesurés sur ETF / actions Polygon, pas sur les CFD ; frais estimés ; IA validatrice non simulée : sur ce compte elle donne seulement son avis (AI_OBSERVE_ACCOUNTS).
+CORRIGÉ LE 30/12/2026 (v6.106) : ces chiffres sont sans le filtre de tendance du bot, qui s'appliquait pourtant en direct (9 245 $ de médiane sur 2026 avec lui).
+Il est retiré pour ce compte : docs/annees-anciennes-2026-12-30.txt.

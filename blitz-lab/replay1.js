@@ -1,0 +1,34 @@
+// Un compte existant du bot (ACC=ftmo1, luciddaily150…) rejoué par le vrai moteur sur l'historique long, avec les trades de ses stratégies (out/oneday_*.json)
+// COSTK : part des frais (0,02 % Nasdaq, 0,016 % S&P, 0,05 % argent) ; prix ramenés au niveau actuel (taille des contrats)
+const fs=require('fs'),L=require('./lib'),DIR=__dirname;process.chdir(require('path').join(__dirname,'..'));const base=require('../src/config');const {selectStrategies}=require('../src/strategies'),{createFtmo,accountOf}=require('../src/ftmoAccount');console.warn=()=>{};
+const ACC=process.env.ACC||'ftmo1',K=+(process.env.COSTK??.25);const C0={nas100:.02,spx:.016,silver:.05},NOW={nas100:27600,spx:7350,silver:41};
+const cfg0={...base,ftmoAi:'off',autoAdapt:false,ftmoFeeNas:0,ftmoFeeGold:0,ftmoFeeSilver:0,ftmoFeeSpx:0};
+const A=accountOf(cfg0,ACC),P=A.program||require('../src/ftmoAccount').programOf(cfg0,A);const LIST=A.strategies;
+const BARS={},IX={},TR=[],TREND={};
+const J={};for(const f of fs.readdirSync(DIR+'/out').filter(x=>/^oneday_/.test(x))){const m=f.split('_')[1].replace('.json','');Object.assign(J[m]||={},JSON.parse(fs.readFileSync(DIR+'/out/'+f)))}
+for(const m of Object.keys(J)){const f=fs.readFileSync(DIR+`/${m}.bin`),a=new Float64Array(f.buffer,f.byteOffset,f.length/8),B=[],D=[];let cur=null;for(let i=0;i<a.length;i+=5){const loc=a[i]-L.nyOff(a[i])*60,min=Math.floor((loc%86400)/60),wd=new Date(loc*1e3).getUTCDay();if(min<570||min>=960||wd<1||wd>5)continue;const d=Math.floor(a[i]/86400);if(!cur||cur.d!==d){cur={d,o:a[i+1],c:0};D.push(cur)}cur.c=a[i+4];const k=NOW[m]/cur.o;B.push({t:a[i],o:a[i+1]*k,h:a[i+2]*k,l:a[i+3]*k,c:a[i+4]*k});cur.k=k}
+ BARS[m]=B;IX[m]=new Map(B.map((b,i)=>[b.t,i]));const kd=new Map(D.map(x=>[x.d,x.k]));
+ // tendance journalière de la veille (EMA 50 / 200 des clôtures)
+ let e50=D[0].c,e200=D[0].c,n=0;TREND[m]=new Map();for(const x of D){if(n>=210)TREND[m].set(x.d,{dir:(q=>q.c>q.e50&&q.e50>q.e200?1:q.c<q.e50&&q.e50<q.e200?-1:0)(cur={c:D[n-1].c,e50,e200})});e50=x.c*(2/51)+e50*(49/51);e200=x.c*(2/201)+e200*(199/201);n++}
+ for(const [id,l] of Object.entries(J[m])){const key=`${m}:${id}`,rank=LIST.indexOf(key);if(rank<0)continue;const s=selectStrategies([id])[0];for(const t of l){const d=Math.floor(t.t/86400),k=kd.get(d);if(!k||Math.floor(t.x/86400)!==d)continue;const e=t.e*k;TR.push({m,id,rank,s,side:t.s,entry:e,sl:t.sl*k,entryT:t.t,exitT:t.x,exit:t.ex*k-t.s*C0[m]*K/100*e,reason:t.why})}}}
+TR.sort((a,b)=>a.entryT-b.entryT||a.rank-b.rank);
+const DAYS=[];{const by=new Map();const U=new Set(Object.values(BARS).flatMap(B=>B.map(b=>b.t)));for(const t of [...U].sort((a,b)=>a-b)){const d=Math.floor(t/86400);(by.get(d)||by.set(d,[]).get(d)).push(t)}const td=new Map();for(const t of TR){const d=Math.floor(t.entryT/86400);(td.get(d)||td.set(d,[]).get(d)).push(t)}for(const [d,l] of by)if(l.length>=40)DAYS.push({d,date:new Date(d*864e5).toISOString().slice(0,10),T:l,tr:td.get(d)||[]})}
+function run(a,n,{cfg={},perm=null,trace=null}={}){const mem={};const store={loadJson:(f,d)=>mem[f]??d,saveJson:(f,v)=>{mem[f]=v},getMeta:()=>null,setMeta:()=>{}};const F=createFtmo({cfg:{...cfg0,...cfg},store,account:ACC});const FEE=+(process.env.FEE||P.price||540);const REF=P.refund||0;
+ const z={net:-FEE,ev:1,pass:0,pays:0,fail:0,lost:0,fPay:null,trades:0,by:[]};let refund=REF?FEE:0;const MK=Object.keys(BARS);
+ const eat=(out,j)=>{for(const e of out){if(e.type==='open')z.trades++;else if(e.type==='pass'){if((P.steps||1)===1||e.phase!==1){z.pass++;z.net-=+(process.env.ACT||0)}}else if(e.type==='payout'){z.pays++;z.net+=e.trader+refund;refund=0;z.fPay??=j+1}else if(e.type==='fail'){if(/funded/.test(e.why))z.lost++;else z.fail++;z.net-=FEE;z.ev++;refund=REF?FEE:0}if(trace&&!['trade','open'].includes(e.type))trace.push([DAYS[a+j].date,e.type,e.phase||'',e.why||Math.round(e.trader||0),Math.round(z.net)])}};
+ const file=A.file;
+ for(let j=0;j<n&&a+j<DAYS.length;j++){const D=perm?DAYS[perm[j]]:DAYS[a+j],sh=(DAYS[a+j].d-D.d)*86400;for(const m of MK)mem[`${m}.json`]={trend:TREND[m].get(D.d)||null,accounts:{}};eat(F.onCycle([],{},D.T[0]+sh),j);
+  if(D.tr.length){const S=new Set();for(const t of D.tr)for(const b of D.T)if(b>=t.entryT&&b<=t.exitT)S.add(b);const closeEv=t=>({type:'close',market:{id:t.m},strategy:t.s,trade:{entryT:t.entryT+sh,exit:t.exit,exitT:t.exitT+300+sh,reason:t.reason}});
+   for(const b of [...S].sort((x,y)=>x-y)){const end=b+300,px={},worst={};const st=mem[file];const cl=D.tr.filter(t=>t.exitT===b);
+     for(const m of MK){const i=IX[m].get(b);if(i===undefined)continue;const k=BARS[m][i];px[m]=k.c;const p=st&&Object.values(st.open||{}).find(q=>q.market===m);worst[m]=p&&p.sl?(p.side==='long'?Math.max(k.l,p.sl+1e-9*k.c):Math.min(k.h,p.sl-1e-9*k.c)):k.c}
+     eat(F.onCycle(cl.filter(t=>/stop loss|take profit/.test(t.reason)).map(closeEv),worst,end-1+sh),j);
+     eat(F.onCycle([...cl.filter(t=>!/stop loss|take profit/.test(t.reason)).map(closeEv),...D.tr.filter(t=>t.entryT===b).map(t=>({type:'open',market:{id:t.m},strategy:t.s,pos:{side:t.side>0?'long':'short',entry:t.entry,sl:t.sl,initSl:t.sl,tp:null,entryT:t.entryT+sh}}))],px,end+sh),j)}}
+  z.by.push(z.net)}
+ return z}
+module.exports={run,DAYS,TR,A,P};
+if(require.main===module){const N=+process.argv[2]||40;const D24=DAYS.findIndex(d=>d.date>='2024-12-01'),D12=DAYS.findIndex(d=>d.date>='2012-01-01');let sd=777;const rnd=()=>{sd=(sd*1664525+1013904223)%4294967296;return sd/4294967296};
+ const OUT={acc:ACC};const show=(name,r)=>{{const v=r.map(z=>z.net).sort((a,b)=>a-b),q=p=>Math.round(v[Math.floor((v.length-1)*p)]);OUT[name]={n:v.length,moy:Math.round(v.reduce((a,b)=>a+b,0)/v.length),med:q(.5),p10:q(.1),p90:q(.9),pos:Math.round(100*v.filter(x=>x>0).length/v.length),ev:+(r.reduce((a,z)=>a+z.ev,0)/r.length).toFixed(1),pays:+(r.reduce((a,z)=>a+z.pays,0)/r.length).toFixed(1),tr:Math.round(r.reduce((a,z)=>a+z.trades,0)/r.length)}}const v=r.map(z=>z.net).sort((a,b)=>a-b),q=p=>Math.round(v[Math.floor((v.length-1)*p)]),av=f=>r.reduce((a,z)=>a+f(z),0)/r.length;console.log(`${ACC} ${name} (${r.length}) : moyen ${Math.round(av(z=>z.net))} médian ${q(.5)} p10 ${q(.1)} p90 ${q(.9)} gagnant ${Math.round(100*v.filter(x=>x>0).length/v.length)} % | évals ${av(z=>z.ev).toFixed(1)} réussies ${av(z=>z.pass).toFixed(1)} retraits ${av(z=>z.pays).toFixed(1)} financés perdus ${av(z=>z.lost).toFixed(1)} trades ${av(z=>z.trades).toFixed(0)}`)};
+ // tirage au hasard des journées (comme sur le site) puis années réelles
+ const draw=(a,b)=>Array.from({length:N},()=>run(a,252,{perm:Array.from({length:252},()=>a+Math.floor(rnd()*(b-a)))}));
+ const t0=Date.now();show('journées tirées 12/2024–11/2026',draw(D24,DAYS.length));show('journées tirées 2012–11/2024',draw(D12,D24));
+ const real=[];for(let a=D12;a+252<=D24;a+=Math.max(9,Math.floor((D24-252-D12)/N)))real.push(run(a,252));show('vraies années 2012–11/2024',real);if(process.env.JOUT)fs.writeFileSync(process.env.JOUT,JSON.stringify(OUT))}

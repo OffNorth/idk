@@ -16,3 +16,5 @@ k4r1:2025 méd −1 080 | pires −1 620 | gagn 16 %| réussie 13 % ratée 8
 k4r1:2026 méd −1 620 | pires −2 160 | gagn 13 %| réussie 12 % ratée 85 %
 Limites : risque (1 %) et nombre de stratégies (4) réglés sur ces mêmes années 2016–2026 ; les stratégies elles-mêmes ont été écrites en regardant
 surtout 2024–2026 ; frais 0,003 %, avec 0,005 % de plus le gain par trade baisse d'environ 0,01 à 0,02 R ; IA validatrice non simulée (avis seulement).
+CORRIGÉ LE 30/12/2026 (v6.106) : ces chiffres sont sans le filtre de tendance du bot, qui s'appliquait pourtant en direct. Vrai moteur, vraies années 2012–2026 (stratégies choisies
+sur ces mêmes années) : 9 461 $ par an en moyenne sans le filtre, 2 664 $ avec. Il est retiré pour ce compte : docs/annees-anciennes-2026-12-30.txt.

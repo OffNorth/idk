@@ -1,0 +1,5 @@
+*.bin
+__pycache__/
+out/*
+!out/wfsel.json
+!out/wfsel_ns.json
