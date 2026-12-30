@@ -98,3 +98,29 @@ DERNIERS ESSAIS, rien à changer
   - 1 % par trade, évaluation et financé (niveau que FTMO cite pour les professionnels) : 35 k$ de moyenne, 10 % pires −5 k$, 83 % d'années gagnantes, 3,5 évaluations par an
     dont 55 % des premières réussies, 1er retrait vers le jour 131 au lieu de 91. Plus lent, moins cher, plus facile à défendre devant FTMO. BLITZ_RISK_PCT=1, BLITZ_FUNDED_RISK_PCT=1.
   - Sans aucun avantage, la même simulation donne encore 29 k$ par an à 2 % : la moitié du résultat environ vient de la règle du jeu (perte limitée), pas des stratégies.
+
+ET SI LE BOT REMETTAIT SES STRATÉGIES À JOUR CHAQUE JOUR, SEMAINE OU MOIS ? NON (blitz-lab/freq.py, freqsim.js, freq_lire.py)
+  À chaque mise à jour, on reprend la meilleure variante de chacune des 3 familles sur chaque marché d'après les N derniers jours connus, puis on mesure la période d'après.
+  Entrée 1 min après le signal, 2016 → 2026, vrai moteur du compte, 283 départs d'un an. Repère : la méthode de Blitz, une fois par an sur tout le passé.
+    mémoire          1 fois par an    chaque mois     chaque semaine   chaque jour      (moyenne par an, années gagnantes)
+    tout le passé    43 k$, 90 %      48 k$, 90 %     51 k$, 91 %      51 k$, 87 %
+    3 ans                             44 k$, 96 %     54 k$, 90 %      43 k$, 99 %
+    1 an                              28 k$, 66 %     34 k$, 87 %
+    3 mois                            26 k$, 77 %     40 k$, 70 %
+    1 mois                            13 k$, 65 %     19 k$, 66 %      28 k$, 69 %
+  - Suivre les derniers mois détruit le gain : 1 à 6 mois de mémoire donnent −9 à +18 R par an au lieu de 38 à 45 (t −1,5 à −3,2 sur 11 années). Au compte : 13 à 28 k$, une fois 40,
+    alors que des trades au hasard donnent 29 k$ (perte limitée au prix de l'évaluation).
+  - Avec une mémoire longue (3 ans ou tout), le rythme ne change rien de sûr : mieux que « une fois par an » dans 49 à 57 % des départs, t −0,8 à +1,3.
+  - 2025 et 2026 restent faibles avec presque tous les rythmes. « 3 ans » fait mieux en 2025, pas en 2026 : un bon résultat parmi 30 essais.
+  - 43 k$ et non 55 : ici les stratégies sont choisies en comptant la minute de retard. Un écart de 10 k$ entre deux méthodes voisines est donc du bruit.
+  Décision : réglages fixes, revérifiés une fois par an. Le bilan du dimanche (src/adapt.js) ne réentraîne que l'IA validatrice : changer le poids des stratégies y est coupé
+  (ADAPT_STRATEGIES=0), pour la même raison, trouvée avant avec une autre méthode.
+
+PROGRAMME MT5 DÉMO (mt5-demo/, 30/12/2026)
+  Tourne sur le PC, lit les positions du compte simulé Blitz (fonction Supabase « suivi ») et les recopie dans MetaTrader 5 : démo seulement, stop envoyé avec l'ordre, 2 % par trade,
+  3 % par jour, arrêt à 9 % de perte, tout fermé à 15 h 55 New York même si le bot ne répond plus.
+  Essais faits sans vrai MT5 (il n'existe pas sous Linux) : 78 tests avec un faux MT5, dont des journées entières de pannes au hasard ; noms, champs et codes comparés au vrai module
+  MetaTrader5 5.0.6231 ; et rejeu sur les bougies 1 min de 2024 à 2026 avec le vrai moteur du compte (blitz-lab/mt5_etats.js, mt5_rejeu.py) : 717 trades sur 728 pris, 0,089 R par trade
+  contre 0,079 pour le bot (2024 : 44,7 et 37,9 R ; 2025 : 3,3 et 5,7 ; 2026 : 15,9 et 13,0), corrélation 0,98, risque au plus 2,02 %. Les 11 autres : stop de 0,05 % ou moins (6), écart
+  achat / vente trop grand pour le stop (4), risque trop petit pour un lot (1). Le petit avantage du programme (0,01 R par trade) est du hasard, pas un gain.
+  Reste à voir en vrai : délai réel (attendu 45 à 50 s après la bougie), glissement, refus du courtier. `python blitz_demo.py bilan` compare chaque trade à celui du bot.

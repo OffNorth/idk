@@ -228,6 +228,7 @@ src/pnlVideo.js        PnL card videos · src/videoBot.js Telegram side
 src/personalPortfolio.js simulated personal portfolio
 src/catalog.js         strategy catalog (family, verdict, result) used by the PDF
 scripts/make-pdf.py    builds docs/strategies.pdf (+ guide_pdf.py, guide-examples.js)
+mt5-demo/              Windows program that copies the Blitz paper trades into a MetaTrader 5 DEMO account (guide: LISEZMOI.txt)
 docs/                  strategies.pdf, charts, French research log
 ```
 

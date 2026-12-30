@@ -1,0 +1,58 @@
+﻿BLITZ DANS METATRADER 5, SUR UN COMPTE DÉMO
+============================================
+
+Le bot décide sur le serveur. Ce programme, sur ton PC, recopie les trades de son compte
+simulé « Blitz 200K » dans ton MT5 : ouverture, stop, fermeture.
+Démo seulement : il refuse tout compte réel. Il ne demande jamais de mot de passe ni de clé.
+
+
+INSTALLER (une fois)
+--------------------
+1. Mets ce dossier où tu veux, à part du dossier du relais de bougies.
+2. Ouvre MT5 et connecte-toi à un compte DÉMO.
+   Pas de démo ? Dans MT5 : Fichier → Ouvrir un compte → ton courtier → compte de démonstration.
+   Prends un levier de 1:50 ou plus et, si possible, 100 000.
+3. Clique sur le bouton « Algo Trading » en haut de MT5 : il doit être vert.
+4. Double-clique installer.bat, puis verifier.bat.
+   La première fois, il te demande de taper le numéro du compte pour confirmer que c'est ta démo.
+5. Pendant que le Nasdaq est ouvert, double-clique tester.bat : il ouvre puis ferme un ordre minuscule.
+
+
+CHAQUE JOUR
+-----------
+Double-clique lancer.bat et laisse la fenêtre ouverte, avec MT5, PC allumé et Internet.
+Tu peux le laisser tourner la nuit et le week-end : il attend la séance suivante tout seul.
+- Entrées possibles : 15 h 35 à 20 h 00, heure de Paris (Bourse de New York, jours ouvrés).
+- Tout est fermé à 21 h 55. Les jours courts : entrées jusqu'à 17 h 00, fermeture à 18 h 55.
+- Quelques semaines par an (mars, fin octobre), c'est une heure plus tôt : il le sait.
+- Environ 1 trade par jour ; certains jours, aucun.
+
+bilan.bat        compare tes trades à ceux du bot (aussi dans bilan.csv, pour Excel)
+tout_fermer.bat  ferme tout de suite les positions ouvertes par ce programme
+Pour l'arrêter : ferme la fenêtre. Une position ouverte garde son stop chez le courtier,
+mais plus personne ne la ferme à 21 h 55 : lance tout_fermer.bat avant.
+
+
+LES LIMITES (dans le programme, pas seulement chez le bot)
+----------------------------------------------------------
+- 2 % du capital par trade au plus, 3 % ouverts ou perdus par jour, 6 trades par jour.
+- À 9 % de perte totale il n'ouvre plus rien : c'est un défi raté. Relance lancer.bat pour recommencer.
+- Un signal de plus de 3 minutes n'est pas pris, et un signal n'est jamais pris deux fois.
+- Une position sans stop est refermée. Il ne touche jamais aux positions que tu ouvres toi-même.
+Tu peux baisser ces limites dans reglages.json, pas les monter.
+
+
+À SAVOIR
+--------
+- Ne le mets pas sur un défi FTMO payé : MT5 affiche ces comptes comme « démo », le programme te
+  préviendra, mais c'est à toi de dire non. Il doit d'abord faire ses preuves sur une vraie démo.
+- Si le relais de bougies tourne dans le même MT5, garde le même compte : changer de compte peut
+  le couper. Si ce compte est réel, installe un 2e MT5 dans un autre dossier pour la démo et écris
+  le chemin de son terminal64.exe dans reglages.json, à « chemin_mt5 » (avec des / dans le chemin).
+- « Algo Trading » est vert mais les ordres sont refusés ? Outils → Options → Expert Advisors :
+  décoche l'option qui interdit les ordres venant de l'API Python.
+- Changer de démo : supprime reglages.json et etat.json, puis relance verifier.bat.
+- Le programme empêche la mise en veille automatique, pas celle du capot d'un portable.
+- Le journal complet est dans journal.log.
+
+Argent fictif. Ce n'est pas un conseil d'investissement.
