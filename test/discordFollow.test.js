@@ -116,3 +116,44 @@ test('bilan : vendredi après la clôture, pertes comprises, chaque call compté
 test('mondayOf : lundi minuit à New York', () => {
   for (const d of ['2027-01-04T00:00:00', '2027-01-06T13:00:00', '2027-01-10T23:59:00']) assert.strictEqual(F.mondayOf(ny(d)), ny('2027-01-04T00:00:00'));
 });
+
+test('clôture : la limite de perte du jour d\'un compte ne ferme pas le call (Silver du 29/12/2026)', async () => {
+  const s = mkStore(), posted = [], postFn = mkPost(posted);
+  await D.sendCalls(CFG, s, [open(P, 'Apex'), open(P, 'The5ers')], { postFn });
+  F.noteCloses(s, [close(P, 26970, 'Apex daily loss limit ($1,000): day over', T + 300, 'Apex')]);
+  await F.tick(CFG, s, { now: T + 330, postFn });
+  assert.strictEqual(posted.length, 1, 'rien d\'annoncé');
+  F.noteCloses(s, [close(P, 27075, 'take profit', T + 4800, 'The5ers')]);
+  await F.tick(CFG, s, { now: T + 4830, postFn });
+  assert.match(posted[1][1].embeds[0].title, /TP hit/);
+});
+
+test('clôture : un compte hors « 1 trade/jour » qui garde le même trade en donne la vraie fin', async () => {
+  const s = mkStore(), postFn = mkPost([]);
+  await D.sendCalls(CFG, s, [open(P, 'A'), { ...open(P, 'Ultra'), oneDay: false }], { postFn });
+  F.noteCloses(s, [close(P, 26910, 'Lucid Trading rule', T + 300, 'A')]);
+  assert.strictEqual(s.getMeta('discordCalls')[0].end, undefined);
+  F.noteCloses(s, [close(P, 26900, 'stop loss', T + 360, 'Ultra')]);
+  assert.strictEqual(s.getMeta('discordCalls')[0].why, 'sl');
+});
+
+test('clôture : chaque motif de closeAll est reconnu comme propre à un compte', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../src/ftmoAccount.js'), 'utf8');
+  const reasons = [...src.matchAll(/closeAll\(s, prices, t, (?:`([^`]*)`|'([^']*)')/g)].map((m) => (m[1] || m[2]).replace(/\$\{/g, ''));
+  assert.ok(reasons.length >= 7, `motifs trouvés : ${reasons.length}`);
+  for (const r of reasons) assert.match(r, F.OWN_RULE);
+  for (const r of ['take profit', 'stop loss', 'exit signal', 'trailing stop (FTMO account)', 'session end']) assert.doesNotMatch(r, F.OWN_RULE);
+});
+
+test('correction : un call fermé à tort reprend la vraie fin, une seule fois', () => {
+  const s = mkStore(), k = `silver:w:${T}`, solo = `silver:z:${T}`;
+  const c = { market: 'silver', side: 'short', entry: 41.96, sl: 42.27, tp: 41.7275, t: T, ok: true, end: T + 300, why: 'closed', exit: 42.05, r: -0.29, told: 1 };
+  s.setMeta('discordCalls', [{ ...c, k }, { ...c, k: solo }]);
+  const t = { market: 'silver', sid: 'w', entryT: T, entry: 42.115, side: 'short' }; // échelle du site : +0,155
+  const trades = [{ acct: 'a', t: { ...t, exit: 42.205, reason: 'Apex daily loss limit ($1,000): day over', exitT: T + 300 } }, { acct: 'b', t: { ...t, exit: 41.8825, reason: 'take profit', exitT: T + 4845 } }];
+  assert.strictEqual(F.repairCloses(s, trades), 1);
+  const [a, b] = s.getMeta('discordCalls');
+  assert.deepStrictEqual([a.why, a.r, a.end, a.told, Math.round(a.exit * 1e4) / 1e4], ['tp', 0.75, T + 4845, 1, 41.7275]);
+  assert.strictEqual(b.why, 'closed', 'sans preuve, rien n\'est changé');
+  assert.strictEqual(F.repairCloses(s, trades), 0);
+});

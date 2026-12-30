@@ -190,7 +190,9 @@ function sendCalls(cfg, store, items, { postFn = post, imageFn = require('./disc
   for (const [k, body, market] of todo) {
     // Journal des calls : tous les comptes qui ont pris ce trade, pas seulement celui gardé par mergeSimilar
     const mine = kept.filter((x) => x.type === 'open' && `o:${x.p.market}:${x.p.sid}:${x.p.entryT}` === k);
-    if (mine.length) follow.noteOpen(store, mine[0].p, [...new Set(mine.map((x) => x.account))]);
+    // … y compris les comptes hors « 1 trade/jour » : si ceux du call sautent sur leur limite, un autre donne la vraie fin (TP ou SL)
+    const holders = items.filter((x) => x.type === 'open' && `o:${x.p.market}:${x.p.sid}:${x.p.entryT}` === k);
+    if (mine.length) follow.noteOpen(store, mine[0].p, [...new Set([...mine, ...holders].map((x) => x.account))]);
     chain = chain.then(async () => {
       const png = cfg.discordImage && mine.length ? await imageFn(cfg, mine[0].p) : null;
       return [await postCall(postFn, webhookFor(cfg, market), body, png), png];
