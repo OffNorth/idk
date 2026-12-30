@@ -11,7 +11,8 @@ Tout se lance DEPUIS ce dossier. Les prix (*.bin) et les résultats (out/) ne so
      BLIND=1 Y0=2016 : trades choisis à l'aveugle ; sans BLIND : stratégies du bot. rdist.js <part de l'avantage gardée> <fichier> = répartition sur 1 an.
      BLIND=1 Y0=2016 node rmix.js 1 out/m3 40 2016-2021 (et out/m4 40 2022-2026) : chaque année avec ses jours mélangés 40 fois, lu par years_join.js
      Retard à l'entrée : python3 bougies-1min.py NSXUSD nas100 (et SPXUSD spx), node retard.js nas100 ; LATE=60 (120, 180, 300) devant replay.js, mcblitz.js, rmix.js, pf_blitz.js.
-     Le site utilise LATE=60 pour Blitz. Semaines jamais vues : ext.js (prolonge les .bin avec Yahoo, dans un autre dossier).
+     Ordre limité : python3 limites.py NSXUSD nas100 puis node limites.js nas100. Risque par trade : node risque.js. SELLATE=60 devant fam_wf.js : variantes mesurées avec 1 min de retard.
+     Règle FTMO des 2 heures appliquée partout (TARD=1 devant replay.js : sans). Le site utilise LATE=60 pour Blitz. Semaines jamais vues : ext.js (prolonge les .bin avec Yahoo, dans un autre dossier).
      Trades en direct d'un compte contre les signaux attendus : node direct.js blitz 2027-01-04 (bougies Yahoo ; petites différences normales avec celles du PC).
 4. AUTRES COMPTES, VRAI MOTEUR. oneday.js <marché> <id,id…> <suffixe> → trades de leurs stratégies sur 16 ans :
      nas100 a n_mom10_t05,n_orb15_t05,n_orb10l_t075 · b n_orb30l_t075,n_or60_t05,n_crabel4_t05 · c n_crabel7_15_t075,n_wvb05_t075,n_wvb07_t05
