@@ -76,7 +76,10 @@ async function delayedFills(cfg, events, accounts, { fetcher, since = {}, sleep 
   if (!(delay > 0)) return null;
   const ids = marketsToFill(events, accounts);
   if (!ids.length) return null;
-  await sleep(delay * 1000);
+  // Délai compté depuis le signal : le temps déjà passé à relever les autres marchés en fait partie
+  const at = events.filter((ev) => ids.includes(ev.market.id)).map((ev) => (ev.type === 'open' ? ev.pos?.entryT : ev.trade?.exitT)).filter(Number.isFinite);
+  const spent = at.length ? Math.max(0, Date.now() - Math.max(...at) * 1000) : 0;
+  await sleep(Math.max(0, delay * 1000 - spent));
   const t = Math.floor(Date.now() / 1000);
   const fills = {};
   await Promise.all(ids.map(async (id) => {

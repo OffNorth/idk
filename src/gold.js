@@ -363,6 +363,7 @@ class MarketTrader {
     // g_aglead : bougies 5 min de l'argent (Yahoo SI=F)
     if (this.strategies.some((s) => s.needsSilver)) await require('./aglead').refresh().catch((err) => console.warn(`[${M.id}] argent indisponible (${err.message})`));
     let data;
+    const asked = Math.floor(Date.now() / 1000);
     try {
       data = await M.fetch(tfs, { needsFx, needsVix, aux: auxList });
     } catch (err) {
@@ -388,6 +389,9 @@ class MarketTrader {
       }
     }
     const now = Math.floor(Date.now() / 1000);
+    // Une bougie intraday est jugée une seule fois, à sa clôture : elle doit avoir été lue APRÈS sa fin. data.asOf : heure
+    // jusqu'à laquelle les bougies reçues sont définitives (src/mt5.js, src/markets.js) ; sinon heure du début du passage
+    const asOf = Math.min(now, Number.isFinite(data.asOf) ? data.asOf : asked);
     // Indicateurs calculés une fois par unité de temps et par famille de stratégies, sur les bougies clôturées
     const kindOf = (s) => (s.compute ? 'scalp2' : s.intraday ? 'intraday' : 'all');
     const byTf = {};
@@ -396,7 +400,7 @@ class MarketTrader {
       const key = `${tf}:${kindOf(strat)}`;
       if (byTf[key] || !series[tf]) continue;
       const sec = TF_SEC[tf];
-      const closed = series[tf].filter((c) => c.t + sec <= now);
+      const closed = series[tf].filter((c) => c.t + sec <= (sec < 86400 ? asOf : now));
       const ind = strat.compute ? strat.compute(closed, sec, M.id)
         : strat.intraday ? require('./intraday').computeIntraday(closed, sec, series['1h'])
           : computeAll(closed, daily, sec, fx, vix, aux);
@@ -435,7 +439,8 @@ class MarketTrader {
           events.push(this.#close(strat, acc, continuous ? hit.price : price, continuous ? hit.reason : `${hit.reason} (gap)`, now));
         }
       }
-      if (acc.position && stops) acc.position.checkedFrom = now;
+      // (bougie en cours relue au prochain passage : un stop touché dans ses dernières secondes n'est pas manqué)
+      if (acc.position && stops) acc.position.checkedFrom = Math.max(acc.position.entryT || 0, asOf);
 
       // 2. Nouvelle bougie clôturée sur l'unité de temps de la stratégie → évaluation
       const d = byTf[`${tfOf(strat)}:${kindOf(strat)}`];
