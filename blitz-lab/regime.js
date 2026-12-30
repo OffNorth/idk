@@ -1,0 +1,11 @@
+// Une règle connue la veille sépare-t-elle les bonnes périodes des mauvaises ? (trades du compte, réels ou choisis à l'aveugle)
+process.env.DIST=1;process.env.QUIET=1;const R=require('./replay'),{data}=require('./gen');const D=R.DAYS;const nq=new Map(data('nas100').map(d=>[d.d,d]));
+const tr=[];const leg={};const all=[];D.forEach((d,i)=>{const x=nq.get(d.date)||{};let s=0;for(const t of d.tr){tr.push({i,id:t.id,r:t.r,y:+d.date.slice(0,4),x});s+=t.r}all.push(s);for(const id of ['z_noise','z_orb60','z_vb','z_noise15','z_orb15','z_vbl'])(leg[id]||=[]).push(d.tr.filter(t=>t.id===id).reduce((a,t)=>a+t.r,0))});
+const cum=a=>{const c=[0];for(const v of a)c.push(c.at(-1)+v);return c};const CA=cum(all),CL=Object.fromEntries(Object.entries(leg).map(([k,v])=>[k,cum(v)]));const past=(c,i,n)=>i>=n?c[i]-c[i-n]:null;
+const st=l=>{const n=l.length;if(n<30)return `n${n}`;const m=l.reduce((a,t)=>a+t.r,0)/n,sd=Math.sqrt(l.reduce((a,t)=>a+(t.r-m)**2,0)/n);return `${m>=0?'+':''}${m.toFixed(3)} R (t ${(m/sd*Math.sqrt(n)).toFixed(1)}, n ${n})`};
+console.log(process.env.BLIND?'== à l aveugle':'== stratégies du compte','tout',st(tr));
+for(const n of [60,125,250,500]){const a=tr.filter(t=>past(CA,t.i,n)!==null);console.log(`compte, ${n} jours d'avant : gagnants →`,st(a.filter(t=>past(CA,t.i,n)>0)),' perdants →',st(a.filter(t=>past(CA,t.i,n)<=0)))}
+for(const n of [125,250,500]){const a=tr.filter(t=>past(CL[t.id],t.i,n)!==null);console.log(`stratégie, ${n} jours d'avant : gagnante →`,st(a.filter(t=>past(CL[t.id],t.i,n)>0)),' perdante →',st(a.filter(t=>past(CL[t.id],t.i,n)<=0)))}
+const q=(f,nom)=>{const v=tr.map(t=>f(t.x)).filter(Number.isFinite).sort((a,b)=>a-b);const c=[0,.25,.5,.75,1].map(p=>v[Math.floor((v.length-1)*p)]);console.log(nom,[0,1,2,3].map(k=>`${c[k].toFixed(3)}–${c[k+1].toFixed(3)} : ${st(tr.filter(t=>{const z=f(t.x);return z>=c[k]&&(k===3?z<=c[4]:z<c[k+1])}))}`).join(' | '))};
+q(x=>x.atr*100,'amplitude 14 j (%)');q(x=>x.atr/x.atr250,'amplitude 14 j / 1 an');q(x=>x.atr/x.atr60,'amplitude 14 j / 3 mois');q(x=>x.pc/x.ma200-1,'écart à la moyenne 200 j');q(x=>x.r20,'mouvement 20 j');
+const wd=['','lun','mar','mer','jeu','ven'];console.log('jour',[1,2,3,4,5].map(w=>wd[w]+' '+st(tr.filter(t=>t.x.wd===w))).join(' | '));

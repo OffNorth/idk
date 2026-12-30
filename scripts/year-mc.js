@@ -131,11 +131,15 @@ function yearOf(id) {
   // NEWS=1 (défaut) : compte à plat autour des annonces USD fortes (A.newsFlat, LucidDaily financé) : trade intraday encore
   // ouvert dans une fenêtre (5 min avant → 2 min après, calendrier approximatif de src/newsCal.js) retiré (gain inconnu à la sortie forcée)
   const NC = require('../src/newsCal'), NEWS = process.env.NEWS !== '0';
+  // Filtre de tendance journalière que le bot applique en direct sur les comptes CFD (FTMO, The5ers ; FTMO_TREND_FILTER), oublié ici jusqu'au
+  // 30/12/2026 : gains surestimés (FTMO 100K 1 trade/jour : 25 000 $ affichés). TREND=0 pour l'enlever. Tendance de la veille : scripts/mc-trend.js
+  const TREND = FT && !A.futures && !A.fixedRisk && A.trendFilter !== false && cfg.ftmoTrendFilter && process.env.TREND !== '0' ? require('../src/mcTrend.json').markets : null;
   const daysFor = (phase) => DAYS.map((day) => day.flatMap((x) => {
     if (NEWS && A.newsFlat?.includes(phase) && x.i && NC.overlaps(NC.approxEvents(day.date), day.base + x.o, day.base + x.o + x.d)) return [];
     const [m, sid] = x.s.split(':'), st = { id: sid, tf: x.i ? '5m' : '1d' };
     // INTRA=1 (15/12/2026) : pas de position gardée la nuit (règles des prop firms futures) : journalières à 0 ; une fois financé,
     // les stratégies intraday de l'évaluation au risque d'évaluation × FK (au lieu des journalières)
+    if (TREND && x.i) { const d = TREND[m]?.[day.date]; if (d !== undefined && (d === 0 || (d === 1) !== (x.l < x.e))) return []; }
     const riskPct = INTRA ? (!x.i ? 0 : phase === 'funded' ? A.riskOf(m, st, 'eval') * FK : A.riskOf(m, st, phase) * EM)
       : A.riskOf(m, st, phase) * (phase === 'funded' ? FX : EM);
     return riskPct > 0 ? [{ ...x, m, riskPct: riskPct * (x.aiMul ?? 1) }] : [];

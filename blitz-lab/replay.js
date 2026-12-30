@@ -1,0 +1,34 @@
+// Vrai moteur du compte (createFtmo du bot) rejoué bougie par bougie sur l'historique : trades des stratégies du bot (backtest), règles FTMO, retraits, évaluations rachetées
+const fs=require('fs'),L=require('./lib');process.chdir(require('path').join(__dirname,'..'));const base=require('../src/config');const {selectStrategies}=require('../src/strategies'),{backtest}=require('../src/gold'),{createFtmo}=require('../src/ftmoAccount');
+console.warn=()=>{};
+const LIST=(process.env.LIST||base.blitzStrategies.join(',')).split(',');const COST={nas100:.02,spx:.016};
+const cfg0={...base,ftmoAi:'off',autoAdapt:false,ftmoFeeNas:.01,ftmoFeeGold:.008};
+const BARS={},IX={},TR=[];
+function load(){for(const m of ['nas100','spx']){const f=fs.readFileSync(__dirname+`/${m}.bin`),a=new Float64Array(f.buffer,f.byteOffset,f.length/8),B=[];for(let i=0;i<a.length;i+=5){const loc=a[i]-L.nyOff(a[i])*60,min=Math.floor((loc%86400)/60),wd=new Date(loc*1e3).getUTCDay();if(min<570||min>=960||wd<1||wd>5)continue;B.push({t:a[i],o:a[i+1],h:a[i+2],l:a[i+3],c:a[i+4],v:0})}BARS[m]=B;IX[m]=new Map(B.map((b,i)=>[b.t,i]));
+  LIST.forEach((k,rank)=>{const [mm,id]=k.split(':');if(mm!==m)return;const s=selectStrategies([id])[0];const bt=backtest(s,B,{size:1000,feePct:0,financingPct:0,barSec:300,market:m}).list;const R=[];for(const t of bt){if(t.exitT===undefined)continue;const sl=t.initSl??t.sl,side=t.side==='long'?1:-1;R.push({m,id,rank,s,side,entry:t.entry,sl,entryT:t.entryT,exit:t.exit,exitT:t.exitT,reason:t.reason,r:(side*(t.exit/t.entry-1)*100-COST[m])/(Math.abs(t.entry-sl)/t.entry*100)})}const F=R.filter(t=>t.entryT>=Date.UTC(2011,7,15)/1000);const mean=F.reduce((a,t)=>a+t.r,0)/F.length;for(const t of F)TR.push({...t,mean});if(!process.env.QUIET)console.log(k,F.length,'trades',mean.toFixed(3),'R','sortie:',[...new Set(F.map(t=>t.reason))].join('/'))})}
+ TR.sort((a,b)=>a.entryT-b.entryT||a.rank-b.rank);for(const t of TR)if(Math.floor(t.exitT/86400)>Math.floor(t.entryT/86400)){const B=BARS[t.m];let i=IX[t.m].get(t.entryT);while(i+1<B.length&&Math.floor(B[i+1].t/86400)===Math.floor(t.entryT/86400))i++;t.exitT=B[i].t;t.exit=B[i].c;t.reason='exit signal';if(B[i].t===t.entryT)t.drop=1}}
+load();
+if(process.env.BLIND){TR.length=0;const cwd=process.cwd();process.chdir(__dirname);const {wfdays}=require('./wfacct'),{SETS}=require('./wfcmp'),{data}=require('./gen');const fam={noise:['z_noise','z_noise15'],orb:['z_orb60','z_orb15'],vb:['z_vb','z_vbl']};const ix={};for(const m of ['nas100','spx'])ix[m]=new Map(data(m).map(d=>[d.d,d]));
+ for(const f of Object.keys(fam))for(const m of ['nas100','spx']){const {D}=wfdays('top1',[m[0]+f]);for(const l of D)for(const t of l){if(t.m!==m)continue;const d=ix[m].get(t.d),id=fam[f][m==='spx'?1:0],s=selectStrategies([id])[0];const stop=t.P.at(-1)[0]<=-t.sp+1e-7;TR.push({m,id,rank:LIST.indexOf(`${m}:${id}`),s,side:t.side,entry:t.e,sl:t.e*(1-t.side*t.sp/100),entryT:d.T[t.i],exit:t.e*(1+t.side*t.p/100),exitT:d.T[t.i+t.P.length],reason:stop?'stop loss':'exit signal',r:(t.p-t.cost)/t.sp,mean:0})}}
+ process.chdir(cwd);TR.sort((a,b)=>a.entryT-b.entryT||a.rank-b.rank);if(!process.env.QUIET)console.log('test à l aveugle :',TR.length,'trades',(TR.reduce((a,t)=>a+t.r,0)/TR.length).toFixed(3),'R')}
+// jours de séance : [jour, liste des pas de temps utiles]
+const DAYS=[];{const by=new Map();const U=new Set([...BARS.nas100,...BARS.spx].map(b=>b.t));for(const t of [...U].sort((a,b)=>a-b)){const d=Math.floor(t/86400);if(t<Date.UTC(+(process.env.Y0||2011),process.env.Y0?0:7,process.env.Y0?1:15)/1000)continue;(by.get(d)||by.set(d,[]).get(d)).push(t)}const td=new Map();for(const t of TR){const d=Math.floor(t.entryT/86400);(td.get(d)||td.set(d,[]).get(d)).push(t)}for(const [d,l] of by)DAYS.push({d,date:new Date(d*864e5).toISOString().slice(0,10),T:l,tr:(td.get(d)||[]).filter(t=>!t.drop)})}
+function run(a,n,{keep=1,cfg={},trace=null,perm=null,rec=null,riskDay=null}={}){const mem={};const store={loadJson:(f,d)=>mem[f]??d,saveJson:(f,v)=>{mem[f]=v},getMeta:()=>null,setMeta:()=>{}};const c={...cfg0,...cfg};const F=createFtmo({cfg:c,store,account:'blitz'});const FEE=1147;
+ const z={net:-FEE,ev:1,pass1:0,pass:0,pays:0,paid:0,fail:0,lost:0,fPay:null,trades:0,skip:0};let refund=FEE;const by=[];
+ const eat=(out,j)=>{for(const e of out){if(rec)rec(e,j,z);if(e.type==='open')z.trades++;else if(e.type==='pass'){if(e.phase===1)z.pass1++;else z.pass++}else if(e.type==='payout'){z.pays++;z.paid+=e.trader+refund;z.net+=e.trader+refund;refund=0;z.fPay??=j+1}else if(e.type==='fail'){if(/funded/.test(e.why))z.lost++;else z.fail++;z.net-=FEE;z.ev++;refund=FEE}if(trace&&e.type!=='trade'&&e.type!=='open')trace.push([DAYS[a+j].date,e.type,e.phase||'',e.why||Math.round(e.trader||0),Math.round(z.net)])}};
+ for(let j=0;j<n&&a+j<DAYS.length;j++){if(riskDay){const k=riskDay(perm?perm[j]:a+j);c.blitzRiskPct=(cfg.blitzRiskPct??2)*k;c.blitzFundedRiskPct=(cfg.blitzFundedRiskPct??1.5)*k}const D=perm?DAYS[perm[j]]:DAYS[a+j],sh=(DAYS[a+j].d-D.d)*86400;const s0=D.T[0]+sh;eat(F.onCycle([],{},s0),j);if(D.tr.length){const S=new Set();for(const t of D.tr)for(const b of D.T)if(b>=t.entryT&&b<=t.exitT)S.add(b);
+   const closeEv=t=>({type:'close',market:{id:t.m},strategy:t.s,trade:{entryT:t.entryT+sh,exit:t.exit-t.side*(1-keep)*t.mean*Math.abs(t.entry-t.sl),exitT:t.exitT+300+sh,reason:t.reason}});
+   for(const b of [...S].sort((x,y)=>x-y)){const end=b+300;const px={},worst={};
+     const stops=D.tr.filter(t=>t.exitT===b&&t.reason==='stop loss').map(closeEv);
+     const st=mem['blitz.json'];for(const m of ['nas100','spx']){const i=IX[m].get(b);if(i===undefined)continue;const k=BARS[m][i];px[m]=k.c;const p=st&&Object.values(st.open||{}).find(q=>q.market===m);worst[m]=p?(p.side==='long'?Math.max(k.l,p.sl+1e-9*k.c):Math.min(k.h,p.sl-1e-9*k.c)):k.c}
+     eat(F.onCycle(stops,worst,end-1+sh),j);
+     const rest=D.tr.filter(t=>(t.exitT===b&&t.reason!=='stop loss')||(t.exitT<b&&mem['blitz.json'].open[`${t.m}:${t.s.id}:${t.entryT+sh}`])).map(closeEv);
+     const opens=D.tr.filter(t=>t.entryT===b).map(t=>({type:'open',market:{id:t.m},strategy:t.s,pos:{side:t.side>0?'long':'short',entry:t.entry,sl:t.sl,initSl:t.sl,tp:null,entryT:t.entryT+sh}}));
+     eat(F.onCycle([...rest,...opens],px,end+sh),j)}
+   const left=Object.keys(mem['blitz.json']?.open||{});if(left.length)z.left=(z.left||0)+left.length}
+  by.push(z.net)}
+ const s=mem['blitz.json'];z.riskSkip=s.riskSkip||0;z.by=by;return z}
+module.exports={run,DAYS,TR,BARS,IX};
+module.exports.dist=dist;
+function dist(o,H=252,step=9,part=0,parts=1){const r=[];let k=0;for(let a=0;a+H<=DAYS.length;a+=step,k++)if(k%parts===part)r.push(run(a,H,o));return r}
+if(require.main===module&&!process.env.DIST){const tr=[];const t0=Date.now();const z=run(0,DAYS.length,{trace:tr});console.log(JSON.stringify({...z,by:undefined}),(Date.now()-t0)/1000+' s');console.log(tr.slice(0,40).map(x=>x.join(' ')).join('\n'))}

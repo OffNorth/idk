@@ -1867,3 +1867,11 @@ prix à vérifier avant d'acheter. Non simulés : 3 jours gagnants à 500 $ (The
 
 LucidDaily 150K : un stop peut dépasser la perte max (4 500 $) ; la rentabilité vient du rachat répété d'évaluations (≈ 14 000 $ de frais par an).
 FTMO 1 trade/jour laissé à 2 % : 2e moitié 11 770 $ contre 7 988 $ à 1,5 %.
+
+## 28/12 → 30/12/2026 : Prime 2026, Prime 2027, Blitz, et tous les comptes sur 2012–2024
+
+- **Prime 2026** (12 stratégies choisies après coup sur 2026) : `docs/prime2026-2026-12-28.txt`. **Prime 2027** (4 stratégies Nasdaq / S&P 500 choisies sur 2011–2026) : `docs/prime2027-2026-12-28.txt`.
+- **Blitz** (FTMO 2 étapes 200K, 6 cassures Nasdaq / S&P 500, 2 % par trade) : environ 70 000 $ par an sur 2016–2026 avec des réglages choisis à l'aveugle ; 2025 et 2026 faibles (11 000 et 13 000 $). `docs/blitz-2026-12-30.txt`.
+- **Les comptes « 1 trade par jour » et Ultra Prime ne tiennent pas hors des 2 années qui ont servi à les choisir** : −4 700 à +3 200 $ par an sur 2012–2024. `docs/annees-anciennes-2026-12-30.txt`.
+- **Erreur corrigée** : la Monte Carlo (`scripts/year-mc.js`) n'appliquait pas le filtre de tendance que le bot applique en direct sur FTMO et The5ers. Les tableaux FTMO / The5ers de ce journal
+  écrits avant le 30/12/2026 sont donc trop optimistes (exemple : FTMO 100K 1 trade/jour 25 246 → 7 808 $, The5ers 27 493 → 6 817 $). Prime 2026 / 2027, simulés sans ce filtre, ne l'ont plus en direct depuis v6.106.

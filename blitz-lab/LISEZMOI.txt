@@ -1,0 +1,20 @@
+Labo du compte Blitz et des essais sur années anciennes (30/12/2026). Résultats : docs/blitz-2026-12-30.txt, docs/annees-anciennes-2026-12-30.txt.
+Tout se lance DEPUIS ce dossier. Les prix (*.bin) et les résultats (out/) ne sont pas dans git, sauf out/wfsel*.json (stratégies choisies à l'aveugle).
+
+1. PRIX. Bougies 5 min HistData 2010 → 2026 dans ../data/research/<symbole>-5m.json (../scripts/histdata.py, ../scripts/histdata-index.py), puis
+     python3 prep.py NSXUSD nas100 · python3 prep.py SPXUSD spx · python3 prep.py XAGUSD silver   → nas100.bin, spx.bin, silver.bin
+   Asie : python3 asia_prep.py JPXJPY nikkei Asia/Tokyo, puis asia.js (remis sur l'horloge de New York ; heure d'été : +1 h dans HistData).
+2. RECHERCHE. node feat.js · node fam_wf.js nas100 0.02 · node fam_wf.js spx 0.016 (toutes les variantes, R par jour)
+     python3 wfsel.py → out/wfsel.json : pour chaque année, les variantes les meilleures sur les années d'AVANT ; wfsel2.py : pareil sans le filtre « score »
+     score.py (filtre), delay.js (entrée retardée), minstop.js, asia2.js, regime.js + regsim.js (pauses), rcap.js (gros gagnants plafonnés)
+3. BLITZ, VRAI MOTEUR DU BOT (../src/ftmoAccount.js) bougie par bougie : replay.js
+     BLIND=1 Y0=2016 : trades choisis à l'aveugle ; sans BLIND : stratégies du bot. rdist.js <part de l'avantage gardée> <fichier> = répartition sur 1 an.
+     BLIND=1 Y0=2016 node rmix.js 1 out/m3 40 2016-2021 (et out/m4 40 2022-2026) : chaque année avec ses jours mélangés 40 fois, lu par years_join.js
+4. AUTRES COMPTES, VRAI MOTEUR. oneday.js <marché> <id,id…> <suffixe> → trades de leurs stratégies sur 16 ans :
+     nas100 a n_mom10_t05,n_orb15_t05,n_orb10l_t075 · b n_orb30l_t075,n_or60_t05,n_crabel4_t05 · c n_crabel7_15_t075,n_wvb05_t075,n_wvb07_t05
+            d n_orb10l_t075_k1,n_crabel7_15_t075_k15 · _p27 n_noise_k2,n_firsthour_k2 ; silver n_wvb05_t075,n_crabel7_15_t075 ; spx n_mom10_t1be · _p27 n_noise_k2,n_wvb05_k2
+     ACC=ftmo1 FEE=540 ACT=0 node years.js → out/acc/y_ftmo1.json (année par année + vraies années 2012–2024). comptes.txt : compte, prix d'une évaluation, activation.
+     cover.js : stratégies sans historique long. whyftmo.js, oldftmo.js, p27trend.js : filtre de tendance.
+5. SITE (public/data/mc). node mcblitz.js out/mcb_0.json 0/2 et out/mcb_1.json 1/2, puis node mcblitz_join.js <dossier> → blitz.json ; node years_join.js <dossier> → years.json
+     Plusieurs comptes : ACC=… FEE=… node pf_old.js pour chaque compte (ftmo1 d'abord), node pf_blitz.js old, puis 0 et 2 (0/2 et 1/2), puis node pf_join.js <dossier>
+     Le reste vient de ../scripts/site-mc.js.

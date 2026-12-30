@@ -174,7 +174,9 @@ The most useful ones:
 | `LUCID_SAFE_SKIP_EVENTS` | fomc | Lucid safe evaluation: no intraday trade on these announcement days (fomc, cpi, nfp; empty to turn off) |
 | `LUCID_INTRADAY_MAX_LOSSES_DAY` | 2 | Lucid intraday evaluation: day over after this many losing trades (faster to the first funded account) |
 | `NASX` / `FTMO_NASX_RISK_PCT` | 1 / 0.3 | Nasdaq futures (NQ=F) 24h: Trader Dale volume accumulation outside the New York session, FTMO account only |
-| `FTMO_TREND_FILTER` / `FTMO_DAY_LOCK_PCT` | 1 / 5 | FTMO intraday only with the daily trend; day locked at +5% during the challenge (pass 42/47/69% → 51/53/84%) |
+| `FTMO_TREND_FILTER` / `FTMO_DAY_LOCK_PCT` | 1 / 5 | FTMO and The5ers intraday only with the daily trend (not on Prime 2026, Prime 2027 and Blitz); day locked at +5% during the challenge (pass 42/47/69% → 51/53/84%) |
+| `BLITZ` / `BLITZ_RISK_PCT` / `BLITZ_FUNDED_RISK_PCT` | 1 / 2 / 1.5 | paper FTMO 200K 2-step account "Blitz": 6 Nasdaq / S&P 500 breakouts, everything closed at 15:55 New York (docs/blitz-2026-12-30.txt) |
+| `PRIME26` / `PRIME27` | 1 / 1 | paper FTMO 100K accounts: the 12 best strategies of 2026 picked in hindsight / 4 index strategies picked on 2011–2026 |
 | `LUCID_NO_NAS_DAILY` | 1 | no Nasdaq daily strategies on Lucid (multi-day Nasdaq buys blocked the intraday evaluation): median time to a passed evaluation 125 → 42 days, funded payouts ≈ −15% |
 | `LUCID_NO_CROSS_HEDGE` | 1 | no opposite positions from one Lucid account to another (Lucid forbids hedging between accounts) |
 | `LUCID_FUNDED_DAILY_ONLY` / `LUCID_DAILY_DAY_MGMT` | 1 / 0 | funded Lucid on daily strategies only / day management on the daily evaluation |
@@ -197,6 +199,7 @@ npm run check       # syntax check
 
 Research scripts (`npm run <name>`) re-run any study from the PDF, for example `research`, `ftmo`, `lucid-research`,
 `ai-research`, `sessions`, `ideas`, `optimize`, `optimize2`. Historical data is cached in `data/research/`.
+`blitz-lab/` replays the accounts with the bot's real engine on 2011–2026 (see `blitz-lab/LISEZMOI.txt`).
 
 ## Project layout
 
