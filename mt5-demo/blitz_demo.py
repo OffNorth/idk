@@ -614,7 +614,8 @@ class Blitz:
         info = self.mt5.symbol_info(p.symbol)
         code, r = self.ordre(info, p.type == self.mt5.POSITION_TYPE_SELL, p.volume, position=p.ticket, note='Blitz fin')
         if code not in (self.mt5.TRADE_RETCODE_DONE, self.mt5.TRADE_RETCODE_DONE_PARTIAL, self.mt5.TRADE_RETCODE_PLACED):
-            self.avis(f'ATTENTION {p.symbol} pas encore fermé : {CODES.get(code, r)}. Je réessaie ; tu peux aussi la fermer dans MT5.', f'ferme{p.ticket}{code}')
+            pourquoi = CODES.get(code) or f'réponse pas claire de MT5 {r}'
+            self.avis(f'ATTENTION {p.symbol} pas encore fermé : {pourquoi}. Je réessaie ; tu peux aussi la fermer dans MT5.', f'ferme{p.ticket}{code}')
 
     def suivre(self, mes):
         """Positions qui ont disparu (stop touché, fermées par nous ou à la main) : résultat lu dans l'historique de MT5."""

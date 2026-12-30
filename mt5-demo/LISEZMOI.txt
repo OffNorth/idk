@@ -8,12 +8,14 @@ Démo seulement : il refuse tout compte réel. Il ne demande jamais de mot de pa
 
 INSTALLER (une fois)
 --------------------
-1. Mets ce dossier où tu veux, à part du dossier du relais de bougies.
+1. Clic droit sur le zip → Extraire tout. Mets le dossier où tu veux, à part du relais de bougies.
 2. Ouvre MT5 et connecte-toi à un compte DÉMO.
    Pas de démo ? Dans MT5 : Fichier → Ouvrir un compte → ton courtier → compte de démonstration.
    Prends un levier de 1:50 ou plus et, si possible, 100 000.
 3. Clique sur le bouton « Algo Trading » en haut de MT5 : il doit être vert.
 4. Double-clique installer.bat, puis verifier.bat.
+   Si Windows affiche « Windows a protégé votre ordinateur » : Informations complémentaires →
+   Exécuter quand même (il le fait pour tout fichier téléchargé).
    La première fois, il te demande de taper le numéro du compte pour confirmer que c'est ta démo.
 5. Pendant que le Nasdaq est ouvert, double-clique tester.bat : il ouvre puis ferme un ordre minuscule.
 
