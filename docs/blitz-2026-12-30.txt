@@ -124,3 +124,6 @@ PROGRAMME MT5 DÉMO (mt5-demo/, 30/12/2026)
   contre 0,079 pour le bot (2024 : 44,7 et 37,9 R ; 2025 : 3,3 et 5,7 ; 2026 : 15,9 et 13,0), corrélation 0,98, risque au plus 2,02 %. Les 11 autres : stop de 0,05 % ou moins (6), écart
   achat / vente trop grand pour le stop (4), risque trop petit pour un lot (1). Le petit avantage du programme (0,01 R par trade) est du hasard, pas un gain.
   Reste à voir en vrai : délai réel (attendu 45 à 50 s après la bougie), glissement, refus du courtier. `python blitz_demo.py bilan` compare chaque trade à celui du bot.
+  Premier essai sur le vrai PC (30/12 au soir) : la démo MetaQuotes-Demo, celle du relais de bougies, donne les prix de USTEC et US500 mais n'autorise pas les trades (trade_mode = 0).
+  Version 1.1 : le programme le dit clairement et n'enregistre rien de ce compte ; nouvelle_demo.bat pour changer de démo (82 tests). Démo conseillée : l'essai gratuit FTMO (2-Step, type
+  Standard, MT5, 14 jours, renouvelable, un seul à la fois, objectif 5 % au lieu de 10), dans un 2e MT5, sans toucher à celui du relais.

@@ -11,6 +11,7 @@ Il ne demande ni mot de passe ni clé : il se sert du MT5 déjà ouvert et conne
     python blitz_demo.py lancer        suit Blitz (fenêtre à laisser ouverte)
     python blitz_demo.py bilan         compare tes trades à ceux du bot
     python blitz_demo.py tout-fermer   ferme les positions ouvertes par ce programme
+    python blitz_demo.py nouvelle-demo passe à un autre compte démo (essai gratuit renouvelé, autre courtier)
 
 Garde-fous, vérifiés ici et pas seulement par le bot :
   - un seul compte, choisi par son numéro, et seulement si MT5 dit que c'est une démo ; contrôlé avant chaque ordre ;
@@ -33,7 +34,7 @@ import time
 import traceback
 import urllib.request
 
-VERSION = '1.0'
+VERSION = '1.1'
 DOSSIER = os.path.dirname(os.path.abspath(__file__))
 SERVEUR = 'https://glvxxxoxcxsxdnbofgqf.supabase.co/functions/v1'
 COMPTE_BOT = 'blitz'
@@ -273,7 +274,8 @@ class Blitz:
     def connecter(self):
         chemin = os.path.normpath(self.cfg['chemin_mt5']) if self.cfg['chemin_mt5'] else ''
         if not (self.mt5.initialize(chemin) if chemin else self.mt5.initialize()):
-            raise Attente(f'MT5 ne s’ouvre pas {self.mt5.last_error()} : ouvre-le et connecte-toi à ton compte démo')
+            raise Attente(f'MT5 ne s’ouvre pas {self.mt5.last_error()} : ' + (f'je ne trouve pas {chemin}, corrige « chemin_mt5 » dans reglages.json' if chemin and not os.path.exists(chemin)
+                                                                              else 'ouvre-le et connecte-toi à ton compte démo'))
 
     def compte(self):
         """Le compte ouvert dans MT5, seulement si c'est la démo choisie. Appelé avant chaque ordre."""
@@ -287,7 +289,7 @@ class Blitz:
         if a.trade_mode != self.mt5.ACCOUNT_TRADE_MODE_DEMO:
             raise Refus(f'le compte {a.login} n’est pas un compte démo : je ne fais rien')
         if self.cfg['compte'] and a.login != int(self.cfg['compte']):
-            raise Refus(f'MT5 est sur le compte {a.login}, pas sur ta démo {self.cfg["compte"]} : je ne fais rien')
+            raise Refus(f'MT5 est sur le compte {a.login}, pas sur ta démo {self.cfg["compte"]} : je ne fais rien. Si c’est ta nouvelle démo, lance nouvelle_demo.bat')
         return a
 
     def positions(self, symbole=None):
@@ -315,7 +317,7 @@ class Blitz:
         for m in NOMS:
             if m in self.sym:
                 continue
-            ref, choisi, muet = prix.get(m), self.cfg['symboles'].get(m), None
+            ref, choisi, muet, coupes = prix.get(m), self.cfg['symboles'].get(m), None, []
             if choisi:
                 noms = [choisi]
             else:
@@ -324,10 +326,14 @@ class Blitz:
                 for s in tous:
                     b = re.sub(r'[^A-Z0-9&]', '', s.name.upper())
                     r = next((i for i, x in enumerate(RACINES[m]) if b.startswith(x)), None)
-                    if r is not None and s.trade_mode == self.mt5.SYMBOL_TRADE_MODE_FULL and not getattr(s, 'expiration_time', 0):
-                        rang[s.name] = (r, len(s.name))
+                    if r is not None and not getattr(s, 'expiration_time', 0):
+                        rang[s.name] = (s.trade_mode != self.mt5.SYMBOL_TRADE_MODE_FULL, r, len(s.name))  # ceux qu'on peut trader d'abord
                 noms = sorted(rang, key=rang.get)[:8]
             for nom in noms:
+                info = self.mt5.symbol_info(nom)
+                if info and info.trade_mode != self.mt5.SYMBOL_TRADE_MODE_FULL:
+                    coupes.append(nom)
+                    continue
                 if not self.mt5.symbol_select(nom, True):
                     continue
                 try:
@@ -340,6 +346,9 @@ class Blitz:
                     break
             if m not in self.sym and muet:
                 raise Attente(f'MT5 n’a pas encore de prix pour {muet}')
+            if m not in self.sym and coupes:
+                a = self.mt5.account_info()
+                raise Refus(f"{NOMS[m]} : ce courtier donne le prix de {coupes[0]} mais n’y autorise pas les trades (serveur {a.server if a else '?'}). Il faut une démo d’un autre courtier, voir LISEZMOI.txt")
             if m not in self.sym:
                 raise Refus(f'{NOMS[m]} introuvable chez ce courtier' + (f' (« {choisi} »)' if choisi else '') + ' : écris son nom exact dans reglages.json, « symboles »')
         return self.sym
@@ -712,6 +721,9 @@ class Blitz:
         a = self.compte()
         if self.cfg['compte']:
             return a
+        if not self.lu:  # première fois : si ce courtier ne propose pas les deux indices, on le sait avant d'enregistrer le compte
+            self.lu = self.lire_bot()
+        self.symboles()
         self._dire(f'\nCompte ouvert dans MT5 : n° {a.login}, serveur {a.server}, solde {nb(a.balance)} {a.currency}, levier 1:{a.leverage}. MT5 dit : compte démo.')
         if PROPS.search(f"{a.server} {a.company} {getattr(a, 'name', '')}"):
             self._dire('\nC’est un compte de prop firm. Un défi PAYÉ s’affiche aussi comme « démo » dans MT5, et ce programme n’a pas encore fait ses preuves :\n'
@@ -813,6 +825,24 @@ class Blitz:
                    else f'PAS FERMÉ : {CODES.get(code, r)}. Ferme-le à la main dans MT5.')
         return bool(ferme and p.sl)
 
+    def nouvelle_demo(self):
+        """Repart de zéro sur le compte ouvert dans MT5. L'ancien historique est gardé à côté ; rien ne change tant que le numéro n'est pas confirmé."""
+        verrou, ancien = self.verrouiller(), self.cfg['compte']
+        try:
+            self.cfg.update(compte=0, capital=0)
+            self.connecter()
+            if self.compte().login == ancien:
+                raise Refus(f'MT5 est encore sur la démo {ancien} : connecte-le d’abord à la nouvelle')
+            self.choisir_compte()
+            if self.etat['positions']:
+                self._dire(f"ATTENTION : {len(self.etat['positions'])} position(s) notée(s) ouverte(s) sur l’ancienne démo {ancien}. Si elle existe encore, ferme-les à la main.")
+            if os.path.exists(self.f_etat):
+                os.replace(self.f_etat, os.path.join(self.dossier, f'etat-{ancien}.json'))
+            self.etat = {'debut': None, 'vus': {}, 'positions': {}, 'trades': [], 'jours': {}}
+        finally:
+            verrou.close()
+        return self.verifier()
+
     def tout_fermer(self):
         self.connecter()
         self.compte()
@@ -908,16 +938,21 @@ class Blitz:
             self.avis('ERREUR inattendue (je continue) :\n' + traceback.format_exc(), 'bug' + str(sys.exc_info()[1]))
             return 3
 
-    def lancer(self):
+    @staticmethod
+    def verrouiller():
         verrou = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         try:
             verrou.bind(('127.0.0.1', PORT))
         except OSError:
             verrou.close()
             raise Refus('le programme tourne déjà dans une autre fenêtre')
+        return verrou
+
+    def lancer(self):
+        verrou = self.verrouiller()  # gardé ouvert tant que le programme tourne
         ne_pas_dormir()
         self.demarrer()
-        while True:
+        while verrou:
             self.dormir(self.passage())
 
 
@@ -932,7 +967,7 @@ def ne_pas_dormir():
 
 def main(args):
     commande = args[0] if args else 'lancer'
-    if commande not in ('verifier', 'test', 'lancer', 'bilan', 'tout-fermer'):
+    if commande not in ('verifier', 'test', 'lancer', 'bilan', 'tout-fermer', 'nouvelle-demo'):
         print(__doc__)
         return 2
     for flux in (sys.stdout, sys.stderr):
@@ -949,7 +984,7 @@ def main(args):
         mt5 = None
     b = Blitz(mt5)
     try:
-        r = {'verifier': b.verifier, 'test': b.test, 'lancer': b.lancer, 'bilan': b.bilan, 'tout-fermer': b.tout_fermer}[commande]()
+        r = {'verifier': b.verifier, 'test': b.test, 'lancer': b.lancer, 'bilan': b.bilan, 'tout-fermer': b.tout_fermer, 'nouvelle-demo': b.nouvelle_demo}[commande]()
         return 0 if r is not False else 1
     except (Refus, Attente) as err:
         print(f'\nARRÊT : {err}')

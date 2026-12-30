@@ -890,6 +890,27 @@ class Symboles(Base):
         with self.assertRaises(B.Refus):
             self.b.preparer()
 
+    def test_trading_coupe_chez_ce_courtier(self):
+        """MetaQuotes-Demo : USTEC et US500 ont un prix, mais trade_mode = 0. Le dire, et ne rien enregistrer de ce compte."""
+        self.poste(compte=None)
+        for n in ('USTEC', 'US500'):
+            self.mt5.infos[n].trade_mode = 0
+        for commande in ('verifier', 'demarrer'):
+            with self.assertRaisesRegex(B.Refus, 'donne le prix de USTEC mais n’y autorise pas'):
+                getattr(self.programme(lambda q: '555001'), commande)()
+            self.assertFalse(os.path.exists(os.path.join(self.dossier, 'reglages.json')))
+        self.poste(reglages={'symboles': {'nas100': 'USTEC'}})
+        self.mt5.infos['USTEC'].trade_mode = 3  # fermeture seulement
+        with self.assertRaisesRegex(B.Refus, 'autorise pas'):
+            self.b.preparer()
+
+    def test_un_autre_nom_se_trade(self):
+        self.poste(prix={'USTEC': 25000.0, 'US100.cash': 25001.0, 'US500': 7000.0})
+        self.mt5.infos['USTEC'].trade_mode = 0
+        self.mt5.infos['US100.cash'] = self.mt5.symbole('US100.cash', 2)
+        self.b.preparer()
+        self.assertEqual(self.b.sym, {'nas100': 'US100.cash', 'spx': 'US500'})
+
 
 class Commandes(Base):
     def test_verifier(self):
@@ -944,6 +965,41 @@ class Commandes(Base):
         self.assertTrue(self.programme().tout_fermer())
         self.assertEqual(self.mt5.pos, [autre])
 
+    def test_nouvelle_demo(self):
+        """Essai gratuit renouvelé : nouveau numéro, compteurs à zéro, chemin et symboles gardés, ancien historique mis de côté."""
+        self.poste(reglages={'chemin_mt5': 'C:/FTMO/terminal64.exe'})
+        self.tourner(3)
+        p = self.w.ouvrir()
+        self.tourner(25)
+        self.w.fermer(p)
+        self.tourner(90)
+        fichier = lambda n: os.path.join(self.dossier, n)
+        with self.assertRaisesRegex(B.Refus, 'encore sur la démo 555001'):
+            self.programme(lambda q: '555001').nouvelle_demo()
+        self.mt5.compte.login, self.mt5.compte.balance = 777002, 200000.0
+        with self.assertRaisesRegex(B.Refus, 'nouvelle_demo.bat'):
+            self.programme().verifier()
+        with self.assertRaises(B.Refus):
+            self.programme(lambda q: '555001').nouvelle_demo()  # mauvais numéro tapé : rien ne change
+        self.assertEqual(B.lire_json(fichier('reglages.json'), {})['compte'], 555001)
+        self.assertEqual(len(B.lire_json(fichier('etat.json'), {})['trades']), 1)
+        self.assertTrue(self.programme(lambda q: '777002').nouvelle_demo())
+        c = B.lire_json(fichier('reglages.json'), {})
+        self.assertEqual((c['compte'], c['capital'], c['chemin_mt5']), (777002, 200000.0, 'C:/FTMO/terminal64.exe'))
+        self.assertEqual(len(B.lire_json(fichier('etat-555001.json'), {})['trades']), 1)
+        self.programme()
+        self.tourner(3)
+        self.assertEqual((self.b.etat['trades'], self.b.jour()['n']), ([], 0))
+        self.w.ouvrir(sid='z_vb', d=0.004)
+        self.tourner(70)  # hors de la fin d'une bougie, le bot n'est relu qu'une fois par minute
+        self.assertAlmostEqual((self.mt5.pos[0].price_open - self.mt5.pos[0].sl) * self.mt5.pos[0].volume, 4000, delta=20)
+
+    def test_chemin_faux(self):
+        self.poste(reglages={'chemin_mt5': 'C:/PasLa/terminal64.exe'})
+        self.mt5.initialize = lambda *a: False
+        with self.assertRaisesRegex(B.Attente, 'corrige « chemin_mt5 »'):
+            self.b.verifier()
+
     def test_une_seule_copie(self):
         import socket
         v = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -951,8 +1007,9 @@ class Commandes(Base):
         port, B.PORT = B.PORT, v.getsockname()[1]
         try:
             self.poste()
-            with self.assertRaises(B.Refus):
-                self.b.lancer()
+            for commande in ('lancer', 'nouvelle_demo'):
+                with self.assertRaisesRegex(B.Refus, 'tourne déjà'):
+                    getattr(self.programme(), commande)()
         finally:
             B.PORT = port
             v.close()

@@ -6,17 +6,31 @@ simulé « Blitz 200K » dans ton MT5 : ouverture, stop, fermeture.
 Démo seulement : il refuse tout compte réel. Il ne demande jamais de mot de passe ni de clé.
 
 
+QUELLE DÉMO ?
+-------------
+Il faut une démo où le Nasdaq et le S&P 500 se tradent. Celle de MetaQuotes (MetaQuotes-Demo, proposée
+par défaut dans MT5) donne leurs prix mais n'autorise pas les trades.
+- Le mieux : l'essai gratuit FTMO (2-Step, sur MetaTrader 5). 14 jours, renouvelable, avec les prix et
+  presque les règles du vrai défi. Il se crée dans l'espace client de ftmo.com.
+- Sinon, la démo d'un courtier qui propose ces deux indices, levier 1:50 ou plus, 100 000 si possible.
+
+Le relais de bougies tourne dans ton MT5 actuel ? N'y change pas de compte : le bot perdrait ses bougies.
+Installe un 2e MT5 dans un autre dossier pour la démo et crée, à côté de ce fichier, un fichier
+reglages.json avec le chemin de ce 2e MT5 (des / et non des \) :
+{"chemin_mt5": "C:/MT5-demo/terminal64.exe"}
+Le relais doit être fixé sur le chemin de son propre MT5, sinon il pourrait se connecter au mauvais.
+
+
 INSTALLER (une fois)
 --------------------
 1. Clic droit sur le zip → Extraire tout. Mets le dossier où tu veux, à part du relais de bougies.
-2. Ouvre MT5 et connecte-toi à un compte DÉMO.
-   Pas de démo ? Dans MT5 : Fichier → Ouvrir un compte → ton courtier → compte de démonstration.
-   Prends un levier de 1:50 ou plus et, si possible, 100 000.
+2. Ouvre MT5 et connecte-toi à la démo.
 3. Clique sur le bouton « Algo Trading » en haut de MT5 : il doit être vert.
 4. Double-clique installer.bat, puis verifier.bat.
    Si Windows affiche « Windows a protégé votre ordinateur » : Informations complémentaires →
    Exécuter quand même (il le fait pour tout fichier téléchargé).
-   La première fois, il te demande de taper le numéro du compte pour confirmer que c'est ta démo.
+   La première fois, il te demande de taper le numéro du compte pour confirmer que c'est ta démo
+   (et ESSAI GRATUIT si c'est un essai de prop firm).
 5. Pendant que le Nasdaq est ouvert, double-clique tester.bat : il ouvre puis ferme un ordre minuscule.
 
 
@@ -31,6 +45,8 @@ Tu peux le laisser tourner la nuit et le week-end : il attend la séance suivant
 
 bilan.bat        compare tes trades à ceux du bot (aussi dans bilan.csv, pour Excel)
 tout_fermer.bat  ferme tout de suite les positions ouvertes par ce programme
+nouvelle_demo.bat  passe à une autre démo (essai gratuit fini, autre courtier) : ferme d'abord la
+                 fenêtre de lancer.bat et connecte MT5 au nouveau compte. L'ancien historique est gardé.
 Pour l'arrêter : ferme la fenêtre. Une position ouverte garde son stop chez le courtier,
 mais plus personne ne la ferme à 21 h 55 : lance tout_fermer.bat avant.
 
@@ -48,13 +64,8 @@ Tu peux baisser ces limites dans reglages.json, pas les monter.
 --------
 - Ne le mets pas sur un défi FTMO payé : MT5 affiche ces comptes comme « démo », le programme te
   préviendra, mais c'est à toi de dire non. Il doit d'abord faire ses preuves sur une vraie démo.
-- Si le relais de bougies tourne dans le même MT5, garde le même compte : changer de compte peut
-  le couper. Si ce compte est réel, installe un 2e MT5 dans un autre dossier pour la démo et crée,
-  à côté de ce fichier, un fichier reglages.json avec le chemin de ce 2e MT5 (des / et non des \) :
-  {"chemin_mt5": "C:/MT5-demo/terminal64.exe"}
 - « Algo Trading » est vert mais les ordres sont refusés ? Outils → Options → Expert Advisors :
   décoche l'option qui interdit les ordres venant de l'API Python.
-- Changer de démo : supprime reglages.json et etat.json, puis relance verifier.bat.
 - Le programme empêche la mise en veille automatique, pas celle du capot d'un portable.
 - Le journal complet est dans journal.log.
 
