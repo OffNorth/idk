@@ -140,6 +140,13 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
   }
 
   // Clôtures notées même quand les messages sont en pause, sinon un call resterait ouvert pour toujours dans le bilan
+  // Une seule fois (v6.108) : calls fermés à tort par la limite d'un seul compte, remis à leur vraie fin
+  try {
+    if (!store.getMeta('discordRepair108') && (store.getMeta('discordCalls') || []).some((c) => c.why === 'closed')) {
+      const n = require('./discordFollow').repairCloses(store, require('./livePush').buildTrades(cfg, store));
+      if (n) console.log(`[discord] ${n} clôture(s) de call corrigée(s)`);
+    }
+  } catch (err) { console.warn('[discord] correction des clôtures :', err.message); }
   try { require('./discordFollow').noteCloses(store, calls); } catch (err) { console.warn('[discord]', err.message); }
   if (publish && calls.length) { // rien ne part sans webhook réglé
     try { require('./discord').sendCalls(cfg, store, calls); } catch (err) { console.warn('[discord]', err.message); }

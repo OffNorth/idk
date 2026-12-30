@@ -21,8 +21,12 @@ const rTxt = (r) => `${r < 0 ? '-' : '+'}${Math.abs(r).toFixed(2)}R`;
 const keyOf = (p) => `${p.market}:${p.sid}:${p.entryT}`;
 const load = (store) => (store.getMeta('discordCalls') || []).map((c) => ({ ...c }));
 const save = (store, list) => store.setMeta('discordCalls', list.slice(-KEEP));
-/** Clôture propre à UN compte (limite de perte, annonce, stratégie retirée) : le trade continue peut-être sur les autres. */
-const OWN_RULE = / rule$|^flat for US news|^strategy removed/;
+/**
+ * Clôture propre à UN compte (toutes celles de closeAll dans src/ftmoAccount.js, plus la stratégie retirée) : le trade continue
+ * peut-être sur les autres. 30/12/2026 : « daily loss limit … day over » manquait, et deux calls Silver finis au TP (23 et 29/12)
+ * ont été annoncés « Closed » en perte. Tout nouveau motif de closeAll doit être reconnu ici (test/discordFollow.test.js le vérifie).
+ */
+const OWN_RULE = / rule$|daily loss limit|^day locked at|^step target reached|^reset|^flat for US news|^strategy removed/;
 
 /** Note un call qui part (avant l'envoi). accounts : comptes qui ont pris ce trade. */
 function noteOpen(store, p, accounts) {
@@ -72,6 +76,32 @@ function noteCloses(store, items) {
     n++;
   }
   if (n) save(store, list);
+}
+
+/**
+ * Corrige UNE fois les calls notés « closed » à cause de la limite d'un seul compte (avant la v6.108) : la vraie fin du trade est
+ * dans l'historique des comptes qui l'ont gardé. trades : [{ acct, t }] de buildTrades (src/livePush.js). Le palmarès de pnl se met
+ * à jour ensuite tout seul ; rien n'est renvoyé dans les salons. Retourne le nombre de calls corrigés.
+ */
+function repairCloses(store, trades) {
+  if (store.getMeta('discordRepair108')) return 0;
+  const list = load(store);
+  let n = 0;
+  for (const c of list) {
+    if (c.why !== 'closed') continue;
+    const t = trades.map((x) => x.t).find((x) => keyOf(x) === c.k && /^(take profit|stop loss)/.test(x.reason || ''));
+    if (!t) continue;
+    const move = t.exit - t.entry, risk = Math.abs(c.entry - c.sl); // écart entrée → sortie : le même à l'échelle du site et à celle du call
+    if (!(risk > 0) || !Number.isFinite(move)) continue;
+    c.exit = c.entry + move;
+    c.r = Math.round(((c.side === 'long' ? 1 : -1) * move / risk) * 100) / 100;
+    c.why = /^take profit/.test(t.reason) ? 'tp' : 'sl';
+    c.end = t.exitT;
+    n++;
+  }
+  if (n) save(store, list);
+  store.setMeta('discordRepair108', Math.floor(Date.now() / 1000));
+  return n;
 }
 
 const label = (cfg, c) => `${c.side === 'long' ? 'BUY' : 'SELL'} · ${require('./discord').mname(cfg, c.market)}`;
@@ -226,4 +256,4 @@ async function tick(cfg, store, { now = Math.floor(Date.now() / 1000), postFn } 
   return n;
 }
 
-module.exports = { noteOpen, noteSent, noteFree, noteCloses, closeMessage, recapMessage, boardMessage, calledOn, mondayOf, tick };
+module.exports = { OWN_RULE, noteOpen, noteSent, noteFree, noteCloses, repairCloses, closeMessage, recapMessage, boardMessage, calledOn, mondayOf, tick };
