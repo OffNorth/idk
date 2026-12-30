@@ -38,12 +38,15 @@ function night({ id, entry = 21 * 60, exit = 7 * 60, stopPct = 0.8, trend = fals
  * demi-heures : achat au-dessus, vente en dessous ; sortie si le prix repasse le VWAP ou la borne ; tout fermé à la fin.
  */
 function noise({ id, market = 'nas100', look = 14, every = 30, name, desc }) {
-  const compute = (c, s, m) => {
-    const x = computeScalp2(c, s, m);
+  // En direct, le bot calcule les indicateurs une fois par marché avec la 1re stratégie de la liste : si ce n'est pas une zone de bruit,
+  // nsSigma manquait et la stratégie ne se déclenchait jamais (S&P 500 du compte Prime 2027, corrigé le 30/12/2026) → calcul à la demande.
+  const add = (x, s) => {
+    if (x.nsSigma) return x;
+    const c = x.candles;
     const n = c.length;
     const open = x.sess.open;
     const end = x.sess.close;
-    const mins = s / 60;
+    const mins = (s || x.barSec || 300) / 60;
     const dOpen = new Array(n).fill(null);
     const move = new Array(n).fill(null);
     let dd = null; let o = null;
@@ -67,17 +70,18 @@ function noise({ id, market = 'nas100', look = 14, every = 30, name, desc }) {
       if (h.length > look * 2) h.splice(0, h.length - look);
       hist.set(k, h);
     }
-    Object.assign(x, { nsOpen: dOpen, nsSigma: sigma, nsMins: mins });
-    return x;
+    return Object.assign(x, { nsOpen: dOpen, nsSigma: sigma, nsMins: mins });
   };
+  const compute = (c, s, m) => add(computeScalp2(c, s, m), s);
   return {
     id, name, desc, tf: '5m', onlyTf: ['5m'], markets: [market], scalp: true, research2: true, warmup: 300, compute,
     evaluate(x, i) {
+      add(x);
       const m = x.min[i];
       const endM = m + (x.nsMins || 5);
       const fl = !weekday(x, i) || endM >= x.sess.close - 5 || m < x.sess.open;
       const out = { entry: null, exitLong: fl, exitShort: fl, sl: 0, tp: null };
-      if (fl || !x.nsSigma || x.nsSigma[i] === null || !x.pClose[i]) return out;
+      if (fl || x.nsSigma[i] === null || !x.pClose[i]) return out;
       const o = x.nsOpen[i];
       const up = Math.max(o, x.pClose[i]) * (1 + x.nsSigma[i]);
       const dn = Math.min(o, x.pClose[i]) * (1 - x.nsSigma[i]);
