@@ -1,0 +1,3 @@
+*.npz
+tr_*.json
+__pycache__/
