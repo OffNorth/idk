@@ -67,7 +67,7 @@ test('Blitz : 6 stratégies, un signal par jour au plus, jamais d’information 
         assert.strictEqual(r.exitLong, end >= 955 || holiday(x.day[i]), `${st.id} ${end}`);
         if (!r.entry) continue;
         n++;
-        assert.ok(!days.has(x.day[i]) && end <= 930 && r.sl / B[i].c >= 0.00149, st.id);
+        assert.ok(!days.has(x.day[i]) && end < 14 * 60 && r.sl / B[i].c >= 0.00149, st.id);
         days.add(x.day[i]);
         // même signal avec seulement les bougies connues à ce moment-là
         const cut = st.evaluate(st.compute(B.slice(0, i + 1), 300, m), i);
@@ -75,6 +75,16 @@ test('Blitz : 6 stratégies, un signal par jour au plus, jamais d’information 
       }
     }
     assert.ok(n >= 5, `${st.id} : ${n} signaux`);
+  }
+});
+
+test('Blitz : pas d’entrée 2 h ou moins avant la clôture (règle FTMO sur le « gap trading »), sorties inchangées', () => {
+  for (const st of BLITZ) {
+    // un signal sur la bougie qui finit à `end`, séance qui ferme à `close` (minutes de New York)
+    const at = (end, close) => st.evaluate({ min: [end - 5], closes: [20000], blitz: { bar: 5, dayOf: [{ close }], signals: { [st.id]: new Map([[0, { i: 0, side: 1, stop: 0.3 }]]) } } }, 0);
+    assert.deepStrictEqual([13 * 60 + 55, 14 * 60, 15 * 60].map((end) => at(end, 960).entry), ['long', null, null], st.id);
+    assert.deepStrictEqual([10 * 60 + 55, 11 * 60].map((end) => at(end, 780).entry), ['long', null], `${st.id}, jour court`);
+    assert.deepStrictEqual([950, 955].map((end) => at(end, 960).exitLong), [false, true], st.id);
   }
 });
 

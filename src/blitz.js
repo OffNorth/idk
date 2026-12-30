@@ -5,9 +5,10 @@
  *  - range d'ouverture (60 min Nasdaq, 15 min S&P) cassé par le haut après une ouverture au-dessus de la veille, stop à un demi-range ;
  *  - ouverture ± 0,3 × l'amplitude de la veille (Williams), stop à la moitié de cette distance.
  * Filtre commun « score » : contexte connu dès l'ouverture (écart d'ouverture, veille), fait pour éviter les jours où la cassure s'essouffle.
+ * Pas d'entrée 2 h ou moins avant la clôture (14 h, ou 11 h les jours courts) : FTMO l'interdit (« gap trading », v6.109).
  *
  * Mesuré sur 16 ans (HistData, 2011 → nov. 2026, frais 0,016 à 0,02 % par trade), stratégies choisies à l'aveugle année après année
- * (2016 → 2026) : +0,16 R par trade, soit environ 60 % du gain mesuré après coup ; négatif en 2019, 2025 et 2026 ; rien sur 4 indices
+ * (2016 → 2026) : +0,16 R par trade (+0,14 R en entrant 1 min après le signal) ; négatif en 2019, 2025 et 2026 ; rien sur 4 indices
  * européens. Détails : docs/blitz-2026-12-30.txt.
  *
  * En direct, les indicateurs sont calculés une seule fois par marché, par la 1re stratégie de la liste : tout ce qui est propre à ces
@@ -26,6 +27,8 @@ const halfDay = (day) => {
   return (mo === 10 && wd === 5 && n >= 23 && n <= 29) || (wd >= 1 && wd <= 4 && ((mo === 6 && n === 3) || (mo === 11 && n === 24)));
 };
 const closeOf = (day) => (halfDay(day) ? 13 * 60 : CLOSE);
+/** FTMO interdit d'ouvrir un trade « two hours or less before a relevant financial market is closed for at least two hours » (forbidden-trading-practices). */
+const LAST_ENTRY = 120;
 /** Bourse de New York fermée : les CFD (MT5) cotent quand même le matin, l'indice (Yahoo) non → jour ignoré dans les deux cas. */
 const holiday = (day) => nyseHolidays(new Date(day * 864e5).getUTCFullYear()).has(day * 864e5);
 
@@ -96,13 +99,13 @@ function strategy({ id, market, name, desc, find }) {
       const fl = !d || end >= d.close - 5;
       const out = { entry: null, exitLong: fl, exitShort: fl, sl: 0, tp: null };
       if (fl) return out;
-      const s = signalsOf(x, id, find).get(i);
+      const s = end < d.close - LAST_ENTRY ? signalsOf(x, id, find).get(i) : null;
       return s ? { ...out, entry: s.side > 0 ? 'long' : 'short', sl: (x.closes[i] * s.stop) / 100 } : out;
     },
   };
 }
 
-/** Zone de bruit × mult : contrôle toutes les 30 min de 10 h à 15 h, 1re sortie du jour seulement. */
+/** Zone de bruit × mult : contrôle toutes les 30 min dès 10 h, 1re sortie du jour seulement (après 13 h 30 : trop tard, LAST_ENTRY). */
 const noiseX = ({ mult, min = 0 }) => (d, X, x) => {
   for (const i of d.idx) {
     const end = x.min[i] + X.bar, s = X.sig[i];
@@ -126,7 +129,7 @@ const orbUp = ({ len, until, min = 0 }) => (d, X, x) => {
   }
   return null;
 };
-/** Ouverture ± k × amplitude de la veille (1re clôture au-delà avant 15 h 30) ; longOnly : une cassure à la baisse termine la journée. */
+/** Ouverture ± k × amplitude de la veille (1re clôture au-delà, prise si elle vient avant 14 h) ; longOnly : une cassure à la baisse termine la journée. */
 const rangeBreak = ({ k, min = 0, longOnly = false }) => (d, X, x) => {
   const w = d.prange * k;
   for (const i of d.idx) {
@@ -142,17 +145,17 @@ const rangeBreak = ({ k, min = 0, longOnly = false }) => (d, X, x) => {
 const FILTER = 'Filtre « score » : écart d’ouverture et séance de la veille.';
 const BLITZ = [
   strategy({ id: 'z_noise', market: 'nas100', find: noiseX({ mult: 1.25 }), name: 'Blitz Nasdaq : sortie de la zone de bruit × 1,25',
-    desc: `Toutes les 30 min de 10 h à 15 h (New York), 1re sortie de la zone de bruit élargie × 1,25, dans les deux sens ; stop à la distance du prix moyen du jour (0,2 % au moins), sortie à 15 h 55. ${FILTER}` }),
+    desc: `Toutes les 30 min de 10 h à 13 h 30 (New York), 1re sortie de la zone de bruit élargie × 1,25, dans les deux sens ; stop à la distance du prix moyen du jour (0,2 % au moins), sortie à 15 h 55. ${FILTER}` }),
   strategy({ id: 'z_orb60', market: 'nas100', find: orbUp({ len: 60, until: 15 * 60, min: 2 }), name: 'Blitz Nasdaq : cassure de la 1re heure',
-    desc: `Séance ouverte au-dessus de la veille : achat à la 1re clôture au-dessus du plus haut des 60 premières minutes, avant 15 h ; stop à un demi-range, sortie à 15 h 55. ${FILTER}` }),
+    desc: `Séance ouverte au-dessus de la veille : achat à la 1re clôture au-dessus du plus haut des 60 premières minutes, avant 14 h ; stop à un demi-range, sortie à 15 h 55. ${FILTER}` }),
   strategy({ id: 'z_vb', market: 'nas100', find: rangeBreak({ k: 0.3, min: 2 }), name: 'Blitz Nasdaq : ouverture ± 0,3 × la veille',
-    desc: `1re clôture à plus de 0,3 × l’amplitude de la veille depuis l’ouverture, dans les deux sens ; stop à la moitié de cette distance (0,15 % au moins), sortie à 15 h 55. ${FILTER}` }),
+    desc: `1re clôture à plus de 0,3 × l’amplitude de la veille depuis l’ouverture, avant 14 h, dans les deux sens ; stop à la moitié de cette distance (0,15 % au moins), sortie à 15 h 55. ${FILTER}` }),
   strategy({ id: 'z_noise15', market: 'spx', find: noiseX({ mult: 1.5 }), name: 'Blitz S&P 500 : sortie de la zone de bruit × 1,5',
-    desc: `Toutes les 30 min de 10 h à 15 h (New York), 1re sortie de la zone de bruit élargie × 1,5, dans les deux sens ; stop à la distance du prix moyen du jour (0,2 % au moins), sortie à 15 h 55. ${FILTER}` }),
+    desc: `Toutes les 30 min de 10 h à 13 h 30 (New York), 1re sortie de la zone de bruit élargie × 1,5, dans les deux sens ; stop à la distance du prix moyen du jour (0,2 % au moins), sortie à 15 h 55. ${FILTER}` }),
   strategy({ id: 'z_orb15', market: 'spx', find: orbUp({ len: 15, until: 12 * 60 }), name: 'Blitz S&P 500 : cassure des 15 premières minutes',
     desc: `Séance ouverte au-dessus de la veille : achat à la 1re clôture au-dessus du plus haut des 15 premières minutes, avant midi ; stop à un demi-range (0,15 % au moins), sortie à 15 h 55. ${FILTER}` }),
   strategy({ id: 'z_vbl', market: 'spx', find: rangeBreak({ k: 0.3, min: 2, longOnly: true }), name: 'Blitz S&P 500 : ouverture + 0,3 × la veille (achat)',
-    desc: `Achat à la 1re clôture à plus de 0,3 × l’amplitude de la veille au-dessus de l’ouverture ; stop à la moitié de cette distance (0,15 % au moins), sortie à 15 h 55. ${FILTER}` }),
+    desc: `Achat à la 1re clôture à plus de 0,3 × l’amplitude de la veille au-dessus de l’ouverture, avant 14 h ; stop à la moitié de cette distance (0,15 % au moins), sortie à 15 h 55. ${FILTER}` }),
 ];
 
 module.exports = { BLITZ, ctx, score, halfDay, holiday };

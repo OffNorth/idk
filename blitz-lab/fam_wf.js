@@ -8,7 +8,7 @@ D.forEach((d,j)=>{const p=D[j-1];d.pc=p?p.c.at(-1):null;d.ph=p?Math.max(...p.h):
  d.sig={};d.vw=[];let pv=0,vv=0;d.M.forEach((mm,k)=>{const h=mv.get(mm)||[];if(h.length>=14)d.sig[mm+5]=h.slice(-14).reduce((a,b)=>a+b,0)/14;pv+=(d.h[k]+d.l[k]+d.c[k])/3;vv++;d.vw.push(pv/vv)});
  d.M.forEach((mm,k)=>{const h=mv.get(mm)||[];h.push(Math.abs(d.c[k]/d.O-1));if(h.length>40)h.splice(0,h.length-14);mv.set(mm,h)});d.end=d.M.at(-1)+5});
 const F=prep(m);const sc=new Map();F.forEach((d,k)=>{if(d.r1!=null&&d.atr&&d.pc)sc.set(d.d,[score(d,1),score(d,-1),k])});const ND=F.length;const names=[];const bufs=[];
-const add=(id,tr)=>{for(const q of [-9,0,1,2]){const a=new Float32Array(ND);let n=0;for(const t of tr){const z=sc.get(t.d);if(!z)continue;if(z[t.s>0?0:1]<q)continue;a[z[2]]+=(t.p-cost)/t.sp;n++}if(n<150)continue;names.push(id+(q>-9?' sc'+q:''));bufs.push(a)}};
+const add=(id,tr)=>{for(const q of [-9,0,1,2]){const a=new Float32Array(ND);let n=0;for(const t of tr){if(t.skip)continue;const z=sc.get(t.d);if(!z)continue;if(z[t.s>0?0:1]<q)continue;a[z[2]]+=(t.p-cost)/t.sp;n++}if(n<150)continue;names.push(id+(q>-9?' sc'+q:''));bufs.push(a)}};
 const EX=955;const flat=d=>Math.min(EX,d.end-5>0?d.end:EX);
 // 1. zone de bruit : bornes ×mult, contrôle toutes les `ev` min, sortie VWAP/borne ou non, objectif k
 for(const ev of [30,60])for(const mult of [0.8,1,1.25,1.5])for(const ref of ['gap','open'])for(const rule of ['vw','no'])for(const k of [null,1,2,3])for(const one of [0,1]){const tr=[];

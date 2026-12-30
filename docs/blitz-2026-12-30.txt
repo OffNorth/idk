@@ -4,7 +4,7 @@ STRATÉGIES (src/blitz.js) : 3 cassures × Nasdaq 100 et S&P 500, bougies 5 min,
   nas100 z_noise (zone de bruit × 1,25), z_orb60 (1re heure, achat), z_vb (ouverture ± 0,3 × la veille)
   spx    z_noise15 (× 1,5), z_orb15 (15 min, achat), z_vbl (ouverture + 0,3 × la veille, achat)
   Filtre « score » : écart d'ouverture, clôture et corps de la veille, sens. Trades du bot = trades de la recherche (7 017 signaux comparés).
-  R par trade 2011-08 → 2026-11, frais 0,02 % (Nasdaq) / 0,016 % (S&P) : 0,23 · 0,21 · 0,34 · 0,18 · 0,19 · 0,29 (t 3,3 à 4,9 selon la stratégie).
+  R par trade 2011-08 → 2026-11, frais 0,02 % (Nasdaq) / 0,016 % (S&P) : 0,25 · 0,21 · 0,36 · 0,19 · 0,19 · 0,31 (t 3,5 à 5,0 selon la stratégie ; règle des 2 heures comprise).
   Le retard à l'entrée coûte cher : voir RETARD plus bas (− 19 % du gain par trade à 1 min, − 45 % à 5 min).
 
 COMPTE : FTMO 2 étapes 200K (règles relues sur ftmo.com le 30/12/2026 : +10 %, +5 %, −5 % par jour, −10 % fixe, 4 jours par étape, 80 %, remboursé)
@@ -20,7 +20,8 @@ RÉSULTAT SUR 1 AN, vrai moteur du bot (createFtmo) rejoué bougie par bougie, �
   à l'aveugle, sans score (2016–2026)      74 k$    58 k$       4 k$        92 %           10,8 (36 %)           jour 58
   aucun avantage (0 R par trade)           34 k$    27 k$      −8 k$        72 %           13,7 (28 %)           jour 78
   avantage négatif (−0,06 R)               37 k$    24 k$     −16 k$        71 %           14,3 (26 %)           jour 78
-  Ces lignes supposent une entrée pile à la clôture de la bougie. Avec 1 minute de retard, comme en direct : 57 k$ de moyenne (voir RETARD) = le chiffre à retenir.
+  Ces lignes supposent une entrée pile à la clôture de la bougie, sans la règle des 2 heures. Comme en direct (1 minute de retard et règle des 2 heures) :
+  55 k$ de moyenne (voir RETARD) = le chiffre à retenir.
   « à l'aveugle » : pour chaque année, variantes choisies sur les années d'avant seulement. Le score, lui, a été mis au point sur toutes les années.
   À l'aveugle avec score : 3 mois 10 k$ de moyenne, 2 k$ de médiane, 54 % en gain ; 6 mois 30 k$, 23 k$, 76 % ; 1er retrait en 3 mois 56 %, en 6 mois 87 %.
 
@@ -28,7 +29,8 @@ ANNÉE PAR ANNÉE (jours de l'année mélangés 40 fois, médiane en k$ ; % de v
                        2012 2013 2014 2015 2016 2017 2018 2019 2020 2021 2022 2023 2024 2025 2026
   avantage − 40 %        82   16  110   45   51   35  129    8   99  123  209   27   55   34   25
   à l'aveugle             –    –    –    –   15   53  106   20   89  152  141   50   88   11   13
-  aveugle, 1 min tard     –    –    –    –   24   45   96    6   70  149  119   34   71    2    7
+  en direct (1 min, 2 h)  –    –    –    –   20   41  102   13   76  161  115   41   81    1    5      ← chiffres du site
+  % gagnantes (direct)    –    –    –    –   83   98  100   90   98  100  100   88  100   53   60
   % gagnantes (aveugle)   –    –    –    –   83  100  100   78  100  100  100  100  100   83   65
   R de l'année (aveugle)  –    –    –    –   13   61   91  −23   67  187  165   69   87  −28  −21
 
@@ -53,14 +55,15 @@ ESSAIS FAITS ENSUITE (même jour), rien à changer :
 
 RETARD À L'ENTRÉE (vrais cours à la minute HistData, stop au même niveau ; blitz-lab/bougies-1min.py, retard.js, replay.js LATE=60)
   R par trade, 2011 → 2026           à la clôture   1 min    2 min    3 min    5 min
-    Nasdaq (3 stratégies, 3 678)         0,251      0,203    0,211    0,194    0,115
-    S&P 500 (3 stratégies, 3 338)        0,210      0,171    0,156    0,154    0,134
-  Compte Blitz sur 1 an, 847 départs 2016 → 2025, réglages à l'aveugle, évaluations déduites :
+    Nasdaq (3 stratégies, 3 441)         0,266      0,215    0,224    0,206    0,124
+    S&P 500 (3 stratégies, 3 153)        0,219      0,179    0,162    0,160    0,137
+  Compte Blitz sur 1 an, 847 départs 2016 → 2025, réglages à l'aveugle, évaluations déduites, règle des 2 heures appliquée (v6.109) :
                        moyenne  médiane  10 % pires  gagnantes  évaluations (1re réussie)  1er retrait ≤ 3 mois / ≤ 6 mois
-    pile à la clôture    71 k$    72 k$      −0 k$      90 %        7,2 (44 %)                 57 % / 89 %
-    1 min (en direct)    57 k$    58 k$      −2 k$      85 %        7,2 (41 %)                 52 % / 79 %      ← chiffres du site
-    3 min                40 k$    41 k$      −0 k$      89 %        7,5 (34 %)                 44 % / 76 %
-    5 min (à la main)    29 k$    18 k$      −4 k$      87 %        8,1 (29 %)                 36 % / 68 %      ≈ stratégie sans avantage (34 k$)
+    pile à la clôture    69 k$    71 k$       2 k$      91 %        7,1 (45 %)                 56 % / 84 %
+    1 min (en direct)    55 k$    56 k$       1 k$      91 %        7,3 (42 %)                 51 % / 78 %      ← chiffres du site
+    3 min                40 k$    36 k$      −3 k$      86 %        7,9 (35 %)                 44 % / 73 %
+    5 min (à la main)    36 k$    31 k$      −3 k$      87 %        7,7 (30 %)                 37 % / 68 %      ≈ stratégie sans avantage (34 k$)
+  Avant la règle des 2 heures, à 1 min : 57 k$, médiane 58 k$, 10 % pires −2 k$, 85 % gagnantes.
   À prendre par un programme, pas à la main d'après un message.
 
 BOUGIE JUGÉE AVANT SA FIN (défaut du direct trouvé le 30/12, corrigé en v6.107)
@@ -77,3 +80,21 @@ SEMAINES JAMAIS UTILISÉES, 16/11 → 30/12/2026 (après la fin de l'historique 
 
 BOUGIES DU PC (MT5) CONTRE YAHOO, 14 → 30/12/2026 : mêmes heures, clôtures à 0,1 % près. L'ouverture de 9 h 30 diffère (CFD contre indice, ex. 29/12 : 27 833,5 contre
   27 870,6) : une cassure peut donc partir quelques minutes plus tôt ou plus tard que sur Yahoo. Normal. Vérifier les trades d'un compte : node blitz-lab/direct.js blitz 2027-01-04
+
+RÈGLE FTMO DES 2 HEURES (v6.109)
+  Le règlement FTMO (ftmo.com/en/forbidden-trading-practices, relu le 30/12) interdit d'ouvrir un trade « two hours or less before a relevant financial market is closed for
+  at least two hours », sous peine de trades retirés ou de gains annulés. La Bourse de New York ferme à 16 h jusqu'au lendemain : lecture stricte = aucune entrée à partir
+  de 14 h (11 h les jours courts). Blitz en ouvrait 8 % après 14 h : 336 trades à l'aveugle, −0,086 R chacun. Règle ajoutée dans src/blitz.js (LAST_ENTRY).
+  Effet : 57 → 55 k$ de moyenne, 10 % pires −2 → +1 k$, années gagnantes 85 → 91 % ; sur 600 années tirées au sort : +0,6 k$ (t 0,7). Rien perdu de mesurable.
+  FTMO 100K « 1 trade par jour » : 22 trades sur 3 801 en 15 ans après 14 h ; rien changé.
+
+DERNIERS ESSAIS, rien à changer
+  - Ordre limité au prix du signal au lieu d'un ordre au marché 1 min après (blitz-lab/limites.py, limites.js) : 87 % des trades pris, mais les meilleurs partent sans nous :
+    Nasdaq 0,16 R au lieu de 0,20, S&P 0,14 au lieu de 0,17 ; gain total −30 %. Pareil avec une limite à ±0,1 R ou −0,25 R, valable 15, 30 ou 60 min.
+  - Stratégies choisies à l'aveugle en comptant déjà la minute de retard (SELLATE=60) : 49 k$ au lieu de 55 k$ → choix gardé.
+  - 3 % par trade en évaluation (blitz-lab/risque.js) : +9 k$ par an sur les vraies années (8 sur 10 meilleures), +5 k$ sur 600 années tirées au sort. Mais +6 k$ aussi quand on
+    enlève tout avantage aux stratégies : le gain vient seulement de la perte limitée au prix de l'évaluation (9,5 évaluations par an au lieu de 7,9). C'est le surlevier que
+    FTMO interdit → 2 % gardé.
+  - 1 % par trade, évaluation et financé (niveau que FTMO cite pour les professionnels) : 35 k$ de moyenne, 10 % pires −5 k$, 83 % d'années gagnantes, 3,5 évaluations par an
+    dont 55 % des premières réussies, 1er retrait vers le jour 131 au lieu de 91. Plus lent, moins cher, plus facile à défendre devant FTMO. BLITZ_RISK_PCT=1, BLITZ_FUNDED_RISK_PCT=1.
+  - Sans aucun avantage, la même simulation donne encore 29 k$ par an à 2 % : la moitié du résultat environ vient de la règle du jeu (perte limitée), pas des stratégies.
