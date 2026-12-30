@@ -57,7 +57,7 @@ RETARD À L'ENTRÉE (vrais cours à la minute HistData, stop au même niveau ; b
   R par trade, 2011 → 2026           à la clôture   1 min    2 min    3 min    5 min
     Nasdaq (3 stratégies, 3 441)         0,266      0,215    0,224    0,206    0,124
     S&P 500 (3 stratégies, 3 153)        0,219      0,179    0,162    0,160    0,137
-  Compte Blitz sur 1 an, 847 départs 2016 → 2025, réglages à l'aveugle, évaluations déduites, règle des 2 heures appliquée (v6.108) :
+  Compte Blitz sur 1 an, 847 départs 2016 → 2025, réglages à l'aveugle, évaluations déduites, règle des 2 heures appliquée (v6.109) :
                        moyenne  médiane  10 % pires  gagnantes  évaluations (1re réussie)  1er retrait ≤ 3 mois / ≤ 6 mois
     pile à la clôture    69 k$    71 k$       2 k$      91 %        7,1 (45 %)                 56 % / 84 %
     1 min (en direct)    55 k$    56 k$       1 k$      91 %        7,3 (42 %)                 51 % / 78 %      ← chiffres du site
@@ -81,7 +81,7 @@ SEMAINES JAMAIS UTILISÉES, 16/11 → 30/12/2026 (après la fin de l'historique 
 BOUGIES DU PC (MT5) CONTRE YAHOO, 14 → 30/12/2026 : mêmes heures, clôtures à 0,1 % près. L'ouverture de 9 h 30 diffère (CFD contre indice, ex. 29/12 : 27 833,5 contre
   27 870,6) : une cassure peut donc partir quelques minutes plus tôt ou plus tard que sur Yahoo. Normal. Vérifier les trades d'un compte : node blitz-lab/direct.js blitz 2027-01-04
 
-RÈGLE FTMO DES 2 HEURES (v6.108)
+RÈGLE FTMO DES 2 HEURES (v6.109)
   Le règlement FTMO (ftmo.com/en/forbidden-trading-practices, relu le 30/12) interdit d'ouvrir un trade « two hours or less before a relevant financial market is closed for
   at least two hours », sous peine de trades retirés ou de gains annulés. La Bourse de New York ferme à 16 h jusqu'au lendemain : lecture stricte = aucune entrée à partir
   de 14 h (11 h les jours courts). Blitz en ouvrait 8 % après 14 h : 336 trades à l'aveugle, −0,086 R chacun. Règle ajoutée dans src/blitz.js (LAST_ENTRY).

@@ -5,7 +5,7 @@
  *  - range d'ouverture (60 min Nasdaq, 15 min S&P) cassé par le haut après une ouverture au-dessus de la veille, stop à un demi-range ;
  *  - ouverture ± 0,3 × l'amplitude de la veille (Williams), stop à la moitié de cette distance.
  * Filtre commun « score » : contexte connu dès l'ouverture (écart d'ouverture, veille), fait pour éviter les jours où la cassure s'essouffle.
- * Pas d'entrée 2 h ou moins avant la clôture (14 h, ou 11 h les jours courts) : FTMO l'interdit (« gap trading », v6.108).
+ * Pas d'entrée 2 h ou moins avant la clôture (14 h, ou 11 h les jours courts) : FTMO l'interdit (« gap trading », v6.109).
  *
  * Mesuré sur 16 ans (HistData, 2011 → nov. 2026, frais 0,016 à 0,02 % par trade), stratégies choisies à l'aveugle année après année
  * (2016 → 2026) : +0,16 R par trade (+0,14 R en entrant 1 min après le signal) ; négatif en 2019, 2025 et 2026 ; rien sur 4 indices
