@@ -45,13 +45,36 @@ async function fetchYahoo(symbol, interval, opts = {}) {
         out.push({ t: tt, o: q.open[i] * k, h: q.high[i] * k, l: q.low[i] * k, c, v: q.volume?.[i] || 0 });
       });
       const byT = new Map(out.map((c) => [c.t, c]));
-      return [...byT.values()].sort((a, b) => a.t - b.t);
+      return alignLast([...byT.values()].sort((a, b) => a.t - b.t), interval);
     } catch (err) {
       lastErr = err;
       if (attempt < attempts - 1) await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
     }
   }
   throw lastErr;
+}
+
+const GRID = { '1m': 60, '5m': 300, '15m': 900 };
+/**
+ * Pendant la séance, Yahoo ajoute après la dernière bougie son dernier cours, à l'heure exacte (ex. 16:52:37) : rangé
+ * ici dans sa bougie de 1 / 5 / 15 min, sinon il reste comme une fausse bougie au milieu des vraies une fois les relevés
+ * fusionnés. L'heure de ce dernier cours est gardée à part (tickT) : elle dit jusqu'où vont vraiment les données.
+ */
+function alignLast(bars, interval) {
+  const sec = GRID[interval];
+  const last = bars[bars.length - 1];
+  if (!sec || !last) return bars;
+  const tickT = last.t;
+  const t = Math.floor(tickT / sec) * sec;
+  if (t !== tickT) {
+    const prev = bars[bars.length - 2];
+    if (prev && prev.t >= t) {
+      bars.pop();
+      Object.assign(prev, { h: Math.max(prev.h, last.h), l: Math.min(prev.l, last.l), c: last.c, v: prev.v + last.v });
+    } else last.t = t;
+  }
+  Object.defineProperty(bars, 'tickT', { value: tickT }); // non énumérable : rien ne change pour ceux qui l'ignorent
+  return bars;
 }
 
 /** Version mise en cache sur disque (rafraîchie si plus vieille que maxAgeH heures). */

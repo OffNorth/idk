@@ -16,8 +16,11 @@ const BAR_MAX = 20 * 60; // s : dernière bougie plus vieille alors que le march
 const MIN_HISTORY = 20 * 86400; // s d'historique 5 min minimum (indicateurs, stratégies à plusieurs jours)
 const DAYS = { 60: 2, 300: 60 };
 
-const S = { bars: new Map(), seenAt: 0, readAt: 0, info: null, registered: false, error: '', downSince: 0, upSince: 0, active: new Map(), pending: null };
-function reset() { S.bars.clear(); S.active.clear(); Object.assign(S, { seenAt: 0, readAt: 0, info: null, registered: false, error: '', downSince: 0, upSince: 0, pending: null }); }
+const PUSH_LAG = 10; // s : une bougie sans suite est tenue pour finie si le PC a écrit plus de 10 s après sa fin
+const WAIT_MAX = 15; // s d'attente au plus, tous marchés compris, pour la confirmation de la bougie qui vient de finir
+
+const S = { bars: new Map(), seenAt: 0, readAt: 0, info: null, registered: false, error: '', downSince: 0, upSince: 0, active: new Map(), pending: null, wait: null };
+function reset() { S.bars.clear(); S.active.clear(); Object.assign(S, { seenAt: 0, readAt: 0, info: null, registered: false, error: '', downSince: 0, upSince: 0, pending: null, wait: null }); }
 
 const useMt5 = (cfg, id) => !!cfg.mt5Key && cfg.intradayFeed !== 'yahoo' && KNOWN.includes(id) && (cfg.mt5Markets || []).includes(id);
 
@@ -107,8 +110,35 @@ function whyNot(cfg, id, session, now) {
   return '';
 }
 
-/** Séries intraday d'un marché depuis MT5 ({ m5, series, price }), ou null → source habituelle. */
-async function mt5Intraday(cfg, id, tfs, { session = false, fetcher = fetch, now = Math.floor(Date.now() / 1000) } = {}) {
+/**
+ * Heure (s) jusqu'à laquelle les bougies reçues sont définitives : une bougie n'est finie que si MT5 en a ouvert une
+ * autre après elle, ou si le PC a écrit plus de 10 s après sa fin. Le PC envoie toutes les ≈ 10 s : sans ce contrôle, la
+ * bougie qui vient de finir serait jugée sur un cours vieux de quelques secondes (30/12/2026, 14 h 50 UTC : achat Nasdaq
+ * parti sur une cassure que la bougie finie ne montrait plus).
+ */
+function asOf(id) {
+  const last = (tf) => { const m = S.bars.get(`${id}:${tf}`); return m?.size ? Math.max(...m.keys()) : 0; };
+  return Math.max(last(60), last(300), S.seenAt - PUSH_LAG);
+}
+
+/** Bougie qui vient de finir (en séance) mais pas encore confirmée par le PC : on attend son prochain envoi, 15 s au plus. */
+async function settle(cfg, id, step, session, { fetcher, clock, sleep }) {
+  const edge = Math.floor(clock() / step) * step;
+  const open = session ? nySession([{ t: edge - 60 }]).length > 0 : shouldTrade(id, false, edge - 60);
+  if (!open || asOf(id) >= edge) return;
+  if (S.wait?.edge !== edge) S.wait = { edge, from: clock() };
+  while (asOf(id) < edge && clock() - edge < 45 && clock() - S.wait.from < WAIT_MAX && clock() - S.seenAt < 60) {
+    await sleep(2000);
+    await refresh(cfg, { fetcher, now: clock(), maxAge: 0 });
+  }
+}
+
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Horloge (s) partie de `now` et qui avance en temps réel. */
+const clockFrom = (now) => { const t0 = Date.now(); return () => now + Math.floor((Date.now() - t0) / 1000); };
+
+/** Séries intraday d'un marché depuis MT5 ({ m5, series, price, asOf }), ou null → source habituelle. */
+async function mt5Intraday(cfg, id, tfs, { session = false, fetcher = fetch, now = Math.floor(Date.now() / 1000), clock = clockFrom(now), sleep = pause } = {}) {
   if (!useMt5(cfg, id)) return null;
   await refresh(cfg, { fetcher, now });
   const why = whyNot(cfg, id, session, now);
@@ -118,6 +148,8 @@ async function mt5Intraday(cfg, id, tfs, { session = false, fetcher = fetch, now
     S.active.set(id, false);
     return null;
   }
+  const step = tfs.includes('1m') ? 60 : tfs.includes('5m') || tfs.includes('15m') ? 300 : 0; // journalier seul : rien à attendre
+  if (step) await settle(cfg, id, step, session, { fetcher, clock, sleep });
   const keep = (c) => (session ? nySession(c) : c);
   const m5 = keep(barsOf(id, 300));
   if (!m5.length) return null;
@@ -125,7 +157,7 @@ async function mt5Intraday(cfg, id, tfs, { session = false, fetcher = fetch, now
   S.active.set(id, true);
   const series = { '5m': m5, '15m': aggregate(m5, 900, 300) };
   if (tfs.includes('1m')) series['1m'] = keep(barsOf(id, 60));
-  return { m5, series, price: m5[m5.length - 1].c };
+  return { m5, series, price: m5[m5.length - 1].c, asOf: asOf(id) };
 }
 
 const mt5Active = (cfg, id) => useMt5(cfg, id) && S.active.get(id) === true;

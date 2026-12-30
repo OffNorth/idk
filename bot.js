@@ -589,8 +589,7 @@ console.log(`Démarrage du bot (version ${version()}, commit ${require('./src/ve
   const { tfOf } = require('./src/strategies');
   const scalp = activeMarkets(cfg).some((m) => selectStrategies(m.strategies).some((s) => ['1m', '5m', '15m'].includes(tfOf(s))));
   const every = scalp ? Math.min(cfg.checkIntervalMin, 1) : cfg.checkIntervalMin;
-  tick();
-  setInterval(tick, every * 60_000);
+  require('./src/ticker').every(every * 60_000, tick);
 
   bot.start({ onStart: (me) => console.log(`Bot @${me.username} démarré.`) });
 })().catch((err) => {

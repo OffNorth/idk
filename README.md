@@ -17,13 +17,14 @@ during development is kept in French in [docs/research-log-fr.md](docs/research-
 ## What it does
 
 ```
-Every minute (every CHECK_INTERVAL_MINUTES without scalp strategies)
+Every minute, 3 s after the round minute (every CHECK_INTERVAL_MINUTES without scalp strategies)
   │
   ├─ Prices and candles for each active market
   │     gold & silver: Binance public perpetuals XAUUSDT / XAGUSDT (real time, no account) → Yahoo Finance if blocked
   │     indices, EUR/USD, stocks: Yahoo Finance (≈ 10 min delay on futures) · optional OANDA (OANDA_TOKEN)
   │     frozen Yahoo candles (US holidays): home-made 1-min backup candles
-  ├─ Each strategy is evaluated at the close of each candle of ITS timeframe (1 min → 1 day)
+  ├─ Each strategy is evaluated at the close of each candle of ITS timeframe (1 min → 1 day),
+  │     only once the data shows the finished candle
   ├─ Paper trading: each strategy has its own simulated account
   ├─ Prop-firm accounts (FTMO, Lucid) copy the strategies they follow, with their own sizing and rules
   │     execution 30 s after the signal, validator AI, daily loss, trailing max loss, consistency rule, payouts
