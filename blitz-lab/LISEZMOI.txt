@@ -34,3 +34,5 @@ Tout se lance DEPUIS ce dossier. Les prix (*.bin) et les résultats (out/) ne so
      petites.py : plusieurs petites évals 50K au lieu d'une grosse (docs/lucid-petites-evals-2026-12-31.txt) : bilan, duel (contre le 150K), stress, annees, verif, passe 50K 24 20, grille 50K 5
      Le compte du bot (../../src/lucidVote.js) contre cette simulation : python3 petites.py exporter (dossier exp/), puis node direct_vote.js votes tous,
      node direct_compte.js exact 2021 (même résultat attendu), reel 2021 (comme en direct), jour 2021-01-04 5 (messages Telegram). ≈ 20 s par année.
+9. LE VOTE SUR FTMO 200K (ftmo-vote/). Résultats : docs/ftmo-vote-2026-12-31.txt. Après les étapes de 8 : python3 fv.py (avantage par an), grille.py, annees.py, stress.py, ordres.py, detail.py,
+     verif.py (deuxième calcul), boule.py (petit budget réinvesti), combo.py (avec Blitz ; demande out/mcb_0.json et out/mcb_1.json, voir 5)
