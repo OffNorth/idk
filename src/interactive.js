@@ -263,6 +263,8 @@ async function render(cfg, store, view, marketId, args = []) {
         lines.push(`• ${esc(name(x.a))}: <b>${money(x.fst.equity)}</b> (${pct(x.ret)}) · ${goal} · max loss used ${Math.round(Math.max(0, x.fst.maxUsed || 0) * 100)}%${Object.keys(s.open || {}).length ? ` · ${Object.keys(s.open).length} pos` : ''}`);
         void P;
       }
+      const v = g === 'Lucid' && cfg.lucidVote ? require('./lucidVote').row(store, prices.nas100) : null; // LucidDaily 50K vote : moteur à part, détail avec /vote
+      if (v) lines.push(`• ${esc(v.a.label)}: <b>${money(v.equity)}</b> (${pct((v.gain / v.capital) * 100)}) · ${v.phase === 'funded' ? 'funded' : `#${v.attempt} · target ${Math.round(Math.max(0, v.progress) * 100)}%`} · max loss used ${Math.round(v.used * 100)}%${v.open ? ' · 1 pos' : ''} · /vote`);
     }
     // Compte Solana à 100 € (paper, une stratégie = un compte de 100 €)
     const solM = activeMarkets(cfg).find((m) => m.id === 'sol');

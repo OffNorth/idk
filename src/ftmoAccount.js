@@ -1396,6 +1396,11 @@ function dailyReport(cfg, store, arg = '') {
       if (st.program.bestDay > 0 && s.phase !== 'funded' && s.balance > s.capital) lines.push(`Best day ${usd(best)} = ${Math.round((best / (s.balance - s.capital)) * 100)}% of the gain (rule: ≤ ${st.program.bestDay}%)`);
     }
   }
+  const v = cfg.lucidVote && which !== 'ftmo' ? require('./lucidVote').row(store, prices.nas100) : null; // LucidDaily 50K vote : moteur à part
+  if (v) {
+    lines.push('', `Lucid 🗳 <b>${esc(v.a.label)}</b> · ${v.phase === 'funded' ? 'funded account' : `evaluation #${v.attempt}`} · details: /vote`,
+      `${dot(v.total)} <b>${usd(v.total)}</b> (${pct(v.total, v.capital)}) · realized ${usd(v.realized)} · unrealized ${usd(v.unrealized)}${v.open ? ' (1 position)' : ''}`, `Trades closed today: ${v.trades}${v.trades ? ` (${v.wins} winner(s))` : ''}`);
+  }
   lines.push('', '<i>Simulation, fake money. /pnl lucid · /pnl ftmo · /pnl 30 (days)</i>');
   return lines.join('\n');
 }
@@ -1406,10 +1411,11 @@ const ACCOUNT_FILES = ['ftmo.json', 'ftmo-nas.json', 'ftmo6.json', 'ftmo1.json',
   'lucid-funded.json', ...PROP_IDS.map((id) => `pf-${id}.json`)];
 /** Positions ouvertes sur ce marché dans un des comptes FTMO / Lucid ? */
 function openOn(store, marketId) {
-  return ACCOUNT_FILES.some((f) => Object.values(store.loadJson(f, null)?.open || {}).some((p) => p.market === marketId));
+  return (marketId === 'nas100' && require('./lucidVote').isOpen(store)) || ACCOUNT_FILES.some((f) => Object.values(store.loadJson(f, null)?.open || {}).some((p) => p.market === marketId));
 }
 /** Décale entrée / stop / prix du signal des positions ouvertes d'un marché (changement de source des cours). */
 function shiftOpen(store, marketId, shift) {
+  if (marketId === 'nas100') require('./lucidVote').shift(store, shift);
   for (const f of ACCOUNT_FILES) {
     const s = store.loadJson(f, null);
     if (!s?.open) continue;

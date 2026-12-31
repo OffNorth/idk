@@ -1,5 +1,6 @@
 LUCID : PLUSIEURS PETITES ÉVALS AU LIEU D'UNE GROSSE (31/12/2026)
-Suite de lucid-2027-2026-12-30.txt, qui cherchait UNE éval réussie à 80 % sans jamais sauter. Scripts : blitz-lab/lucid/petites.py. Tout est simulé, rien n'a tourné en direct.
+Suite de lucid-2027-2026-12-30.txt, qui cherchait UNE éval réussie à 80 % sans jamais sauter. Scripts : blitz-lab/lucid/petites.py. Tout est simulé.
+Depuis la v6.110, le bot joue ce compte en argent fictif (src/lucidVote.js, /vote) : voir « DANS LE BOT ». Première éval possible : lundi 4 janvier 2027.
 
 EN BREF
   Avec UNE seule éval, le plafond est ≈ 63 % en 12 mois (test aveugle), quelle que soit la taille du compte : 80 % n'arrive qu'en 24 mois (50K ou 150K).
@@ -35,6 +36,20 @@ LIMITES
   Lucid peut passer un compte en réel quand il gagne beaucoup (à sa discrétion) : le coussin devient la perte max du compte réel et au plus 15 000 $ de gains simulés sont versés.
   Le calcul s'arrête donc à 15 000 $ retirés. L'étude du 150K ne le faisait pas : ses moyennes à 24 mois (+5 800 à +14 500 $) tombent à ≈ +3 200 à +6 200 $ avec ce plafond.
   Euro (6E) testé en plus de l'or, du pétrole et de l'argent : perdant en aveugle (Sharpe −0,5 à −0,7), rejeté.
+
+DANS LE BOT (v6.110, compte « LucidDaily 50K vote », argent fictif, aucun ordre réel)
+  Même règle, jouée passage par passage : votes recalculés à chaque bougie de 5 min, message Telegram tout de suite, ordre rempli une minute après la bougie,
+  frais 0,003 % par sens, position fermée à 15 h 55 et de 4 min avant à 6 min après chaque annonce USD forte. LUCID_VOTE=0 pour le couper.
+  Le code du bot rejoué contre la simulation (direct_vote.js, direct_compte.js) :
+    votes, 15 ans, 295 206 bougies : 1 330 différences sur 89 séances, toutes expliquées (jours fériés et séances à trous ignorés par la simulation, bougie manquante,
+    9 cours déjà au stop une minute après le signal : le vote compte dans le bot, pas dans la simulation ; effet nul sur le résultat).
+    compte entier, 2012 à 2026 : mêmes nombres d'évals achetées, réussies, de comptes perdus et de retraits chaque année ; argent identique 10 années sur 15, 6,33 $ d'écart au plus sinon.
+  Comme en direct (jours fériés américains sautés, demi-séances, plus haut de séance suivi dans l'ordre), départ le 1er janvier, 5 évals au plus, argent net :
+    2012 +25 | 2013 -425 | 2014 +5059 | 2015 -340 | 2016 -425 | 2017 +10965 | 2018 +6689 | 2019 -340 | 2020 +2978 | 2021 +13188 | 2022 +13330 | 2023 -170 | 2024 +4453 | 2025 -340 | 2026 +365
+    9 années sur 15 dans le vert, moyenne +3 667 $. Trop beau : les 12 stratégies ont été choisies avec ces mêmes années.
+  La simulation comptait les jours fériés américains comme des séances. Sans eux (95 jours en moins, ce que fait le bot), presque rien ne change :
+    5 essais, 12 mois : financé 91 / 94 %, dans le vert 57 / 73 %, moyenne +1 695 / +3 410 $ (aveugle / optimiste) ; 10 essais, 24 mois : dans le vert 84 / 96 %, moyenne +5 527 / +8 689 $.
+  Pas vérifié : le direct. Différences possibles : prix du CFD Nasdaq de MT5 au lieu du contrat MNQ, retard ou panne des cours, vrai glissement.
 
 UNE SEULE ÉVAL : MEILLEURE RÉUSSITE POSSIBLE PAR TAILLE
   25K une éval, réglée pour 12 mois | aveugle 12 mois 63 %, 24 mois 64 % | optimiste 63 %, 63 % | [0.3, 0.42, 0.3, 0.42, 0.42, 0.35, 0.8]

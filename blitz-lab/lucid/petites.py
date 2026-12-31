@@ -1,5 +1,5 @@
 # Plan « petites évals » : au lieu d'une grosse éval prudente, plusieurs petites évals LucidDaily rachetées dans l'année si besoin.
-# python3 petites.py bilan | duel | stress | annees | verif | passe 50K 24 20 | grille 50K 5     (nas10024.npz et tr_*.json d'abord, voir LISEZMOI.txt)
+# python3 petites.py bilan | duel | stress | annees | verif | exporter | passe 50K 24 20 | grille 50K 5     (nas10024.npz et tr_*.json d'abord, voir LISEZMOI.txt)
 import sys,time,math,numpy as np,numba as nb
 import voted;from intra import pmax;from final2 import seq_shuf,seq_win,YS
 SC=(.35,.42,.5,.6,.75,1.,1.25,1.5,2.,3.,.12,.16,.2,.25,.3);ID={c:i for i,c in enumerate(SC)}
@@ -181,5 +181,16 @@ def verif():
                     if solde>=T and mx<=.4*solde:fin=True;ok+=1;solde=som=0.;att=2;nr=0
             pire=max(pire,*[abs(a-b) for a,b in zip((argent,ess,ok,saut),R[k,:4])]);tot+=1
     print(tot,'années simulées refaites, écart maximal',round(pire,6))
+def exporter():
+    """dossier exp/ pour direct_vote.js et direct_compte.js : voix, annonces, plus hauts du jour et résultat de chaque vraie année. Séances entières seulement (78 bougies), et sans
+    les 9 séances où le cours est déjà au stop une minute après le signal : la simulation annule ce vote, le bot le garde jusqu'à la bougie suivante (effet nul sur 15 ans)"""
+    import os,json,net,datetime as dt;os.makedirs('exp',exist_ok=True);nm='fitavec3';p,r=PLAN;d,*_,M=jours(p,nm);i0=len(voted.d)-len(d)
+    voted.netpos(nm).astype(np.int8).tofile('exp/net_fitavec3.bin');voted.masque('reel').astype(np.int8).tofile('exp/masque.bin');json.dump([str(x) for x in voted.d],open('exp/jours.json','w'))
+    def court(x):
+        D=dt.date.fromisoformat(str(x));return (D.month==11 and D.weekday()==4 and 23<=D.day<=29) or (D.weekday()<4 and (D.month,D.day) in ((7,3),(12,24)))
+    n=np.isfinite(net.M[i0:,186:264,3]).sum(1);sauf=set('2016-01-20 2018-03-29 2018-12-19 2020-03-18 2022-07-14 2022-09-21 2022-11-10 2026-05-15 2026-10-12'.split());ok=np.array([k==78 and not court(x) and str(x) not in sauf for k,x in zip(n,d)]);Y=np.array([x[:4] for x in d]);out={}
+    for y in range(2012,2027):
+        q=np.where((Y==str(y))&ok)[0];out[y]=dict(jours=[str(d[i]) for i in q],res=go(p,r,5,nm,q[None,:])[0].tolist())
+    json.dump(dict(annees=out,haut={str(c):dict(zip(map(str,d),np.round(M[ID[c]],6).tolist())) for c in (r[1],r[2],r[3])}),open('exp/annees.json','w'));print({y:[round(v) for v in o['res']]+[len(o['jours'])] for y,o in out.items()})
 if __name__=='__main__':
-    a=sys.argv[1:] or ['bilan'];f=dict(bilan=bilan,stress=stress,duel=duel,annees=annees,verif=verif,passe=lambda:passe(a[1],int(a[2]),float(a[3])),grille=lambda:grille(a[1],int(a[2])));f[a[0]]()
+    a=sys.argv[1:] or ['bilan'];f=dict(bilan=bilan,stress=stress,duel=duel,annees=annees,verif=verif,exporter=exporter,passe=lambda:passe(a[1],int(a[2]),float(a[3])),grille=lambda:grille(a[1],int(a[2])));f[a[0]]()

@@ -169,6 +169,9 @@ async function mt5Quote(cfg, id, { fetcher = fetch, now = Math.floor(Date.now() 
   return last && now - S.seenAt <= SEEN_MAX && now - last.t <= 5 * 60 ? { price: last.c, t: last.t } : null;
 }
 
+/** Bougies 1 min gardées (2 jours), vides si le marché n'est pas sur MT5 en ce moment. */
+const minuteBars = (cfg, id) => (mt5Active(cfg, id) ? barsOf(id, 60) : []);
+
 /** Bougies 5 min gardées (écart de cotation avec Yahoo). */
 async function mt5Bars(cfg, id) { await refresh(cfg); return barsOf(id, 300); }
 
@@ -181,4 +184,4 @@ function statusLine(cfg, now = Math.floor(Date.now() / 1000)) {
   return `🖥 MT5: ${now - S.seenAt > SEEN_MAX ? `PC silent for ${age} min, usual feeds used` : `PC connected, ${[...S.active.values()].filter(Boolean).length} market(s) on MT5`}`;
 }
 
-module.exports = { useMt5, register, refresh, mt5Intraday, mt5Active, mt5Quote, mt5Bars, statusLine, shouldTrade, _S: S, _reset: reset, KNOWN };
+module.exports = { useMt5, register, refresh, mt5Intraday, mt5Active, mt5Quote, minuteBars, mt5Bars, statusLine, shouldTrade, _S: S, _reset: reset, KNOWN };

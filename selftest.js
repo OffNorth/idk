@@ -203,7 +203,7 @@ async function run({ live = false, log = console.log } = {}) {
     };
     const CMDS = ['/start', '/aide', '/menu', '/menu or', '/graphique', '/graphique or', '/nasdaq', '/gold', '/sp500', '/eurusd', '/portfolio', '/historique', '/historique ftmo',
       '/strategies', '/ftmo', '/ftmo or', '/lucid', '/timemachine', '/interface', '/version', '/verif', '/jeu', '/classement', '/settings', '/testcanal', '/bilan', '/export',
-      '/adapt', '/video', '/fonds', '/signature', '/signature @test', '/pause', '/resume', '/financer lucid', '/financer'];
+      '/vote', '/adapt', '/video', '/fonds', '/signature', '/signature @test', '/pause', '/resume', '/financer lucid', '/financer'];
     const NETWORK = new Set(['/backtest', '/simulation']); // téléchargent l'historique : seulement avec --live
     const noReply = [];
     const cmdErr = [];

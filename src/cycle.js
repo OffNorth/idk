@@ -27,12 +27,15 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
   const markets = activeMarkets(cfg);
   await require('./mt5').register(cfg, store); // MT5_KEY : bougies du PC (sans clé : rien)
   const lastBarT = {}; // début de la dernière bougie 5 min de chaque marché (données du signal)
+  // Compte LucidDaily 50K vote (src/lucidVote.js) : juste après les bougies du Nasdaq, pour que son signal parte tout de suite
+  const vote = (data) => require('./lucidVote').run({ cfg, store, channel, publish, data: data && { ...data, m1: require('./mt5').minuteBars(cfg, 'nas100') }, quote: () => require('./fill').quoteNow(cfg, 'nas100') })
+    .catch((err) => console.error('[lucid vote]', err.message));
 
   for (const market of markets) {
     let n = 0;
     try {
       const trader = new MarketTrader(market, store, cfg);
-      const evs = await trader.run();
+      const evs = await trader.run().finally(() => (market.id === 'nas100' ? vote(trader.last || null) : null));
       lastBarT[market.id] = trader.state.lastBarT;
       for (const ev of evs) {
         n++;
@@ -62,7 +65,7 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
     console.warn('[exécution] cours après délai indisponible :', err.message);
   }
   // Calendrier des annonces USD fortes (LucidDaily financé, src/newsCal.js) : relu toutes les 6 h, une erreur n'arrête rien
-  if (accts.some((a) => a.newsFlat || a.newsNoEntry)) { try { const c = await require('./newsCal').refresh(store); if (c.error) console.warn('[annonces] calendrier indisponible :', c.error); } catch (err) { console.warn('[annonces]', err.message); } }
+  if (cfg.lucidVote || accts.some((a) => a.newsFlat || a.newsNoEntry)) { try { const c = await require('./newsCal').refresh(store); if (c.error) console.warn('[annonces] calendrier indisponible :', c.error); } catch (err) { console.warn('[annonces]', err.message); } }
   const refusedSeen = new Set(); // signaux bloqués par l'IA déjà annoncés pendant ce passage
   const reels = []; // trades fermés à l'objectif : vidéo automatique (REEL_AUTO)
   const calls = []; // ouvertures et clôtures des comptes : calls Discord (src/discord.js), un par signal
