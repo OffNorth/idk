@@ -1,0 +1,72 @@
+﻿BLITZ DANS METATRADER 5, SUR UN COMPTE DÉMO
+============================================
+
+Le bot décide sur le serveur. Ce programme, sur ton PC, recopie les trades de son compte
+simulé « Blitz 200K » dans ton MT5 : ouverture, stop, fermeture.
+Démo seulement : il refuse tout compte réel. Il ne demande jamais de mot de passe ni de clé.
+
+
+QUELLE DÉMO ?
+-------------
+Il faut une démo où le Nasdaq et le S&P 500 se tradent. Celle de MetaQuotes (MetaQuotes-Demo, proposée
+par défaut dans MT5) donne leurs prix mais n'autorise pas les trades.
+- Le mieux : l'essai gratuit FTMO (2-Step, sur MetaTrader 5). 14 jours, renouvelable, avec les prix et
+  presque les règles du vrai défi. Il se crée dans l'espace client de ftmo.com.
+- Sinon, la démo d'un courtier qui propose ces deux indices, levier 1:50 ou plus, 100 000 si possible.
+
+Le relais de bougies tourne dans ton MT5 actuel ? N'y change pas de compte : le bot perdrait ses bougies.
+Installe un 2e MT5 dans un autre dossier pour la démo et crée, à côté de ce fichier, un fichier
+reglages.json avec le chemin de ce 2e MT5 (des / et non des \) :
+{"chemin_mt5": "C:/MT5-demo/terminal64.exe"}
+Le relais doit être fixé sur le chemin de son propre MT5, sinon il pourrait se connecter au mauvais.
+
+
+INSTALLER (une fois)
+--------------------
+1. Clic droit sur le zip → Extraire tout. Mets le dossier où tu veux, à part du relais de bougies.
+2. Ouvre MT5 et connecte-toi à la démo.
+3. Clique sur le bouton « Algo Trading » en haut de MT5 : il doit être vert.
+4. Double-clique installer.bat, puis verifier.bat.
+   Si Windows affiche « Windows a protégé votre ordinateur » : Informations complémentaires →
+   Exécuter quand même (il le fait pour tout fichier téléchargé).
+   La première fois, il te demande de taper le numéro du compte pour confirmer que c'est ta démo
+   (et ESSAI GRATUIT si c'est un essai de prop firm).
+5. Pendant que le Nasdaq est ouvert, double-clique tester.bat : il ouvre puis ferme un ordre minuscule.
+
+
+CHAQUE JOUR
+-----------
+Double-clique lancer.bat et laisse la fenêtre ouverte, avec MT5, PC allumé et Internet.
+Tu peux le laisser tourner la nuit et le week-end : il attend la séance suivante tout seul.
+- Entrées possibles : 15 h 35 à 20 h 00, heure de Paris (Bourse de New York, jours ouvrés).
+- Tout est fermé à 21 h 55. Les jours courts : entrées jusqu'à 17 h 00, fermeture à 18 h 55.
+- Quelques semaines par an (mars, fin octobre), c'est une heure plus tôt : il le sait.
+- Environ 1 trade par jour ; certains jours, aucun.
+
+bilan.bat        compare tes trades à ceux du bot (aussi dans bilan.csv, pour Excel)
+tout_fermer.bat  ferme tout de suite les positions ouvertes par ce programme
+nouvelle_demo.bat  passe à une autre démo (essai gratuit fini, autre courtier) : ferme d'abord la
+                 fenêtre de lancer.bat et connecte MT5 au nouveau compte. L'ancien historique est gardé.
+Pour l'arrêter : ferme la fenêtre. Une position ouverte garde son stop chez le courtier,
+mais plus personne ne la ferme à 21 h 55 : lance tout_fermer.bat avant.
+
+
+LES LIMITES (dans le programme, pas seulement chez le bot)
+----------------------------------------------------------
+- 2 % du capital par trade au plus, 3 % ouverts ou perdus par jour, 6 trades par jour.
+- À 9 % de perte totale il n'ouvre plus rien : c'est un défi raté. Relance lancer.bat pour recommencer.
+- Un signal de plus de 3 minutes n'est pas pris, et un signal n'est jamais pris deux fois.
+- Une position sans stop est refermée. Il ne touche jamais aux positions que tu ouvres toi-même.
+Tu peux baisser ces limites dans reglages.json, pas les monter.
+
+
+À SAVOIR
+--------
+- Ne le mets pas sur un défi FTMO payé : MT5 affiche ces comptes comme « démo », le programme te
+  préviendra, mais c'est à toi de dire non. Il doit d'abord faire ses preuves sur une vraie démo.
+- « Algo Trading » est vert mais les ordres sont refusés ? Outils → Options → Expert Advisors :
+  décoche l'option qui interdit les ordres venant de l'API Python.
+- Le programme empêche la mise en veille automatique, pas celle du capot d'un portable.
+- Le journal complet est dans journal.log.
+
+Argent fictif. Ce n'est pas un conseil d'investissement.

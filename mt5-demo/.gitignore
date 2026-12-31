@@ -1,0 +1,7 @@
+__pycache__/
+venv/
+reglages.json*
+etat*.json*
+journal.log
+bilan.csv
+*.abime

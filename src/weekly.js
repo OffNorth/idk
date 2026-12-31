@@ -35,6 +35,8 @@ function weekStats(cfg, store, now = Date.now()) {
       x.n++; x.r += c.pnl / c.risk;
     }
   }
+  const v = cfg.lucidVote ? require('./lucidVote').row(store, prices.nas100, { from: t0, now: t1 }) : null; // LucidDaily 50K vote : moteur à part
+  if (v) { accounts.push(v); payouts += v.paid; payoutN += v.payoutN; }
   const drifting = Object.entries(strat).map(([key, x]) => ({ key, n: x.n, avgR: x.r / x.n })).filter((x) => x.n >= DRIFT_MIN_TRADES && x.avgR <= DRIFT_MAX_R).sort((p, q) => p.avgR - q.avgR);
   const atRisk = accounts.filter((x) => x.used != null && x.used > 1 - RISKY_CUSHION).sort((p, q) => q.used - p.used);
   return { accounts, drifting, atRisk, payouts, payoutN, pnl: accounts.reduce((x, r) => x + r.pnl, 0), trades: accounts.reduce((x, r) => x + r.trades, 0), wins: accounts.reduce((x, r) => x + r.wins, 0) };
@@ -74,6 +76,8 @@ function morningBrief(cfg, store, now = Date.now()) {
     const st = book.status(prices), s = st.s;
     rows.push({ a, phase: s.phase, attempt: s.attempt, gain: st.equity - s.capital, progress: s.phase === 'funded' ? null : st.progress, used: st.maxUsed ?? null, open: Object.keys(s.open || {}).length });
   }
+  const v = cfg.lucidVote ? require('./lucidVote').row(store, prices.nas100, { now: t1 }) : null;
+  if (v) rows.push(v);
   if (!rows.length) return '';
   const lines = ['☀️ <b>Morning brief</b>'];
   const close = rows.filter((r) => r.progress != null && r.progress >= 0.7).sort((p, q) => q.progress - p.progress);

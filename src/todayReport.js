@@ -26,6 +26,8 @@ function todayStats(cfg, store) {
       progress: s.phase === 'funded' ? null : st.progress, phase: s.phase, attempt: s.attempt,
     });
   }
+  const vote = cfg.lucidVote ? require('./lucidVote').row(store, prices.nas100) : null; // LucidDaily 50K vote : moteur à part
+  if (vote) out.push(vote);
   return out;
 }
 

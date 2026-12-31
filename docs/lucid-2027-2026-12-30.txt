@@ -1,0 +1,177 @@
+MEILLEUR COMPTE LUCID POUR 2027 (étude du 30/12/2026)
+
+COMPLÉTÉ LE 31/12 : si on accepte de racheter des évals, le LucidDaily 50K à ≈ 85 $ fait mieux en 2027. Voir lucid-petites-evals-2026-12-31.txt.
+Oubli ici : Lucid peut passer un compte en réel et ne verse alors que 15 000 $ de gains simulés. Avec ce plafond, les moyennes à 24 mois tombent à ≈ +3 200 à +6 200 $ (au lieu de +5 800 à +14 500 $) et celles de 2027 à ≈ +650 à +2 150 $.
+
+RÉPONSE
+  Compte    LucidDaily 150K, perte max « End-of-Day » choisie pour l'évaluation ET pour le compte financé, limite de perte du jour activée, régularité 40 %.
+  Prix      550 $ affiché, environ 385 $ avec un code de 30 %. Pas de frais d'activation. (Sites secondaires, relevé du 25/11/2026. À vérifier au moment de payer.)
+  Système   vote de 12 stratégies Nasdaq, en contrats MNQ, uniquement en séance de New York (9 h 30 → 15 h 55), rien la nuit.
+  Une seule évaluation : réussie dans 55 à 70 % des cas avant fin 2027, 78 à 87 % en 24 mois (Lucid ne met pas de limite de temps).
+  « 80 % de réussite avec une éval » est donc vrai avec de la patience, pas dans la seule année 2027.
+  Compte financé : 2 à 3 % sautent en 12 mois, mais 39 à 52 % finissent l'année au ralenti (moins de 2 700 $ de marge).
+  Argent en 2027 : le plus probable est 0 $ reçu. Un retrait arrive dans 18 à 39 % des cas. Moyenne +850 à +3 000 $, éval payée.
+  Argent sur 24 mois : retrait dans 45 à 71 % des cas, moyenne +5 800 à +14 500 $, tirée par les bonnes années.
+  (Premier chiffre : test aveugle, stratégies choisies sur le passé seulement. Second : réglages choisis sur toutes les données, donc trop beaux.)
+
+RÈGLES OFFICIELLES RELUES (support.lucidtrading.com, 30/12/2026)
+  Évaluation 150K : objectif 9 000 $, perte max 4 500 $ qui suit le solde de clôture et se bloque à 150 100 $ après 154 600 $. Aucune limite de temps. 10 minis ou 100 micros.
+  Régularité : le meilleur jour ne dépasse pas 40 % du profit. L'option 50 % N'EXISTE PAS avec un compte financé en fin de journée (articles/16033858).
+  Limite de perte du jour : 2 700 $, « souple » (compte bloqué jusqu'au lendemain, pas perdu). Sans elle, le prix monte.
+  Financé : retrait dès 500 $, au-dessus de 154 600 $, 90 % pour le trader, pas de plafond, pas de régularité (articles/15997266).
+  Par défaut le compte financé suit le plus haut EN SÉANCE ; la fin de journée est une option à prendre à l'achat, impossible à changer ensuite (articles/15998425).
+  Annonces USD « High impact » : à plat de 1 min avant à 1 min après, sinon compte financé perdu. Pour l'évaluation ce n'est pas écrit : on fait pareil.
+  Tout fermer avant 16 h 45 (New York). Au moins 1 trade tous les 30 jours. Bots et copie autorisés (articles/11404728). 5 comptes financés maximum.
+  12 000 $ gagnés en un jour : passage possible en compte réel. Le système plafonne à 4 500 $ par jour.
+
+LE SYSTÈME
+  Toutes les 5 minutes, chaque stratégie dit achat (+1), vente (−1) ou rien (0). Voix nettes = somme. La position suit les voix nettes, passée 1 minute après la bougie.
+  12 stratégies pour 2027 (nom du labo) :
+    zone de bruit   noise ev60 x1 gap no k3 · noise ev60 x1 gap vw k3 · noise ev60 x0.8 gap vw k3
+    1re heure       orb60 achat, stop demi-range, avec écart d'ouverture (note ≥ 0) · le même (note ≥ 2) · orb60 achat sans condition d'écart (note ≥ 2)
+    volatilité      vb 0.3×ATR stop 1 · vb 0.3×ATR stop 0.5 · vb 0.3×veille stop 1
+    élan            11 h 30 sans objectif · 10 h 30 objectif 2R · 11 h 30 objectif 2R
+  Environ 2 ordres par jour en moyenne (un jour sur deux sans trade).
+
+TAILLE (marge = solde moins le plancher de perte max)
+  Évaluation   marge < 1 575 $                     3 voix → 1 MNQ, 9 voix → 2
+               marge normale                       2 voix → 1 MNQ, 5 → 2, 8 → 3, 11 → 4
+               plancher bloqué, marge ≥ 4 500 $    la moitié des voix (arrondie au-dessus)
+               objectif atteint mais meilleur jour > 40 % : 5 voix → 1 MNQ jusqu'à ce que ça passe
+  Financé      marge < 2 700 $                     5 voix → 1 MNQ
+               marge 2 700 à 4 500 $               comme l'évaluation normale
+               marge ≥ 4 500 $                     1 MNQ par voix
+  Gain du jour : on ferme tout à +1 500 $ × taille (évaluation : jamais plus de 3 420 $, pour les 40 %).
+  Retraits     500 $ dès que possible (solde 155 100 $), ce qui rembourse l'éval. Ensuite on garde 159 100 $ et on retire tout ce qui dépasse. En décembre on retire aussi le coussin.
+  Journée type en taille normale : ± 350 à 420 $. Pire journée vue : −1 400 à −2 700 $ selon le jeu de stratégies.
+
+COMPTES COMPARÉS (gain moyen en 2027 avec UNE éval, politique optimale pour chaque compte, journées mélangées ; aveugle / aveugle sans note / réglages 2027 / 3 stratégies du bot)
+  Daily 150K    +3 573 / +2 535 / +6 510 / +5 930 $
+  Daily 100K    +1 978 / +1 430 / +4 082 / +3 705 $
+  Daily 50K     +1 461 /   +933 / +2 803 / +2 195 $
+  Flex 150K       +915 /   +909 / +1 543 / +1 604 $   (retraits limités à la moitié du profit et plafonnés)
+  Pro 150K        +508 /   +445 / +1 014 /   +967 $   (retraits plafonnés, régularité 40 %)
+  Flex 50K        +481 /   +428 /   +920 /   +793 $
+  Direct : perdant dans la plupart des cas (pas d'évaluation, donc hors sujet).
+  Flex et Pro sont calculés sans pause d'annonces ni limite du jour, donc plutôt avantagés.
+  Cette politique optimale prend plus de risque en fin d'année ; la règle retenue est plus calme, donc gagne moins en 2027 mais réussit et survit plus.
+
+FAUT-IL PAYER L'OPTION FIN DE JOURNÉE ? (150K, moyenne des 8 cas, même règle, version pessimiste, sans le 1er retrait rapide)
+                                          éval 24 m   financé 12 m : sauté / retrait / gain    net 24 m
+  fin de journée partout      385 $         82 %           3 % / 48 % / 8 568 $                +10 268 $
+  financé en séance           200 $         82 %          11 % / 40 % / 6 408 $                 +8 371 $
+  en séance partout           160 $         76 %          11 % / 40 % / 6 408 $                 +8 080 $
+  → l'option vaut son prix si le but est de ne pas sauter. La version à 200 $ reste correcte avec un petit budget.
+
+ESSAYÉ ET REJETÉ
+  Or, pétrole, argent (mêmes familles, choix aveugle) : perdants, et ils baissent le résultat. S&P : n'ajoute rien. Asie, Europe, pré-ouverture : perdants.
+  Achat de nuit 20 h → 8 h 10 : réussite à 24 mois 55 % au lieu de 77 %.
+  Accélérer sur les 3 derniers mois : +600 à +900 $ en moyenne en 2027, mais 0 à 9 points de réussite en moins et 7 à 8 % de comptes sautés dans l'année au lieu de 0.
+  Filtre de volatilité, stop de perte du jour plus serré, taille selon le stop, filtre appris : rien de mieux.
+
+LIMITES
+  Le test aveugle n'est pas parfait : les familles de stratégies et la note ont été mises au point en regardant ces années.
+  Les gains viennent surtout de 2018, 2021, 2022 et 2024. Années calmes ou hachées (2013, 2015, 2016, 2019, 2023) : évaluation rarement réussie dans l'année.
+  Si l'avantage baisse de 30 % : 56 à 70 % de réussite en 24 mois ; de 50 % : 41 à 59 %.
+  Pause des annonces : dates estimées par règle (1er et 3e jour ouvré, mardis, Fed…), pas le vrai calendrier historique. Pause chaque jour : 71 à 85 % en 24 mois.
+  Les vraies périodes de 24 mois se chevauchent : il n'y en a qu'environ 5 indépendantes depuis 2016.
+  Frais comptés : 0,006 % aller-retour, soit 3,30 $ par MNQ. Jamais testé en direct. Le programme MT5 ne marche pas chez Lucid (NinjaTrader, Tradovate, TradingView, Quantower…).
+
+TABLEAUX COMPLETS (python3 rapport.py)
+  1. Résultats (fin 2027 = 12 mois)
+      éval réussie | ratée | retrait | gain moyen | 1 sur 10 fait plus de || 24 mois : réussie | ratée | mois pour réussir | retrait | gain moyen | financés sautés || financé 12 mois : sauté | retrait | gain moyen | médian | 1er retrait (mois)
+     aveugle            mélangé         59      13      22     988    3894      80      17     8.2      53    5861       2       2      63    6097     450     3.4
+     aveugle            ordre réel      62      14      21    1879   10657      80      19     8.0      54   10001       0       0      54    6543     450     3.8
+     aveugle sans note  mélangé         51      29      17     529     977      64      34     7.4      37    3293      12       8      53    4172     450     3.0
+     aveugle sans note  ordre réel      49      13      11      18      65      86       8    10.3      35    3872       0       0      43    3621       0     4.1
+     réglages 2027      mélangé         74      14      38    3393   13902      84      16     6.0      68   13106       5       4      73   10190    3801     2.8
+     réglages 2027      ordre réel      67      18      44    4743   19176      79      21     4.8      70   20329       9       4      74   14438    6441     3.2
+     3 strat. du bot    mélangé         73       9      33    2182    9404      88      11     7.2      67   10659       2       2      70    9082    3054     3.0
+     3 strat. du bot    ordre réel      66       5      40    1647    8632      95       5     6.3      78   13800       0       0      68    8878     450     3.6
+     MOYENNE TEST AVEUGLE               55      17      18     853    3898      78      20     8.5      45    5757       3       3      53    5108     338     3.6
+     MOYENNE OPTIMISTE                  70      11      39    2991   12778      87      13     6.1      71   14473       4       2      71   10647    3437     3.2
+  
+  2. Avec une 2e éval permise si la 1re rate : 12 mois 58 % / 74 %, 24 mois 91 % / 97 % ; 1.20 / 1.13 évals achetées en moyenne ; gain moyen 24 mois 5967 / 15398 $ (aveugle / optimiste)
+  
+  3. Solidité (moyenne aveugle / optimiste) : réussie 12 mois, 24 mois, gain 2027, gain 24 mois, financés sautés en 24 mois
+     normal                         55/69 %  78/87 %  +881/+3032 $  +5731/+14552 $  4/4 %
+     gains −30 %                    39/55 %  56/70 %  +122/+736 $  +1930/+5058 $  12/12 %
+     gains −50 %                    30/46 %  41/59 %  -106/+206 $  +1141/+2715 $  19/20 %
+     frais ×2                       47/64 %  67/83 %  +491/+2122 $  +3510/+11550 $  6/6 %
+     pause annonces tous les jours  50/65 %  71/85 %  +488/+2358 $  +3931/+11507 $  4/4 %
+  
+  4. Si 2027 ressemble à… (journées de cette année, mélangées) : éval réussie en 12 mois / gain moyen dans l'année / gain d'un compte déjà financé
+     2012 |                      — |                      — |  54 %   +1099    +6375 |  63 %   +1889    +9583
+     2013 |                      — |                      — |   2 %    -380     +198 |   3 %    -380     +205
+     2014 |                      — |                      — |  89 %   +5943   +18428 |  58 %    +664    +6119
+     2015 |                      — |                      — |  17 %    -273    +1288 |  13 %    -351    +1252
+     2016 |  20 %    -304    +1599 |  20 %    -265    +1197 |  32 %     +98    +3105 |  26 %    -152    +2169
+     2017 |  29 %    -242    +2887 |  13 %    -356    +1513 |  84 %   +4578   +16102 |  74 %   +2591   +12631
+     2018 |  84 %   +4831   +15836 |  68 %   +1789    +7631 |  91 %   +9385   +18061 |  96 %  +15014   +28696
+     2019 |   0 %    -385      +23 |   1 %    -383     +124 |   8 %    -330     +521 |   1 %    -384     +121
+     2020 |  49 %   +1035    +5561 |  56 %   +1623    +5365 |  65 %   +3162    +8420 |  80 %   +4240    +8994
+     2021 |  92 %   +4768   +15270 |  96 %  +10420   +24788 |  99 %  +19696   +38245 |  99 %  +17822   +36326
+     2022 |  96 %  +24766   +39508 |  79 %   +4816   +11095 |  93 %  +24659   +40423 |  95 %  +23390   +37221
+     2023 |  10 %    -329     +744 |  54 %    +483    +4306 |  35 %     +95    +3174 |  13 %    -244    +1287
+     2024 |  80 %   +3373   +10782 |  39 %    +233    +3232 |  92 %   +8783   +20443 |  69 %   +1463    +8441
+     2025 |  40 %     +12    +2106 |  46 %    +766    +4110 |  35 %     +57    +2153 |  63 %    +886    +5889
+     2026 |  56 %   +1559    +7515 |  28 %      +9    +2374 |  54 %   +1651    +7916 |  20 %    -206    +1327
+            (colonnes : aveugle, aveugle sans note, réglages 2027, 3 strat. du bot)
+  
+  5. Un compte acheté le 1er janvier, vraies journées dans l'ordre
+     aveugle : dans l'année 6 réussies sur 11, 2 avec retrait ; en 24 mois 8 réussies sur 10, 3 avec retrait
+        2016 en cours, reçu 0 $ → 24 mois réussie, reçu 0 $
+        2017 en cours, reçu 0 $ → 24 mois réussie, reçu 450 $
+        2018 réussie en 4.3 m, reçu 0 $ → 24 mois réussie, reçu 0 $
+        2019 ratée, reçu 0 $ → 24 mois ratée, reçu 0 $
+        2020 réussie en 6.9 m, reçu 0 $ → 24 mois réussie, reçu 0 $
+        2021 réussie en 6.1 m, reçu 2042 $ → 24 mois réussie, reçu 53548 $
+        2022 réussie en 3.2 m, reçu 19657 $ → 24 mois réussie, reçu 27443 $
+        2023 ratée, reçu 0 $ → 24 mois ratée, reçu 0 $
+        2024 réussie en 7.6 m, reçu 0 $ → 24 mois réussie, reçu 0 $
+        2025 en cours, reçu 0 $ → 24 mois réussie, reçu 0 $
+        2026 réussie en 5.4 m, reçu 0 $
+     aveugle sans note : dans l'année 6 réussies sur 11, 2 avec retrait ; en 24 mois 9 réussies sur 10, 4 avec retrait
+        2016 en cours, reçu 0 $ → 24 mois en cours, reçu 0 $
+        2017 en cours, reçu 0 $ → 24 mois réussie, reçu 0 $
+        2018 réussie en 10.0 m, reçu 3189 $ → 24 mois réussie, reçu 3189 $
+        2019 en cours, reçu 0 $ → 24 mois réussie, reçu 0 $
+        2020 réussie en 8.3 m, reçu 0 $ → 24 mois réussie, reçu 450 $
+        2021 réussie en 4.7 m, reçu 5862 $ → 24 mois réussie, reçu 29074 $
+        2022 réussie en 3.6 m, reçu 0 $ → 24 mois réussie, reçu 2745 $
+        2023 réussie en 2.5 m, reçu 0 $ → 24 mois réussie, reçu 0 $
+        2024 en cours, reçu 0 $ → 24 mois réussie, reçu 0 $
+        2025 réussie en 3.4 m, reçu 0 $ → 24 mois réussie, reçu 0 $
+        2026 ratée, reçu 0 $
+     réglages 2027 : dans l'année 8 réussies sur 15, 5 avec retrait ; en 24 mois 9 réussies sur 14, 7 avec retrait
+        2012 en cours, reçu 0 $ → 24 mois ratée, reçu 0 $
+        2013 ratée, reçu 0 $ → 24 mois ratée, reçu 0 $
+        2014 réussie en 7.2 m, reçu 4707 $ → 24 mois réussie, reçu 5330 $
+        2015 en cours, reçu 0 $ → 24 mois en cours, reçu 0 $
+        2016 en cours, reçu 0 $ → 24 mois réussie, reçu 7013 $
+        2017 réussie en 7.6 m, reçu 0 $ → 24 mois réussie, reçu 23673 $
+        2018 réussie en 3.0 m, reçu 10270 $ → 24 mois réussie, reçu 19454 $
+        2019 ratée, reçu 0 $ → 24 mois ratée, reçu 0 $
+        2020 ratée, reçu 0 $ → 24 mois ratée, reçu 0 $
+        2021 réussie en 2.7 m, reçu 15790 $ → 24 mois réussie, reçu 76703 $
+        2022 réussie en 4.5 m, reçu 23027 $ → 24 mois réussie, reçu 44682 $
+        2023 réussie en 8.0 m, reçu 0 $ → 24 mois réussie, reçu 0 $
+        2024 réussie en 6.5 m, reçu 3928 $ → 24 mois réussie, reçu 3928 $
+        2025 en cours, reçu 0 $ → 24 mois réussie, reçu 0 $
+        2026 réussie en 5.5 m, reçu 0 $
+     3 strat. du bot : dans l'année 8 réussies sur 15, 4 avec retrait ; en 24 mois 11 réussies sur 14, 6 avec retrait
+        2012 en cours, reçu 0 $ → 24 mois réussie, reçu 0 $
+        2013 ratée, reçu 0 $ → 24 mois ratée, reçu 0 $
+        2014 réussie en 11.5 m, reçu 0 $ → 24 mois réussie, reçu 0 $
+        2015 en cours, reçu 0 $ → 24 mois en cours, reçu 0 $
+        2016 en cours, reçu 0 $ → 24 mois réussie, reçu 0 $
+        2017 réussie en 7.5 m, reçu 0 $ → 24 mois réussie, reçu 37135 $
+        2018 réussie en 3.3 m, reçu 450 $ → 24 mois réussie, reçu 6201 $
+        2019 ratée, reçu 0 $ → 24 mois ratée, reçu 0 $
+        2020 réussie en 3.8 m, reçu 450 $ → 24 mois réussie, reçu 36048 $
+        2021 réussie en 4.3 m, reçu 18291 $ → 24 mois réussie, reçu 36966 $
+        2022 réussie en 3.5 m, reçu 6815 $ → 24 mois réussie, reçu 24446 $
+        2023 en cours, reçu 0 $ → 24 mois réussie, reçu 0 $
+        2024 réussie en 9.3 m, reçu 0 $ → 24 mois réussie, reçu 5601 $
+        2025 réussie en 3.4 m, reçu 0 $ → 24 mois réussie, reçu 0 $
+        2026 en cours, reçu 0 $

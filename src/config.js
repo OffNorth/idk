@@ -136,6 +136,8 @@ module.exports = {
   blitzOpenRiskPct: num('BLITZ_OPEN_RISK_PCT', 3),
   blitzDayRiskPct: num('BLITZ_DAY_RISK_PCT', 3),
   blitzStrategies: list('BLITZ_STRATEGIES', 'nas100:z_noise,nas100:z_orb60,nas100:z_vb,spx:z_noise15,spx:z_orb15,spx:z_vbl'),
+  // Compte LucidDaily 50K « vote » (31/12/2026, paper) : 12 stratégies Nasdaq qui votent, petites évaluations rachetées (src/lucidVote.js) ; 0 pour le couper
+  lucidVote: num('LUCID_VOTE', 1) === 1,
   // The5ers High Stakes 100K et LucidDaily 150K « 1 trade par jour » (25/12/2026) : 0 pour les couper, risque par trade en dollars
   the5ersOneDay: num('THE5ERS_ONE_DAY', 1) === 1,
   the5ersRiskUsd: num('THE5ERS_RISK_USD', 2000),

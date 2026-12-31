@@ -392,6 +392,7 @@ class MarketTrader {
     // Une bougie intraday est jugée une seule fois, à sa clôture : elle doit avoir été lue APRÈS sa fin. data.asOf : heure
     // jusqu'à laquelle les bougies reçues sont définitives (src/mt5.js, src/markets.js) ; sinon heure du début du passage
     const asOf = Math.min(now, Number.isFinite(data.asOf) ? data.asOf : asked);
+    this.last = { m5: series['5m'] || stops, price, asOf }; // 60 jours de bougies de ce passage, repris par src/lucidVote.js (Nasdaq) ; stops : 5 jours seulement avec Yahoo
     // Indicateurs calculés une fois par unité de temps et par famille de stratégies, sur les bougies clôturées
     const kindOf = (s) => (s.compute ? 'scalp2' : s.intraday ? 'intraday' : 'all');
     const byTf = {};

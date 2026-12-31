@@ -1,0 +1,184 @@
+LUCID : PLUSIEURS PETITES ÉVALS AU LIEU D'UNE GROSSE (31/12/2026)
+Suite de lucid-2027-2026-12-30.txt, qui cherchait UNE éval réussie à 80 % sans jamais sauter. Scripts : blitz-lab/lucid/petites.py. Tout est simulé.
+Depuis la v6.110, le bot joue ce compte en argent fictif (src/lucidVote.js, /vote) : voir « DANS LE BOT ». Première éval possible : lundi 4 janvier 2027.
+
+EN BREF
+  Avec UNE seule éval, le plafond est ≈ 63 % en 12 mois (test aveugle), quelle que soit la taille du compte : 80 % n'arrive qu'en 24 mois (50K ou 150K).
+  En acceptant de racheter, le LucidDaily 50K à ≈ 85 $ l'essai fait mieux que le 150K à 385 $ : financé au moins une fois en 2027 dans 91 à 94 % des cas,
+  année finie dans le vert dans 56 à 73 % des cas (150K prudent : 18 à 39 %), pour ≈ 260 $ d'évals en moyenne (425 $ au plus).
+  Sur 24 mois (10 essais au plus) : dans le vert dans 82 à 97 % des cas, moyenne +5 300 à +8 500 $, ≈ 4 évals achetées.
+  Vraies années dans l'ordre, départ le 1er janvier : 27 fois sur 52 dans le vert en 12 mois (150K prudent : 12 sur 52), 37 sur 48 en 24 mois (150K : 20 sur 48).
+  Le prix à payer : un compte financé saute dans l'année dans ≈ 4 cas sur 10. Ce n'est donc PAS « sans sauter » ni « une seule éval ».
+
+LE COMPTE : LucidDaily 50K, éval en perte max fin de journée, compte financé en perte max intraday (réglage par défaut), limite du jour activée, régularité 40 %.
+  Prix : 122 $, 85,40 $ avec un code de 30 % (proptradingvibes.com, prix du 25/11/2026). Rachat ou reset : 85 $.
+  Éval : +3 000 $ pour 2 000 $ de perte max, limite du jour 1 200 $ (souple). Financé : retrait dès 52 100 $ + 500 $, 90 % pour le trader.
+  Compte 25K (60 $) : chances presque pareilles, gains environ deux fois plus petits. 100K : objectif trop loin, moins bon.
+
+LA RÈGLE (12 stratégies Nasdaq qui votent toutes les 5 min, comme pour le 150K ; voix = achats − ventes)
+  Éval : 1 MNQ pour 2 voix, arrondi au-dessus (1-2 voix → 1, 3-4 → 2, 5-6 → 3, 7-8 → 4, 9-10 → 5, 11-12 → 6). Journée coupée à +1 140 $ (règle des 40 %).
+  Objectif atteint mais meilleure journée > 40 % : 2-5 voix → 1 MNQ, 6-9 → 2, 10-12 → 3, jusqu'à ce que ce soit bon.
+  Financé : 3-8 voix → 1 MNQ, 9-12 → 2. Premier retrait de 500 $ dès 52 600 $.
+  Coussin plein (54 100 $) : 1 MNQ par voix (12 au plus) et on retire tout ce qui dépasse 54 100 $. En fin de période, on retire aussi le coussin.
+  Compte perdu : on rachète une éval, 5 au plus dans l'année, pas dans les 30 derniers jours de bourse.
+  À plat autour des annonces USD importantes et avant 16 h 45 à New York. 2 à 4 ordres par jour pendant l'éval, 1 à 2 une fois financé.
+
+POURQUOI J'Y CROIS (ET JUSQU'OÙ)
+  Règle choisie sur la moitié des années et jugée sur l'autre moitié : 50 % dans le vert et +2 900 $ (aveugle), 58 % et +4 200 $ (optimiste). Presque pareil que sur les années vues : peu de sur-réglage.
+  Sans l'avantage des stratégies : 27 à 30 % dans le vert et +50 à +80 $ en moyenne. Le gain vient donc bien des stratégies, pas du hasard.
+  Avec des gains 30 % plus faibles que prévu : 46 à 59 % dans le vert, +1 000 à +1 800 $. 50 % plus faibles : 39 à 51 %. Sans code de réduction : 52 à 68 %.
+  Deuxième calcul du compte, écrit à part : 44 années simulées refaites, écart 0,00 $.
+
+LIMITES
+  « Optimiste » = stratégies choisies sur toutes les données, donc trop beau. Le plus réaliste est entre les deux, plutôt côté aveugle.
+  Les vraies années dans l'ordre ne sont que 11 à 15, et les 4 jeux de stratégies se ressemblent.
+  Moins d'une chance sur deux de finir dans le vert dans une année comme 2013, 2015, 2016, 2017, 2019, 2023, 2025 ou 2026 (test aveugle ; optimiste avant 2016). Les bonnes : 2014, 2018, 2020, 2021, 2022, 2024.
+  Lucid peut passer un compte en réel quand il gagne beaucoup (à sa discrétion) : le coussin devient la perte max du compte réel et au plus 15 000 $ de gains simulés sont versés.
+  Le calcul s'arrête donc à 15 000 $ retirés. L'étude du 150K ne le faisait pas : ses moyennes à 24 mois (+5 800 à +14 500 $) tombent à ≈ +3 200 à +6 200 $ avec ce plafond.
+  Euro (6E) testé en plus de l'or, du pétrole et de l'argent : perdant en aveugle (Sharpe −0,5 à −0,7), rejeté.
+
+DANS LE BOT (v6.110, compte « LucidDaily 50K vote », argent fictif, aucun ordre réel)
+  Même règle, jouée passage par passage : votes recalculés à chaque bougie de 5 min, message Telegram tout de suite, ordre rempli une minute après la bougie,
+  frais 0,003 % par sens, position fermée à 15 h 55 et de 4 min avant à 6 min après chaque annonce USD forte. LUCID_VOTE=0 pour le couper.
+  Le code du bot rejoué contre la simulation (direct_vote.js, direct_compte.js) :
+    votes, 15 ans, 295 206 bougies : 1 330 différences sur 89 séances, toutes expliquées (jours fériés et séances à trous ignorés par la simulation, bougie manquante,
+    9 cours déjà au stop une minute après le signal : le vote compte dans le bot, pas dans la simulation ; effet nul sur le résultat).
+    compte entier, 2012 à 2026 : mêmes nombres d'évals achetées, réussies, de comptes perdus et de retraits chaque année ; argent identique 10 années sur 15, 6,33 $ d'écart au plus sinon.
+  Comme en direct (jours fériés américains sautés, demi-séances, plus haut de séance suivi dans l'ordre), départ le 1er janvier, 5 évals au plus, argent net :
+    2012 +25 | 2013 -425 | 2014 +5059 | 2015 -340 | 2016 -425 | 2017 +10965 | 2018 +6689 | 2019 -340 | 2020 +2978 | 2021 +13188 | 2022 +13330 | 2023 -170 | 2024 +4453 | 2025 -340 | 2026 +365
+    9 années sur 15 dans le vert, moyenne +3 667 $. Trop beau : les 12 stratégies ont été choisies avec ces mêmes années.
+  La simulation comptait les jours fériés américains comme des séances. Sans eux (95 jours en moins, ce que fait le bot), presque rien ne change :
+    5 essais, 12 mois : financé 91 / 94 %, dans le vert 57 / 73 %, moyenne +1 695 / +3 410 $ (aveugle / optimiste) ; 10 essais, 24 mois : dans le vert 84 / 96 %, moyenne +5 527 / +8 689 $.
+  Pas vérifié : le direct. Différences possibles : prix du CFD Nasdaq de MT5 au lieu du contrat MNQ, retard ou panne des cours, vrai glissement.
+
+UNE SEULE ÉVAL : MEILLEURE RÉUSSITE POSSIBLE PAR TAILLE
+  25K une éval, réglée pour 12 mois | aveugle 12 mois 63 %, 24 mois 64 % | optimiste 63 %, 63 % | [0.3, 0.42, 0.3, 0.42, 0.42, 0.35, 0.8]
+  50K une éval, réglée pour 12 mois | aveugle 12 mois 62 %, 24 mois 68 % | optimiste 69 %, 73 % | [0.42, 0.6, 0.6, 0.3, 0.3, 0.65, 0.8]
+  100K une éval, réglée pour 12 mois | aveugle 12 mois 54 %, 24 mois 60 % | optimiste 66 %, 68 % | [1.25, 1.0, 0.75, 1.0, 1.5, 0.35, 0.999]
+  150K une éval, réglée pour 12 mois | aveugle 12 mois 58 %, 24 mois 70 % | optimiste 68 %, 72 % | [1.5, 1.25, 1.25, 1.5, 1.5, 0.35, 0.999]
+  25K une éval, réglée pour 24 mois | aveugle 12 mois 56 %, 24 mois 67 % | optimiste 65 %, 68 % | [0.42, 0.2, 0.3, 0.42, 0.42, 0.35, 0.8]
+  50K une éval, réglée pour 24 mois | aveugle 12 mois 54 %, 24 mois 83 % | optimiste 67 %, 81 % | [0.25, 0.42, 0.3, 0.6, 0.5, 0.35, 0.8]
+  150K une éval, réglée pour 24 mois | aveugle 12 mois 43 %, 24 mois 79 % | optimiste 63 %, 78 % | [1.0, 1.25, 0.6, 1.25, 0.6, 0.35, 0.8]
+
+BILAN DU PLAN 50K (« dans le vert » = retraits supérieurs aux évals payées)
+150K prudent, 1 éval 385 $, 12 mois, aveugle   : financé  55 %, dans le vert  18 %, moyenne   +652, médiane   -385
+150K prudent, 1 éval 385 $, 12 mois, optimiste : financé  69 %, dans le vert  39 %, moyenne  +2154, médiane   -385
+150K prudent, 1 éval 385 $, 24 mois, aveugle   : financé  78 %, dans le vert  45 %, moyenne  +3176, médiane   -160
+150K prudent, 1 éval 385 $, 24 mois, optimiste : financé  87 %, dans le vert  71 %, moyenne  +6184, médiane  +4768
+50K 85 $,  1 essais max, 12 mois, aveugle   : financé  40 %, dans le vert  22 %, moyenne   +819, médiane    -85, 1 sur 10   -85 /  +2809, évals 1.0, financé sauté 19 %, 1er retrait 5.0 mois
+50K 85 $,  1 essais max, 12 mois, optimiste : financé  43 %, dans le vert  30 %, moyenne  +1682, médiane    -85, 1 sur 10   -85 /  +7276, évals 1.0, financé sauté 16 %, 1er retrait 4.1 mois
+50K 85 $,  2 essais max, 12 mois, aveugle   : financé  63 %, dans le vert  36 %, moyenne  +1173, médiane   -170, 1 sur 10  -170 /  +4573, évals 1.8, financé sauté 31 %, 1er retrait 5.4 mois
+50K 85 $,  2 essais max, 12 mois, optimiste : financé  68 %, dans le vert  49 %, moyenne  +2483, médiane    -58, 1 sur 10  -170 /  +8708, évals 1.7, financé sauté 27 %, 1er retrait 4.6 mois
+50K 85 $,  3 essais max, 12 mois, aveugle   : financé  76 %, dans le vert  46 %, moyenne  +1414, médiane    -79, 1 sur 10  -255 /  +5478, évals 2.4, financé sauté 38 %, 1er retrait 5.7 mois
+50K 85 $,  3 essais max, 12 mois, optimiste : financé  82 %, dans le vert  61 %, moyenne  +2934, médiane  +1062, 1 sur 10  -255 /  +9404, évals 2.2, financé sauté 33 %, 1er retrait 5.0 mois
+50K 85 $,  5 essais max, 12 mois, aveugle   : financé  91 %, dans le vert  56 %, moyenne  +1609, médiane   +327, 1 sur 10  -425 /  +5911, évals 3.2, financé sauté 46 %, 1er retrait 6.2 mois
+50K 85 $,  5 essais max, 12 mois, optimiste : financé  94 %, dans le vert  73 %, moyenne  +3286, médiane  +1824, 1 sur 10  -425 /  +9574, évals 2.9, financé sauté 38 %, 1er retrait 5.4 mois
+50K 85 $,  5 essais max, 24 mois, aveugle   : financé  92 %, dans le vert  69 %, moyenne  +4422, médiane  +2344, 1 sur 10  -425 / +13245, évals 3.4, financé sauté 53 %, 1er retrait 7.0 mois
+50K 85 $,  5 essais max, 24 mois, optimiste : financé  94 %, dans le vert  81 %, moyenne  +7123, médiane  +7290, 1 sur 10  -425 / +13415, évals 3.1, financé sauté 41 %, 1er retrait 5.6 mois
+50K 85 $, 10 essais max, 24 mois, aveugle   : financé 100 %, dans le vert  82 %, moyenne  +5273, médiane  +3670, 1 sur 10  -370 / +13245, évals 4.6, financé sauté 57 %, 1er retrait 8.2 mois
+50K 85 $, 10 essais max, 24 mois, optimiste : financé 100 %, dans le vert  97 %, moyenne  +8486, médiane  +8986, 1 sur 10 +1789 / +13415, évals 3.7, financé sauté 43 %, 1er retrait 6.4 mois
+50K 5 essais, 12 mois tirés d'une seule année, aveugle   : financé  85 %, dans le vert  53 %, moyenne  +2155, médiane   +152, 1 sur 10  -425 /  +8474, évals 3.2, financé sauté 38 %, 1er retrait 5.4 mois
+50K 5 essais, 12 mois tirés d'une seule année, optimiste : financé  88 %, dans le vert  63 %, moyenne  +3653, médiane  +1277, 1 sur 10  -425 / +13288, évals 3.0, financé sauté 37 %, 1er retrait 5.0 mois
+
+RÉSISTANCE (5 essais, 12 mois)
+normal                   aveugle   : financé  91 %, dans le vert  56 %, moyenne  +1609, médiane   +327, 1 sur 10  -425 /  +5911, évals 3.2, financé sauté 46 %, 1er retrait 6.2 mois
+normal                   optimiste : financé  94 %, dans le vert  73 %, moyenne  +3286, médiane  +1824, 1 sur 10  -425 /  +9574, évals 2.9, financé sauté 38 %, 1er retrait 5.4 mois
+prix sans code 122 $     aveugle   : financé  91 %, dans le vert  52 %, moyenne  +1491, médiane   +202, 1 sur 10  -610 /  +5832, évals 3.2, financé sauté 46 %, 1er retrait 6.2 mois
+prix sans code 122 $     optimiste : financé  94 %, dans le vert  68 %, moyenne  +3179, médiane  +1730, 1 sur 10  -610 /  +9528, évals 2.9, financé sauté 38 %, 1er retrait 5.4 mois
+gains −30 %              aveugle   : financé  86 %, dans le vert  46 %, moyenne  +1021, médiane   -171, 1 sur 10  -425 /  +4739, évals 3.6, financé sauté 50 %, 1er retrait 6.4 mois
+gains −30 %              optimiste : financé  87 %, dans le vert  59 %, moyenne  +1816, médiane   +217, 1 sur 10  -425 /  +6384, évals 3.4, financé sauté 45 %, 1er retrait 5.6 mois
+gains −50 %              aveugle   : financé  84 %, dans le vert  39 %, moyenne   +703, médiane   -319, 1 sur 10  -425 /  +3258, évals 3.8, financé sauté 55 %, 1er retrait 6.4 mois
+gains −50 %              optimiste : financé  82 %, dans le vert  51 %, moyenne  +1234, médiane   -115, 1 sur 10  -425 /  +5102, évals 3.7, financé sauté 49 %, 1er retrait 5.9 mois
+aucun avantage           aveugle   : financé  72 %, dans le vert  27 %, moyenne    +51, médiane   -425, 1 sur 10  -425 /  +1176, évals 4.3, financé sauté 58 %, 1er retrait 6.5 mois
+aucun avantage           optimiste : financé  70 %, dans le vert  30 %, moyenne    +84, médiane   -425, 1 sur 10  -425 /  +1176, évals 4.4, financé sauté 59 %, 1er retrait 6.4 mois
+frais doublés            aveugle   : financé  89 %, dans le vert  50 %, moyenne  +1257, médiane    +41, 1 sur 10  -425 /  +4903, évals 3.4, financé sauté 48 %, 1er retrait 6.2 mois
+frais doublés            optimiste : financé  92 %, dans le vert  69 %, moyenne  +2854, médiane  +1378, 1 sur 10  -425 /  +9010, évals 3.0, financé sauté 41 %, 1er retrait 5.5 mois
+annonces tous les jours  aveugle   : financé  91 %, dans le vert  52 %, moyenne  +1350, médiane    +82, 1 sur 10  -425 /  +5066, évals 3.2, financé sauté 47 %, 1er retrait 6.2 mois
+annonces tous les jours  optimiste : financé  92 %, dans le vert  69 %, moyenne  +2936, médiane  +1344, 1 sur 10  -425 /  +9673, évals 3.0, financé sauté 38 %, 1er retrait 5.7 mois
+
+VRAIES ANNÉES DANS L'ORDRE, DÉPART LE 1er JANVIER (argent net à la fin)
+12 mois, 50K, 5 essais max   , aveugle           :  6/11 dans le vert, moyenne +1198, médiane +213 | 2016:-255 2017:+213 2018:+4327 2019:-425 2020:-425 2021:+3053 2022:+3842 2023:-170 2024:+3164 2025:-425 2026:+280
+12 mois, 50K, 5 essais max   , aveugle sans note :  4/11 dans le vert, moyenne +1299, médiane -340 | 2016:+280 2017:-85 2018:-340 2019:-340 2020:-425 2021:+6733 2022:+9632 2023:-340 2024:-425 2025:-425 2026:+25
+12 mois, 50K, 5 essais max   , réglages 2027     :  8/15 dans le vert, moyenne +2403, médiane +25 | 2012:+25 2013:-425 2014:+7215 2015:-425 2016:-425 2017:+7366 2018:+2637 2019:-340 2020:-425 2021:+8270 2022:+9620 2023:-170 2024:+2779 2025:-425 2026:+766
+12 mois, 50K, 5 essais max   , 3 strat. du bot   :  9/15 dans le vert, moyenne +1751, médiane +195 | 2012:+195 2013:-425 2014:+800 2015:-340 2016:-170 2017:+1497 2018:+6446 2019:-425 2020:-425 2021:+7831 2022:+9994 2023:+195 2024:+1325 2025:-340 2026:+110
+   total 50K, 5 essais max, 12 mois : 27/52 dans le vert
+12 mois, 150K prudent, 1 éval, aveugle           :  2/11 dans le vert, moyenne +1115, médiane -385 | 2016:-385 2017:-385 2018:-385 2019:-385 2020:-385 2021:+2619 2022:+13115 2023:-385 2024:-385 2025:-385 2026:-385
+12 mois, 150K prudent, 1 éval, aveugle sans note :  1/11 dans le vert, moyenne +163, médiane -385 | 2016:-385 2017:-385 2018:-385 2019:-385 2020:-385 2021:+5640 2022:-385 2023:-385 2024:-385 2025:-385 2026:-385
+12 mois, 150K prudent, 1 éval, réglages 2027     :  5/15 dans le vert, moyenne +2726, médiane -385 | 2012:-385 2013:-385 2014:+4844 2015:-385 2016:-385 2017:-385 2018:+10132 2019:-385 2020:-385 2021:+13104 2022:+13115 2023:-385 2024:+3543 2025:-385 2026:-385
+12 mois, 150K prudent, 1 éval, 3 strat. du bot   :  4/15 dans le vert, moyenne +947, médiane -385 | 2012:-385 2013:-385 2014:-385 2015:-385 2016:-385 2017:-385 2018:+1290 2019:-385 2020:+848 2021:+13115 2022:+3188 2023:-385 2024:-385 2025:-385 2026:-385
+   total 150K prudent, 1 éval, 12 mois : 12/52 dans le vert
+24 mois, 50K, 10 essais max  , aveugle           :  9/10 dans le vert, moyenne +5068, médiane +3694 | 2016:+43 2017:+13245 2018:+3222 2019:+516 2020:+4166 2021:+13415 2022:+7614 2023:+1623 2024:+7234 2025:-400
+24 mois, 50K, 10 essais max  , aveugle sans note :  6/10 dans le vert, moyenne +3923, médiane +195 | 2016:+2757 2017:+280 2018:+110 2019:-850 2020:+12820 2021:+13415 2022:+13245 2023:-850 2024:-850 2025:-850
+24 mois, 50K, 10 essais max  , réglages 2027     : 11/14 dans le vert, moyenne +6196, médiane +5989 | 2012:-145 2013:+6620 2014:+8970 2015:-680 2016:+7081 2017:+13075 2018:+5359 2019:+2512 2020:+10988 2021:+13415 2022:+13330 2023:+1165 2024:+5285 2025:-230
+24 mois, 50K, 10 essais max  , 3 strat. du bot   : 11/14 dans le vert, moyenne +5864, médiane +3962 | 2012:-145 2013:+2713 2014:+365 2015:-595 2016:+1327 2017:+13330 2018:+9139 2019:+4805 2020:+12890 2021:+13415 2022:+13160 2023:+3120 2024:+8626 2025:-60
+   total 50K, 10 essais max, 24 mois : 37/48 dans le vert
+24 mois, 150K prudent, 1 éval, aveugle           :  3/10 dans le vert, moyenne +2360, médiane -385 | 2016:-385 2017:+65 2018:-385 2019:-385 2020:-385 2021:+13115 2022:+13115 2023:-385 2024:-385 2025:-385
+24 mois, 150K prudent, 1 éval, aveugle sans note :  4/10 dans le vert, moyenne +1742, médiane -385 | 2016:-385 2017:-385 2018:+2804 2019:-385 2020:+1449 2021:+13115 2022:+2360 2023:-385 2024:-385 2025:-385
+24 mois, 150K prudent, 1 éval, réglages 2027     :  7/14 dans le vert, moyenne +4612, médiane +1579 | 2012:-385 2013:-385 2014:+4945 2015:-385 2016:+6313 2017:+13115 2018:+13115 2019:-385 2020:-385 2021:+13115 2022:+13115 2023:-385 2024:+3543 2025:-385
+24 mois, 150K prudent, 1 éval, 3 strat. du bot   :  6/14 dans le vert, moyenne +4357, médiane -385 | 2012:-385 2013:-385 2014:-385 2015:-385 2016:-385 2017:+13115 2018:+5816 2019:-385 2020:+13115 2021:+13115 2022:+13115 2023:-385 2024:+5796 2025:-385
+   total 150K prudent, 1 éval, 24 mois : 20/48 dans le vert
+
+SI 2027 RESSEMBLE À UNE SEULE ANNÉE PASSÉE (journées mélangées)
+aveugle           2016 : financé  84 %, dans le vert  30 %, moyenne   +147, médiane   -255
+aveugle           2017 : financé  90 %, dans le vert  33 %, moyenne   +239, médiane   -170
+aveugle           2018 : financé  97 %, dans le vert  87 %, moyenne  +3879, médiane  +2774
+aveugle           2019 : financé  62 %, dans le vert   2 %, moyenne   -320, médiane   -425
+aveugle           2020 : financé  93 %, dans le vert  62 %, moyenne  +2286, médiane   +673
+aveugle           2021 : financé 100 %, dans le vert  92 %, moyenne  +4245, médiane  +3220
+aveugle           2022 : financé 100 %, dans le vert  96 %, moyenne  +8255, médiane  +8711
+aveugle           2023 : financé  63 %, dans le vert  17 %, moyenne   -150, médiane   -425
+aveugle           2024 : financé  98 %, dans le vert  93 %, moyenne  +5033, médiane  +4131
+aveugle           2025 : financé  72 %, dans le vert  31 %, moyenne   +183, médiane   -425
+aveugle           2026 : financé  96 %, dans le vert  59 %, moyenne  +1153, médiane   +195
+aveugle sans note 2016 : financé  77 %, dans le vert  38 %, moyenne   +459, médiane   -340
+aveugle sans note 2017 : financé  96 %, dans le vert  39 %, moyenne   +383, médiane    -85
+aveugle sans note 2018 : financé  96 %, dans le vert  64 %, moyenne  +1844, médiane   +365
+aveugle sans note 2019 : financé  70 %, dans le vert  13 %, moyenne   -205, médiane   -425
+aveugle sans note 2020 : financé  90 %, dans le vert  59 %, moyenne  +2923, médiane   +177
+aveugle sans note 2021 : financé  99 %, dans le vert  97 %, moyenne  +7855, médiane  +7925
+aveugle sans note 2022 : financé  92 %, dans le vert  84 %, moyenne  +6958, médiane  +7360
+aveugle sans note 2023 : financé  91 %, dans le vert  66 %, moyenne  +1903, médiane  +1184
+aveugle sans note 2024 : financé  81 %, dans le vert  31 %, moyenne    +95, médiane   -425
+aveugle sans note 2025 : financé  71 %, dans le vert  36 %, moyenne   +738, médiane   -425
+aveugle sans note 2026 : financé  75 %, dans le vert  33 %, moyenne   +330, médiane   -425
+réglages 2027     2013 : financé  68 %, dans le vert   9 %, moyenne   -280, médiane   -425
+réglages 2027     2014 : financé 100 %, dans le vert  96 %, moyenne  +5614, médiane  +4727
+réglages 2027     2015 : financé  77 %, dans le vert  23 %, moyenne    +12, médiane   -425
+réglages 2027     2016 : financé  66 %, dans le vert  19 %, moyenne    -65, médiane   -425
+réglages 2027     2017 : financé  98 %, dans le vert  87 %, moyenne  +3566, médiane  +2367
+réglages 2027     2018 : financé  91 %, dans le vert  79 %, moyenne  +5263, médiane  +4097
+réglages 2027     2019 : financé  82 %, dans le vert  16 %, moyenne   -152, médiane   -425
+réglages 2027     2020 : financé  87 %, dans le vert  68 %, moyenne  +3409, médiane  +2005
+réglages 2027     2021 : financé 100 %, dans le vert 100 %, moyenne +10181, médiane +11881
+réglages 2027     2022 : financé  98 %, dans le vert  95 %, moyenne  +9980, médiane +13075
+réglages 2027     2023 : financé  72 %, dans le vert  35 %, moyenne   +452, médiane   -340
+réglages 2027     2024 : financé  99 %, dans le vert  94 %, moyenne  +5994, médiane  +5240
+réglages 2027     2025 : financé  71 %, dans le vert  29 %, moyenne   +273, médiane   -425
+réglages 2027     2026 : financé  97 %, dans le vert  66 %, moyenne  +1775, médiane   +365
+3 strat. du bot   2013 : financé  72 %, dans le vert  14 %, moyenne   -222, médiane   -425
+3 strat. du bot   2014 : financé  98 %, dans le vert  76 %, moyenne  +2387, médiane  +1465
+3 strat. du bot   2015 : financé  90 %, dans le vert  27 %, moyenne    +31, médiane   -425
+3 strat. du bot   2016 : financé  90 %, dans le vert  42 %, moyenne   +600, médiane   -255
+3 strat. du bot   2017 : financé  96 %, dans le vert  65 %, moyenne  +1740, médiane   +910
+3 strat. du bot   2018 : financé  97 %, dans le vert  90 %, moyenne  +7799, médiane  +8918
+3 strat. du bot   2019 : financé  70 %, dans le vert  20 %, moyenne   -107, médiane   -425
+3 strat. du bot   2020 : financé  97 %, dans le vert  78 %, moyenne  +4607, médiane  +3432
+3 strat. du bot   2021 : financé 100 %, dans le vert  99 %, moyenne  +8908, médiane  +9847
+3 strat. du bot   2022 : financé  99 %, dans le vert  94 %, moyenne  +9898, médiane +13160
+3 strat. du bot   2023 : financé  70 %, dans le vert  24 %, moyenne    +29, médiane   -425
+3 strat. du bot   2024 : financé  98 %, dans le vert  82 %, moyenne  +3612, médiane  +2574
+3 strat. du bot   2025 : financé  90 %, dans le vert  71 %, moyenne  +2418, médiane  +1647
+3 strat. du bot   2026 : financé  76 %, dans le vert  32 %, moyenne   +337, médiane   -425
+
+CHOIX DE LA RÈGLE, JUGÉE SUR DES ANNÉES JAMAIS VUES
+   choisie : (1.5, 0.5, 1.0, 3.0, 1.0, 500.0, 0.75)
+   choisie : (2.0, 1.0, 1.0, 3.0, 1.0, 500.0, 1.0)
+50K 5 essais | années jamais vues : aveugle dans le vert 50 %, moyenne +2907, financé 85 %, sauté 49 %, évals 3.6 | optimiste dans le vert 58 %, moyenne +4158, financé 89 %, sauté 51 %, évals 3.5 
+   meilleure sur tout : (1.5, 0.5, 1.0, 3.0, 1.0, 500.0, 0.75) dans le vert 52 %, moyenne +2798, financé 85 %, sauté 39 %, évals 3.2
+   choisie : (0.75, 0.3, 0.5, 1.5, 1.0, 500.0, 0.5)
+   choisie : (1.0, 0.3, 0.5, 1.5, 1.0, 500.0, 1.0)
+25K 5 essais | années jamais vues : aveugle dans le vert 49 %, moyenne +1646, financé 86 %, sauté 49 %, évals 3.5 | optimiste dans le vert 59 %, moyenne +2662, financé 91 %, sauté 51 %, évals 3.3 
+   meilleure sur tout : (1.0, 0.3, 0.5, 1.5, 1.0, 500.0, 0.5) dans le vert 50 %, moyenne +1696, financé 88 %, sauté 50 %, évals 3.5
+
+RÈGLES OFFICIELLES RELUES : options et prix (support.lucidtrading.com/en/articles/16033858), passage en réel (16010520), activités permises (11404728 : bots et copieurs oui, annonces rouges interdites sur Daily),
+10 comptes au plus dont 5 financés (11404617), microscalping interdit (11404742 : plus de la moitié des gains en moins de 5 secondes, pas concerné), produits et commissions (11508978).

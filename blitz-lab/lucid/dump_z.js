@@ -1,0 +1,8 @@
+// Trades des stratégies de Blitz (celles du bot), Nasdaq et S&P, trajet de 5 min, entrée 1 min après la bougie du signal
+process.env.QUIET='1';process.env.DIST='1';const fs=require('fs');const R=require('../replay.js');const L=require('../lib');
+const FW={};for(const m of ['nas100','spx']){const f=fs.readFileSync(__dirname+`/../${m}_fwd.bin`),a=new Float64Array(f.buffer,f.byteOffset,f.length/8),M=new Map();for(let i=0;i<a.length;i+=5)M.set(a[i],a[i+1]);FW[m]=M}
+const O={nas100:[],spx:[]};let drop=0;const S={};
+for(const t of R.TR){if(t.drop)continue;const B=R.BARS[t.m],I=R.IX[t.m];const i=I.get(t.entryT),x=I.get(t.exitT);if(i===undefined||x===undefined||x<=i)continue;const loc=t.entryT-L.nyOff(t.entryT)*60,em=Math.round((loc%86400)/60)+5;const e2=FW[t.m].get(t.entryT);const e=Number.isFinite(e2)?e2:t.entry;if(t.side*(e-t.sl)<=0){drop++;continue}
+ const P=[];for(let k=i+1;k<=x;k++){const b=B[k],g=p=>+(t.side*(p/e-1)*100).toFixed(4);let lo=t.side>0?b.l:b.h,hi=t.side>0?b.h:b.l,c=b.c;if(k===x){c=t.exit;lo=t.side>0?Math.max(Math.min(lo,c),Math.min(t.sl,c)):Math.min(Math.max(lo,c),Math.max(t.sl,c))}P.push([g(lo),g(hi),g(c)])}
+ const sp=Math.abs(e-t.sl)/e*100;const kid=/noise/.test(t.id)?'noise':/orb/.test(t.id)?'orb':'vb';O[t.m].push({k:kid,d:new Date(t.entryT*1e3).toISOString().slice(0,10),em,side:t.side,sp:+sp.toFixed(5),P});(S[t.m+':'+t.id]||=[]).push((P.at(-1)[2]-(t.m==='spx'?.012:.006))/sp)}
+for(const m in O)fs.writeFileSync(__dirname+`/tr_z${m==='spx'?'es':'nq'}.json`,JSON.stringify(O[m]));for(const k in S)console.log(k,S[k].length,(S[k].reduce((a,b)=>a+b,0)/S[k].length).toFixed(3),'R');console.log('déjà au stop',drop);

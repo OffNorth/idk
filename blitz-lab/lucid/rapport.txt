@@ -1,0 +1,97 @@
+1. Résultats (fin 2027 = 12 mois)
+    éval réussie | ratée | retrait | gain moyen | 1 sur 10 fait plus de || 24 mois : réussie | ratée | mois pour réussir | retrait | gain moyen | financés sautés || financé 12 mois : sauté | retrait | gain moyen | médian | 1er retrait (mois)
+   aveugle            mélangé         59      13      22     988    3894      80      17     8.2      53    5861       2       2      63    6097     450     3.4
+   aveugle            ordre réel      62      14      21    1879   10657      80      19     8.0      54   10001       0       0      54    6543     450     3.8
+   aveugle sans note  mélangé         51      29      17     529     977      64      34     7.4      37    3293      12       8      53    4172     450     3.0
+   aveugle sans note  ordre réel      49      13      11      18      65      86       8    10.3      35    3872       0       0      43    3621       0     4.1
+   réglages 2027      mélangé         74      14      38    3393   13902      84      16     6.0      68   13106       5       4      73   10190    3801     2.8
+   réglages 2027      ordre réel      67      18      44    4743   19176      79      21     4.8      70   20329       9       4      74   14438    6441     3.2
+   3 strat. du bot    mélangé         73       9      33    2182    9404      88      11     7.2      67   10659       2       2      70    9082    3054     3.0
+   3 strat. du bot    ordre réel      66       5      40    1647    8632      95       5     6.3      78   13800       0       0      68    8878     450     3.6
+   MOYENNE TEST AVEUGLE               55      17      18     853    3898      78      20     8.5      45    5757       3       3      53    5108     338     3.6
+   MOYENNE OPTIMISTE                  70      11      39    2991   12778      87      13     6.1      71   14473       4       2      71   10647    3437     3.2
+
+2. Avec une 2e éval permise si la 1re rate : 12 mois 58 % / 74 %, 24 mois 91 % / 97 % ; 1.20 / 1.13 évals achetées en moyenne ; gain moyen 24 mois 5967 / 15398 $ (aveugle / optimiste)
+
+3. Solidité (moyenne aveugle / optimiste) : réussie 12 mois, 24 mois, gain 2027, gain 24 mois, financés sautés en 24 mois
+   normal                         55/69 %  78/87 %  +881/+3032 $  +5731/+14552 $  4/4 %
+   gains −30 %                    39/55 %  56/70 %  +122/+736 $  +1930/+5058 $  12/12 %
+   gains −50 %                    30/46 %  41/59 %  -106/+206 $  +1141/+2715 $  19/20 %
+   frais ×2                       47/64 %  67/83 %  +491/+2122 $  +3510/+11550 $  6/6 %
+   pause annonces tous les jours  50/65 %  71/85 %  +488/+2358 $  +3931/+11507 $  4/4 %
+
+4. Si 2027 ressemble à… (journées de cette année, mélangées) : éval réussie en 12 mois / gain moyen dans l'année / gain d'un compte déjà financé
+   2012 |                      — |                      — |  54 %   +1099    +6375 |  63 %   +1889    +9583
+   2013 |                      — |                      — |   2 %    -380     +198 |   3 %    -380     +205
+   2014 |                      — |                      — |  89 %   +5943   +18428 |  58 %    +664    +6119
+   2015 |                      — |                      — |  17 %    -273    +1288 |  13 %    -351    +1252
+   2016 |  20 %    -304    +1599 |  20 %    -265    +1197 |  32 %     +98    +3105 |  26 %    -152    +2169
+   2017 |  29 %    -242    +2887 |  13 %    -356    +1513 |  84 %   +4578   +16102 |  74 %   +2591   +12631
+   2018 |  84 %   +4831   +15836 |  68 %   +1789    +7631 |  91 %   +9385   +18061 |  96 %  +15014   +28696
+   2019 |   0 %    -385      +23 |   1 %    -383     +124 |   8 %    -330     +521 |   1 %    -384     +121
+   2020 |  49 %   +1035    +5561 |  56 %   +1623    +5365 |  65 %   +3162    +8420 |  80 %   +4240    +8994
+   2021 |  92 %   +4768   +15270 |  96 %  +10420   +24788 |  99 %  +19696   +38245 |  99 %  +17822   +36326
+   2022 |  96 %  +24766   +39508 |  79 %   +4816   +11095 |  93 %  +24659   +40423 |  95 %  +23390   +37221
+   2023 |  10 %    -329     +744 |  54 %    +483    +4306 |  35 %     +95    +3174 |  13 %    -244    +1287
+   2024 |  80 %   +3373   +10782 |  39 %    +233    +3232 |  92 %   +8783   +20443 |  69 %   +1463    +8441
+   2025 |  40 %     +12    +2106 |  46 %    +766    +4110 |  35 %     +57    +2153 |  63 %    +886    +5889
+   2026 |  56 %   +1559    +7515 |  28 %      +9    +2374 |  54 %   +1651    +7916 |  20 %    -206    +1327
+          (colonnes : aveugle, aveugle sans note, réglages 2027, 3 strat. du bot)
+
+5. Un compte acheté le 1er janvier, vraies journées dans l'ordre
+   aveugle : dans l'année 6 réussies sur 11, 2 avec retrait ; en 24 mois 8 réussies sur 10, 3 avec retrait
+      2016 en cours, reçu 0 $ → 24 mois réussie, reçu 0 $
+      2017 en cours, reçu 0 $ → 24 mois réussie, reçu 450 $
+      2018 réussie en 4.3 m, reçu 0 $ → 24 mois réussie, reçu 0 $
+      2019 ratée, reçu 0 $ → 24 mois ratée, reçu 0 $
+      2020 réussie en 6.9 m, reçu 0 $ → 24 mois réussie, reçu 0 $
+      2021 réussie en 6.1 m, reçu 2042 $ → 24 mois réussie, reçu 53548 $
+      2022 réussie en 3.2 m, reçu 19657 $ → 24 mois réussie, reçu 27443 $
+      2023 ratée, reçu 0 $ → 24 mois ratée, reçu 0 $
+      2024 réussie en 7.6 m, reçu 0 $ → 24 mois réussie, reçu 0 $
+      2025 en cours, reçu 0 $ → 24 mois réussie, reçu 0 $
+      2026 réussie en 5.4 m, reçu 0 $
+   aveugle sans note : dans l'année 6 réussies sur 11, 2 avec retrait ; en 24 mois 9 réussies sur 10, 4 avec retrait
+      2016 en cours, reçu 0 $ → 24 mois en cours, reçu 0 $
+      2017 en cours, reçu 0 $ → 24 mois réussie, reçu 0 $
+      2018 réussie en 10.0 m, reçu 3189 $ → 24 mois réussie, reçu 3189 $
+      2019 en cours, reçu 0 $ → 24 mois réussie, reçu 0 $
+      2020 réussie en 8.3 m, reçu 0 $ → 24 mois réussie, reçu 450 $
+      2021 réussie en 4.7 m, reçu 5862 $ → 24 mois réussie, reçu 29074 $
+      2022 réussie en 3.6 m, reçu 0 $ → 24 mois réussie, reçu 2745 $
+      2023 réussie en 2.5 m, reçu 0 $ → 24 mois réussie, reçu 0 $
+      2024 en cours, reçu 0 $ → 24 mois réussie, reçu 0 $
+      2025 réussie en 3.4 m, reçu 0 $ → 24 mois réussie, reçu 0 $
+      2026 ratée, reçu 0 $
+   réglages 2027 : dans l'année 8 réussies sur 15, 5 avec retrait ; en 24 mois 9 réussies sur 14, 7 avec retrait
+      2012 en cours, reçu 0 $ → 24 mois ratée, reçu 0 $
+      2013 ratée, reçu 0 $ → 24 mois ratée, reçu 0 $
+      2014 réussie en 7.2 m, reçu 4707 $ → 24 mois réussie, reçu 5330 $
+      2015 en cours, reçu 0 $ → 24 mois en cours, reçu 0 $
+      2016 en cours, reçu 0 $ → 24 mois réussie, reçu 7013 $
+      2017 réussie en 7.6 m, reçu 0 $ → 24 mois réussie, reçu 23673 $
+      2018 réussie en 3.0 m, reçu 10270 $ → 24 mois réussie, reçu 19454 $
+      2019 ratée, reçu 0 $ → 24 mois ratée, reçu 0 $
+      2020 ratée, reçu 0 $ → 24 mois ratée, reçu 0 $
+      2021 réussie en 2.7 m, reçu 15790 $ → 24 mois réussie, reçu 76703 $
+      2022 réussie en 4.5 m, reçu 23027 $ → 24 mois réussie, reçu 44682 $
+      2023 réussie en 8.0 m, reçu 0 $ → 24 mois réussie, reçu 0 $
+      2024 réussie en 6.5 m, reçu 3928 $ → 24 mois réussie, reçu 3928 $
+      2025 en cours, reçu 0 $ → 24 mois réussie, reçu 0 $
+      2026 réussie en 5.5 m, reçu 0 $
+   3 strat. du bot : dans l'année 8 réussies sur 15, 4 avec retrait ; en 24 mois 11 réussies sur 14, 6 avec retrait
+      2012 en cours, reçu 0 $ → 24 mois réussie, reçu 0 $
+      2013 ratée, reçu 0 $ → 24 mois ratée, reçu 0 $
+      2014 réussie en 11.5 m, reçu 0 $ → 24 mois réussie, reçu 0 $
+      2015 en cours, reçu 0 $ → 24 mois en cours, reçu 0 $
+      2016 en cours, reçu 0 $ → 24 mois réussie, reçu 0 $
+      2017 réussie en 7.5 m, reçu 0 $ → 24 mois réussie, reçu 37135 $
+      2018 réussie en 3.3 m, reçu 450 $ → 24 mois réussie, reçu 6201 $
+      2019 ratée, reçu 0 $ → 24 mois ratée, reçu 0 $
+      2020 réussie en 3.8 m, reçu 450 $ → 24 mois réussie, reçu 36048 $
+      2021 réussie en 4.3 m, reçu 18291 $ → 24 mois réussie, reçu 36966 $
+      2022 réussie en 3.5 m, reçu 6815 $ → 24 mois réussie, reçu 24446 $
+      2023 en cours, reçu 0 $ → 24 mois réussie, reçu 0 $
+      2024 réussie en 9.3 m, reçu 0 $ → 24 mois réussie, reçu 5601 $
+      2025 réussie en 3.4 m, reçu 0 $ → 24 mois réussie, reçu 0 $
+      2026 en cours, reçu 0 $

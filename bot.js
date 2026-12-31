@@ -135,6 +135,7 @@ bot.command(['start', 'aide', 'help'], (ctx) =>
       '/chart [nasdaq|gold] — 🕯 candlestick chart (Nasdaq by default)',
       '/ftmo [nasdaq|gold] — 🏦 simulated FTMO accounts',
       '/lucid — 🟣 simulated Lucid account (LucidFlex: +6%, no daily loss limit, micro futures)',
+      '/vote — 🗳 LucidDaily 50K vote account: votes of the 12 strategies, position, money of the plan',
       '/today — 📊 today\'s stats of every simulated account in one image (also /stats)',
       '/pnl [ftmo|lucid] [days] — 📅 daily PnL of the simulated accounts (realized, unrealized, trades, daily limit, previous days)',
       '/interface — 🖥 live interface on the website (charts, SL / TP, FTMO and Lucid accounts)',
@@ -286,6 +287,9 @@ function cryptoReport() {
         x.phase === 'eval' ? `attempt #${x.attempt} · passed ${x.passes} · lost ${x.fails} · fees ${u(x.cost)}` : `account #${x.attempt} · ${x.payouts} payouts (${u(x.paid)}) · lost ${x.fails} · fees ${u(x.cost)}`];
     })].join('\n');
 }
+
+// Compte LucidDaily 50K vote (src/lucidVote.js) : votes du moment, position, argent du plan
+bot.command(['vote', 'votes'], (ctx) => ctx.reply(require('./src/lucidVote').report(cfg, store, store.loadJson(marketById(cfg, 'nas100').file, {}).lastPrice || null), HTML));
 
 bot.command('llm', (ctx) => ctx.reply(require('./src/llmTrader').report(cfg, store), HTML));
 // /llmday : rapport du jour de l'IA (preuves chiffrées, modèles comparés)
@@ -540,6 +544,7 @@ console.log(`Démarrage du bot (version ${version()}, commit ${require('./src/ve
     { command: 'accounts', description: '🗂 All simulated accounts at a glance (FTMO, Lucid, other prop firms)' },
     { command: 'ftmo', description: '🏦 Simulated FTMO accounts: /ftmo (Nasdaq) · /ftmo gold' },
     { command: 'lucid', description: '🟣 Lucid accounts: /lucid (intraday) · /lucid daily · /lucid combined · /lucid funded' },
+    { command: 'vote', description: '🗳 LucidDaily 50K vote: 12 strategies, position, evaluations' },
     { command: 'today', description: '📊 Today\'s stats of every account in one image' },
     { command: 'pnl', description: '📅 Daily PnL: /pnl · /pnl lucid · /pnl 30 (days)' },
     { command: 'myportfolio', description: '💼 Simulated personal portfolio (world, gold, bot strategies)' },

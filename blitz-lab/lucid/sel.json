@@ -1,0 +1,1206 @@
+{
+"sans3": {
+"2016": [
+[
+"noise",
+"noise ev30 x1.25 gap vw k2 1/j"
+],
+[
+"noise",
+"noise ev30 x1.5 gap no k2 multi"
+],
+[
+"noise",
+"noise ev30 x1.25 gap vw k3 1/j"
+],
+[
+"orb",
+"orb60 B half k1 wide <15h"
+],
+[
+"orb",
+"orb60 L half knull gap <15h"
+],
+[
+"orb",
+"orb60 L half k3 gap <15h"
+],
+[
+"vb",
+"vb 0.5×prev B stop0.5 k2 ma"
+],
+[
+"vb",
+"vb 0.5×prev L stop0.5 k2 ma"
+],
+[
+"vb",
+"vb 0.5×prev L stop0.5 k2 -"
+],
+[
+"elan",
+"elan 9h45 pc th1.5 stop0.5 knull suivre"
+],
+[
+"elan",
+"elan 11h00 O th1 stop0.5 knull contre"
+],
+[
+"elan",
+"elan 9h45 pc th1.5 stop0.5 k2 suivre"
+]
+],
+"2017": [
+[
+"noise",
+"noise ev30 x1.5 gap no k2 multi"
+],
+[
+"noise",
+"noise ev30 x1.5 gap vw k2 1/j"
+],
+[
+"noise",
+"noise ev30 x1.5 gap no k2 1/j"
+],
+[
+"orb",
+"orb5 L half knull gap <15h"
+],
+[
+"orb",
+"orb60 L half knull gap <15h"
+],
+[
+"orb",
+"orb5 L half knull gap <12h"
+],
+[
+"vb",
+"vb 0.5×prev L stop0.5 k2 ma"
+],
+[
+"vb",
+"vb 0.5×prev B stop0.5 k2 ma"
+],
+[
+"vb",
+"vb 0.5×prev L stop0.5 k2 -"
+],
+[
+"elan",
+"elan 11h30 O th2 stop1 k2 contre"
+],
+[
+"elan",
+"elan 10h15 O th1 stop0.5 k2 suivre"
+],
+[
+"elan",
+"elan 11h00 O th1 stop0.5 knull contre"
+]
+],
+"2018": [
+[
+"noise",
+"noise ev30 x1.5 gap no k2 multi"
+],
+[
+"noise",
+"noise ev30 x1.25 gap vw knull 1/j"
+],
+[
+"noise",
+"noise ev30 x1.25 gap vw k3 1/j"
+],
+[
+"orb",
+"orb60 L half knull gap <15h"
+],
+[
+"orb",
+"orb60 L half k3 gap <15h"
+],
+[
+"orb",
+"orb60 L half k2 gap <15h"
+],
+[
+"vb",
+"vb 0.5×prev L stop0.5 k2 ma"
+],
+[
+"vb",
+"vb 0.5×prev B stop0.5 k2 ma"
+],
+[
+"vb",
+"vb 0.5×prev L stop0.5 k1 ma"
+],
+[
+"elan",
+"elan 10h30 O th1.5 stop0.5 knull contre"
+],
+[
+"elan",
+"elan 10h30 O th1.5 stop0.5 k2 contre"
+],
+[
+"elan",
+"elan 11h00 O th1 stop0.5 knull contre"
+]
+],
+"2019": [
+[
+"noise",
+"noise ev30 x1.25 gap no knull 1/j"
+],
+[
+"noise",
+"noise ev30 x1.25 gap vw knull 1/j"
+],
+[
+"noise",
+"noise ev30 x1.5 gap no k2 multi"
+],
+[
+"orb",
+"orb60 L half knull gap <15h"
+],
+[
+"orb",
+"orb60 L half k3 gap <15h"
+],
+[
+"orb",
+"orb60 L half k2 gap <15h"
+],
+[
+"vb",
+"vb 0.5×prev B stop0.5 k2 ma"
+],
+[
+"vb",
+"vb 0.5×prev L stop0.5 k2 ma"
+],
+[
+"vb",
+"vb 0.5×prev L stop0.5 k2 -"
+],
+[
+"elan",
+"elan 10h30 O th1 stop0.5 knull contre"
+],
+[
+"elan",
+"elan 11h00 O th1 stop0.5 knull contre"
+],
+[
+"elan",
+"elan 14h30 O th2 stop0.5 knull suivre"
+]
+],
+"2020": [
+[
+"noise",
+"noise ev30 x1.25 gap vw knull 1/j"
+],
+[
+"noise",
+"noise ev30 x1.25 gap no knull 1/j"
+],
+[
+"noise",
+"noise ev30 x1.25 gap vw k3 1/j"
+],
+[
+"orb",
+"orb60 L half knull gap <15h"
+],
+[
+"orb",
+"orb60 L half k3 gap <15h"
+],
+[
+"orb",
+"orb60 L half k2 gap <15h"
+],
+[
+"vb",
+"vb 0.5×prev B stop0.5 k2 ma"
+],
+[
+"vb",
+"vb 0.5×prev L stop0.5 knull -"
+],
+[
+"vb",
+"vb 0.5×prev L stop0.5 k2 ma"
+],
+[
+"elan",
+"elan 10h30 O th1 stop0.5 knull contre"
+],
+[
+"elan",
+"elan 13h00 O th1.5 stop0.5 k2 suivre"
+],
+[
+"elan",
+"elan 13h00 O th1.5 stop0.5 knull suivre"
+]
+],
+"2021": [
+[
+"noise",
+"noise ev30 x1.25 gap no knull 1/j"
+],
+[
+"noise",
+"noise ev30 x1.25 gap vw k3 1/j"
+],
+[
+"noise",
+"noise ev30 x1.25 gap vw knull 1/j"
+],
+[
+"orb",
+"orb60 L half knull gap <15h"
+],
+[
+"orb",
+"orb60 L half k3 gap <15h"
+],
+[
+"orb",
+"orb60 L half k2 gap <15h"
+],
+[
+"vb",
+"vb 0.3×prev B stop1 k1 ma"
+],
+[
+"vb",
+"vb 0.5×prev L stop0.5 knull -"
+],
+[
+"vb",
+"vb 0.3×prev L stop0.5 knull -"
+],
+[
+"elan",
+"elan 10h00 O th2 stop0.5 knull suivre"
+],
+[
+"elan",
+"elan 10h15 pc th1.5 stop0.5 k2 suivre"
+],
+[
+"elan",
+"elan 13h00 O th1.5 stop0.5 k2 suivre"
+]
+],
+"2022": [
+[
+"noise",
+"noise ev30 x1.25 gap no knull 1/j"
+],
+[
+"noise",
+"noise ev30 x1.25 gap vw k3 1/j"
+],
+[
+"noise",
+"noise ev30 x1.25 gap no k3 1/j"
+],
+[
+"orb",
+"orb60 L half knull gap <15h"
+],
+[
+"orb",
+"orb60 L half k3 gap <15h"
+],
+[
+"orb",
+"orb60 L half k2 gap <15h"
+],
+[
+"vb",
+"vb 0.3×prev B stop1 k1 ma"
+],
+[
+"vb",
+"vb 0.3×prev L stop0.5 knull -"
+],
+[
+"vb",
+"vb 0.3×prev L stop1 knull -"
+],
+[
+"elan",
+"elan 10h00 O th2 stop0.5 knull suivre"
+],
+[
+"elan",
+"elan 9h45 O th1.5 stop0.5 knull suivre"
+],
+[
+"elan",
+"elan 10h30 O th1 stop0.5 knull contre"
+]
+],
+"2023": [
+[
+"noise",
+"noise ev30 x1.25 gap no knull 1/j"
+],
+[
+"noise",
+"noise ev30 x1.5 gap no knull 1/j"
+],
+[
+"noise",
+"noise ev30 x1.25 gap no k3 1/j"
+],
+[
+"orb",
+"orb60 L half knull gap <15h"
+],
+[
+"orb",
+"orb60 L half k3 gap <15h"
+],
+[
+"orb",
+"orb60 L half k2 gap <15h"
+],
+[
+"vb",
+"vb 0.3×prev L stop0.5 knull -"
+],
+[
+"vb",
+"vb 0.3×prev B stop1 k1 ma"
+],
+[
+"vb",
+"vb 0.3×prev L stop1 knull -"
+],
+[
+"elan",
+"elan 15h00 O th0.5 stop0.5 knull suivre"
+],
+[
+"elan",
+"elan 13h00 O th1 stop0.5 knull suivre"
+],
+[
+"elan",
+"elan 10h00 O th2 stop0.5 knull suivre"
+]
+],
+"2024": [
+[
+"noise",
+"noise ev30 x1.25 gap no knull 1/j"
+],
+[
+"noise",
+"noise ev60 x1 gap no k3 multi"
+],
+[
+"noise",
+"noise ev60 x1 gap no k3 1/j"
+],
+[
+"orb",
+"orb60 L half knull gap <15h"
+],
+[
+"orb",
+"orb60 L half k3 gap <15h"
+],
+[
+"orb",
+"orb60 L half k2 gap <15h"
+],
+[
+"vb",
+"vb 0.3×prev L stop1 k2 -"
+],
+[
+"vb",
+"vb 0.3×prev B stop1 k1 ma"
+],
+[
+"vb",
+"vb 0.3×prev L stop1 knull -"
+],
+[
+"elan",
+"elan 15h00 O th0.5 stop0.5 knull suivre"
+],
+[
+"elan",
+"elan 15h00 O th0.5 stop1 knull suivre"
+],
+[
+"elan",
+"elan 15h00 O th0.5 stop0.5 k2 suivre"
+]
+],
+"2025": [
+[
+"noise",
+"noise ev60 x1 gap no k3 multi"
+],
+[
+"noise",
+"noise ev30 x1.25 gap no knull 1/j"
+],
+[
+"noise",
+"noise ev60 x1 gap no k3 1/j"
+],
+[
+"orb",
+"orb60 L half knull gap <15h"
+],
+[
+"orb",
+"orb60 L half k3 gap <15h"
+],
+[
+"orb",
+"orb60 L half k2 gap <15h"
+],
+[
+"vb",
+"vb 0.3×prev B stop1 knull -"
+],
+[
+"vb",
+"vb 0.3×prev L stop1 k2 -"
+],
+[
+"vb",
+"vb 0.3×prev B stop1 k2 ma"
+],
+[
+"elan",
+"elan 10h30 O th0.5 stop0.5 k2 suivre"
+],
+[
+"elan",
+"elan 11h00 pc th1.5 stop0.5 k2 suivre"
+],
+[
+"elan",
+"elan 10h30 O th0.5 stop0.5 knull suivre"
+]
+],
+"2026": [
+[
+"noise",
+"noise ev60 x1 gap no k3 1/j"
+],
+[
+"noise",
+"noise ev60 x1 gap no k3 multi"
+],
+[
+"noise",
+"noise ev30 x1.25 gap no knull 1/j"
+],
+[
+"orb",
+"orb60 L half knull gap <15h"
+],
+[
+"orb",
+"orb60 L half k3 gap <15h"
+],
+[
+"orb",
+"orb60 L half k2 gap <15h"
+],
+[
+"vb",
+"vb 0.5×atr B stop0.5 k2 ma"
+],
+[
+"vb",
+"vb 0.5×prev B stop0.5 k2 ma"
+],
+[
+"vb",
+"vb 0.3×prev L stop1 k2 -"
+],
+[
+"elan",
+"elan 10h30 O th0.5 stop0.5 k2 suivre"
+],
+[
+"elan",
+"elan 11h00 pc th1.5 stop0.5 k2 suivre"
+],
+[
+"elan",
+"elan 13h00 O th1 stop0.5 k2 suivre"
+]
+],
+"2027": [
+[
+"noise",
+"noise ev60 x1 gap no k3 multi"
+],
+[
+"noise",
+"noise ev60 x1 gap vw k3 multi"
+],
+[
+"noise",
+"noise ev60 x1 gap no k3 1/j"
+],
+[
+"orb",
+"orb60 L half knull gap <15h"
+],
+[
+"orb",
+"orb60 L half k3 gap <15h"
+],
+[
+"orb",
+"orb60 L half k2 gap <15h"
+],
+[
+"vb",
+"vb 0.3×prev B stop1 k2 -"
+],
+[
+"vb",
+"vb 0.3×prev B stop1 knull -"
+],
+[
+"vb",
+"vb 0.5×prev B stop0.5 k2 ma"
+],
+[
+"elan",
+"elan 11h00 pc th1.5 stop0.5 k2 suivre"
+],
+[
+"elan",
+"elan 13h00 O th1 stop0.5 k2 suivre"
+],
+[
+"elan",
+"elan 10h30 O th0.5 stop0.5 k2 suivre"
+]
+]
+},
+"avec3": {
+"2016": [
+[
+"noise",
+"noise ev30 x1.5 gap no k3 1/j sc2"
+],
+[
+"noise",
+"noise ev30 x1.5 open no k3 1/j sc2"
+],
+[
+"noise",
+"noise ev30 x1.5 gap no k2 multi sc2"
+],
+[
+"orb",
+"orb60 L half knull gap <15h sc2"
+],
+[
+"orb",
+"orb60 L half knull - <15h sc2"
+],
+[
+"orb",
+"orb5 L half knull gap <15h sc2"
+],
+[
+"vb",
+"vb 0.5×prev B stop0.5 k2 ma"
+],
+[
+"vb",
+"vb 0.5×prev L stop0.5 k2 ma"
+],
+[
+"vb",
+"vb 0.5×prev L stop0.5 k2 ma sc0"
+],
+[
+"elan",
+"elan 11h00 pc th0.5 stop0.5 k2 contre sc2"
+],
+[
+"elan",
+"elan 10h15 O th1 stop0.5 k2 suivre sc2"
+],
+[
+"elan",
+"elan 10h00 O th1.5 stop0.5 knull suivre sc2"
+]
+],
+"2017": [
+[
+"noise",
+"noise ev30 x1.5 gap no k3 1/j sc2"
+],
+[
+"noise",
+"noise ev30 x1.5 gap no k2 multi sc2"
+],
+[
+"noise",
+"noise ev30 x1.5 open no k3 1/j sc2"
+],
+[
+"orb",
+"orb5 L half knull gap <15h sc2"
+],
+[
+"orb",
+"orb5 L half knull gap <12h sc2"
+],
+[
+"orb",
+"orb5 L half knull gap <15h sc1"
+],
+[
+"vb",
+"vb 0.5×prev L stop0.5 k2 ma"
+],
+[
+"vb",
+"vb 0.5×prev B stop0.5 k2 ma"
+],
+[
+"vb",
+"vb 0.5×prev L stop0.5 k2 ma sc0"
+],
+[
+"elan",
+"elan 10h30 O th1 stop0.5 k2 suivre sc2"
+],
+[
+"elan",
+"elan 10h15 O th1 stop0.5 k2 suivre sc2"
+],
+[
+"elan",
+"elan 14h00 pc th1.5 stop1 knull contre sc1"
+]
+],
+"2018": [
+[
+"noise",
+"noise ev30 x1.5 gap no k3 1/j sc2"
+],
+[
+"noise",
+"noise ev30 x1.5 gap no k2 multi sc2"
+],
+[
+"noise",
+"noise ev30 x1.5 gap no k3 multi sc2"
+],
+[
+"orb",
+"orb5 L half knull gap <15h sc2"
+],
+[
+"orb",
+"orb60 L half knull - <15h sc2"
+],
+[
+"orb",
+"orb60 L half knull gap <15h sc2"
+],
+[
+"vb",
+"vb 0.5×prev L stop0.5 k2 ma sc2"
+],
+[
+"vb",
+"vb 0.5×prev L stop0.5 k2 ma"
+],
+[
+"vb",
+"vb 0.5×prev L stop0.5 k2 ma sc0"
+],
+[
+"elan",
+"elan 10h30 O th1 stop0.5 k2 suivre sc2"
+],
+[
+"elan",
+"elan 10h00 O th1.5 stop0.5 knull suivre sc2"
+],
+[
+"elan",
+"elan 10h00 O th1.5 stop1 knull suivre sc2"
+]
+],
+"2019": [
+[
+"noise",
+"noise ev30 x1.5 gap no k3 multi sc2"
+],
+[
+"noise",
+"noise ev30 x1.5 gap no k2 multi sc2"
+],
+[
+"noise",
+"noise ev30 x1.5 gap no k3 1/j sc2"
+],
+[
+"orb",
+"orb60 L half knull - <15h sc2"
+],
+[
+"orb",
+"orb60 L half knull ma <15h sc2"
+],
+[
+"orb",
+"orb60 L half knull gap <15h sc2"
+],
+[
+"vb",
+"vb 0.5×prev B stop0.5 k2 ma"
+],
+[
+"vb",
+"vb 0.5×prev B stop0.5 k2 ma sc2"
+],
+[
+"vb",
+"vb 0.5×prev B stop0.5 knull ma sc2"
+],
+[
+"elan",
+"elan 13h00 O th1.5 stop0.5 k2 suivre sc2"
+],
+[
+"elan",
+"elan 13h00 O th1.5 stop0.5 knull suivre sc2"
+],
+[
+"elan",
+"elan 10h30 O th1 stop0.5 k2 suivre sc2"
+]
+],
+"2020": [
+[
+"noise",
+"noise ev30 x1.25 gap no knull 1/j sc0"
+],
+[
+"noise",
+"noise ev30 x1.25 gap vw knull 1/j sc0"
+],
+[
+"noise",
+"noise ev30 x1.25 gap vw k3 1/j sc0"
+],
+[
+"orb",
+"orb60 L half knull gap <15h sc2"
+],
+[
+"orb",
+"orb60 L half knull - <15h sc2"
+],
+[
+"orb",
+"orb60 L half knull gap <15h sc0"
+],
+[
+"vb",
+"vb 0.5×prev B stop0.5 knull ma sc2"
+],
+[
+"vb",
+"vb 0.5×prev L stop0.5 knull - sc2"
+],
+[
+"vb",
+"vb 0.5×prev L stop0.5 k1 - sc2"
+],
+[
+"elan",
+"elan 13h00 O th1.5 stop0.5 k2 suivre sc2"
+],
+[
+"elan",
+"elan 13h00 O th1.5 stop0.5 knull suivre sc2"
+],
+[
+"elan",
+"elan 10h30 O th0.5 stop0.5 k2 suivre sc2"
+]
+],
+"2021": [
+[
+"noise",
+"noise ev30 x1.5 gap no k3 1/j sc2"
+],
+[
+"noise",
+"noise ev30 x1.25 gap no knull 1/j sc0"
+],
+[
+"noise",
+"noise ev30 x1.25 gap vw k3 1/j sc0"
+],
+[
+"orb",
+"orb60 L half knull gap <15h sc0"
+],
+[
+"orb",
+"orb60 L half k3 gap <15h sc0"
+],
+[
+"orb",
+"orb60 L half knull gap <15h sc2"
+],
+[
+"vb",
+"vb 0.5×prev L stop0.5 knull - sc2"
+],
+[
+"vb",
+"vb 0.3×prev B stop1 knull - sc2"
+],
+[
+"vb",
+"vb 0.3×atr B stop1 knull - sc2"
+],
+[
+"elan",
+"elan 13h00 O th1.5 stop0.5 k2 suivre sc2"
+],
+[
+"elan",
+"elan 13h00 O th1.5 stop0.5 knull suivre sc2"
+],
+[
+"elan",
+"elan 13h00 pc th2 stop0.5 k2 suivre sc2"
+]
+],
+"2022": [
+[
+"noise",
+"noise ev30 x1.5 gap no k3 1/j sc2"
+],
+[
+"noise",
+"noise ev30 x1.25 gap no knull 1/j sc0"
+],
+[
+"noise",
+"noise ev30 x1.25 gap no k3 1/j sc0"
+],
+[
+"orb",
+"orb60 L half knull gap <15h sc0"
+],
+[
+"orb",
+"orb60 L half k3 gap <15h sc0"
+],
+[
+"orb",
+"orb60 L half knull gap <15h sc2"
+],
+[
+"vb",
+"vb 0.3×atr B stop0.5 knull - sc2"
+],
+[
+"vb",
+"vb 0.3×prev B stop1 knull - sc2"
+],
+[
+"vb",
+"vb 0.3×prev L stop1 k1 - sc2"
+],
+[
+"elan",
+"elan 11h30 O th1 stop0.5 knull suivre sc2"
+],
+[
+"elan",
+"elan 11h30 O th1 stop0.5 k2 suivre sc2"
+],
+[
+"elan",
+"elan 10h00 O th2 stop0.5 knull suivre sc0"
+]
+],
+"2023": [
+[
+"noise",
+"noise ev30 x1.25 gap no knull 1/j sc0"
+],
+[
+"noise",
+"noise ev30 x1.25 gap no k3 1/j sc0"
+],
+[
+"noise",
+"noise ev30 x1.5 gap no knull 1/j sc0"
+],
+[
+"orb",
+"orb60 L half knull gap <15h sc0"
+],
+[
+"orb",
+"orb60 L half knull - <15h sc2"
+],
+[
+"orb",
+"orb60 L half k3 gap <15h sc0"
+],
+[
+"vb",
+"vb 0.3×atr B stop0.5 knull - sc2"
+],
+[
+"vb",
+"vb 0.3×prev B stop1 knull - sc2"
+],
+[
+"vb",
+"vb 0.3×atr L stop1 knull - sc2"
+],
+[
+"elan",
+"elan 11h30 O th1 stop0.5 knull suivre sc2"
+],
+[
+"elan",
+"elan 11h30 O th1 stop0.5 k2 suivre sc2"
+],
+[
+"elan",
+"elan 13h00 pc th2 stop0.5 k2 suivre sc2"
+]
+],
+"2024": [
+[
+"noise",
+"noise ev30 x1.25 gap no knull 1/j sc0"
+],
+[
+"noise",
+"noise ev60 x1 gap no k3 multi sc2"
+],
+[
+"noise",
+"noise ev60 x1 gap vw k3 multi sc2"
+],
+[
+"orb",
+"orb60 L half knull gap <15h sc0"
+],
+[
+"orb",
+"orb60 L half knull - <15h sc2"
+],
+[
+"orb",
+"orb60 L half knull gap <15h sc2"
+],
+[
+"vb",
+"vb 0.3×atr B stop0.5 knull - sc2"
+],
+[
+"vb",
+"vb 0.3×prev B stop1 knull - sc2"
+],
+[
+"vb",
+"vb 0.3×atr B stop1 knull - sc2"
+],
+[
+"elan",
+"elan 11h30 O th1 stop0.5 knull suivre sc2"
+],
+[
+"elan",
+"elan 11h30 O th1 stop0.5 k2 suivre sc2"
+],
+[
+"elan",
+"elan 13h00 O th1 stop0.5 k2 suivre sc2"
+]
+],
+"2025": [
+[
+"noise",
+"noise ev60 x1 gap no k3 multi sc2"
+],
+[
+"noise",
+"noise ev60 x1 gap vw k3 multi sc2"
+],
+[
+"noise",
+"noise ev30 x1.25 gap no knull 1/j sc0"
+],
+[
+"orb",
+"orb60 L half knull gap <15h sc0"
+],
+[
+"orb",
+"orb60 L half knull - <15h sc2"
+],
+[
+"orb",
+"orb60 L half knull gap <15h sc2"
+],
+[
+"vb",
+"vb 0.3×prev B stop1 knull - sc2"
+],
+[
+"vb",
+"vb 0.3×atr B stop0.5 knull - sc2"
+],
+[
+"vb",
+"vb 0.3×atr B stop1 knull - sc2"
+],
+[
+"elan",
+"elan 11h30 O th1 stop0.5 knull suivre sc2"
+],
+[
+"elan",
+"elan 11h30 O th1 stop0.5 k2 suivre sc2"
+],
+[
+"elan",
+"elan 10h30 O th1 stop0.5 k2 suivre sc2"
+]
+],
+"2026": [
+[
+"noise",
+"noise ev60 x1 gap no k3 multi sc2"
+],
+[
+"noise",
+"noise ev60 x1 gap vw k3 multi sc2"
+],
+[
+"noise",
+"noise ev30 x1.25 gap no knull 1/j sc0"
+],
+[
+"orb",
+"orb60 L half knull gap <15h sc0"
+],
+[
+"orb",
+"orb60 L half knull - <15h sc2"
+],
+[
+"orb",
+"orb60 L half knull gap <15h sc2"
+],
+[
+"vb",
+"vb 0.3×atr B stop0.5 knull - sc2"
+],
+[
+"vb",
+"vb 0.3×prev B stop1 knull - sc2"
+],
+[
+"vb",
+"vb 0.3×atr B stop1 knull - sc2"
+],
+[
+"elan",
+"elan 11h30 O th1 stop0.5 k2 suivre sc2"
+],
+[
+"elan",
+"elan 11h30 O th1 stop0.5 knull suivre sc2"
+],
+[
+"elan",
+"elan 10h30 O th1 stop0.5 k2 suivre sc2"
+]
+],
+"2027": [
+[
+"noise",
+"noise ev60 x1 gap no k3 multi sc2"
+],
+[
+"noise",
+"noise ev60 x1 gap vw k3 multi sc2"
+],
+[
+"noise",
+"noise ev60 x0.8 gap vw k3 multi sc2"
+],
+[
+"orb",
+"orb60 L half knull gap <15h sc0"
+],
+[
+"orb",
+"orb60 L half knull - <15h sc2"
+],
+[
+"orb",
+"orb60 L half knull gap <15h sc2"
+],
+[
+"vb",
+"vb 0.3×atr B stop1 knull - sc2"
+],
+[
+"vb",
+"vb 0.3×atr B stop0.5 knull - sc2"
+],
+[
+"vb",
+"vb 0.3×prev B stop1 knull - sc2"
+],
+[
+"elan",
+"elan 11h30 O th1 stop0.5 knull suivre sc2"
+],
+[
+"elan",
+"elan 10h30 O th1 stop0.5 k2 suivre sc2"
+],
+[
+"elan",
+"elan 11h30 O th1 stop0.5 k2 suivre sc2"
+]
+]
+}
+}
