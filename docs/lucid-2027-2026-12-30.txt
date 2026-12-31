@@ -1,5 +1,8 @@
 MEILLEUR COMPTE LUCID POUR 2027 (étude du 30/12/2026)
 
+COMPLÉTÉ LE 31/12 : si on accepte de racheter des évals, le LucidDaily 50K à ≈ 85 $ fait mieux en 2027. Voir lucid-petites-evals-2026-12-31.txt.
+Oubli ici : Lucid peut passer un compte en réel et ne verse alors que 15 000 $ de gains simulés. Avec ce plafond, les moyennes à 24 mois tombent à ≈ +3 200 à +6 200 $ (au lieu de +5 800 à +14 500 $) et celles de 2027 à ≈ +650 à +2 150 $.
+
 RÉPONSE
   Compte    LucidDaily 150K, perte max « End-of-Day » choisie pour l'évaluation ET pour le compte financé, limite de perte du jour activée, régularité 40 %.
   Prix      550 $ affiché, environ 385 $ avec un code de 30 %. Pas de frais d'activation. (Sites secondaires, relevé du 25/11/2026. À vérifier au moment de payer.)

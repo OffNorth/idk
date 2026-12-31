@@ -30,3 +30,4 @@ Tout se lance DEPUIS ce dossier. Les prix (*.bin) et les résultats (out/) ne so
      lucid2027.py : règle retenue et simulateur du compte. voted.py : journées du système (limite du jour, pause des annonces). final2.py : même simulateur sans le 1er retrait rapide.
      grille2.py, finance2.py (recherche des règles), intra2.py (options d'achat), accel.py (accélérer fin 2027), nuit.py, nuit2.py (achat de nuit), autres.py (or, pétrole, argent : fam_wf.js d'abord), divers.py
      Politique optimale : DLL=2700 python3 lt7.py "Daily 150K" 10000 1 252 20000 avec3+sans3 .38 1500 r20 480 vreel
+     petites.py : plusieurs petites évals 50K au lieu d'une grosse (docs/lucid-petites-evals-2026-12-31.txt) : bilan, duel (contre le 150K), stress, annees, verif, passe 50K 24 20, grille 50K 5
