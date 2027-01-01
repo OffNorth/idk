@@ -251,7 +251,7 @@ async function render(cfg, store, view, marketId, args = []) {
     const png = C.rankingImage({ market: null, title: 'Simulated accounts', subtitle: `${live.length} account(s) · gain or loss since the start of the current evaluation / funded account`,
       rows: [...live].sort((p, q) => q.ret - p.ret).map((x) => ({ label: name(x.a), value: x.ret, text: pct(x.ret), rgb: x.ret >= 0 ? [26, 127, 90] : [194, 65, 59], badge: Object.keys(x.fst.s.open || {}).length ? '●' : '' })), minScale: 1 });
     const group = (x) => (x.a.futures ? (x.a.firm === 'Lucid' ? 'Lucid' : 'Prop firms') : (x.a.firm || 'FTMO') === 'FTMO' ? 'FTMO' : 'Prop firms');
-    const lines = ['🗂 <b>Simulated accounts</b> · tap a button to open one'];
+    const lines = ['🗂 <b>Simulated accounts</b> · tap a button to open one'], votes = require('./votes').rows(cfg, store, prices.nas100); // comptes « vote » : moteur à part, détail avec /vote
     for (const g of ['FTMO', 'Lucid', 'Prop firms']) {
       const xs = list.filter((x) => group(x) === g);
       if (!xs.length) continue;
@@ -263,8 +263,7 @@ async function render(cfg, store, view, marketId, args = []) {
         lines.push(`• ${esc(name(x.a))}: <b>${money(x.fst.equity)}</b> (${pct(x.ret)}) · ${goal} · max loss used ${Math.round(Math.max(0, x.fst.maxUsed || 0) * 100)}%${Object.keys(s.open || {}).length ? ` · ${Object.keys(s.open).length} pos` : ''}`);
         void P;
       }
-      const v = g === 'Lucid' && cfg.lucidVote ? require('./lucidVote').row(store, prices.nas100) : null; // LucidDaily 50K vote : moteur à part, détail avec /vote
-      if (v) lines.push(`• ${esc(v.a.label)}: <b>${money(v.equity)}</b> (${pct((v.gain / v.capital) * 100)}) · ${v.phase === 'funded' ? 'funded' : `#${v.attempt} · target ${Math.round(Math.max(0, v.progress) * 100)}%`} · max loss used ${Math.round(v.used * 100)}%${v.open ? ' · 1 pos' : ''} · /vote`);
+      for (const v of votes.filter((r) => (r.a.futures ? 'Lucid' : 'FTMO') === g)) lines.push(`• ${esc(name(v.a))}: <b>${money(v.equity)}</b> (${pct((v.gain / v.capital) * 100)}) · ${v.phase === 'funded' ? 'funded' : `#${v.attempt} · target ${Math.round(Math.max(0, v.progress) * 100)}%`} · max loss used ${Math.round(v.used * 100)}%${v.open ? ' · 1 pos' : ''} · /vote`);
     }
     // Compte Solana à 100 € (paper, une stratégie = un compte de 100 €)
     const solM = activeMarkets(cfg).find((m) => m.id === 'sol');

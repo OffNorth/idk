@@ -12,12 +12,21 @@
  * Réservé aux ALLOWED_TELEGRAM_USER_IDS (si la liste est remplie) :
  *   /bilan, /testcanal, /settings, /pause, /resume, /backtest, /pronostic (lance un tour du jeu)
  */
-// Dernière version de main prise au démarrage (src/autoUpdate.js) : si le code a changé, ce fichier est rechargé depuis le disque
-if (require.main === module && !global.botReloaded && require('./src/autoUpdate').update()) {
-  global.botReloaded = true;
-  for (const k of Object.keys(require.cache)) delete require.cache[k];
-  require(__filename);
-  return;
+// Lancé directement : ce processus surveille seulement (src/supervisor.js). Il prend la dernière version de main (src/autoUpdate.js), lance le vrai
+// bot à côté et le relance s'il tombe ou se bloque. SUPERVISOR=0 : tout dans un seul processus (fichier rechargé depuis le disque si le code a changé).
+// Rechargé par une version d'avant la v6.111, qui vient de se mettre à jour : la surveillance prend la suite aussi.
+if ((require.main === module || global.botReloaded) && !process.env.BOT_CHILD) {
+  const { update, early } = require('./src/autoUpdate');
+  if (early('SUPERVISOR') !== '0') {
+    require('./src/supervisor').supervise(__filename, { args: process.argv.slice(2), before: () => update() });
+    return;
+  }
+  if (!global.botReloaded && update()) {
+    global.botReloaded = true;
+    for (const k of Object.keys(require.cache)) delete require.cache[k];
+    require(__filename);
+    return;
+  }
 }
 
 const cfg = require('./src/config');
@@ -33,9 +42,17 @@ const { activeMarkets, marketById } = require('./src/markets');
 const { attachInteractive, sendPanel, summaryKeyboard } = require('./src/interactive');
 const { createGame } = require('./src/game');
 
-if (!cfg.telegramToken) throw new Error('TELEGRAM_BOT_TOKEN manquant (voir .env.example)');
+const life = require('./src/life');
+const { FATAL } = require('./src/supervisor');
 
-const bot = new Bot(cfg.telegramToken);
+if (!cfg.telegramToken) {
+  if (!process.env.BOT_CHILD) throw new Error('TELEGRAM_BOT_TOKEN manquant (voir .env.example)');
+  console.error('❌ TELEGRAM_BOT_TOKEN manquant (voir .env.example)');
+  process.exit(FATAL);
+}
+
+// Une réponse de Telegram qui n'arrive jamais bloquait un passage jusqu'à 500 s (réglage de la librairie)
+const bot = new Bot(cfg.telegramToken, { client: { timeoutSeconds: 120 } });
 const store = new Store(cfg.dataDir);
 // Échec d'envoi au groupe : message privé aux administrateurs (ALLOWED_USER_IDS), au plus une fois par heure
 let lastAlert = 0;
@@ -71,10 +88,13 @@ let llmBusy = false;
 const stocksOn = () => { const f = store.loadJson('llm-stocks-on.json', null); return f && typeof f.on === 'boolean' ? f.on : cfg.llmStocks; };
 function tick() {
   if (!running) {
+    life.begin();
     running = runCycle({ cfg, store, channel, publish: !paused, buttons: true })
       .then(async (out) => {
         console.log(`[${new Date().toISOString()}] événements : ${Object.entries(out.byMarket).map(([m, n]) => `${m} ${n}`).join(' · ') || 'aucun marché actif'}`);
+        life.step('game');
         if (!paused) await game.tick();
+        life.step('crypto account');
         // Compte crypto à part (100 €, 24 h/24, son propre feu vert) : src/cryptoAcct.js
         await require('./src/cryptoAcct').run({ cfg, store, channel, publish: !paused }).catch((err) => console.error('[crypto] échec du passage :', err.message));
         if (!llmBusy) { // en arrière-plan : un modèle lent ne retarde ni les comptes simulés ni la mise à jour du site
@@ -92,6 +112,7 @@ function tick() {
       })
       .finally(() => {
         running = null;
+        life.end();
       });
   }
   return running;
@@ -288,8 +309,8 @@ function cryptoReport() {
     })].join('\n');
 }
 
-// Compte LucidDaily 50K vote (src/lucidVote.js) : votes du moment, position, argent du plan
-bot.command(['vote', 'votes'], (ctx) => ctx.reply(require('./src/lucidVote').report(cfg, store, store.loadJson(marketById(cfg, 'nas100').file, {}).lastPrice || null), HTML));
+// Comptes « vote » (src/votes.js) : votes du moment, positions, argent des plans
+bot.command(['vote', 'votes'], (ctx) => ctx.reply(require('./src/votes').report(cfg, store, store.loadJson(marketById(cfg, 'nas100').file, {}).lastPrice || null), HTML));
 
 bot.command('llm', (ctx) => ctx.reply(require('./src/llmTrader').report(cfg, store), HTML));
 // /llmday : rapport du jour de l'IA (preuves chiffrées, modèles comparés)
@@ -533,6 +554,13 @@ module.exports = { bot, store, channel, tick, cfg, game, setPaused: (v) => { pau
 if (require.main === module || global.botReloaded) start();
 
 function start() {
+// Erreur non rattrapée dans une tâche de fond : notée, le bot continue. Erreur qui casse tout : notée, arrêt, et la surveillance relance.
+process.on('unhandledRejection', (err) => console.error('[bot] erreur non rattrapée :', life.error(err)));
+process.on('uncaughtException', (err) => { console.error('[bot] erreur fatale :', life.error(err, true), err?.stack || ''); process.exit(1); });
+if (process.env.BOT_CHILD) process.on('disconnect', () => { life.bye(); process.exit(0); }); // surveillance arrêtée : jamais deux bots en même temps
+const down = life.start({ store, version: version(), secret: cfg.telegramToken });
+const filming = require('./src/tradeReel').recover(store, version());
+if (down) console.warn(`[bot] arrêt imprévu de ${down.min} min (${down.why}${down.doing ? `, pendant : ${down.doing}` : ''}${filming ? ', vidéo en préparation' : ''}${down.error ? `, ${down.error}` : ''})`);
 console.log(`Démarrage du bot (version ${version()}, commit ${require('./src/version').commit()}, Node ${process.version}) · IA validatrice : ${cfg.ftmoAi} · risque : ${cfg.ftmoSizing}`);
 
 (async () => {
@@ -544,7 +572,7 @@ console.log(`Démarrage du bot (version ${version()}, commit ${require('./src/ve
     { command: 'accounts', description: '🗂 All simulated accounts at a glance (FTMO, Lucid, other prop firms)' },
     { command: 'ftmo', description: '🏦 Simulated FTMO accounts: /ftmo (Nasdaq) · /ftmo gold' },
     { command: 'lucid', description: '🟣 Lucid accounts: /lucid (intraday) · /lucid daily · /lucid combined · /lucid funded' },
-    { command: 'vote', description: '🗳 LucidDaily 50K vote: 12 strategies, position, evaluations' },
+    { command: 'vote', description: '🗳 Vote accounts (LucidDaily 50K, FTMO 200K): 12 strategies, positions' },
     { command: 'today', description: '📊 Today\'s stats of every account in one image' },
     { command: 'pnl', description: '📅 Daily PnL: /pnl · /pnl lucid · /pnl 30 (days)' },
     { command: 'myportfolio', description: '💼 Simulated personal portfolio (world, gold, bot strategies)' },
@@ -588,6 +616,8 @@ console.log(`Démarrage du bot (version ${version()}, commit ${require('./src/ve
     if (r.ok) { store.meta = JSON.parse(require('fs').readFileSync(store.metaFile, 'utf8') || '{}'); console.log(`✅ Sauvegarde du ${new Date(r.at).toISOString().slice(0, 16)} restaurée (${r.restored} fichiers, ${r.version})`); }
     else console.log(`(pas de restauration : ${r.error})`);
   }
+  const note = life.stopMessage(down, { video: !!filming });
+  if (note) for (const id of dmTargets()) await step('message après un arrêt', bot.api.sendMessage(id, note, { parse_mode: 'HTML' })).catch((err) => console.warn(`⚠️ ${err.message} (on continue)`));
   console.log('… premier passage sur les marchés (20 à 60 s)');
 
   // Stratégies de scalp (bougies 1 / 5 min) actives : vérification chaque minute pour entrer à la clôture de la bougie
@@ -596,11 +626,34 @@ console.log(`Démarrage du bot (version ${version()}, commit ${require('./src/ve
   const every = scalp ? Math.min(cfg.checkIntervalMin, 1) : cfg.checkIntervalMin;
   require('./src/ticker').every(every * 60_000, tick);
 
-  bot.start({ onStart: (me) => console.log(`Bot @${me.username} démarré.`) });
+  listen();
 })().catch((err) => {
   console.error(`❌ Démarrage impossible : ${explainTelegramError(err)}`);
-  process.exit(1);
+  life.error(err, true);
+  process.exit(err.error_code === 401 ? FATAL : 1);
 });
 
-for (const sig of ['SIGINT', 'SIGTERM']) process.once(sig, () => bot.stop().then(() => process.exit(0)));
+// Arrêt demandé : le passage en cours se termine (10 s au plus), pour ne pas couper entre un signal et les comptes qui le suivent
+let leaving = false;
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => {
+  if (leaving) return;
+  leaving = true;
+  life.bye();
+  setTimeout(() => process.exit(0), 12_000);
+  Promise.race([running, new Promise((r) => setTimeout(r, 10_000))]).then(() => { life.bye(); return bot.stop(); }).catch(() => {}).finally(() => process.exit(0));
+});
+
+/** Commandes et boutons : un refus de Telegram (409 : ancienne copie du bot pas encore arrêtée) n'arrête plus le bot, nouvel essai un peu plus tard. */
+async function listen() {
+  while (!leaving) {
+    try {
+      await bot.start({ onStart: (me) => console.log(`Bot @${me.username} démarré.`) });
+      return;
+    } catch (err) {
+      console.error(`[bot] écoute de Telegram arrêtée : ${life.error(err)}`);
+      await bot.stop().catch(() => {}); // la librairie se croit encore en marche
+      await new Promise((r) => setTimeout(r, err.error_code === 401 ? 300_000 : 15_000));
+    }
+  }
+}
 }

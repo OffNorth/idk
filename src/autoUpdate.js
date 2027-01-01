@@ -9,13 +9,17 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const URL = 'https://github.com/OffNorth/idk.git';
+/** Réglage lu avant le reste du code : environnement, sinon fichier .env. */
+function early(name, dir = path.join(__dirname, '..')) {
+  const file = path.join(dir, '.env');
+  return process.env[name] ?? (fs.existsSync(file) ? (new RegExp(`^\\s*${name}\\s*=\\s*(\\S+)`, 'm').exec(fs.readFileSync(file, 'utf8')) || [])[1] : undefined);
+}
 const pkg = (dir) => JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
 
 /** true si le code a changé : bot.js doit alors se recharger. */
 function update({ dir = path.join(__dirname, '..'), url = URL, log = console.log, npm = true } = {}) {
   try {
-    const envFile = path.join(dir, '.env');
-    const env = process.env.AUTO_UPDATE ?? (fs.existsSync(envFile) ? (/^\s*AUTO_UPDATE\s*=\s*(\S+)/m.exec(fs.readFileSync(envFile, 'utf8')) || [])[1] : undefined);
+    const env = early('AUTO_UPDATE', dir);
     if (env === '0' || process.env.CI || !fs.existsSync(path.join(dir, '.git'))) return false;
     // safe.directory : le dossier de Bot-Hosting n'appartient pas à l'utilisateur du bot. GIT_TERMINAL_PROMPT=0 : jamais de mot de passe demandé
     const git = (...a) => execFileSync('git', ['-c', 'safe.directory=*', ...a], { cwd: dir, encoding: 'utf8', timeout: 30_000, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } }).trim();
@@ -38,4 +42,4 @@ function update({ dir = path.join(__dirname, '..'), url = URL, log = console.log
   }
 }
 
-module.exports = { update };
+module.exports = { update, early };

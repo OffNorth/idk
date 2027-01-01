@@ -26,9 +26,7 @@ function todayStats(cfg, store) {
       progress: s.phase === 'funded' ? null : st.progress, phase: s.phase, attempt: s.attempt,
     });
   }
-  const vote = cfg.lucidVote ? require('./lucidVote').row(store, prices.nas100) : null; // LucidDaily 50K vote : moteur à part
-  if (vote) out.push(vote);
-  return out;
+  return [...out, ...require('./votes').rows(cfg, store, prices.nas100)]; // comptes « vote » : moteur à part
 }
 
 const nameOf = (a) => (a.id === 'gold' || a.id === 'nas100' ? 'FTMO main' : a.futures ? a.label.replace(/^LucidFlex 50K /, 'Lucid ') : `${a.firm || 'FTMO'} ${a.label}`);

@@ -160,14 +160,14 @@ function sessionsLeft(iso) {
 function nextSession(iso) { let n = dayNo(iso) + 1; while (!isSession(n)) n++; return isoOf(n); }
 
 /** MNQ : 2 $ par point ; frais et glissement 0,003 % par sens (≈ 1,70 $ : commission 0,50 $ + un peu plus de deux ticks). blitz-lab/lucid/direct_compte.js
- *  remplace ces deux fonctions par celles de la simulation. */
-const UNIT = { pnl: (n, from, to) => n * 2 * (to - from), fee: (n, price) => Math.abs(n) * 2 * price * 0.00003 };
+ *  remplace ces deux fonctions par celles de la simulation. point : $ par point (src/ftmoVote.js : des lots à 1 $). */
+const UNIT = { point: 2, pnl: (n, from, to) => n * 2 * (to - from), fee: (n, price) => Math.abs(n) * 2 * price * 0.00003 };
 const fresh = (t) => ({ v: 1, startedAt: t, year: null, evals: 0, attempt: 0, phase: 'off', done: false, balance: R.capital, peak: R.capital, best: 0, days: 0, wait: 0,
   withdrawn: 0, payouts: [], money: { fees: 0, paid: 0 }, pos: 0, trip: null, d: null, last: null, closed: [], history: [] });
 
 const floorOf = (st) => Math.min(st.peak - R.maxLoss, R.capital + R.lock);
 /** Résultat de la journée au cours `price`, position ouverte comprise. */
-const dayPnl = (st, price) => (st.d?.eq || 0) + (st.pos ? UNIT.pnl(st.pos, st.d.px, price) : 0);
+const dayPnl = (st, price, U = UNIT) => (st.d?.eq || 0) + (st.pos ? U.pnl(st.pos, st.d.px, price) : 0);
 /** Taille du jour (MNQ pour 3 voix), décidée une fois avant la séance d'après le solde. */
 function sizeOf(st) {
   if (st.phase === 'eval') return st.balance - R.capital >= R.target ? R.size.best : R.size.eval;
@@ -210,17 +210,17 @@ function startDay(st, day, left, t) {
 }
 const note = (st, outcome, t, extra = {}) => { st.history = [...st.history, { attempt: st.attempt, phase: st.phase === 'funded' ? 'funded' : 1, outcome, at: t, balance: st.balance, days: st.days, ...extra }].slice(-40); };
 
-/** Ordre au marché : la position passe à `target` MNQ au cours `price`. Un aller-retour (de à plat à à plat) = un trade dans l'historique. */
-function fill(st, target, price, t, reason, fees = 1) {
-  const d = st.d, from = st.pos, n = target - from, each = UNIT.fee(1, price) * fees;
-  d.eq = dayPnl(st, price); d.px = price;
+/** Ordre au marché : la position passe à `target` MNQ (ou lots) au cours `price`. Un aller-retour (de à plat à à plat) = un trade dans l'historique. */
+function fill(st, target, price, t, reason, fees = 1, U = UNIT) {
+  const d = st.d, from = st.pos, n = target - from, each = U.fee(1, price) * fees;
+  d.eq = dayPnl(st, price, U); d.px = price;
   if (!n) return null;
   d.eq -= each * Math.abs(n); d.orders++; d.orderT = t;
   const cut = from && Math.sign(n) !== Math.sign(from) ? Math.min(Math.abs(n), Math.abs(from)) : 0, add = Math.abs(n) - cut;
   let done = null, q = st.trip;
   if (cut) { q.out += cut; q.outVal += cut * price; q.fees += each * cut; }
   if (cut && cut === Math.abs(from)) {
-    done = { attempt: st.attempt, phase: st.phase, side: q.side > 0 ? 'long' : 'short', entry: q.inVal / q.in, exit: q.outVal / q.out, entryT: q.entryT, exitT: t, n: q.max, pnl: q.side * 2 * (q.outVal - q.inVal) - q.fees, reason };
+    done = { attempt: st.attempt, phase: st.phase, side: q.side > 0 ? 'long' : 'short', entry: q.inVal / q.in, exit: q.outVal / q.out, entryT: q.entryT, exitT: t, n: q.max, pnl: q.side * U.point * (q.outVal - q.inVal) - q.fees, reason };
     st.closed = [...st.closed, done].slice(-500);
     st.trip = q = null;
   }
@@ -289,19 +289,22 @@ function extremes(data, seenT, orderT, price) {
   return src.reduce((a, c) => ({ hi: Math.max(a.hi, c.h), lo: Math.min(a.lo, c.l) }), { hi: price, lo: price });
 }
 
+/** Ce qui change d'un compte à l'autre dans `run` ; le compte FTMO a les siennes (src/ftmoVote.js). wanted : position voulue pour `net` voix. */
+const LUCID = { file: FILE, log: 'lucid vote', on: (cfg) => cfg.lucidVote, unit: UNIT, fresh, startDay, endDay, watch, cutAt, lose, floorOf, message, wanted: (st, net) => contracts(st.d.size, net) };
+
 /**
  * Un passage du compte (appelé par src/cycle.js juste après les bougies du Nasdaq). data : { m5, m1, price, asOf } ou null (cours indisponibles).
  * quote : cours du moment (null si indisponible) ; left : séances restantes dans l'année. Retourne les événements annoncés.
  */
-async function run({ cfg, store, channel, publish = true, data = null, now = Math.floor(Date.now() / 1000), quote = async () => null, left = sessionsLeft }) {
-  if (!cfg.lucidVote) return [];
-  const st = store.loadJson(FILE, null) || fresh(now);
-  const { day, min } = nyParts(now), n = dayNo(day), close = halfDay(n) ? 13 * 60 : CLOSE, out = [], say = (ev) => out.push({ ...ev, text: message(ev, st) }); // texte écrit tout de suite, avec les chiffres du moment
-  const flat = (price, why) => { const done = fill(st, 0, price, now, why); st.pend = null; return done; };
+async function run({ cfg, store, channel, publish = true, data = null, now = Math.floor(Date.now() / 1000), quote = async () => null, left = sessionsLeft }, P = LUCID) {
+  if (!P.on(cfg)) return [];
+  const st = store.loadJson(P.file, null) || P.fresh(now), U = P.unit;
+  const { day, min } = nyParts(now), n = dayNo(day), close = halfDay(n) ? 13 * 60 : CLOSE, out = [], say = (ev) => out.push({ ...ev, text: P.message(ev, st) }); // texte écrit tout de suite, avec les chiffres du moment
+  const flat = (price, why) => { const done = fill(st, 0, price, now, why, 1, U); st.pend = null; return done; };
   const bust = () => {
-    if (!st.d || st.d.off || st.d.stop || st.phase === 'off' || st.balance + st.d.eq > floorOf(st)) return;
+    if (!st.d || st.d.off || st.d.stop || st.phase === 'off' || st.balance + st.d.eq > P.floorOf(st)) return;
     const done = st.pos ? flat(st.d.px, 'max loss') : null;
-    say({ ...lose(st, now), done });
+    say({ ...P.lose(st, now), done });
   };
 
   // Séance finie (ou bot arrêté pendant la clôture : position fermée au dernier cours de cette séance-là ; cours indisponibles : une heure de patience)
@@ -313,19 +316,19 @@ async function run({ cfg, store, channel, publish = true, data = null, now = Mat
       say({ type: 'late', done });
       bust();
     }
-    endDay(st, now).forEach(say);
+    P.endDay(st, now).forEach(say);
   }
-  if (isSession(n) && !st.d && st.last !== day && min >= OPEN && min < close - 10) startDay(st, day, left(day), now).forEach(say);
+  if (isSession(n) && !st.d && st.last !== day && min >= OPEN && min < close - 10) P.startDay(st, day, left(day), now).forEach(say);
 
   const d = st.d;
   if (d && !d.off && data?.price) {
     const price = data.price, asOf = Math.min(now, data.asOf ?? now);
     if (st.pos) {
-      const { hi, lo } = extremes(data, st.seenT || now, d.orderT || now, price), hit = watch(st, hi, lo);
+      const { hi, lo } = extremes(data, st.seenT || now, d.orderT || now, price), hit = P.watch(st, hi, lo);
       if (hit) {
-        const done = cutAt(st, hit, now);
+        const done = P.cutAt(st, hit, now);
         st.pend = null; d.stop = hit;
-        say(hit === 'lost' ? { ...lose(st, now), done } : { type: 'dayLoss', done });
+        say(hit === 'lost' ? { ...P.lose(st, now), done } : { type: hit === 'goal' ? 'goal' : 'dayLoss', done });
       }
     }
     st.seenT = now;
@@ -334,36 +337,36 @@ async function run({ cfg, store, channel, publish = true, data = null, now = Mat
     const T = last ? last.t + 300 : 0, e = last && newsAt(news.eventsNear(store, T).events, T), flatNow = e || min >= close - 4;
     const x = !d.stop && last && last.t > (st.barT || 0) && nyParts(last.t).day === day ? frame(c5) : null, all = x && tradesOf(x, c5.length - 1);
     if (all || (x && flatNow)) { // moins de 14 séances de bougies (source de secours incomplète) : position gardée, nouvel essai au passage suivant
-      const v = votes(x, c5.length - 1, price, all), target = flatNow ? 0 : contracts(d.size, v.net);
+      const v = votes(x, c5.length - 1, price, all), target = flatNow ? 0 : P.wanted(st, v.net, price, close - nyParts(T).min);
       st.barT = last.t;
       st.votes = { t: T, net: v.net, up: v.up, down: v.down, list: v.list.map(({ id, side }) => ({ id, side })), news: e?.title || null };
       st.pend = { target, at: T + FILL_AFTER, why: e ? 'news' : v.list.length ? 'votes changed' : min >= close - 6 ? 'end of day' : 'no more votes' };
-      if (target !== st.pos) say({ type: 'order', from: st.pos, to: target, price, votes: v, news: e?.title || null, est: dayPnl(st, price), trip: st.pos && !target ? tripPnl(st, price) : null });
+      if (target !== st.pos) say({ type: 'order', from: st.pos, to: target, price, votes: v, news: e?.title || null, est: dayPnl(st, price, U), trip: st.pos && !target ? tripPnl(st, price, U) : null });
     }
     if (st.pend && now >= st.pend.at && !d.stop) {
       const p = (await quote()) ?? price;
-      if (st.pos && dayPnl(st, p) >= d.cap) {
+      if (st.pos && d.cap && dayPnl(st, p, U) >= d.cap) {
         const done = flat(p, 'day target');
         d.stop = 'gain'; say({ type: 'dayGain', done, target: d.cap });
-      } else { fill(st, st.pend.target, p, now, st.pend.why); st.pend = null; }
+      } else { fill(st, st.pend.target, p, now, st.pend.why, 1, U); st.pend = null; }
       bust();
     }
     // Filet de sécurité : jamais de position après 15 h 57, même si la dernière bougie n'arrive pas
     if (st.pos && min >= close - 3) { const p = (await quote()) ?? price; say({ type: 'late', done: flat(p, 'end of day') }); bust(); }
     d.now = price;
   }
-  store.saveJson(FILE, st);
+  store.saveJson(P.file, st);
   for (const ev of out) {
-    console.log(`[lucid vote] ${ev.text.replace(/<[^>]+>/g, '').split('\n').slice(0, 2).join(' · ')}`);
-    if (publish && channel && cfg.ftmoTradeMessages !== false) await channel.sendText(ev.text, {}, { dm: true }).catch((err) => console.error(`[lucid vote] envoi impossible : ${err.message}`));
+    console.log(`[${P.log}] ${ev.text.replace(/<[^>]+>/g, '').split('\n').slice(0, 2).join(' · ')}`);
+    if (publish && channel && cfg.ftmoTradeMessages !== false) await channel.sendText(ev.text, {}, { dm: true }).catch((err) => console.error(`[${P.log}] envoi impossible : ${err.message}`));
   }
   return out;
 }
 
 /** Gain de la position ouverte (frais d'entrée compris) si elle était fermée au cours `price`. */
-function tripPnl(st, price) {
+function tripPnl(st, price, U = UNIT) {
   const q = st.trip;
-  return q ? q.side * 2 * (q.outVal + (q.in - q.out) * price - q.inVal) - q.fees : 0;
+  return q ? q.side * U.point * (q.outVal + (q.in - q.out) * price - q.inVal) - q.fees : 0;
 }
 
 /* ------------------------------------------------------------------ */
@@ -471,12 +474,12 @@ function report(cfg, store, price = null, now = Math.floor(Date.now() / 1000)) {
 }
 
 /** Changement de source des bougies du Nasdaq : la position ouverte est décalée de l'écart de cotation (comme les autres comptes). */
-const isOpen = (store) => !!store.loadJson(FILE, null)?.pos;
-function shift(store, by) {
-  const st = store.loadJson(FILE, null);
+const isOpen = (store, file = FILE) => !!store.loadJson(file, null)?.pos;
+function shift(store, by, file = FILE) {
+  const st = store.loadJson(file, null);
   if (!st?.pos) return;
   st.d.px += by; st.trip.inVal += by * st.trip.in; st.trip.outVal += by * st.trip.out;
-  store.saveJson(FILE, st);
+  store.saveJson(file, st);
 }
 
-module.exports = { FILE, R, VOTERS, UNIT, frame, tradesOf, votes, contracts, sizeOf, fresh, startDay, endDay, fill, watch, cutAt, lose, dayPnl, floorOf, newsAt, sessionsLeft, nextSession, run, message, status, view, row, report, isOpen, shift };
+module.exports = { FILE, LUCID, on: LUCID.on, FILL_AFTER, tripPnl, usd, px, esc, SIM, R, VOTERS, UNIT, frame, tradesOf, votes, contracts, sizeOf, fresh, startDay, endDay, fill, watch, cutAt, lose, dayPnl, floorOf, newsAt, sessionsLeft, nextSession, run, message, status, view, row, report, isOpen, shift };

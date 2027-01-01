@@ -16,6 +16,8 @@ TimeoutStopSec=30
 Environment=NODE_ENV=production
 # Garde-fou mémoire : le bot en utilise ~150 Mo
 MemoryMax=1G
+# Mémoire pleine : le système arrête la vidéo en préparation (src/memory.js), pas tout le service
+OOMPolicy=continue
 # Durcissement
 NoNewPrivileges=true
 PrivateTmp=true

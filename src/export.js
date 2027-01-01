@@ -65,6 +65,7 @@ function buildExport(cfg, store, version = 'inconnue') {
     ...Object.fromEntries(require('./ftmoAccount').PROP_IDS.map((id) => [id, store.loadJson(`pf-${id}.json`, null)])),
     lucidFunded: store.loadJson('lucid-funded.json', null),
     lucidVote: store.loadJson('lucid-vote.json', null),
+    ftmoVote: store.loadJson('ftmo-vote.json', null),
   };
   // Trades des challenges / évaluations précédents (archivés à chaque réussite, échec ou /reset)
   const archives = {};

@@ -1,6 +1,7 @@
 /**
  * Publication sur le canal / groupe Telegram (partagé entre bot.js et once.js).
  */
+const life = require('./life');
 const HTML = { parse_mode: 'HTML', link_preview_options: { is_disabled: true } };
 
 const isParseError = (err) => /can't parse entities/i.test(err?.description || err?.message || '');
@@ -70,6 +71,7 @@ function createChannel(api, cfg, store, { onError = null, dm = null } = {}) {
    * ne le reçoit pas (pas de canal, erreur) — ou toujours avec TRADE_DM=always.
    */
   async function sendText(text, extra = {}, opts = {}) {
+    life.pulse();
     return withCopy(opts, () => htmlOrPlain(text, (body, html) => api.sendMessage(cfg.channelId, body, html ? { ...HTML, ...extra } : { ...extra, parse_mode: undefined, link_preview_options: HTML.link_preview_options })), () => dm({ text, extra }));
   }
 
@@ -137,12 +139,14 @@ function createChannel(api, cfg, store, { onError = null, dm = null } = {}) {
 
   /** Image PNG (Buffer) avec légende HTML (extra : boutons…). */
   async function sendPhoto(png, caption, extra = {}, opts = {}) {
+    life.pulse();
     const { InputFile } = require('grammy');
     return withCopy(opts, () => htmlOrPlain(caption, (cap, html) => api.sendPhoto(cfg.channelId, new InputFile(png, 'image.png'), html ? { caption: cap, parse_mode: 'HTML', ...extra } : { ...extra, caption: cap, parse_mode: undefined })), () => dm({ png, caption, extra }));
   }
 
   /** Vidéo MP4 (Buffer) avec légende HTML ; envoyée en fichier si Telegram refuse la vidéo. */
   async function sendVideo(mp4, caption, extra = {}, opts = {}) {
+    life.pulse();
     const { InputFile } = require('grammy');
     const send = () => htmlOrPlain(caption, (cap, html) => api.sendVideo(cfg.channelId, new InputFile(mp4, 'trade.mp4'), { supports_streaming: true, width: 1080, height: 1920, ...(html ? { caption: cap, parse_mode: 'HTML', ...extra } : { ...extra, caption: cap, parse_mode: undefined }) }));
     return withCopy(opts, () => send().catch((err) => (/wrong|failed to get|too big/i.test(String(err.description || err.message)) ? api.sendDocument(cfg.channelId, new InputFile(mp4, 'trade.mp4'), { caption: plainText(caption) }) : Promise.reject(err))), () => dm({ text: caption, extra }));

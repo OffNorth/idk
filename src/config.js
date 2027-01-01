@@ -138,6 +138,8 @@ module.exports = {
   blitzStrategies: list('BLITZ_STRATEGIES', 'nas100:z_noise,nas100:z_orb60,nas100:z_vb,spx:z_noise15,spx:z_orb15,spx:z_vbl'),
   // Compte LucidDaily 50K « vote » (31/12/2026, paper) : 12 stratégies Nasdaq qui votent, petites évaluations rachetées (src/lucidVote.js) ; 0 pour le couper
   lucidVote: num('LUCID_VOTE', 1) === 1,
+  // Compte FTMO 200K « vote » (01/01/2027, paper) : les mêmes votes, règles FTMO (src/ftmoVote.js) ; 0 pour le couper
+  ftmoVote: num('FTMO_VOTE', 1) === 1,
   // The5ers High Stakes 100K et LucidDaily 150K « 1 trade par jour » (25/12/2026) : 0 pour les couper, risque par trade en dollars
   the5ersOneDay: num('THE5ERS_ONE_DAY', 1) === 1,
   the5ersRiskUsd: num('THE5ERS_RISK_USD', 2000),
@@ -398,7 +400,7 @@ module.exports = {
   // IA bourse (src/llmStocks.js) : même modèle et mêmes réglages que l'IA crypto, sur l'or, les indices et 3 actions (contrats Hyperliquid « xyz »)
   llmStocks: num('LLM_STOCKS', 1) === 1,
   llmStocksMarkets: list('LLM_STOCKS_MARKETS', 'xyz:GOLD,xyz:XYZ100,xyz:SP500,xyz:NVDA,xyz:TSLA,xyz:AAPL').map((x) => (/^xyz:/i.test(x) ? 'xyz:' + x.slice(4).toUpperCase() : 'xyz:' + x.toUpperCase())),
-  llmStocksFee: num('LLM_STOCKS_FEE', 0.0009),
+  llmStocksFee: num('LLM_STOCKS_FEE', NaN), // v6.111 : par défaut, les vrais frais de chaque contrat (src/hyperliquid.js)
   llmStocksRoom: num('LLM_STOCKS_ROOM', 0.9), // 15/12/2026 : IA bourse, risque ouvert total ≤ 90 % de la marge avant la perte max (0 = sans limite)
   llmStocksMinConf: num('LLM_STOCKS_MIN_CONF', 0.45), // 09/12/2026 : IA bourse, confiance minimum 45 % (crypto : LLM_MIN_CONF, 55 %)
   llmCompare: list('LLM_COMPARE', '').filter(Boolean), // modèles comparés au principal (chacun son compte fictif), aussi réglable par /llmkey compare
@@ -681,7 +683,7 @@ module.exports = {
   cfg.accountTpSids = [...new Set(Object.values(cfg.accountTp).flatMap((o) => Object.entries(o).map(([k, v]) => `${k}_k${String(v).replace('.', '')}`)))];
   cfg.top10 = num('TOP10', 1) === 1;
   cfg.top10Extra = list('TOP10_EXTRA', 'nas100:n_orb10l_t075,nas100:n_wvb05_t075,nas100:n_orb30l_t075,nas100:n_wvb07_t05');
-  cfg.trialStrategies = list('TRIAL_STRATEGIES', 'tsla:n_gapgo,ung:n_gapgo');
+  cfg.trialStrategies = list('TRIAL_STRATEGIES', 'tsla:n_gapgo');
   if (cfg.ftmoOnly) {
     const all = [...(cfg.ftmoEnabled ? cfg.ftmoStrategies : []), ...(cfg.ftmoEnabled && (cfg.ftmoNasEnabled || cfg.ftmoCombined) ? cfg.ftmoNasStrategies : []),
       ...(cfg.ftmoEnabled && cfg.lucidEnabled ? [...cfg.lucidIntradayStrategies, ...cfg.lucidDailyStrategies, ...cfg.lucidFundedStrategies] : []), ...(cfg.cryptoEnabled ? cfg.ftmoCryptoStrategies : []), ...(cfg.nasxEnabled ? cfg.ftmoNasxStrategies : []), ...(cfg.top6 ? [...cfg.top6Strategies, ...(cfg.top6Gorb30Tp3 ? ['gold:g_orb30_t2'] : []), ...cfg.top6LucidStrategies, ...(cfg.lucid6Orb15T075 && cfg.top6LucidStrategies.includes('nas100:n_orb15') ? ['nas100:n_orb15_t075'] : []), ...(cfg.top10 ? cfg.top10Extra : [])] : []), ...(cfg.claudeAcct ? cfg.claudeStrategies : []), ...(cfg.extremeAcct ? cfg.extremeStrategies : []), ...(cfg.selectAcct ? cfg.selectStrategies : []), ...cfg.accountTpSids, ...(cfg.ftmoEnabled && cfg.prime26 ? cfg.prime26Strategies : []), ...(cfg.ftmoEnabled && cfg.prime27 ? cfg.prime27Strategies : []), ...(cfg.ftmoEnabled && cfg.blitz ? cfg.blitzStrategies : [])]; // stratégies propres au compte Lucid ; + variantes « objectif K R » par compte

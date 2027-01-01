@@ -3,11 +3,11 @@
  * le S&P 500, NVDA, TSLA et AAPL. Données : contrats perpétuels HIP-3 publics de Hyperliquid (dex « xyz », sans clé),
  * qui suivent ces marchés en temps réel. Ils cotent 24 h / 24, mais le vrai marché non : le modèle n'est interrogé que
  * pendant la séance, et les positions sont fermées avant la clôture (actions et indices : 15 h 45 New York ;
- * or : vendredi 16 h 45 New York). Compte à part : llm-stocks.json. Aucun ordre réel.
+ * or : 16 h 45 New York le vendredi et la veille d'un jour férié). Compte à part : llm-stocks.json. Aucun ordre réel.
  *
  *   LLM_STOCKS=0          coupe l'IA bourse (active par défaut dès qu'une clé NVIDIA existe)
  *   LLM_STOCKS_MARKETS    xyz:GOLD,xyz:XYZ100,xyz:SP500,xyz:NVDA,xyz:TSLA,xyz:AAPL
- *   LLM_STOCKS_FEE        frais par côté (défaut 0,0009 = 0,09 %, estimation prudente des frais HIP-3)
+ *   LLM_STOCKS_FEE        frais par côté, les mêmes partout (défaut : les vrais frais de chaque contrat, 0,09 % sur l'or et 0,009 % ailleurs)
  * Le modèle, la clé, le risque, l'objectif en R, le délai entre deux passages et l'arrêt de sécurité sont ceux de l'IA crypto.
  */
 const { nyParts } = require('./nytime');
@@ -23,28 +23,28 @@ const HALF_DAYS = new Set(['2026-11-27', '2026-12-24', '2027-11-26']);
 const OPEN = 9 * 60 + 30;
 const closeMin = (day) => (HALF_DAYS.has(day) ? 13 * 60 : 16 * 60);
 
-/** Actions et indices : séance régulière de New York (9 h 30 → 15 h 45, dernier quart d'heure réservé à la fermeture). Or : dimanche 18 h → vendredi 16 h 45, pause 17 h → 18 h. */
+/**
+ * Actions et indices : séance régulière de New York (9 h 30 → 15 h 45, dernier quart d'heure réservé à la fermeture).
+ * Or : journées de 18 h à 17 h (celle qui commence à 18 h compte pour le lendemain), sauf samedi, dimanche et jours fériés ; arrêt à 16 h 45 quand
+ * le lendemain est fermé (vendredi, veille de jour férié), ou à 13 h 45 si la séance est courte.
+ */
 function isOpen(coin, t) {
   const p = nyParts(t);
-  if (METALS.has(coin)) {
-    if (p.weekday === 'Sat') return false;
-    if (p.weekday === 'Sun') return p.hour >= 18;
-    if (p.weekday === 'Fri') return p.min < 16 * 60 + 45;
-    return p.hour !== 17;
-  }
+  if (METALS.has(coin)) return p.hour !== 17 && !goldOff(t);
   if (p.weekday === 'Sat' || p.weekday === 'Sun' || HOLIDAYS.has(p.day)) return false;
   return p.min >= OPEN && p.min < closeMin(p.day) - 15;
 }
-/** Fermeture forcée : actions et indices à partir de 15 h 45 (ou dès que la séance est finie), or le vendredi à partir de 16 h 45 et le week-end. */
-function forceClose(coin, t) {
-  const p = nyParts(t);
-  if (METALS.has(coin)) return (p.weekday === 'Fri' && p.min >= 16 * 60 + 45) || p.weekday === 'Sat' || (p.weekday === 'Sun' && p.hour < 18);
-  return !isOpen(coin, t);
+const closed = (p) => p.weekday === 'Sat' || p.weekday === 'Sun' || HOLIDAYS.has(p.day);
+function goldOff(t) {
+  const p = nyParts(t), session = nyParts(t + 6 * 3600), next = nyParts(t + 30 * 3600);
+  return closed(session) || (p.hour < 18 && p.min >= closeMin(p.day) + 45 && closed(next));
 }
+/** Fermeture forcée : actions et indices à partir de 15 h 45 (ou dès que la séance est finie), or avant un week-end ou un jour férié et pendant. */
+const forceClose = (coin, t) => (METALS.has(coin) ? goldOff(t) : !isOpen(coin, t));
 /** Repères de séance pour le modèle. */
 function sessionCtx(coin, t) {
   const p = nyParts(t);
-  if (METALS.has(coin)) return { market_session: 'gold: trades Sunday 18:00 to Friday 17:00 New York; your position is closed automatically on Friday at 16:45 New York', new_york_time: `${p.weekday} ${String(p.hour).padStart(2, '0')}:${String(p.min % 60).padStart(2, '0')}` };
+  if (METALS.has(coin)) return { market_session: 'gold: trades Sunday 18:00 to Friday 17:00 New York, closed on US holidays; your position is closed automatically at 16:45 New York on Friday and on the eve of a holiday', new_york_time: `${p.weekday} ${String(p.hour).padStart(2, '0')}:${String(p.min % 60).padStart(2, '0')}` };
   const left = closeMin(p.day) - 15 - p.min;
   return { market_session: `US regular session (9:30 to ${HALF_DAYS.has(p.day) ? '13:00, short day' : '16:00'} New York); any position is closed automatically 15 minutes before the close`, new_york_time: `${p.weekday} ${String(p.hour).padStart(2, '0')}:${String(p.min % 60).padStart(2, '0')}`, minutes_since_open: p.min - OPEN, minutes_left_before_forced_close: left };
 }
@@ -64,7 +64,7 @@ function systems() {
     .replace('after the 00:00 UTC, 08:00 UTC (Europe) or 13:30 UTC (US) open', 'after the 9:30 New York open')
     + ' MARKETS: these are Hyperliquid perpetual contracts that track real markets: XYZ100 = Nasdaq 100 index, SP500 = S&P 500 index, GOLD = gold, NVDA / TSLA / AAPL = the US stocks. '
     + 'The contracts trade 24/7 but the real market does not: candles outside the session (nights, weekends) are thin and less reliable, the real move happens in the session (the first hour and the last hour are the most active). '
-    + 'You are asked only while the real market is open. Stock and index positions are closed automatically 15 minutes before the US close (no overnight, no weekend); gold is closed on Friday at 16:45 New York. '
+    + 'You are asked only while the real market is open. Stock and index positions are closed automatically 15 minutes before the US close (no overnight, no weekend); gold is closed at 16:45 New York on Friday and on the eve of a US holiday. '
     + 'So do not open a new stock or index trade when minutes_left_before_forced_close is small unless the target is close. '
     + 'Funding on these contracts is not crypto funding: treat it as a weak signal. Earnings dates are not given: big gaps or volume spikes on a stock can come from earnings or news.';
   const review = L.REVIEW_SYSTEM.replace('You are the same crypto strategist', 'You are the same stock, index and gold strategist');
@@ -139,12 +139,15 @@ function propLine(st) {
   return `🟣 LucidFlex-style evaluation #${v.attempt}: ${Math.round(v.progress * 100)}% of the +$3,000 target · max loss floor $${Math.round(v.floor).toLocaleString('en-US')} · ${v.days}/${v.minDays} days · best day ${v.bestDayPct}% (≤ 40%) · passed ${v.passes}, failed ${v.fails}`;
 }
 
+/** Frais par côté d'un contrat : ceux donnés par Hyperliquid, sinon les derniers connus (01/01/2027). */
+const feeOf = (coin, ctx) => ctx?.[coin]?.taker ?? (coin === 'xyz:GOLD' ? 0.0009 : 0.00009);
+
 /** Configuration du profil bourse, à passer à runLlmTrader / report / closeManual de src/llmTrader.js. */
 function stocksCfg(cfg) {
   const { system, review } = systems();
   const markets = (cfg.llmStocksMarkets && cfg.llmStocksMarkets.length ? cfg.llmStocksMarkets : ['xyz:GOLD', 'xyz:XYZ100', 'xyz:SP500', 'xyz:NVDA', 'xyz:TSLA', 'xyz:AAPL']);
   const after = {
-    llmTrader: cfg.llmStocks !== false, llmCoins: markets, llmFile: 'llm-stocks.json', llmMarksFile: 'llm-stocks-marks.json', llmDex: 'xyz', llmFee: cfg.llmStocksFee ?? 0.0009, llmMinConf: cfg.llmStocksMinConf ?? 0.45,
+    llmTrader: cfg.llmStocks !== false, llmCoins: markets, llmFile: 'llm-stocks.json', llmMarksFile: 'llm-stocks-marks.json', llmDex: 'xyz', llmFeeOf: cfg.llmStocksFee >= 0 ? () => cfg.llmStocksFee : feeOf, llmCosts: true, llmMinConf: cfg.llmStocksMinConf ?? 0.45,
     llmSystem: system, llmReviewSystem: review, llmAsset: 'a stock, index or gold perpetual', llmName: nameOf, llmPeers: markets,
     llmNewsFeeds: FEEDS, llmNewsKey: 'market_news_headlines_unverified', llmExtraCtx: sessionCtx, llmIsOpen: isOpen, llmForceClose: forceClose, llmCloseWhy: 'closed before the market close',
     llmTag: '📈 <b>AI stocks', llmTitle: '📈 <b>AI stocks decisions', llmCompare: [], llmProp: propStep, llmPropLine: propLine, llmCapital: LUCID.capital,
@@ -153,4 +156,4 @@ function stocksCfg(cfg) {
   return { ...cfg, llmCoins: markets, llmAfter: after };
 }
 
-module.exports = { riskRoom, propStep, propView, LUCID, stocksCfg, isOpen, forceClose, sessionCtx, nameOf, FEEDS };
+module.exports = { feeOf, riskRoom, propStep, propView, LUCID, stocksCfg, isOpen, forceClose, sessionCtx, nameOf, FEEDS };

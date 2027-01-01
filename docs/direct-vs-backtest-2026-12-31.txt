@@ -1,0 +1,44 @@
+LE DIRECT CONTRE LE BACKTEST, 19/11 → 31/12/2026 (rappel posé le 03/12 : refaire la comparaison 4 semaines après)
+
+EN BREF
+  342 trades paper : +0,00 R en moyenne, +0,8 R en tout (dont +17 R pour un seul trade n_noise le 20/11). En 6 semaines, les stratégies n'ont rien gagné.
+  Le bot copie bien sa simulation : rejouées sur les mêmes jours avec le moteur du backtest, elles font −0,07 R (390 trades). Sur les 308 trades communs : direct +0,03 R, rejoué −0,01 R.
+  Les écarts avec le backtest viennent donc du marché de ces 6 semaines, pas de l'exécution. 10 à 30 trades par stratégie : trop peu pour en condamner ou en confirmer une.
+
+PAR STRATÉGIE (R moyen en direct, entre parenthèses le backtest de public/data/backtest-r.json du site)
+  Tiennent ou font mieux   g_orb30 27 trades +0,55 (+0,05) · g_asiabrk 17 +0,29 (+0,02) · g_orb60 21 +0,08 (+0,04) · n_or60_t05 20 +0,07 (+0,01) · n_orb30l_t075 9 +0,12 (+0,05)
+                           n_crabel7_15 9 +0,12 (+0,09) · n_noise 20 +1,03 (0,00), +0,18 sans son meilleur trade
+  Dans la normale          n_wvb05_t075 34 −0,02 (+0,06) · n_wvb07_t05 6 −0,02 (+0,03) · n_orb15 16 −0,02 (0,00) · s_crabel7_30 6 −0,07 (+0,04)
+  Décrochent               n_orb5s 27 −0,29 (+0,06) · g_nypdl 12 −1,06, aucun gagnant (+0,07, 22 % de gagnants ; 12 pertes de suite : 5 % de chances) · n_gapgo 10 −0,33 (0,00)
+                           n_mom10_t1be 10 −0,30 (0,00) · n_crabel7_15_t075 9 −0,27 (+0,04) · n_orb10l_t075 14 −0,24 (+0,08) · n_wvb05 Palantir 16 −0,20 (+0,05) · n_mom10 13 −0,20 (−0,01)
+                           g_gap 18 −0,15 (+0,19)
+  Presque toutes sont à moins de 2 écarts-types du backtest : rien de prouvé. À revoir vers 50 trades chacune.
+
+UNG (n_gapgo, à l'essai, sur aucun compte) : à arrêter
+  2 ans de backtest : +0,11 R (± 0,13) avec 0,02 % de frais, mais UNG vaut ≈ 10 $ : un centime d'écart = 0,10 %, et il reste −0,09 R par trade. Par semestre +0,49 / +0,14 / +0,24 / −0,46.
+  Direct : 6 trades, −0,14 R. TSLA : 58 trades +0,18 R (± 0,16), direct 4 trades −0,63 R : à garder à l'essai, pas prouvée.
+
+CHIFFRES DU SITE CORRIGÉS (v196) : la colonne Backtest était trop belle sur l'or (fichier en avance d'une heure l'été). g_nypdl 0,13 → 0,066 · g_gap 0,25 → 0,193 · g_mom8 0,04 → 0,011
+  n_gapgo 0,111 → 0,004. scripts/backtest-r.js n'utilise plus que les bougies d'avant le direct et refuse un fichier d'or décalé.
+
+SIGNAUX MANQUÉS : 82 sur 390 (21 %), −0,30 R chacun en moyenne, donc sans dégât par chance (scripts/direct-rejoue.js)
+  1. Bougie jugée avant sa fin, avec un cours vieux de quelques secondes à 2 minutes : la cassure n'y était pas encore. Corrigé le 30/12 (v6.107).
+     Depuis : 2 manqués, le 30/12 à 18 h 00 et le 31/12 à 16 h 30 UTC (bot arrêté). Trop tôt pour conclure : à recompter vers le 15/01 avec DEPUIS=2027-01-04.
+  2. Bot arrêté. 31/12 : aucun passage de 16 h 11 à 18 h 34 UTC (2 h 23, en pleine séance de New York), d'après les appels du bot au relais MT5 (un par minute le reste du temps).
+     Manqués : vente S&P z_noise15 de Blitz (perdante) et vente Nasdaq n_wvb07_t05. Reparti 14 min après l'heure du contrôle automatique (18 h 20, toutes les 3 h).
+  Prendre un signal manqué en retard ne sert à rien : à l'heure +0,041 R, 5 min après +0,008, 10 min après −0,004 (≈ 5 480 trades).
+
+POURQUOI LE BOT S'EST ARRÊTÉ (probable, pas prouvé : je n'ai pas les journaux du serveur)
+  Les 3 coupures du 31/12 (redémarrages à 16 h 02 et 18 h 36, arrêt à 16 h 11) suivent toutes de moins de 2 minutes un objectif touché, donc une vidéo automatique (src/tradeReel.js).
+  L'objectif de 14 h 45 n'a rien coupé. La vidéo prend 247 Mo à ffmpeg, en plus des ≈ 190 Mo du bot : près de la limite d'un petit serveur de 512 Mo.
+  Le redémarrage de 16 h 02 peut aussi être une mise à jour faite à la main (le bot est passé en v6.110 ce jour-là).
+  Piste : mêmes images 1080×1920 avec -preset ultrafast, rc-lookahead=0, bframes=0, ref=1, sans flou : 95 Mo et 2 s au lieu de 247 Mo et 8 s, fichier de 5 Mo au lieu de 3.
+  Aussi : bot.start() n'a pas de .catch (un refus 401 ou 409 de Telegram arrête tout le bot), et un passage bloqué n'est jamais relancé (bot.js, `running`).
+
+PREMIER JOUR DE BLITZ (31/12) : 1 trade, vente Nasdaq 16 h 00 → 20 h 55 UTC, −745 $ fictifs. C'est bien le signal attendu sur les bougies du PC.
+  Sur Yahoo il tombait à 15 h 30 : l'ouverture diffère (27 484,5 sur le PC, 27 533,1 sur l'indice) et à 15 h 30 il manquait 0,3 point sur le PC. Différence de données, pas un bug.
+
+COMPTES GÉRÉS PAR L'IA (argent fictif)
+  IA bourse, 15 → 31/12 : 150 trades, −17 091 $, dont 16 988 $ de frais ; 10e évaluation. L'or : −14 263 $. 49 stops sur 71 ont perdu plus de 1,5 × le risque prévu : le stop est parfois à quelques
+  centimes et les frais (0,09 % par côté) ne sont pas comptés dans le risque (src/llmTrader.js). L'or est aussi tradé les jours fériés.
+  IA crypto : 33 036 $ restants sur 50 000.
