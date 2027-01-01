@@ -38,3 +38,4 @@ Tout se lance DEPUIS ce dossier. Les prix (*.bin) et les résultats (out/) ne so
      verif.py (deuxième calcul), boule.py (petit budget réinvesti), combo.py (avec Blitz ; demande out/mcb_0.json et out/mcb_1.json, voir 5)
      Le compte du bot (../src/ftmoVote.js) contre cette simulation : dans lucid/, python3 petites.py exporter ; puis dans ftmo-vote/, python3 exporter.py et
      node direct.js exact 2021 (même résultat attendu après chaque séance), reel 2021 (comme en direct), jour 2026-01-02 5 (messages Telegram). ≈ 10 s par année, sans rien : toutes.
+     Monte Carlo du site : dans lucid/, node site_jours.js ; puis dans ftmo-vote/, python3 site.py <dossier public/data/mc du site> (ajouter « chiffres » pour afficher sans rien écrire). ≈ 10 s
