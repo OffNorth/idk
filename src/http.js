@@ -6,6 +6,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  */
 async function getJson(url, { retries = 2, timeoutMs = 15_000, quiet = false } = {}) {
   for (let attempt = 0; attempt <= retries; attempt++) {
+    require('./life').pulse();
     try {
       const res = await fetch(url, {
         headers: { accept: 'application/json', 'user-agent': 'gold-paper-bot/1.0' },

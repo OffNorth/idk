@@ -8,6 +8,7 @@
 const { MarketTrader, activeMarkets, marketById } = require('./markets');
 const { goldEventMessage, portfolioMessage, esc } = require('./format');
 const { explainTelegramError } = require('./channel');
+const life = require('./life');
 
 /** Prix lisible : 4 décimales sous 10 (EUR/USD), 2 sinon. */
 const px = (v) => (Math.abs(v) < 10 ? v.toFixed(4) : v.toFixed(2));
@@ -27,12 +28,12 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
   const markets = activeMarkets(cfg);
   await require('./mt5').register(cfg, store); // MT5_KEY : bougies du PC (sans clé : rien)
   const lastBarT = {}; // début de la dernière bougie 5 min de chaque marché (données du signal)
-  // Compte LucidDaily 50K vote (src/lucidVote.js) : juste après les bougies du Nasdaq, pour que son signal parte tout de suite
-  const vote = (data) => require('./lucidVote').run({ cfg, store, channel, publish, data: data && { ...data, m1: require('./mt5').minuteBars(cfg, 'nas100') }, quote: () => require('./fill').quoteNow(cfg, 'nas100') })
-    .catch((err) => console.error('[lucid vote]', err.message));
+  // Comptes « vote » (src/votes.js) : juste après les bougies du Nasdaq, pour que leur signal parte tout de suite
+  const vote = (data) => require('./votes').run({ cfg, store, channel, publish, data: data && { ...data, m1: require('./mt5').minuteBars(cfg, 'nas100') }, quote: () => require('./fill').quoteNow(cfg, 'nas100') });
 
   for (const market of markets) {
     let n = 0;
+    life.step(market.id);
     try {
       const trader = new MarketTrader(market, store, cfg);
       const evs = await trader.run().finally(() => (market.id === 'nas100' ? vote(trader.last || null) : null));
@@ -54,6 +55,7 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
   }
 
   // Compte FTMO simulé : suit les trades des stratégies choisies, applique les règles du challenge
+  life.step('accounts');
   const accts = cfg.ftmoEnabled ? require('./ftmoAccount').ftmoAccounts(cfg) : [];
   const books = Object.fromEntries(accts.map((a) => [a.id, require('./ftmoAccount').createFtmo({ cfg, store, account: a.id })]));
   // Délai signal → exécution (FILL_DELAY_SEC, 30 s) : entrées et sorties sur signal au cours de ce moment-là
@@ -65,7 +67,7 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
     console.warn('[exécution] cours après délai indisponible :', err.message);
   }
   // Calendrier des annonces USD fortes (LucidDaily financé, src/newsCal.js) : relu toutes les 6 h, une erreur n'arrête rien
-  if (cfg.lucidVote || accts.some((a) => a.newsFlat || a.newsNoEntry)) { try { const c = await require('./newsCal').refresh(store); if (c.error) console.warn('[annonces] calendrier indisponible :', c.error); } catch (err) { console.warn('[annonces]', err.message); } }
+  if (require('./votes').active(cfg).length || accts.some((a) => a.newsFlat || a.newsNoEntry)) { try { const c = await require('./newsCal').refresh(store); if (c.error) console.warn('[annonces] calendrier indisponible :', c.error); } catch (err) { console.warn('[annonces]', err.message); } }
   const refusedSeen = new Set(); // signaux bloqués par l'IA déjà annoncés pendant ce passage
   const reels = []; // trades fermés à l'objectif : vidéo automatique (REEL_AUTO)
   const calls = []; // ouvertures et clôtures des comptes : calls Discord (src/discord.js), un par signal

@@ -29,11 +29,18 @@ const post = async (body, fetcher = fetch, timeoutMs = 15_000) => {
   return res.json();
 };
 
-/** Financement, intérêt ouvert, prime, volume du jour de tous les contrats (un seul appel) : { BTC: { funding, openInterest, premium, dayNtlVlm, markPx, prevDayPx } }. */
+/**
+ * Frais « taker » d'un contrat, par côté (niveau de base). Contrats HIP-3 (dex « xyz ») : la part de leur créateur s'ajoute, et la plupart sont en
+ * « growth mode » (frais divisés par 10, mais pas l'or). Formule de hyperliquid.gitbook.io/hyperliquid-docs/trading/fees.
+ */
+const TAKER = 0.00045;
+const takerOf = ({ deployerFeeScale, growthMode }) => { const s = +(deployerFeeScale ?? NaN); return TAKER * (s >= 1 ? 2 * s : s >= 0 ? 1 + s : 1) * (growthMode === 'enabled' ? 0.1 : 1); };
+
+/** Financement, intérêt ouvert, prime, volume du jour, frais de tous les contrats (un seul appel) : { BTC: { funding, openInterest, premium, dayNtlVlm, markPx, prevDayPx, taker } }. */
 async function assetCtxs(fetcher = fetch, dex = '') {
   const [meta, ctxs] = await post({ type: 'metaAndAssetCtxs', ...(dex ? { dex } : {}) }, fetcher);
   const out = {};
-  (meta?.universe || []).forEach((u, i) => { const c = ctxs?.[i]; if (c) out[u.name] = { funding: +c.funding, openInterest: +c.openInterest, premium: +c.premium, dayNtlVlm: +c.dayNtlVlm, markPx: +c.markPx, prevDayPx: +c.prevDayPx }; });
+  (meta?.universe || []).forEach((u, i) => { const c = ctxs?.[i]; if (c) out[u.name] = { funding: +c.funding, openInterest: +c.openInterest, premium: +c.premium, dayNtlVlm: +c.dayNtlVlm, markPx: +c.markPx, prevDayPx: +c.prevDayPx, taker: takerOf(u) }; });
   return out;
 }
 
@@ -75,4 +82,4 @@ async function predictedFundings(fetcher = fetch) {
   return out;
 }
 
-module.exports = { candles, assetCtxs, book, mids, fundingHistory, predictedFundings, resetCache: () => { predCache = { at: 0, v: null }; }, INTERVAL };
+module.exports = { candles, assetCtxs, takerOf, book, mids, fundingHistory, predictedFundings, resetCache: () => { predCache = { at: 0, v: null }; }, INTERVAL };

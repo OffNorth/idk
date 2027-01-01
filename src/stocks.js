@@ -11,7 +11,6 @@ const STOCKS = {
   ba: { name: 'Boeing', symbol: 'BA', code: 'BA', tv: 'NYSE:BA' },
   // paper trading seulement (aucun compte) : gap-and-go à l'essai
   tsla: { name: 'Tesla', symbol: 'TSLA', code: 'TSLA', tv: 'NASDAQ:TSLA' },
-  ung: { name: 'Natural gas (UNG)', symbol: 'UNG', code: 'UNG', tv: 'AMEX:UNG' },
 };
 const STOCK_LEVERAGE = 5;
 module.exports = { STOCKS, STOCK_IDS: Object.keys(STOCKS), STOCK_LEVERAGE };

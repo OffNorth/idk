@@ -23,6 +23,7 @@ async function fetchYahoo(symbol, interval, opts = {}) {
   let lastErr;
   const attempts = opts.attempts ?? 4;
   for (let attempt = 0; attempt < attempts; attempt++) {
+    require('./life').pulse(); // Yahoo lent ou en panne : le passage avance quand même
     try {
       const res = await fetch(`${BASE}${encodeURIComponent(symbol)}?${params}`, {
         headers: { 'user-agent': 'Mozilla/5.0', accept: 'application/json' },

@@ -10,6 +10,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 const { Canvas } = require('./draw');
 const { SYMBOL, ensureFfmpeg } = require('./pnlVideo');
+const { memory, expendable } = require('./memory');
 
 const W = 540; // dessiné en 540×960, agrandi ×2 par ffmpeg
 const H = 960;
@@ -212,49 +213,78 @@ function prepareReel(trade, data, { account = '', handle = '' } = {}) {
   return { frames, frame, png: (f) => { const cv = new Canvas(W, H, C.bg); frame(f).copy(cv.px); return cv.png(); } };
 }
 
-/** Vidéo MP4 (Buffer) : images envoyées à ffmpeg, léger flou de mouvement, agrandi en 1080×1920. */
-async function encodeReel(bin, reel, { blur = true, out: [ow, oh] = [1080, 1920] } = {}) {
+/** Tailles de sortie, de la plus belle à la plus légère. need : mémoire libre demandée avant de commencer, en Mo (ffmpeg en prend 90, 60 et 50). */
+const SIZES = [{ out: [1080, 1920], need: 140 }, { out: [720, 1280], need: 100 }, { out: [540, 960], need: 80 }];
+
+/**
+ * Vidéo MP4 (Buffer) : images envoyées à ffmpeg, léger flou de mouvement, agrandies. Réglages d'x264 choisis pour la mémoire (v6.111) :
+ * 90 Mo au lieu de 190 en 1080×1920, même image à l'œil, fichier de 5 Mo au lieu de 3.
+ */
+async function encodeReel(bin, reel, { blur = true, out: [ow, oh] = SIZES[0].out } = {}) {
   const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'reel-'));
   const out = path.join(dir, 'reel.mp4');
   try {
     await new Promise((resolve, reject) => {
       const vf = `${blur ? "tmix=frames=3:weights='1 2 1'," : ''}scale=${ow}:${oh}:flags=lanczos,setsar=1,setdar=9/16,format=yuv420p`;
-      const ff = spawn(bin, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${W}x${H}`, '-r', String(FPS), '-i', 'pipe:0',
-        '-vf', vf, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-threads', '1', '-aspect', '9:16', '-movflags', '+faststart', out], { stdio: ['pipe', 'ignore', 'pipe'] });
+      const ff = spawn(bin, ['-hide_banner', '-loglevel', 'error', '-y', '-filter_threads', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${W}x${H}`, '-r', String(FPS), '-i', 'pipe:0',
+        '-vf', vf, '-c:v', 'libx264', '-preset', 'superfast', '-crf', '22', '-threads', '1', '-x264-params', 'rc-lookahead=0:sync-lookahead=0:bframes=0:ref=1',
+        '-aspect', '9:16', '-movflags', '+faststart', out], { stdio: ['pipe', 'ignore', 'pipe'] });
+      if (ff.pid) expendable(ff.pid);
       let err = '';
       ff.stderr.on('data', (x) => { err = (err + x).slice(-3000); });
       const timer = setTimeout(() => ff.kill('SIGKILL'), 240_000);
       ff.on('error', reject);
       ff.on('close', (code, signal) => { clearTimeout(timer); code === 0 ? resolve() : reject(Object.assign(new Error(`ffmpeg: ${signal || err.trim().split('\n').pop() || code}`), { killed: !!signal || code === null })); });
       ff.stdin.on('error', () => {});
-      (async () => { for (let f = 0; f < reel.frames; f++) if (!ff.stdin.write(Buffer.from(reel.frame(f)))) await new Promise((r) => ff.stdin.once('drain', r)); ff.stdin.end(); })().catch(reject);
+      const room = () => new Promise((r) => { const go = () => { ff.stdin.off('drain', go).off('close', go); r(); }; ff.stdin.on('drain', go).on('close', go); });
+      (async () => { for (let f = 0; f < reel.frames && !ff.stdin.destroyed; f++) if (!ff.stdin.write(Buffer.from(reel.frame(f)))) await room(); ff.stdin.end(); })().catch(reject);
     });
     return fs.readFileSync(out);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-/** Vidéo d'un trade (Buffer MP4). */
-async function makeReel(cfg, trade, { fetcher, account = '', handle = '', ffmpeg } = {}) {
+/** Vidéo d'un trade (Buffer MP4). level : 1re taille essayée (SIZES) ; une taille qui demande plus que la mémoire libre, ou que le système coupe, laisse la place à la suivante. */
+async function makeReel(cfg, trade, { fetcher, account = '', handle = '', ffmpeg, level = 0, free = () => memory()?.free ?? Infinity, encode = encodeReel } = {}) {
   const bin = ffmpeg || await ensureFfmpeg(cfg);
   const data = await candlesFor(trade, fetcher);
   if (data.candles.length < 20) throw new Error('candles unavailable for this trade');
   const reel = prepareReel(trade, data, { account, handle });
-  try { return await encodeReel(bin, reel); } catch (err) {
-    if (!err.killed) throw err;
-    return encodeReel(bin, reel, { out: [720, 1280] }); // serveur à court de mémoire : version plus légère
+  let why = null;
+  for (const { out, need } of SIZES.slice(level)) {
+    const left = free();
+    if (left < need) { why ||= `not enough memory on the server (${left} MB free, ${need} needed)`; continue; }
+    try { return await encode(bin, reel, { out }); } catch (err) {
+      if (!err.killed) throw err;
+      why = `${err.message}, server memory probably too low`;
+    }
   }
+  throw new Error(why || 'server memory too low for a video');
 }
 
 const NAME_CAP = (m) => (NAME[m] || m).replace(/\w\S*/g, (w) => w[0] + w.slice(1).toLowerCase());
 const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 let chain = Promise.resolve();
 /**
+ * Bot arrêté pendant qu'il préparait une vidéo (meta reelBusy encore là au démarrage) : mémoire probablement pleine, les suivantes partent d'une
+ * taille plus petite, puis plus de vidéo du tout après trois arrêts. Une nouvelle version du bot repart de la belle taille.
+ */
+function recover(store, version) {
+  const busy = store.getMeta('reelBusy'), was = store.getMeta('reelLevel');
+  const level = (was?.version === version ? was.n : 0) + (busy ? 1 : 0);
+  if (busy || (was && was.version !== version)) store.setMeta('reelLevel', { n: level, version });
+  if (busy) {
+    store.setMeta('reelBusy', null);
+    console.warn(`[vidéo] bot arrêté pendant la vidéo ${busy.key} : ${SIZES[level] ? `les suivantes seront en ${SIZES[level].out.join('×')}` : 'plus de vidéo automatique avec cette version'}`);
+  }
+  return busy || null;
+}
+/**
  * Envoi automatique (REEL_AUTO=1) : une vidéo par trade gagnant fermé à l'objectif, une seule même si le trade est copié
  * sur plusieurs comptes (celui qui gagne le plus). items : [{ trade, account }]. Vidéos préparées une par une, en
  * arrière-plan (le passage du bot n'attend pas). Clés déjà envoyées gardées (meta reelSent) : pas de doublon.
  */
 function autoSend(cfg, store, channel, items, { make = makeReel } = {}) {
-  const best = new Map();
+  const best = new Map(), level = store.getMeta('reelLevel')?.n || 0;
   for (const it of items) {
     const t = it.trade;
     if (!(t && t.reason === 'take profit' && t.pnl > 0 && t.exitT && SYMBOL[t.market])) continue;
@@ -263,11 +293,12 @@ function autoSend(cfg, store, channel, items, { make = makeReel } = {}) {
   }
   const sent = store.getMeta('reelSent') || [];
   const todo = [...best].filter(([k]) => !sent.includes(k));
-  if (!todo.length) return chain;
+  if (!todo.length || !SIZES[level]) return chain;
   store.setMeta('reelSent', [...sent, ...todo.map(([k]) => k)].slice(-300));
   for (const [k, { trade: t, account }] of todo) {
     chain = chain.then(async () => {
-      const mp4 = await make(cfg, t, { account });
+      store.setMeta('reelBusy', { key: k, at: Date.now() });
+      const mp4 = await make(cfg, t, { account, level }).finally(() => store.setMeta('reelBusy', null));
       const cap = `🎬 <b>${esc(NAME_CAP(t.market))}</b> · ${t.side} · take profit <b>${usd(t.pnl, 0)}</b>${account ? ` · ${esc(account)}` : ''}\n<i>Simulated account: no real money.</i>`;
       await channel.sendVideo(mp4, cap);
       require('./discord').sendReel(cfg, store, mp4, `🎬 **${NAME_CAP(t.market)}** · ${t.side} · take profit **${usd(t.pnl, 0)}**\n*Simulated account: no real money.*`, t.market);
@@ -278,4 +309,4 @@ function autoSend(cfg, store, channel, items, { make = makeReel } = {}) {
   return chain;
 }
 
-module.exports = { makeReel, prepareReel, encodeReel, candlesFor, intervalFor, autoSend };
+module.exports = { SIZES, makeReel, prepareReel, encodeReel, candlesFor, intervalFor, autoSend, recover };

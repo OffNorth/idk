@@ -22,6 +22,43 @@ test('IA bourse : or ouvert presque 24 h, fermé le vendredi à 16 h 45 New York
   assert.strictEqual(S.isOpen('xyz:GOLD', t('2026-12-13T23:10:00Z')), true); // dimanche 18 h 10
 });
 
+test('IA bourse : pas d’or un jour férié, position fermée la veille à 16 h 45 (13 h 45 si la séance est courte)', () => {
+  const gold = (iso) => [S.isOpen('xyz:GOLD', t(iso)), S.forceClose('xyz:GOLD', t(iso))];
+  const OPEN = [true, false], OFF = [false, true];
+  assert.deepStrictEqual(gold('2026-12-24T18:40:00Z'), OPEN); // 24/12, 13 h 40
+  assert.deepStrictEqual(gold('2026-12-24T18:50:00Z'), OFF); // 13 h 50 : Noël demain
+  assert.deepStrictEqual(gold('2026-12-27T22:50:00Z'), OFF); // dimanche 17 h 50
+  assert.deepStrictEqual(gold('2026-12-27T23:10:00Z'), OPEN);
+  assert.deepStrictEqual(gold('2026-12-31T21:40:00Z'), OPEN); // 31/12, 16 h 40
+  assert.deepStrictEqual(gold('2027-01-01T01:11:00Z'), OFF); // 31/12, 20 h 11 : la journée du 1er janvier a commencé
+  assert.deepStrictEqual(gold('2027-01-17T23:30:00Z'), OFF); // dimanche 18 h 30, lundi férié (Martin Luther King)
+  assert.deepStrictEqual(gold('2027-01-18T23:10:00Z'), OPEN); // lundi 18 h 10 : journée du mardi
+  assert.deepStrictEqual(gold('2026-11-27T00:30:00Z'), OPEN); // soir de Thanksgiving : journée du vendredi
+  assert.deepStrictEqual(gold('2026-11-27T18:50:00Z'), OFF); // vendredi, séance courte, 13 h 50
+});
+
+test('IA bourse : vrais frais de chaque contrat, comptés dans le risque, et stop à 2 fois les coûts au moins (v6.111)', () => {
+  const L = require('../src/llmTrader'), { takerOf } = require('../src/hyperliquid'), cfg0 = require('../src/config');
+  assert.strictEqual(takerOf({}), 0.00045, 'crypto');
+  assert.ok(Math.abs(takerOf({ deployerFeeScale: '1.0' }) - 0.0009) < 1e-9, 'or');
+  assert.ok(Math.abs(takerOf({ deployerFeeScale: '1.0', growthMode: 'enabled' }) - 0.00009) < 1e-9, 'Nasdaq, actions');
+  const c = S.stocksCfg(cfg0).llmAfter;
+  assert.deepStrictEqual([c.llmFeeOf('xyz:GOLD', null), c.llmFeeOf('xyz:NVDA', null), c.llmFeeOf('xyz:NVDA', { 'xyz:NVDA': { taker: 0.0002 } })], [0.0009, 0.00009, 0.0002]);
+  assert.strictEqual(S.stocksCfg({ ...cfg0, llmStocksFee: 0.001 }).llmAfter.llmFeeOf('xyz:GOLD', null), 0.001, 'LLM_STOCKS_FEE');
+  for (const [coin, price, atr15m, tight] of [['xyz:GOLD', 4000, 0.3, true], ['xyz:GOLD', 4000, 30, false], ['xyz:NVDA', 190, 0.9, false]]) {
+    const st = { capital: 50_000, balance: 50_000, positions: {}, closed: [] }, fee = c.llmFeeOf(coin, null);
+    const p = L.openPos({ llmRiskPct: 0.4, llmFee: fee, llmCosts: c.llmCosts }, st, coin, { action: 'long', sl_atr: 1, tp_r: 1, confidence: 0.8 }, { price, atr15m }, 1);
+    const dist = p.entry - p.sl, cost = p.entry * (2 * fee + 0.0002);
+    assert.ok(Math.abs(dist - (tight ? 2 * cost : atr15m)) < 1e-6, `${coin} : stop à ${dist}`);
+    const tr = L.closePos(st, coin, p.sl, 2, 'stop');
+    assert.ok(Math.abs(tr.r + 1) < 0.01, `stop touché = −1 R, frais compris (${tr.r})`);
+    assert.ok(Math.abs(tr.pnl + 200) < 2 || p.qty * p.entry > 149_999, `${tr.pnl}`);
+  }
+  // IA crypto : inchangée (frais en plus du risque)
+  const st = { capital: 50_000, balance: 50_000, positions: {}, closed: [] }, p = L.openPos({ llmRiskPct: 0.4 }, st, 'BTC', { action: 'long', sl_atr: 1, tp_r: 1, confidence: 0.8 }, { price: 50_000, atr15m: 200 }, 1);
+  assert.ok(Math.abs(p.entry - p.sl - 200) < 1e-6 && Math.abs(p.risk - p.qty * 200) < 1e-6);
+});
+
 test('IA bourse : configuration à part (fichier, marchés, texte du modèle)', () => {
   const c = S.stocksCfg({ llmStocks: true });
   assert.strictEqual(c.llmAfter.llmFile, 'llm-stocks.json');

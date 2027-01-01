@@ -490,7 +490,7 @@ function benchStep(cfg, st, coin, c15, c1h, t) {
   const closes = c1h.map((x) => x.c), e20 = emaOf(closes.slice(-60), 20), e50 = emaOf(closes.slice(-100), 50);
   const want = e20 > e50 && price > e20 ? 'long' : e20 < e50 && price < e20 ? 'short' : null, p = e.positions[coin];
   if (p && !hit && want && want !== p.side) closePos(e, coin, price, t, 'signal flip');
-  if (!e.positions[coin] && want && e.balance > 0) openPos({ llmRiskPct: cfg.llmRiskPct, llmFee: cfg.llmFee }, e, coin, { action: want, sl_atr: 1.5, tp_r: 2, confidence: 1, reason: 'EMA20/50 cross (benchmark)', strat: { name: 'EMA cross benchmark', slug: 'ema_cross', family: 'trend', idea: '' } }, { price, atr15m: atrOf(c15) }, t);
+  if (!e.positions[coin] && want && e.balance > 0) openPos({ llmRiskPct: cfg.llmRiskPct, llmFee: cfg.llmFee, llmCosts: cfg.llmCosts }, e, coin, { action: want, sl_atr: 1.5, tp_r: 2, confidence: 1, reason: 'EMA20/50 cross (benchmark)', strat: { name: 'EMA cross benchmark', slug: 'ema_cross', family: 'trend', idea: '' } }, { price, atr15m: atrOf(c15) }, t);
 }
 /** Résultats comparés depuis le début du suivi, en % du capital : { llm, hold, ema, since } ; null sans repère. */
 function benchSummary(st) {
@@ -505,8 +505,11 @@ function benchSummary(st) {
 }
 
 function openPos(cfg, st, coin, d, ctx, t) {
-  const atr = ctx.atr15m, entry = d.action === 'long' ? ctx.price * (1 + SLIP) : ctx.price * (1 - SLIP);
-  const dist = d.sl_atr * atr; if (!(dist > 0)) return null;
+  const atr = ctx.atr15m, entry = d.action === 'long' ? ctx.price * (1 + SLIP) : ctx.price * (1 - SLIP), fee = cfg.llmFee ?? FEE;
+  if (!(d.sl_atr * atr > 0)) return null;
+  // v6.111, IA bourse (llmCosts) : frais des deux côtés et glissement de sortie comptés dans le risque, et stop à 2 fois ces coûts au moins.
+  // Avant, un stop à quelques centimes ouvrait une position énorme : 50 stops sur 72 perdaient plus de 1,5 fois le risque prévu.
+  const cost = cfg.llmCosts ? entry * (2 * fee + SLIP) : 0, dist = Math.max(d.sl_atr * atr, 2 * cost);
   const tpR = cfg.llmTpR > 0 ? cfg.llmTpR : d.tp_r; // 06/12/2026 : objectif fixe à 1 R (LLM_TP_R, 0 = celui choisi par le modèle)
   let risk = st.balance * (cfg.llmRiskPct / 100) * (d.sizeMult ?? 1);
   // 15/12/2026 : plafond du compte (IA bourse façon Lucid) : le risque de toutes les positions ouvertes reste sous la marge
@@ -515,9 +518,9 @@ function openPos(cfg, st, coin, d, ctx, t) {
     const room = cfg.llmRiskRoom(st);
     if (room < risk) { if (!(room >= risk * 0.25)) { d.roomRefused = { want: risk, room: Math.max(0, room) }; return null; } d.roomCapped = { want: risk, room }; risk = room; }
   }
-  let qty = risk / dist; if ((qty * entry) > st.balance * MAX_LEV) qty = (st.balance * MAX_LEV) / entry;
-  const realRisk = qty * dist;
-  const pos = { side: d.action, entry, sl: d.action === 'long' ? entry - dist : entry + dist, tp: d.action === 'long' ? entry + dist * tpR : entry - dist * tpR, qty, risk: realRisk, entryT: t, checkT: t, fees: entry * qty * (cfg.llmFee ?? FEE), feeRate: cfg.llmFee ?? FEE, conf: d.confidence, reason: d.reason, strat: d.strat, second: d.second, guard: d.guard, sizeMult: d.sizeMult, sit: d.sit, volMult: d.volMult };
+  let qty = risk / (dist + cost); if ((qty * entry) > st.balance * MAX_LEV) qty = (st.balance * MAX_LEV) / entry;
+  const realRisk = qty * (dist + cost);
+  const pos = { side: d.action, entry, sl: d.action === 'long' ? entry - dist : entry + dist, tp: d.action === 'long' ? entry + dist * tpR : entry - dist * tpR, qty, risk: realRisk, entryT: t, checkT: t, fees: entry * qty * fee, feeRate: fee, conf: d.confidence, reason: d.reason, strat: d.strat, second: d.second, guard: d.guard, sizeMult: d.sizeMult, sit: d.sit, volMult: d.volMult };
   st.positions[coin] = pos;
   return pos;
 }
@@ -578,7 +581,9 @@ async function runLlmTrader({ cfg: cfg0, store, channel, publish = true }, deps 
   let headlines = []; if (!deps.extras || deps.news) { try { headlines = (await newsCached(deps, cfg.llmNewsFeeds)).slice(0, 8); } catch { /* facultatif */ } }
   // passage au compte du profil (IA bourse façon Lucid) avant les décisions : l'IA trade tout de suite sur le nouveau compte
   if (cfg.llmProp && !st.prop) { try { await cfg.llmProp(st, now, { closePos, msgs, msgClose: (tr) => msgClose(tr, st.balance, cfg), mids: deps.mids }); } catch (e) { console.warn(`[llm] compte : ${String(e.message).slice(0, 120)}`); } }
+  const base = cfg;
   for (const coin of cfg.llmCoins) {
+    const cfg = base.llmFeeOf ? { ...base, llmFee: base.llmFeeOf(coin, ctxAll) } : base; // bourse : frais différents selon le contrat
     try {
       safety();
       const done = (b, sec) => b.filter((x) => x.t + sec <= now); // bougies terminées seulement
