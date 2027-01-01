@@ -14,13 +14,14 @@
  */
 // Lancé directement : ce processus surveille seulement (src/supervisor.js). Il prend la dernière version de main (src/autoUpdate.js), lance le vrai
 // bot à côté et le relance s'il tombe ou se bloque. SUPERVISOR=0 : tout dans un seul processus (fichier rechargé depuis le disque si le code a changé).
-if (require.main === module && !global.botReloaded && !process.env.BOT_CHILD) {
+// Rechargé par une version d'avant la v6.111, qui vient de se mettre à jour : la surveillance prend la suite aussi.
+if ((require.main === module || global.botReloaded) && !process.env.BOT_CHILD) {
   const { update, early } = require('./src/autoUpdate');
   if (early('SUPERVISOR') !== '0') {
     require('./src/supervisor').supervise(__filename, { args: process.argv.slice(2), before: () => update() });
     return;
   }
-  if (update()) {
+  if (!global.botReloaded && update()) {
     global.botReloaded = true;
     for (const k of Object.keys(require.cache)) delete require.cache[k];
     require(__filename);
