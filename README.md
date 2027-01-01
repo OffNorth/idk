@@ -90,7 +90,7 @@ Full tables: [docs/strategies.pdf](docs/strategies.pdf), part 3.
 | `/chart [gold\|nasdaq]` | 🕯 Candlestick chart |
 | `/ftmo` · `/lucid` · `/lucid daily` · `/lucid combined` | 🏦 🟣 Simulated FTMO and Lucid accounts |
 | `/pnl [ftmo\|lucid] [days]` | 📅 Daily PnL of the simulated accounts |
-| `/vote` | 🗳 LucidDaily 50K vote account: votes of its 12 strategies, position, money of the plan |
+| `/vote` | 🗳 Vote accounts (LucidDaily 50K, FTMO 200K): votes of the 12 strategies, positions, money of each plan |
 | `/timemachine` | 🔮 Odds of passing the current challenge (1,000 simulated years) |
 | `/history [gold\|nasdaq\|sp500\|eur\|ftmo]` | Trade history |
 | `/simulation [gold\|nasdaq] [year]` | Strategy simulation over the price history |
@@ -179,6 +179,8 @@ The most useful ones:
 | `FTMO_TREND_FILTER` / `FTMO_DAY_LOCK_PCT` | 1 / 5 | FTMO and The5ers intraday only with the daily trend (not on Prime 2026, Prime 2027 and Blitz); day locked at +5% during the challenge (pass 42/47/69% → 51/53/84%) |
 | `BLITZ` / `BLITZ_RISK_PCT` / `BLITZ_FUNDED_RISK_PCT` | 1 / 2 / 1.5 | paper FTMO 200K 2-step account "Blitz": 6 Nasdaq / S&P 500 breakouts, no entry from 14:00 New York on (FTMO two-hour rule), everything closed at 15:55 (docs/blitz-2026-12-30.txt) |
 | `LUCID_VOTE` | 1 | paper LucidDaily 50K "vote" account: 12 Nasdaq strategies vote every 5 minutes, whole MNQ, $85 evaluations re-bought when lost, 5 a year at most (docs/lucid-petites-evals-2026-12-31.txt) |
+| `FTMO_VOTE` | 1 | paper FTMO 200K 2-step account following the same 12 votes: $557,000 of Nasdaq for 3 votes, closed at −3% on a day or at the target, no opening from 14:00 New York on (docs/ftmo-vote-2026-12-31.txt) |
+| `SUPERVISOR` | 1 | a small process starts the bot, restarts it after a crash or when it has been frozen for 5 minutes, and the bot then says so in a private message; 0 = a single process |
 | `PRIME26` / `PRIME27` | 1 / 1 | paper FTMO 100K accounts: the 12 best strategies of 2026 picked in hindsight / 4 index strategies picked on 2011–2026 |
 | `LUCID_NO_NAS_DAILY` | 1 | no Nasdaq daily strategies on Lucid (multi-day Nasdaq buys blocked the intraday evaluation): median time to a passed evaluation 125 → 42 days, funded payouts ≈ −15% |
 | `LUCID_NO_CROSS_HEDGE` | 1 | no opposite positions from one Lucid account to another (Lucid forbids hedging between accounts) |
@@ -208,6 +210,7 @@ Research scripts (`npm run <name>`) re-run any study from the PDF, for example `
 
 ```
 bot.js                 Telegram bot + periodic pass
+src/supervisor.js      starts bot.js and restarts it if it stops or freezes · src/life.js heartbeat, last stop, errors · src/memory.js free memory
 once.js                a single pass (GitHub Actions / cron)
 selftest.js            offline replay of the whole bot
 *-research.js, ftmo*.js research scripts (one per study)
@@ -220,7 +223,8 @@ src/strategies.js      strategy registry (+ gold2, nas2, goldmom, nasintra, sess
 src/strategies.en.json English names and descriptions of the strategies
 src/ftmoAccount.js     simulated FTMO / Lucid accounts (rules, sizing, payouts, messages)
 src/ftmo.js            challenge simulator used by the research and the Time Machine
-src/lucidVote.js       LucidDaily 50K "vote" account: its own votes, rules, payouts and messages
+src/lucidVote.js       LucidDaily 50K "vote" account: the 12 votes, the shared engine, its rules, payouts and messages
+src/ftmoVote.js        FTMO 200K "vote" account: FTMO rules on the same engine · src/votes.js both accounts for the rest of the bot
 src/sizing.js          sizing rules (correlation groups, cushion-based risk…)
 src/aiFilter.js        validator AI · src/adapt.js weekly retraining
 src/fill.js            execution 30 s after the signal

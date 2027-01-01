@@ -45,6 +45,13 @@ LIMITES
   - 2016, 2017, 2019 et 2023 : à peu près zéro. Les gains viennent de 2018, 2020 à 2022, 2024 à 2026.
   - FTMO interdit le risque excessif et le rachat de comptes en boucle : le risque agressif (4,4 évaluations par an, jusqu'à 12 fois le capital) peut faire refuser un compte.
   - Annonces : dates estimées par règle. Prix du CFD FTMO, glissement et refus d'ordre non simulés. Jamais testé en direct.
-  - Le code du bot pour le vote (src/lucidVote.js) donne les mêmes votes que cette simulation, mais il n'a pas encore les règles FTMO.
+
+DANS LE BOT, EN ARGENT FICTIF (v6.111, 01/01/2027 : compte « Vote 200K », src/ftmoVote.js, /vote) : risque moyen
+    Le vrai code du bot rejoué sur les séances entières de 2012 à 2026 (3 545) : mêmes montants que la simulation après chaque séance, les 15 années.
+    Le stop est aussi regardé pendant la minute entre la fin de la bougie et l'ordre : aucun effet sur les résultats (+23 450 $ au lieu de +23 470 $ en moyenne).
+    Joué comme en direct (fériés sautés, jours courts, lots arrondis au dixième), départ le 1er janvier, en milliers de $ nets :
+    2012 +39 · 2013 −6 · 2014 +28 · 2015 +4 · 2016 +20 · 2017 +53 · 2018 +43 · 2019 +9 · 2020 +62 · 2021 +60 · 2022 +71 · 2023 +24 (139 séances) · 2024 +42 · 2025 +26 · 2026 +52 (jusqu'au 13/11)
+    Trop beau : les 12 réglages du bot ont été choisis en connaissant ces années. À l'aveugle, voir les tableaux plus haut (+18 800 $ en médiane, 81 % dans le vert).
+    Une seule année change beaucoup selon les dates des retraits : 2022 fait +138 000 $ dans la simulation, +71 000 $ ici.
 
 REFAIRE : blitz-lab/ftmo-vote/ (LISEZMOI.txt, 9).

@@ -36,3 +36,5 @@ Tout se lance DEPUIS ce dossier. Les prix (*.bin) et les résultats (out/) ne so
      node direct_compte.js exact 2021 (même résultat attendu), reel 2021 (comme en direct), jour 2021-01-04 5 (messages Telegram). ≈ 20 s par année.
 9. LE VOTE SUR FTMO 200K (ftmo-vote/). Résultats : docs/ftmo-vote-2026-12-31.txt. Après les étapes de 8 : python3 fv.py (avantage par an), grille.py, annees.py, stress.py, ordres.py, detail.py,
      verif.py (deuxième calcul), boule.py (petit budget réinvesti), combo.py (avec Blitz ; demande out/mcb_0.json et out/mcb_1.json, voir 5)
+     Le compte du bot (../src/ftmoVote.js) contre cette simulation : dans lucid/, python3 petites.py exporter ; puis dans ftmo-vote/, python3 exporter.py et
+     node direct.js exact 2021 (même résultat attendu après chaque séance), reel 2021 (comme en direct), jour 2026-01-02 5 (messages Telegram). ≈ 10 s par année, sans rien : toutes.
