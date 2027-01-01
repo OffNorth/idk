@@ -25,12 +25,13 @@ SIGNAUX MANQUÉS : 82 sur 390 (21 %), −0,30 R chacun en moyenne, donc sans dé
   1. Bougie jugée avant sa fin, avec un cours vieux de quelques secondes à 2 minutes : la cassure n'y était pas encore. Corrigé le 30/12 (v6.107).
      Depuis : 2 manqués, le 30/12 à 18 h 00 et le 31/12 à 16 h 30 UTC (bot arrêté). Trop tôt pour conclure : à recompter vers le 15/01 avec DEPUIS=2027-01-04.
   2. Bot arrêté. 31/12 : aucun passage de 16 h 11 à 18 h 34 UTC (2 h 23, en pleine séance de New York), d'après les appels du bot au relais MT5 (un par minute le reste du temps).
-     Manqués : vente S&P z_noise15 de Blitz (perdante) et vente Nasdaq n_wvb07_t05. Reparti après l'alerte de la surveillance de 18 h 20.
+     Manqués : vente S&P z_noise15 de Blitz (perdante) et vente Nasdaq n_wvb07_t05. Reparti 14 min après l'heure du contrôle automatique (18 h 20, toutes les 3 h).
   Prendre un signal manqué en retard ne sert à rien : à l'heure +0,041 R, 5 min après +0,008, 10 min après −0,004 (≈ 5 480 trades).
 
 POURQUOI LE BOT S'EST ARRÊTÉ (probable, pas prouvé : je n'ai pas les journaux du serveur)
   Les 3 coupures du 31/12 (redémarrages à 16 h 02 et 18 h 36, arrêt à 16 h 11) suivent toutes de moins de 2 minutes un objectif touché, donc une vidéo automatique (src/tradeReel.js).
   L'objectif de 14 h 45 n'a rien coupé. La vidéo prend 247 Mo à ffmpeg, en plus des ≈ 190 Mo du bot : près de la limite d'un petit serveur de 512 Mo.
+  Le redémarrage de 16 h 02 peut aussi être une mise à jour faite à la main (le bot est passé en v6.110 ce jour-là).
   Piste : mêmes images 1080×1920 avec -preset ultrafast, rc-lookahead=0, bframes=0, ref=1, sans flou : 95 Mo et 2 s au lieu de 247 Mo et 8 s, fichier de 5 Mo au lieu de 3.
   Aussi : bot.start() n'a pas de .catch (un refus 401 ou 409 de Telegram arrête tout le bot), et un passage bloqué n'est jamais relancé (bot.js, `running`).
 
