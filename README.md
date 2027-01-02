@@ -187,6 +187,8 @@ The most useful ones:
 | `LUCID_FUNDED_DAILY_ONLY` / `LUCID_DAILY_DAY_MGMT` | 1 / 0 | funded Lucid on daily strategies only / day management on the daily evaluation |
 | `FTMO_GROUP_SIZING` / `FUNDED_CUSHION` | 1 / 1 | correlation-based sizing (FTMO) / cushion-based risk (funded accounts) |
 | `FTMO_AI` / `LUCID_AI` | `block` / `observe` | validator AI mode |
+| `AI_MARKET` / `AI_MARKET_MIN` | 1 / 0.3 | validator AI that looks at the market (previous day, trend, day so far) and scores each signal from 0 to 100; signals under 30 are refused; 0 = previous AI |
+| `AI_MARKET_ACCOUNTS` | the 8 futures 1 trade/day accounts | accounts where that AI refuses signals; it only gives its opinion on the others |
 | `BINANCE_FEED` | 1 | Binance real-time gold / silver candles (falls back to Yahoo) |
 | `OANDA_TOKEN` | (empty) | optional real-time candles from an OANDA demo account |
 | `FILL_DELAY_SEC` | 30 | execution delay after the signal on the prop-firm accounts |
@@ -226,7 +228,7 @@ src/ftmo.js            challenge simulator used by the research and the Time Mac
 src/lucidVote.js       LucidDaily 50K "vote" account: the 12 votes, the shared engine, its rules, payouts and messages
 src/ftmoVote.js        FTMO 200K "vote" account: FTMO rules on the same engine · src/votes.js both accounts for the rest of the bot
 src/sizing.js          sizing rules (correlation groups, cushion-based risk…)
-src/aiFilter.js        validator AI · src/adapt.js weekly retraining
+src/aiMarket.js        validator AI in service (fixed model, src/aiMarket.json) · src/aiGbm.js, src/aiFilter.js previous ones · src/adapt.js weekly check
 src/fill.js            execution 30 s after the signal
 src/timeMachine.js     odds of the current challenge (Monte Carlo)
 src/interactive.js     /menu panel and buttons · src/cards.js, src/draw.js, src/chart.js images

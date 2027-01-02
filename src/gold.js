@@ -413,6 +413,8 @@ class MarketTrader {
     this.state.lastBarT = stops?.[stops.length - 1]?.t ?? null; // début de la dernière bougie 5 min (retard de la source)
     // Contexte de marché pour l'IA validatrice du compte FTMO (60 dernières bougies journalières, VIX)
     if (daily?.length) this.state.ctx = { daily: daily.slice(-60).map((k) => ({ t: k.t, c: k.c })), vix: vix?.length ? vix.slice(-5).map((k) => ({ t: k.t, c: k.c })) : null };
+    // État du marché (veille, tendance, journée en cours) pour l'IA « marché » (src/aiMarket.js), à chaque nouvelle bougie 5 min finie
+    if (this.cfg.aiMarket) this.state.view = require('./aiMarket').refreshView(this.state.view, this.last.m5, daily, M.id, asOf);
     // Tendance journalière de la veille (clôture vs EMA 50 vs EMA 200), pour le filtre de tendance de l'intraday FTMO
     if (daily?.length) this.state.trend = dailyTrend(daily, Math.floor(Date.now() / 1000));
 

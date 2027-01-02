@@ -91,7 +91,7 @@ async function runCycle({ cfg, store, channel, publish = true, buttons = false }
             if (acct.futures && refusedSeen.has(sigKey)) continue;
             refusedSeen.add(sigKey);
           }
-          console.log(`[${firm.toLowerCase()}] ${{ open: 'open', trade: 'close', refused: 'blocked by the AI', refusedResult: 'blocked trade result' }[msg.type]} ${msg.p.market}:${msg.p.sid} ${msg.p.side}${msg.type === 'trade' ? ` ${usd(msg.p.pnl)}` : ''}${msg.p.ai ? ` (AI ${Math.round(msg.p.ai.p * 100)}%)` : ''}`);
+          console.log(`[${firm.toLowerCase()}] ${{ open: 'open', trade: 'close', refused: 'blocked by the AI', refusedResult: 'blocked trade result' }[msg.type]} ${msg.p.market}:${msg.p.sid} ${msg.p.side}${msg.type === 'trade' ? ` ${usd(msg.p.pnl)}` : ''}${msg.p.ai ? ` (AI ${require('./aiMarket').noteOf(msg.p.ai)})` : ''}`);
           // Clôture : bouton « 🎬 Vidéo » (PnL card animée, réservé à l'administrateur)
           const extra = msg.type === 'trade' && ui && msg.p.exitT
             ? { reply_markup: { inline_keyboard: [[...(button.reply_markup?.inline_keyboard?.[0] || []), { text: '🎬 Video', callback_data: `v:t:${acct.id === 'gold' || acct.id === 'nas100' ? 'ftmo' : acct.id}:${msg.p.exitT}:${msg.p.sid}`.slice(0, 64) }]] } }
@@ -312,9 +312,8 @@ function slip(p, signal, fill, exit = false) {
 /** Message d'un trade du compte FTMO : ouverture (`open`) ou clôture (`trade`). */
 /** Avis de l'IA validatrice sur un trade du compte FTMO. */
 function aiLine(ai) {
-  const pc = Math.round(ai.p * 100);
-  if (ai.ok) return `🤖 AI: ✅ approved · estimated odds ${pc}%`;
-  return `🤖 AI (observe): ⚠️ would have refused · estimated odds ${pc}% (threshold ${Math.round(ai.min * 100)}%)`;
+  const { noteOf, minOf } = require('./aiMarket');
+  return ai.ok ? `🤖 AI: ✅ approved · ${noteOf(ai)}` : `🤖 AI (observe): ⚠️ would have refused · ${noteOf(ai)} (${minOf(ai)})`;
 }
 
 function ftmoTradeMessage(msg, st, market) {
@@ -337,7 +336,7 @@ function ftmoTradeMessage(msg, st, market) {
       `${tag} · 🤖⛔ <b>Trade blocked by the AI</b> ${mk}`,
       name,
       `${p.side === 'long' ? 'Buy' : 'Sell'} at $${px(p.entry)} · stop $${px(p.sl)} · ${dollars(p.notional)} · risk avoided ${dollars(p.risk || 0)}`,
-      `Estimated odds ${Math.round(p.ai.p * 100)}% (threshold ${Math.round(p.ai.min * 100)}%) → no trade, refused by the AI. The result will be posted when the shadow trade ends.`,
+      `AI ${require('./aiMarket').noteOf(p.ai)} (${require('./aiMarket').minOf(p.ai)}) → no trade, refused by the AI. The result will be posted when the shadow trade ends.`,
     ].join('\n');
   }
   if (msg.type === 'refusedResult') {

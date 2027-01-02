@@ -25,6 +25,7 @@ test('Bulenox 1 trade/jour : Bulenox Ultra, 1 trade par jour, risque × 1,5 en �
   assert.strictEqual(A.oneTradeDay, true);
   assert.strictEqual(A.file, 'pf-bulenox1.json');
   assert.deepStrictEqual(A.program, B.program);
+  assert.ok(B.strategies.includes('gold:g_nypdl') && !A.strategies.includes('gold:g_nypdl'));
   const st = A.strategies[0].split(':'), s = { id: st[1], tf: '5m' };
   assert.strictEqual(A.riskOf(st[0], s, 'eval'), B.riskOf(st[0], s, 'eval') * 1.5);
   assert.strictEqual(A.riskOf(st[0], s, 'funded'), B.riskOf(st[0], s, 'funded'));
@@ -43,7 +44,7 @@ test('versions 1 trade/jour : compte de base, 1 trade par jour, risque × ONE_DA
     const { ONE_DAY_50K } = require('../src/ftmoAccount');
     const A = accountOf({ ...cfg, disabledAccounts: [] }, id), B = accountOf({ ...cfg, disabledAccounts: [], ...(ONE_DAY_50K.has(id) ? { accounts100k: {} } : {}) }, base), m = cfg.oneDayMuls[id];
     assert.ok(A.oneTradeDay && A.oneDayBase === base, id);
-    assert.deepStrictEqual(A.strategies, B.strategies);
+    assert.deepStrictEqual(A.strategies, B.strategies.filter((k) => !(cfg.oneDayDrop[id] || []).includes(k)), id); // ONE_DAY_DROP : sans gold:g_nypdl sur Bulenox et Topstep
     assert.strictEqual(A.capital, B.capital);
     const [mk, sid] = A.strategies[0].split(':'), st = { id: sid, tf: '5m' };
     assert.strictEqual(A.riskOf(mk, st, 'eval'), B.riskOf(mk, st, 'eval') * m.eval, id);

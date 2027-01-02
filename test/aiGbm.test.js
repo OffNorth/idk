@@ -14,8 +14,8 @@ test('IA boosting : modèle chargé, probabilité entre 0 et 1, stratégie incon
   assert.notStrictEqual(p, G.predict(m, x, 'gold:g_gap', 'gold'), 'la stratégie compte');
 });
 
-test('IA boosting : activée par défaut (v6.57), seuil du modèle ou AI_GBM_MIN, AI_GBM=0 pour l’ancienne', () => {
-  const cfg = require('../src/config');
+test('IA boosting : utilisée avec AI_MARKET=0, seuil du modèle ou AI_GBM_MIN, AI_GBM=0 pour l’ancienne', () => {
+  const cfg = { ...require('../src/config'), aiMarket: false };
   assert.strictEqual(cfg.aiGbm, true, 'activée par défaut');
   assert.deepStrictEqual(cfg.aiObserveAccounts, ['lucid6', 'bulenox6', 'lucid1', 'prime26', 'prime27', 'blitz']);
   const sig = { entryT: 1_790_000_000, entry: 100, sl: 99, side: 'long', market: 'gold', sid: 'gold:g_gap', intraday: true };

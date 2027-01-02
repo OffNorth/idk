@@ -437,7 +437,7 @@ async function render(cfg, store, view, marketId, args = []) {
     const now = Math.floor(Date.now() / 1000);
     const all = rep.rows.filter((r) => r.state !== 'unknown').map((r) => ({
       ...r, name: `${MARKET_EMOJI[r.market] || ''} ${r.sid}`, pnlUsd: r.pnl, pnlPct: (r.pnl / s.capital) * 100,
-      exitT: r.exitT ?? now, exit: r.exit ?? prices[r.market] ?? r.entry, reason: `${r.state === 'open' ? 'still open · ' : ''}AI ${Math.round(r.ai.p * 100)}% (threshold ${Math.round(r.ai.min * 100)}%)`,
+      exitT: r.exitT ?? now, exit: r.exit ?? prices[r.market] ?? r.entry, reason: `${r.state === 'open' ? 'still open · ' : ''}AI ${require('./aiMarket').noteOf(r.ai)} (${require('./aiMarket').minOf(r.ai)})`,
     })).sort((a, b) => b.entryT - a.entryT);
     const { rows, page, pages, extra } = tradePage(all, Number(args[0]) || 0, (p) => `m:i:${KM[marketId]}:${p}${sfx}`, 'of account');
     const png = C.tradesImage({ market: null, title: 'Signals refused by the AI', subtitle: `What they would have made on the FTMO account · ${all.length} signals · page ${page + 1} / ${pages}`, rows, footerText: 'Simulation · fake money · not financial advice' });

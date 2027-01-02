@@ -78,7 +78,7 @@ function accountView(cfg, store, id, prices, full = false) {
     open: Object.values(s.open || {}).map((p) => ({
       market: p.market, sid: p.sid, name: p.name, side: p.side, entry: r6(p.entry), sl: r6(p.sl), sl0: r6(p.sl0 ?? p.sl), tp: r6(tpOf(p) ?? p.tp0), entryT: p.entryT, signal: p.signal ? r6(p.signal) : null,
       notional: Math.round(p.notional), n: p.n || null, contract: p.contract || null, risk: Math.round(p.risk || 0),
-      pnl: r6(st.openPnl(p)), ai: p.ai ? Math.round(p.ai.p * 100) : null,
+      pnl: r6(st.openPnl(p)), ai: p.ai ? require('./aiMarket').pctOf(p.ai) : null, ...(Number.isFinite(p.ai?.rank) ? { aiS: 1 } : {}), // aiS : note sur 100 (IA « marché »), sinon chance de gagner en %
     })),
     closed: (s.closed || []).slice(full ? 0 : -150).map((t) => ({
       market: t.market, sid: t.sid, name: t.name, side: t.side, entry: r6(t.entry), exit: r6(t.exit), sl: r6(t.sl), sl0: r6(t.sl0 ?? t.sl), tp: r6(t.tp0), entryT: t.entryT, exitT: t.exitT,
@@ -91,7 +91,7 @@ function accountView(cfg, store, id, prices, full = false) {
       pnl: Math.round(t.pnl), risk: t.risk ? Math.round(t.risk) : null, reason: t.reason, n: t.n || null, attempt: t.attempt,
     })),
     refused: rep.n ? { n: rep.n, closed: rep.closed, closedPnl: Math.round(rep.closedPnl), wins: rep.wins, open: rep.open, openPnl: Math.round(rep.openPnl),
-      last: rep.rows.slice(-15).map((r) => ({ market: r.market, sid: r.sid, side: r.side, entry: r6(r.entry), entryT: r.entryT, state: r.state, pnl: Math.round(r.pnl), p: Math.round(r.ai.p * 100) })) } : null,
+      last: rep.rows.slice(-15).map((r) => ({ market: r.market, sid: r.sid, side: r.side, entry: r6(r.entry), entryT: r.entryT, state: r.state, pnl: Math.round(r.pnl), p: require('./aiMarket').pctOf(r.ai), ...(Number.isFinite(r.ai.rank) ? { s: 1 } : {}) })) } : null,
   };
 }
 
@@ -252,7 +252,7 @@ function buildLive(cfg, store, version = '', { withArchive = false, marks = null
     ai: cfg.ftmoAi,
     adapt,
     paper: paper.slice(-500),
-    aiScore: cfg.autoAdapt ? require('./adapt').aiScore(store.loadJson('ai-samples.json', [])) : null,
+    aiScore: cfg.autoAdapt ? require('./adapt').aiScore(store.loadJson('ai-samples.json', []), require('./aiMarket').versionOf(cfg)) : null,
     sol,
     crypto: cfg.cryptoAcct ? require('./cryptoAcct').view(store) : null, // compte crypto à part (100 €, 24 h/24)
     portfolio: cfg.portfolioEnabled ? require('./personalPortfolio').view(store) : null,

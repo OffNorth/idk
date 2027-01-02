@@ -298,14 +298,14 @@ test('IA validatrice : avis sur chaque trade (observation) et refus sous le seui
   const pos = { side: 'long', entry: 4000, sl: 3960, initSl: 3960, entryT: T0 };
   const paper = (store) => store.saveJson('gold.json', { accounts: { pctb: { closed: [], position: pos } }, ctx: { daily: [], vix: null } });
   // Observation : la position est prise, avec l'avis de l'IA
-  const a = setup({ ftmoAi: 'observe', ftmoStrategies: ['gold:pctb'] });
+  const a = setup({ aiMarket: false, ftmoAi: 'observe', ftmoStrategies: ['gold:pctb'] }); // IA boosting ; l'IA « marché » : test/aiMarket.test.js
   paper(a.store);
   const out = createFtmo({ cfg: a.cfg, store: a.store }).onCycle([{ type: 'open', market, strategy: aiStrat, pos }], { gold: 4000 }, T0);
   const open = out.find((o) => o.type === 'open');
   assert.ok(open && open.p.ai && open.p.ai.p > 0 && open.p.ai.p < 1);
   assert.match(ftmoTradeMessage(open, createFtmo({ cfg: a.cfg, store: a.store }).status({ gold: 4000 }), { id: 'gold', name: 'Or', emoji: '🥇' }), /🤖 AI/);
   // Block avec un seuil impossible : signal refusé, pas de position, message « refusé par l'IA »
-  const b = setup({ ftmoAi: 'block', ftmoAiMin: 0.99, aiGbmMin: 0.99, ftmoStrategies: ['gold:pctb'] });
+  const b = setup({ aiMarket: false, ftmoAi: 'block', ftmoAiMin: 0.99, aiGbmMin: 0.99, ftmoStrategies: ['gold:pctb'] });
   paper(b.store);
   const f = createFtmo({ cfg: b.cfg, store: b.store });
   const out2 = f.onCycle([{ type: 'open', market, strategy: aiStrat, pos }], { gold: 4000 }, T0);
@@ -330,7 +330,7 @@ test('IA validatrice : avis sur chaque trade (observation) et refus sous le seui
   assert.match(fv.caption, /Refused by the AI/);
   assert.ok(JSON.stringify(fv.keyboard).includes('m:i:'));
   // Off : pas d'avis
-  const c = setup({ ftmoAi: 'off', ftmoStrategies: ['gold:pctb'] });
+  const c = setup({ aiMarket: false, ftmoAi: 'off', ftmoStrategies: ['gold:pctb'] });
   paper(c.store);
   const out3 = createFtmo({ cfg: c.cfg, store: c.store }).onCycle([{ type: 'open', market, strategy: aiStrat, pos }], { gold: 4000 }, T0);
   assert.ok(!out3.find((o) => o.type === 'open').p.ai);
@@ -461,7 +461,7 @@ test('IA sur Lucid : avis sans refus avec LUCID_AI=observe, refus avec LUCID_AI=
   const { createFtmo } = require('../src/ftmoAccount');
   const strat = { id: 'pctb', name: 'Scalp RSI 2', tf: '1d' };
   const pos = { side: 'long', entry: 4000, sl: 3960, initSl: 3960, entryT: T0 };
-  const base = { lucidEnabled: true, lucidCapital: 50_000, lucidRiskMul: 1, ftmoCombined: true, ftmoStrategies: ['gold:pctb'], ftmoNasStrategies: [], ftmoIntradayRisk: 0, ftmoAi: 'block', ftmoAiMin: 0.99, aiGbmMin: 0.99 };
+  const base = { lucidEnabled: true, lucidCapital: 50_000, lucidRiskMul: 1, ftmoCombined: true, ftmoStrategies: ['gold:pctb'], ftmoNasStrategies: [], ftmoIntradayRisk: 0, aiMarket: false, ftmoAi: 'block', ftmoAiMin: 0.99, aiGbmMin: 0.99 };
   const open = (extra) => {
     const { cfg, store } = setup({ ...base, ...extra });
     store.saveJson('gold.json', { accounts: { pctb: { closed: [], position: pos } }, ctx: { daily: [], vix: null } });
@@ -481,7 +481,7 @@ test('IA sur Lucid : avis sans refus avec LUCID_AI=observe, refus avec LUCID_AI=
 });
 
 test('trade bloqué par l’IA : annoncé, puis bilan (raison / tort) une seule fois quand le trade fictif se termine', () => {
-  const { cfg, store } = setup({ ftmoAi: 'block', ftmoAiMin: 0.99, aiGbmMin: 0.99, ftmoStrategies: ['gold:pctb'] });
+  const { cfg, store } = setup({ aiMarket: false, ftmoAi: 'block', ftmoAiMin: 0.99, aiGbmMin: 0.99, ftmoStrategies: ['gold:pctb'] });
   const { createFtmo } = require('../src/ftmoAccount');
   const { ftmoTradeMessage } = require('../src/cycle');
   const pos = { side: 'long', entry: 4000, sl: 3960, initSl: 3960, entryT: T0 };

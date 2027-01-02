@@ -1,0 +1,3 @@
+// Même prévision en JavaScript (src/aiMarket.js) qu'en Python ? node parite.js
+const A=require('../../src/aiMarket'),M=JSON.parse(require('fs').readFileSync(A.FILE)),P=JSON.parse(require('fs').readFileSync(__dirname+'/out/parite.json'));const d=P.map(([g,,sid,x,p])=>Math.abs(A.predict(M.groups[g],x,sid)-p)).sort((a,b)=>a-b);console.log(P.length,'signaux, écart médian',d[d.length>>1].toExponential(1),'max',d.at(-1).toExponential(1),'| > 0,002 :',d.filter(v=>v>.002).length);
+let t=process.hrtime.bigint();for(const [g,,sid,x] of P)A.predict(M.groups[g],x,sid);console.log('temps par avis (ms)',Number(process.hrtime.bigint()-t)/1e6/P.length);

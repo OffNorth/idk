@@ -1,0 +1,8 @@
+// Les 19 mesures de src/aiMarket.js pour tous les signaux intraday de out/<JEU>.json → out/mesures<suffixe>.bin (float64, 19 colonnes, NaN = inconnu). node mesures.js
+const fs=require('fs'),path=require('path'),DIR=__dirname,ROOT=path.join(DIR,'../..'),A=require('../../src/aiMarket'),JEU=process.env.JEU||'jeu',SUF=JEU.slice(3),PX=SUF==='_px';
+const J=JSON.parse(fs.readFileSync(`${DIR}/out/${JEU}.json`)).rows,n=A.NAMES.length,X=new Float64Array(J.length*n).fill(NaN);
+const Y={nas100:'_NDX',spx:'_GSPC',silver:'SI_F',gold:'GC_F',dow:'_DJI'};const daily=m=>JSON.parse(fs.readFileSync(path.join(ROOT,`data/research/yahoo-${Y[m]}-1d-all.json`))).filter(b=>b.c>0);
+const bars=m=>{if(m==='dow')return JSON.parse(fs.readFileSync(path.join(ROOT,'data/research/polygon-DIA-5m-2024-12-28.json'),'utf8'));const f=fs.readFileSync(path.join(DIR,PX?`out/px_${m}.bin`:`../${m}.bin`)),a=new Float64Array(f.buffer,f.byteOffset,f.length/8),B=[];for(let i=0;i<a.length;i+=5)B.push({t:a[i],o:a[i+1],h:a[i+2],l:a[i+3],c:a[i+4]});return B};
+for(const m of ['nas100','spx','silver','dow','gold']){const S=A.sessionsOf(bars(m),m),D=daily(m),ix=new Map();S.forEach((s,g)=>s.bars.forEach((b,k)=>ix.set(b.t,[g,k])));let ok=0,no=0;const memo=new Map();
+ J.forEach((r,j)=>{if(r[2]!==m||!r[4])return;const w=ix.get(r[0]);let v=memo.get(r[0]);if(v===undefined){v=w?A.viewAt(S,w[0],w[1],D):null;memo.set(r[0],v)}if(!v){no++;return}A.features(v,{entry:r[9],sl:r[10],side:r[8]>0?'long':'short'}).forEach((z,c)=>{if(z!==null)X[j*n+c]=z});ok++});console.log(m,'séances',S.length,'signaux',ok,'sans mesure',no)}
+fs.writeFileSync(`${DIR}/out/mesures${SUF}.bin`,Buffer.from(X.buffer));

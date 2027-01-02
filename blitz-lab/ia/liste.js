@@ -1,0 +1,2 @@
+// stratégies de chaque compte actif (ordre = priorité) → out/listes.json
+process.chdir(require('path').join(__dirname,'../..'));const cfg=require('../../src/config'),{accountOf,ftmoAccounts}=require('../../src/ftmoAccount'),fs=require('fs');const o={};for(const A of ftmoAccounts(cfg))o[A.id||A.key||A.name]={s:A.strategies,perDay:A.maxTradesDay??A.perDay??null,keys:Object.keys(A).slice(0,60)};fs.writeFileSync(__dirname+'/out/listes.json',JSON.stringify(o));console.log(Object.keys(o).join(' '));console.log(Object.values(o)[0].keys.join(' '));

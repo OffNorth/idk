@@ -475,7 +475,8 @@ function derivedAccount(cfg, id) {
   const B = accountOf({ ...cfg, disabledAccounts: [], ...(ONE_DAY_50K.has(id) ? { accounts100k: {} } : {}) }, base);
   if (!B) return null;
   const m = oneBase ? cfg.oneDayMuls?.[id] || { eval: 1, funded: 1 } : { eval: cfg.alphaEvalMul ?? 1, funded: cfg.alphaFundedMul ?? 1 }, r = B.riskOf;
-  const common = { ...B, id, file: `pf-${id}.json`, riskOf: (mk, st, phase) => r(mk, st, phase) * (phase === 'funded' ? m.funded : m.eval) };
+  const drop = (oneBase && cfg.oneDayDrop?.[id]) || [], strategies = drop.length ? B.strategies.filter((k) => !drop.includes(k)) : B.strategies; // ONE_DAY_DROP
+  const common = { ...B, strategies, id, file: `pf-${id}.json`, riskOf: (mk, st, phase) => r(mk, st, phase) * (phase === 'funded' ? m.funded : m.eval) };
   if (id === 'luciddaily150') {
     // LucidDaily 150K 1 trade/jour (demande de l'utilisateur, 25/12/2026) : objectif 9 000 $, perte max 4 500 $, buffer 4 600 $, 100 micros,
     // régularité 40 % ; risque fixe LUCID150_RISK_USD (5 000 $) en évaluation, LUCID150_FUNDED_RISK_USD (5 500 $)
@@ -796,7 +797,7 @@ function createFtmo({ cfg, store, account = 'gold' }) {
       const tf = require('./strategies').tfOf(ev.strategy);
       const sig = { entryT: p.entryT, entry: p.entry, sl: p.initSl ?? p.sl, side: p.side, market: ev.market.id, sid: `${ev.market.id}:${ev.strategy.id}`, intraday: tf !== '1d' };
       if (cfg.aiGbm && require('./aiGbm').load()?.extra) sig.extra = require('./aiGbm').extraFeatures(cfg, store, sig);
-      return require('./aiFilter').judge(cfg, sig, paper.accounts[ev.strategy.id], marketClosed, paper.ctx);
+      return require('./aiFilter').judge(cfg, sig, paper.accounts[ev.strategy.id], marketClosed, paper.ctx, paper.view);
     } catch (err) {
       console.warn('[ftmo] IA validatrice indisponible :', err.message);
       return null;
@@ -927,6 +928,7 @@ function createFtmo({ cfg, store, account = 'gold' }) {
     // Lucid : l'IA ne refuse rien par défaut (LUCID_AI=observe, voir config.js) ; avis toujours affiché
     if (A.futures && aiMode && aiMode !== 'off') aiMode = cfg.lucidAi === 'block' ? aiMode : cfg.lucidAi === 'off' ? 'off' : 'observe';
     if (aiMode === 'block' && (X || (cfg.aiObserveAccounts || []).includes(A.id))) aiMode = 'observe'; // AI_OBSERVE_ACCOUNTS : avis seulement
+    if (aiMode === 'block' && require('./aiMarket').versionOf(cfg) && !(cfg.aiMarketAccounts || []).includes(A.id)) aiMode = 'observe'; // IA « marché » : bloque seulement là où les tests le justifient (AI_MARKET_ACCOUNTS)
     const prevDay = rollDay(s, t);
     if (prevDay && s.phase === 'funded') payoutCheck(s, prevDay, t, out);
     // Annonce USD à fort impact proche (A.newsFlat, LucidDaily financé) : positions fermées, pas de nouvelle entrée
@@ -942,7 +944,7 @@ function createFtmo({ cfg, store, account = 'gold' }) {
       // compte FTMO principal (AI_LEARN_ALL, 27/11/2026 : ≈ 2 à 3 fois plus d'exemples qu'avec les seuls trades du compte)
       if (ev.type === 'open' && A.id === 'gold' && cfg.autoAdapt && cfg.aiLearnAll !== false && ev.strategy?.id !== 'hold' && ev.market.id !== 'sol' && !follows(ev)) { // pas le compte Solana à part
         const ai0 = aiOpinion(ev, ev.pos);
-        if (ai0) adapt.recordSignal(store, { market: ev.market.id, sid: ev.strategy.id, entryT: ev.pos.entryT, x: ai0.x, p: ai0.p, ok: ai0.ok, side: ev.pos.side, entry: ev.pos.entry, sl: ev.pos.initSl ?? ev.pos.sl, v: ai0.version, paperOnly: true });
+        if (ai0) adapt.recordSignal(store, { market: ev.market.id, sid: ev.strategy.id, entryT: ev.pos.entryT, x: ai0.x, p: ai0.p, rank: ai0.rank, ok: ai0.ok, side: ev.pos.side, entry: ev.pos.entry, sl: ev.pos.initSl ?? ev.pos.sl, v: ai0.version, paperOnly: true });
       }
       if (!follows(ev)) continue;
       if (ev.type === 'open' && !s.waitDay && !(s.holdUntil > t)) {
@@ -1009,7 +1011,7 @@ function createFtmo({ cfg, store, account = 'gold' }) {
         const skey = `${ev.market.id}:${ev.strategy.id}`;
         // Signal jugé mémorisé pour l'apprentissage de l'IA (tous les comptes ; un même signal n'est gardé qu'une fois)
         if (ai && cfg.autoAdapt) {
-          adapt.recordSignal(store, { market: ev.market.id, sid: ev.strategy.id, entryT: p.entryT, x: ai.x, p: ai.p, ok: ai.ok, side: p.side, entry: p.entry, sl: p.initSl ?? p.sl, v: ai.version });
+          adapt.recordSignal(store, { market: ev.market.id, sid: ev.strategy.id, entryT: p.entryT, x: ai.x, p: ai.p, rank: ai.rank, ok: ai.ok, side: p.side, entry: p.entry, sl: p.initSl ?? p.sl, v: ai.version });
         }
         // Poids appris par l'adaptation (× 0 = stratégie suspendue, × 0,5 réduite, × 1,25 renforcée)
         const wAdapt = adapt.weightOf(cfg, store, skey);
@@ -1073,14 +1075,14 @@ function createFtmo({ cfg, store, account = 'gold' }) {
         if (ai && !ai.ok && aiMode === 'block' && !OWN_MARKETS.has(ev.market.id)) {
           // Refusé : gardé (avec la taille qu'il aurait eue) pour le bilan des trades refusés
           s.aiRefused = (s.aiRefused || 0) + 1;
-          const r = { market: ev.market.id, sid: ev.strategy.id, name: ev.strategy.name, side: p.side, entry: p.entry, sl: p.initSl ?? p.sl, entryT: p.entryT, notional, risk: (notional * stopPct) / 100, ai: { p: ai.p, ok: ai.ok, min: ai.min }, watch: true };
+          const r = { market: ev.market.id, sid: ev.strategy.id, name: ev.strategy.name, side: p.side, entry: p.entry, sl: p.initSl ?? p.sl, entryT: p.entryT, notional, risk: (notional * stopPct) / 100, ai: { p: ai.p, rank: ai.rank, ok: ai.ok, min: ai.min }, watch: true };
           const list = store.loadJson(refusedFile, []);
           list.push(r);
           store.saveJson(refusedFile, list.slice(-1000));
           out.push({ type: 'refused', s, p: r });
           continue;
         }
-        const pos = { market: ev.market.id, sid: ev.strategy.id, name: ev.strategy.name, side: p.side, entry, sl, notional, entryT: p.entryT, ...(Number.isFinite(p.tp) ? { tp0: p.tp } : {}), ...(fill ? { signal: p.entry, fillT: fill.t } : {}), lev: notional / s.balance, mul, risk: (notional * stopPct) / 100, ...(wAdapt !== 1 ? { wAdapt } : {}), ...(lots ? { n: lots, cfee: MICRO[ev.market.id].fee, contract: MICRO[ev.market.id].name } : {}), ...(ai ? { ai: { p: ai.p, ok: ai.ok, min: ai.min } } : {}) };
+        const pos = { market: ev.market.id, sid: ev.strategy.id, name: ev.strategy.name, side: p.side, entry, sl, notional, entryT: p.entryT, ...(Number.isFinite(p.tp) ? { tp0: p.tp } : {}), ...(fill ? { signal: p.entry, fillT: fill.t } : {}), lev: notional / s.balance, mul, risk: (notional * stopPct) / 100, ...(wAdapt !== 1 ? { wAdapt } : {}), ...(lots ? { n: lots, cfee: MICRO[ev.market.id].fee, contract: MICRO[ev.market.id].name } : {}), ...(ai ? { ai: { p: ai.p, rank: ai.rank, ok: ai.ok, min: ai.min } } : {}) };
         s.open[key(ev.market.id, ev.strategy.id, p.entryT)] = pos;
         if (A.oneTradeDay) s.lastEntryDay = dayOf(p.entryT || t);
         if (!s.days.includes(s.day)) s.days.push(s.day);

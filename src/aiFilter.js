@@ -238,9 +238,12 @@ function loadModel(cfg = null) {
 
 /**
  * Avis de l'IA sur un signal en direct : { p, ok, min } (ok = probabilité ≥ seuil), ou null sans modèle.
- * paperAcc : compte paper de la stratégie (closed = trades fermés) ; marketClosed : trades fermés du marché.
+ * paperAcc : compte paper de la stratégie (closed = trades fermés) ; marketClosed : trades fermés du marché ;
+ * view : état du marché pour l'IA « marché » (src/aiMarket.js), qui remplace les deux autres quand AI_MARKET est actif.
  */
-function judge(cfg, sig, paperAcc, marketClosed, ctxData = null) {
+function judge(cfg, sig, paperAcc, marketClosed, ctxData = null, view = null) {
+  const M = cfg?.aiMarket && sig.sid ? require('./aiMarket') : null;
+  if (M?.load()) return M.judge(M.load(), sig, view, Number.isFinite(cfg.aiMarketMin) ? cfg.aiMarketMin : M.load().min);
   const gbm = cfg?.aiGbm && sig.sid ? require('./aiGbm').load() : null;
   const model = gbm || loadModel(cfg);
   if (!model) return null;

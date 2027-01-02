@@ -1,0 +1,3 @@
+// Avis du modèle EN SERVICE (src/aiGbm.json) sur les 16 ans de signaux → out/avis_service.json (probabilité), out/service.npy lu par Python
+const fs=require('fs'),path=require('path');const G=require('../../src/aiGbm'),g=G.load();const J=JSON.parse(fs.readFileSync(path.join(__dirname,'out/'+(process.env.JEU||'jeu')+'.json'))).rows;
+const p=new Float64Array(J.length);J.forEach((r,i)=>{p[i]=G.knows(g,r[3],r[2])?G.predict(g,r[11],r[3],r[2]):NaN});fs.writeFileSync(path.join(__dirname,'out/service'+(process.env.JEU||'jeu').slice(3)+'.bin'),Buffer.from(p.buffer));console.log(J.length,'avis, seuil',g.min);

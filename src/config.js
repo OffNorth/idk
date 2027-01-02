@@ -539,6 +539,14 @@ module.exports = {
   // AI_OBSERVE_ACCOUNTS (top 6 Lucid / Bulenox : moins bien avec elle). Monte Carlo 1 an, 12 comptes : 1re évaluation réussie 42,9 → 46,4 %,
   // somme des gains médians 46 392 → 49 154 $ (refus au hasard : 41–43 %, 34–41 k$) ; docs/ai-gbm-2026-12-10.txt. AI_GBM=0 : ancienne IA.
   aiGbm: num('AI_GBM', 1) === 1,
+  // 02/01/2027 (v6.112) : IA « marché » (src/aiMarket.js) à la place des deux précédentes : elle regarde la veille, la tendance et la journée en cours
+  // (19 mesures) et note chaque signal de 0 à 100 ; les 30 % les moins bien notés sont refusés (AI_MARKET_MIN=0.3). docs/ia-marche-2027-01-02.txt.
+  // AI_MARKET=0 : IA précédente (AI_GBM). Journalier, marchés et stratégies hors apprentissage : pas d'avis, jamais refusés.
+  // AI_MARKET_ACCOUNTS : comptes où elle refuse pour de bon, les 8 comptes futures à 1 trade par jour (vraies années depuis 2015, somme par an :
+  // 31 400 $ sans elle, 41 400 $ avec) ; ailleurs, avis seulement : plusieurs trades par jour, FTMO et The5ers ne gagnaient pas plus.
+  aiMarket: num('AI_MARKET', 1) === 1,
+  aiMarketMin: process.env.AI_MARKET_MIN ? Number(process.env.AI_MARKET_MIN) : NaN,
+  aiMarketAccounts: list('AI_MARKET_ACCOUNTS', 'luciddaily1,luciddaily150,luciddailyu1,lucidprou1,mffuu1,apexu1,bulenox1,topstep1'),
   aiObserveAccounts: (process.env.AI_OBSERVE_ACCOUNTS ?? 'lucid6,bulenox6,lucid1,prime26,prime27,blitz').split(',').map((x) => x.trim()).filter(Boolean),
   aiGbmMin: process.env.AI_GBM_MIN ? Number(process.env.AI_GBM_MIN) : NaN,
   lucidAi: ['observe', 'block', 'off'].includes((process.env.LUCID_AI || '').trim()) ? process.env.LUCID_AI.trim() : num('AI_GBM', 1) === 1 ? 'block' : 'observe',
@@ -634,6 +642,11 @@ module.exports = {
     const [id, v] = x.split('='), [e, f] = v.split(':').map(Number);
     return [id, { eval: e > 0 ? e : 1, funded: f > 0 ? f : 1 }];
   }));
+  // Stratégies retirées de ces comptes (« id=marché:stratégie ») : gold:g_nypdl prenait le seul trade du jour plus d'une fois sur deux, avec un risque
+  // 7 fois plus petit que les autres (déjà absente des 6 autres comptes à 1 trade par jour). Vraies années depuis 2015, avec l'IA « marché » :
+  // Bulenox +1 800 → +4 300 $ par an, Topstep +1 800 → +3 000 $. docs/ia-marche-2027-01-02.txt
+  cfg.oneDayDrop = {};
+  for (const x of list('ONE_DAY_DROP', 'bulenox1=gold:g_nypdl,topstep1=gold:g_nypdl')) { const [id, k] = x.split('='); if (k) (cfg.oneDayDrop[id] ||= []).push(k); }
   cfg.disabledAccounts = list('DISABLED_ACCOUNTS', 'lucidf,bulenox,apex,tradeify,mffu,mffur,mffup,lucidpro,luciddaily,tradeifyu,mffuru,mffupu,lucidu,bulenox6,bulenox10,lucid6,lucid10,lucidc,lucidx,lucid1,topstepu1,alphas1');
   cfg.selectStrategies = list('SELECT_STRATEGIES', 'nas100:n_crabel7_15_t075_k15,eurusd:ibs_k05,russell:rsi2,nas100:n_orb15_t075');
   cfg.selectRiskPct = num('SELECT_RISK_PCT', 0.75);

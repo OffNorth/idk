@@ -39,3 +39,12 @@ Tout se lance DEPUIS ce dossier. Les prix (*.bin) et les résultats (out/) ne so
      Le compte du bot (../src/ftmoVote.js) contre cette simulation : dans lucid/, python3 petites.py exporter ; puis dans ftmo-vote/, python3 exporter.py et
      node direct.js exact 2021 (même résultat attendu après chaque séance), reel 2021 (comme en direct), jour 2026-01-02 5 (messages Telegram). ≈ 10 s par année, sans rien : toutes.
      Monte Carlo du site : dans lucid/, node site_jours.js ; puis dans ftmo-vote/, python3 site.py <dossier public/data/mc du site> (ajouter « chiffres » pour afficher sans rien écrire). ≈ 10 s
+10. L'IA VALIDATRICE « MARCHÉ » (ia/). Résultats : docs/ia-marche-2027-01-02.txt. Depuis ia/, après l'étape 1 (prix, or et argent compris) :
+     node jeu.js → out/jeu.json (tous les signaux intraday de toutes les stratégies suivies, 2010 → 2026, par le code du bot) ; python3 base.py relit ce jeu (JEU=jeu_px : jusqu'au 31/12/2026)
+     node mesures.js → les 19 mesures, par src/aiMarket.js ; python3 final.py 0 (à 3) → prévisions année par année (GRAINE=1 à 4 : autres entraînements) ; python3 lire_final.py → tableaux et out/avis_fi.json
+     Ré-apprendre et mettre dans le bot : JEU=jeu_px python3 exporter.py (≈ 15 s ; écrit src/aiMarket.json et test/fixtures/ai-market-cases.json), puis node parite.js (écart avec Python < 0,0001)
+     Comptes : ./lot3.sh "<comptes>" "sans ia:fi:.3 hasard:1:.25" 63 (vrai moteur, 1 départ tous les 63 jours ; SANS=marché:stratégie ./lot3b.sh … : sans une stratégie), puis
+     python3 lire4.py (par compte), lire6.py (gold:g_nypdl), lire7.py (mieux noté d'abord), somme8.py et annees8.py (les 8 comptes à 1 trade par jour, ensemble et année par année)
+     Mode mise:<avis>:<lo>:<hi> de rejeu.js : demandait un mode du bot qui n'a pas été gardé (mise qui suit la note, lire5b.py) ; ne marche plus tel quel.
+     Divers : securite2.py (règle du dimanche), recent3.py (semaines jamais vues), mois.py (par semestre), choisies.py, egalite.py, mise.py, premier.py (1er trade du jour). essai1 à 5, petits*, pleins*, indices.py,
+     accord.py, sauts.js, taille.py : recherches qui ont mené au choix final. *.sh : 4 processus à la fois.

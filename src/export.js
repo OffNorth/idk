@@ -80,7 +80,7 @@ function buildExport(cfg, store, version = 'inconnue') {
     accounts,
     aiRefused: { ftmo: store.loadJson('ftmo-ia-refuses.json', []), lucid: store.loadJson('lucid-ia-refuses.json', []) },
     aiSamples: samples,
-    aiScore: require('./adapt').aiScore(samples),
+    aiScore: require('./adapt').aiScore(samples, require('./aiMarket').versionOf(cfg)),
     archives,
     adapt: store.loadJson('adapt.json', null),
     markets,

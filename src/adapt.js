@@ -7,6 +7,8 @@
  *   modèle d'origine tant qu'il y a peu de données) et n'est ADOPTÉ que s'il fait mieux que le modèle actuel sur les
  *   25 % de signaux les plus récents. Seuil recalé pour refuser ≈ 20 % des signaux. Si les signaux qu'elle refuse
  *   gagnent plus que ceux qu'elle garde, elle repasse seule en observation (et revient au blocage ensuite).
+ *   Seule l'ancienne IA logistique (AI_MARKET=0 et AI_GBM=0) est ré-ajustée ainsi ; les deux autres sont des modèles fixes,
+ *   appris à l'avance sur l'historique : la revue vérifie seulement qu'elles trient bien en direct (aiSafety).
  *
  *   Stratégies : note = R moyen des trades paper live, lissé vers un a priori (PRIOR_N trades fictifs à PRIOR_R).
  *   Poids du risque × 0,5 / × 1 / × 1,25, suspension (× 0) si clairement perdante, réintégration quand elle redevient
@@ -63,14 +65,26 @@ function reviewAI(samples, current, origin, now, { minSamples = MIN_SAMPLES, ref
 }
 
 /**
- * Sécurité de l'IA : sur les 60 derniers signaux étiquetés de chaque groupe, si ceux qu'elle refuse (ok = false)
- * gagnent en moyenne plus que ceux qu'elle garde → 'observe' ; sinon 'block'. null si pas assez de recul (< 20 refusés).
+ * Sécurité de l'IA : sur les `last` derniers signaux étiquetés de chaque groupe, si ceux qu'elle refuse (ok = false)
+ * gagnent en moyenne plus que ceux qu'elle garde (de plus de `margin` R) → 'observe' ; retour à 'block' dès qu'ils font moins bien.
+ * mode : mode actuel. null si pas assez de recul (< `min` refusés).
  */
-function aiSafety(samples) {
-  const no = samples.filter((t) => !t.ok).slice(-60);
-  const ok = samples.filter((t) => t.ok).slice(-60);
-  if (no.length < 20 || ok.length < 20) return null;
-  return { mode: mean(no.map((t) => t.r)) > mean(ok.map((t) => t.r)) ? 'observe' : 'block', refusedR: mean(no.map((t) => t.r)), keptR: mean(ok.map((t) => t.r)), n: no.length };
+function aiSafety(samples, { last = 60, min = 20, margin = 0, mode = 'block' } = {}) {
+  const no = samples.filter((t) => !t.ok).slice(-last);
+  const ok = samples.filter((t) => t.ok).slice(-last);
+  if (no.length < min || ok.length < min) return null;
+  const refusedR = mean(no.map((t) => t.r)), keptR = mean(ok.map((t) => t.r)), gap = refusedR - keptR;
+  return { mode: gap > margin || (gap > 0 && mode === 'observe') ? 'observe' : 'block', refusedR, keptR, n: no.length };
+}
+/**
+ * Réglage de la sécurité pour l'IA « marché », rejoué semaine par semaine de 2015 à 2026 (blitz-lab/ia/securite2.py) : 60 signaux et aucune marge
+ * mettaient une IA qui trie bien en observation 36 % du temps ; 150 signaux et 0,1 R de marge : 22 %, et une IA sans talent est mieux arrêtée.
+ */
+const SAFETY = { last: 150, min: 100, margin: 0.1 };
+/** IA à modèle fixe en service (version), ou null si c'est l'ancienne IA logistique, ré-apprise le dimanche. */
+function fixedAI(cfg) {
+  const v = require('./aiMarket').versionOf(cfg), g = !v && cfg?.aiGbm ? require('./aiGbm').load() : null;
+  return v || (g ? `gbm-${g.date}` : null);
 }
 
 /** Note lissée d'une stratégie à partir des R de ses trades live. */
@@ -171,11 +185,13 @@ function labelSamples(store) {
  * Bilan de l'IA sur les signaux en direct déjà clôturés : réussite et R moyen des signaux qu'elle accepte et de ceux
  * qu'elle aurait refusés, et par tranche de probabilité. Dit si elle trie bien (accepte mieux que ce qu'elle refuse).
  */
-function aiScore(samples) {
+function aiScore(all, version = null) {
+  const samples = version ? (all || []).filter((t) => t.v === version) : all; // IA « marché » : seulement les signaux qu'elle a notés elle-même
   const done = (samples || []).filter((t) => t.win !== undefined);
   const grp = (l) => ({ n: l.length, winPct: l.length ? Math.round((l.filter((t) => t.win).length / l.length) * 100) : null, avgR: l.length ? +(l.reduce((a, t) => a + (Number.isFinite(t.r) ? t.r : 0), 0) / l.length).toFixed(2) : null });
   const ok = done.filter((t) => t.ok !== false), no = done.filter((t) => t.ok === false);
-  const bands = [[0, 0.45], [0.45, 0.5], [0.5, 0.55], [0.55, 1.01]].map(([a, b]) => ({ p: `${Math.round(a * 100)}–${Math.min(100, Math.round(b * 100))}%`, ...grp(done.filter((t) => t.p >= a && t.p < b)) }));
+  const bands = (version ? [[0, 0.3], [0.3, 0.5], [0.5, 0.7], [0.7, 1.01]] : [[0, 0.45], [0.45, 0.5], [0.5, 0.55], [0.55, 1.01]])
+    .map(([a, b]) => ({ p: `${Math.round(a * 100)}–${Math.min(100, Math.round(b * 100))}${version ? '' : '%'}`, ...grp(done.filter((t) => (version ? t.rank : t.p) >= a && (version ? t.rank : t.p) < b)) }));
   return { judged: (samples || []).length, closed: done.length, accepted: grp(ok), refused: grp(no), bands };
 }
 
@@ -215,8 +231,10 @@ const promotedOf = (cfg, store) => (cfg.autoAdapt && cfg.adaptStrategies ? loadS
 /** Mode effectif de l'IA : 'observe' si la sécurité l'a décidé, sinon celui de la configuration. */
 function aiModeOf(cfg, store) {
   if (!cfg.autoAdapt || cfg.ftmoAi !== 'block') return cfg.ftmoAi;
-  return loadState(store).aiMode === 'observe' ? 'observe' : cfg.ftmoAi;
+  return safetyMode(cfg, loadState(store)) === 'observe' ? 'observe' : cfg.ftmoAi;
 }
+/** Mode décidé par la sécurité pour l'IA en service : ce qu'elle avait décidé pour une autre version ne compte plus. */
+const safetyMode = (cfg, st) => ((st.aiModeV || '') === (require('./aiMarket').versionOf(cfg) || '') ? st.aiMode : null);
 
 /** La revue est-elle due ? (dimanche UTC, ≥ 6 jours après la précédente) */
 function reviewDue(cfg, store, now = Date.now()) {
@@ -234,11 +252,13 @@ function weeklyReview(cfg, store, now = Date.now()) {
   const lines = ['🧠 <b>Automatic weekly review</b>'];
   try { const wk = require('./weekly').weeklySummary(cfg, store, now); if (wk) lines.push(wk, ''); } catch (err) { console.error('[weekly] bilan impossible :', err.message); }
   // IA
-  const samples = labelSamples(store);
-  const origin = originModel();
-  const current = require('./aiFilter').loadModel(cfg);
-  const ai = reviewAI(samples, current, origin, t);
-  if (ai.adopt) {
+  const market = require('./aiMarket').versionOf(cfg), fixed = fixedAI(cfg);
+  const samples = labelSamples(store).filter((s) => !market || s.v === market);
+  const ai = fixed ? { adopt: false } : reviewAI(samples, require('./aiFilter').loadModel(cfg), originModel(), t);
+  if (fixed) {
+    const no = samples.filter((s) => !s.ok), ok = samples.filter((s) => s.ok), r = (l) => (l.length ? `${mean(l.map((s) => s.r)) >= 0 ? '+' : ''}${mean(l.map((s) => s.r)).toFixed(2)} R on average` : 'none yet');
+    lines.push(`🤖 AI: fixed model <b>${fixed}</b>, checked on live signals · kept ${ok.length} (${r(ok)}) · refused ${no.length} (${r(no)})`);
+  } else if (ai.adopt) {
     const version = (st.aiVersion || 0) + 1;
     const model = { ...ai.model, version, date: new Date(now).toISOString().slice(0, 10), liveSamples: ai.n };
     const file = path.join(cfg.dataDir, LIVE_FILE);
@@ -249,10 +269,11 @@ function weeklyReview(cfg, store, now = Date.now()) {
   } else {
     lines.push(`🤖 AI: version v${st.aiVersion || 0} kept — ${ai.why}`);
   }
-  const safe = aiSafety(samples);
+  const prev = safetyMode(cfg, st) || 'block';
+  const safe = aiSafety(samples, market ? { ...SAFETY, mode: prev } : {});
   if (safe && cfg.ftmoAi === 'block') {
-    const prev = st.aiMode || 'block';
     st.aiMode = safe.mode;
+    st.aiModeV = market || undefined;
     if (safe.mode !== prev) lines.push(safe.mode === 'observe'
       ? `⚠️ AI switched back to <b>observe</b>: its recent refusals would have earned more (R ${safe.refusedR.toFixed(2)}) than the kept trades (R ${safe.keptR.toFixed(2)})`
       : `✅ AI back to <b>blocking</b>: its recent refusals do worse (R ${safe.refusedR.toFixed(2)}) than the kept trades (R ${safe.keptR.toFixed(2)})`);
@@ -296,7 +317,8 @@ function summary(cfg, store) {
   const sus = Object.values(st.weights || {}).filter((w) => w === 0).length;
   const when = st.lastReview ? new Date(st.lastReview).toLocaleDateString('en-US', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : 'next Sunday';
   const strat = cfg.adaptStrategies ? ` · ${up} increased, ${red} reduced, ${sus} suspended, ${(st.promoted || []).length} promoted` : '';
-  return `🧠 Adaptation: AI v${st.aiVersion || 0} (learns every Sunday)${st.aiMode === 'observe' ? ', switched back to observe' : ''}${strat} · ${st.lastReview ? `last review on ${when}` : `1st review ${when}`}`;
+  const fixed = fixedAI(cfg);
+  return `🧠 Adaptation: AI ${fixed ? `${fixed} (fixed model, checked every Sunday)` : `v${st.aiVersion || 0} (learns every Sunday)`}${safetyMode(cfg, st) === 'observe' ? ', switched back to observe' : ''}${strat} · ${st.lastReview ? `last review on ${when}` : `1st review ${when}`}`;
 }
 
 /** Remise à zéro : poids, promotions et modèle live supprimés. */
@@ -306,6 +328,6 @@ function reset(cfg, store) {
 }
 
 module.exports = {
-  reviewAI, aiSafety, reviewStrategies, targetWeight, scoreOf, recordSignal, labelSamples, aiScore, liveStats, weightOf, guardWeight, guardSet, promotedOf, aiModeOf,
+  reviewAI, aiSafety, SAFETY, fixedAI, reviewStrategies, targetWeight, scoreOf, recordSignal, labelSamples, aiScore, liveStats, weightOf, guardWeight, guardSet, promotedOf, aiModeOf,
   reviewDue, weeklyReview, summary, reset, loadState, PRIOR_N, PRIOR_R,
 };
